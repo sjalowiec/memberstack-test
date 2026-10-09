@@ -73,6 +73,7 @@ describe("sweater in-page navigation remains unchanged", () => {
       "src/pages/patterns/sideways-cardigan/pattern/index.astro",
       "src/pages/patterns/sleeveless/pattern/index.astro",
       "src/pages/patterns/drop-shoulder/pattern/index.astro",
+      "src/pages/patterns/set-in-sleeve/pattern/index.astro",
       "src/pages/patterns/hat/pattern.astro",
       "src/pages/patterns/socks/pattern.astro",
     ];
