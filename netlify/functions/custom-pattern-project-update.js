@@ -24,6 +24,7 @@ import {
   requirePatternProjectAccess,
   requirePatternProjectIdentity,
 } from "./lib/require-member-access.js";
+import { setInSleeveDevTestWriteError } from "./lib/kin-dev-set-in-sleeve-testing.js";
 
 export default async (req) => {
   if (req.method === "OPTIONS") {
@@ -101,6 +102,10 @@ export default async (req) => {
       return withCors(jsonResponse({ ok: false, error: "Failed to update project." }, 500));
     }
   }
+  const existingSetInError = setInSleeveDevTestWriteError(access, existing);
+  if (existingSetInError) {
+    return withCors(jsonResponse({ ok: false, error: existingSetInError }, 403));
+  }
 
   if (body.data.workflowOnly === true) {
     const readingWorkflow = body.data.readingWorkflow;
@@ -152,6 +157,10 @@ export default async (req) => {
   }
 
   const project = preserveStoredMemberNotes(built.project, existing);
+  const setInDevError = setInSleeveDevTestWriteError(access, project);
+  if (setInDevError) {
+    return withCors(jsonResponse({ ok: false, error: setInDevError }, 403));
+  }
 
   try {
     await store.set(key, JSON.stringify(publicProject(project)), {

@@ -12,6 +12,14 @@ import {
   readFreshVerifiedMemberAccess,
   resolveVerifiedMemberAccess,
 } from "../memberAccessClient";
+import {
+  isLocalPatternTestingEnabled,
+  localPatternTestingAccess,
+} from "./localPatternTesting";
+import {
+  isHostedSetInSleeveDevTesting,
+  setInSleeveDevTestingAccess,
+} from "./setInSleeveDevTesting";
 import { loadCustomPatternProject } from "./customPatternProjectClient";
 import { enforcePatternDraftOwner } from "./patternDraftOwnerGuard";
 import {
@@ -108,6 +116,14 @@ export async function applyFormerMemberReadOnlyException(
 export async function resolvePatternMembershipGateDecision(
   deps: ApplyFormerMemberReadOnlyDeps & { force?: boolean } = {},
 ): Promise<PatternMembershipGateDecision> {
+  if (isLocalPatternTestingEnabled()) {
+    return decidePatternMembershipGate(localPatternTestingAccess());
+  }
+
+  if (isHostedSetInSleeveDevTesting()) {
+    return decidePatternMembershipGate(setInSleeveDevTestingAccess());
+  }
+
   if (typeof window === "undefined") {
     return decidePatternMembershipGate(
       {
