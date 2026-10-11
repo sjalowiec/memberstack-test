@@ -13,6 +13,7 @@ import {
 import {
   applyPatternBuilderLandingCtaMode,
   landingCtaModeForVerifiedAccess,
+  resolveHostedSetInLandingCtaMode,
   resolvePatternBuilderLandingCtaMode,
 } from "./patternBuilderLandingCta";
 import { MEMBERSHIPS } from "../../config/memberships";
@@ -342,5 +343,28 @@ describe("pattern builder landing CTA verification states", () => {
     );
     expect(hero).toContain("data-pattern-builder-landing-cta-error");
     expect(hero).toContain("data-pattern-builder-landing-cta-retry");
+  });
+});
+
+describe("hosted Set-In Sleeve landing CTA", () => {
+  it("shows the member CTA only on kin-dev Set-In Sleeve pages", () => {
+    expect(
+      resolveHostedSetInLandingCtaMode({
+        hostname: "kin-dev.netlify.app",
+        pathname: "/patterns/set-in-sleeve",
+      }),
+    ).toBe("member");
+    expect(
+      resolveHostedSetInLandingCtaMode({
+        hostname: "kin-dev.netlify.app",
+        pathname: "/patterns/sleeveless",
+      }),
+    ).toBeNull();
+    expect(
+      resolveHostedSetInLandingCtaMode({
+        hostname: "knititnow.com",
+        pathname: "/patterns/set-in-sleeve",
+      }),
+    ).toBeNull();
   });
 });

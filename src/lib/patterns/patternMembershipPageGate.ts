@@ -17,6 +17,7 @@ import {
   localPatternTestingAccess,
 } from "./localPatternTesting";
 import {
+  hostedSetInSleeveDraftOwnerId,
   isHostedSetInSleeveDevTesting,
   setInSleeveDevTestingAccess,
 } from "./setInSleeveDevTesting";
@@ -230,9 +231,14 @@ function setGateState(root: HTMLElement, state: PatternMembershipGateState): voi
   }
 }
 
-/** The local working draft belongs to the current Memberstack member. */
+/**
+ * On hosted Set-In Sleeve testing the draft belongs to the fixed test identity,
+ * even when a Memberstack session is also present. Using the Memberstack id
+ * here clears the test draft (selected size and loaded pattern).
+ */
 async function enforceDraftOwnerForCurrentPage(): Promise<void> {
-  enforcePatternDraftOwner(await resolveCurrentMemberIdForDraftGuard());
+  const hostedOwner = hostedSetInSleeveDraftOwnerId();
+  enforcePatternDraftOwner(hostedOwner ?? (await resolveCurrentMemberIdForDraftGuard()));
 }
 
 /**

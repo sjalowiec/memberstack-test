@@ -16,6 +16,10 @@ import {
   type VerifiedMemberAccess,
 } from "../memberAccessClient";
 import { resolveSavedPatternAccessStateFromSession } from "./savedPatternAccessStateClient";
+import {
+  isHostedSetInSleeveDevTesting,
+  type HostedSetInSleeveDevTestingOptions,
+} from "./setInSleeveDevTesting";
 import { waitForMemberstackDom } from "./sleevelessPatternLoginGate";
 import {
   resolveSocksLandingAction,
@@ -48,6 +52,13 @@ export function landingCtaModeForViewer(
   viewer: ViewerAccessState,
 ): Exclude<PatternBuilderLandingCtaMode, "pending" | "error"> {
   return viewer === "memberAccess" ? "member" : "prospect";
+}
+
+/** Member CTA on hosted Set-In Sleeve testing. Null on every other page and host. */
+export function resolveHostedSetInLandingCtaMode(
+  options?: HostedSetInSleeveDevTestingOptions,
+): Exclude<PatternBuilderLandingCtaMode, "pending"> | null {
+  return isHostedSetInSleeveDevTesting(options) ? "member" : null;
 }
 
 export function applyPatternBuilderLandingCtaMode(
@@ -108,6 +119,12 @@ async function applyChristmasStockingLandingPresentation(root: HTMLElement): Pro
 /** Wires `[data-pattern-builder-landing]`. Defaults to pending (no CTA flash). */
 export async function initPatternBuilderLandingCta(root: HTMLElement): Promise<void> {
   applyPatternBuilderLandingCtaMode(root, "pending");
+
+  const hostedMode = resolveHostedSetInLandingCtaMode();
+  if (hostedMode) {
+    applyPatternBuilderLandingCtaMode(root, hostedMode);
+    return;
+  }
 
   if (isSocksSavedPatternLanding(root)) {
     await applySocksLandingPresentation(root);
