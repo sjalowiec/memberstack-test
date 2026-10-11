@@ -87,6 +87,7 @@ import {
   type SleevelessBackPatternDebug,
 } from "./sleevelessPatternOutput";
 import { hemSectionRow } from "./legoBlocks/hem";
+import { sweaterBodyHemChoiceDisplay } from "./sweaterBodyHemInstructions";
 import {
   sweaterBodyHemChoiceDisplay,
   sweaterBodyHemFrontDisplay,
@@ -397,8 +398,8 @@ function hemBlocks(
     {
       kind: "block",
       rc: formatRcColon(0),
-      paragraphs: hemRowsValid
-        ? [knitEvenLine(hemRows)]
+      paragraphs: choices
+        ? choices.paragraphs
         : [
             "Hem rows could not be calculated — check row gauge and sizing chart. Knit your hem to the depth you prefer, then continue.",
           ],

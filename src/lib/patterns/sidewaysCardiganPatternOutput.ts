@@ -217,6 +217,14 @@ function block(args: {
   };
 }
 
+function sidewaysHemEdgeLines(stitchesPerInch: number | undefined, chartAudience?: unknown): string[] {
+  if (!stitchesPerInch || stitchesPerInch <= 0) return [];
+  return sidewaysBodyHemChoiceLines(
+    sidewaysFoldedHemTurningNeedle(stitchesPerInch, chartAudience),
+    chartAudience,
+  );
+}
+
 /**
  * Cardigan BODY display rows only. Pullover returns an empty list so its
  * existing numbered sequence is left unchanged.
