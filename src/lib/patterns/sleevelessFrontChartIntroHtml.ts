@@ -104,6 +104,10 @@ export type SleevelessPatternTabFrontChartRenderOptions = {
   /** Optional machine-help card (no-print) appended after the intro. */
   introSuffix?: string;
   secondShoulderExtraHtml?: string;
+  /** Set-in sleeve: reset the row counter to the second shoulder or second side's first RC. */
+  resetRowCounterForSecondShoulder?: boolean;
+  /** Set-in round neck: scrap off the held center neckline after the Second Shoulder checklist. */
+  finishHeldNecklineAfterSecondShoulder?: boolean;
 };
 
 /**
@@ -129,7 +133,7 @@ export function sleevelessPatternTabFrontChartTableOptions(
   result: SleevelessPatternTabFrontResult,
   options?: Pick<
     SleevelessPatternTabFrontChartRenderOptions,
-    "secondShoulderExtraHtml" | "relocateIntro"
+    "secondShoulderExtraHtml" | "relocateIntro" | "resetRowCounterForSecondShoulder" | "finishHeldNecklineAfterSecondShoulder"
   >,
 ): NeckShoulderChartRenderOptions {
   const chart = result.frontNeckShoulderShapingChart;
@@ -149,6 +153,12 @@ export function sleevelessPatternTabFrontChartTableOptions(
     hideCenterNecklineSetupRow: false,
     ...(options?.secondShoulderExtraHtml
       ? { secondShoulderExtraHtml: options.secondShoulderExtraHtml }
+      : {}),
+    ...(options?.resetRowCounterForSecondShoulder === true
+      ? { resetRowCounterForSecondShoulder: true }
+      : {}),
+    ...(options?.finishHeldNecklineAfterSecondShoulder === true
+      ? { finishHeldNecklineAfterSecondShoulder: true }
       : {}),
     suppressCarriagePositionTip: relocateIntro,
     ...(frontUsesShoulderTabs
