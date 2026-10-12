@@ -103,6 +103,14 @@ import {
 } from "../lib/patterns/setInSleeveSizeCharts";
 import { SET_IN_SLEEVE_CONSTRUCTION } from "../lib/patterns/setInSleeveConstructionIdentity";
 import {
+  expressWhoForSetInSleeveChart,
+  pinSetInSleeveWizardValuesToLockedSize,
+  readSetInSleeveGeneratedSizeLockFromDraft,
+  setInSleeveLockedSizeChangeAllowed,
+  stampSetInSleeveGeneratedSizeLock,
+  syncSetInSleeveGeneratedSizeLockUi,
+} from "../lib/patterns/setInSleeveSizeLock";
+import {
   buildDropShoulderReviewDisplayIdentity,
   markDropShoulderReviewDiagramDirtyIfDisplayIdentityChanged,
 } from "../lib/patterns/dropShoulderReviewDiagramRefresh";
@@ -271,6 +279,9 @@ function initExpressPage() {
   omitUnsupportedSetInSleeveWho(values, {
     editingSavedProject: isEditingSavedCustomPatternProject(),
   });
+  if (expressPageConstruction() === SET_IN_SLEEVE_CONSTRUCTION) {
+    pinSetInSleeveWizardValuesToLockedSize(values);
+  }
 
   let openStepCandidate =
     typeof persisted?.openStep === "number" && Number.isFinite(persisted.openStep)
@@ -684,9 +695,14 @@ function initExpressPage() {
     return editChoicesReopen;
   }
 
+  function setInSleeveGeneratedSizeIsLocked(): boolean {
+    if (expressPageConstruction() !== SET_IN_SLEEVE_CONSTRUCTION) return false;
+    return readSetInSleeveGeneratedSizeLockFromDraft().locked;
+  }
+
   /** Size list/select is interactive on step 1 after a Who choice, until the pattern exists. */
   function canInteractWithSizeStep(): boolean {
-    if (generatedPatternSizingIsLocked()) return false;
+    if (generatedPatternSizingIsLocked() || setInSleeveGeneratedSizeIsLocked()) return false;
     return keepWhoSizeClusterExpanded();
   }
 
@@ -709,6 +725,10 @@ function initExpressPage() {
   function refreshExpressWhoSizePanel(): void {
     const root = resolveExpressBuilderRoot();
     if (!root) return;
+    if (expressPageConstruction() === SET_IN_SLEEVE_CONSTRUCTION) {
+      pinSetInSleeveWizardValuesToLockedSize(values);
+      syncSetInSleeveGeneratedSizeLockUi(root);
+    }
     refreshExpressSizePanel(root, values, canInteractWithSizeStep());
     showGeneratedSizingLockNote(root);
   }
@@ -737,7 +757,7 @@ function initExpressPage() {
 
   /** Clears size only — uses same {@link maxReachableFromChoices} / accordion unlock rules as {@link selectExpressSize}. */
   function clearExpressSelectedSize(): void {
-    if (generatedPatternSizingIsLocked()) return;
+    if (generatedPatternSizingIsLocked() || setInSleeveGeneratedSizeIsLocked()) return;
     if (!nonEmptyTrimmed(values.selectedSize)) return;
     delete values.selectedSize;
     clearAllLockedFeedback();
@@ -785,8 +805,9 @@ function initExpressPage() {
     if (!field || value == null) return;
 
     if (field === "who") {
-      if (generatedPatternSizingIsLocked()) {
-        const currentWho = values.who || "";
+      if (generatedPatternSizingIsLocked() || setInSleeveGeneratedSizeIsLocked()) {
+        const lock = readSetInSleeveGeneratedSizeLockFromDraft();
+        const currentWho = expressWhoForSetInSleeveChart(lock.chartAudience) || values.who || "";
         if (value.trim().toLowerCase() !== currentWho.trim().toLowerCase()) {
           refreshExpressWhoSizePanel();
           return;
@@ -851,6 +872,13 @@ function initExpressPage() {
   function selectExpressSize(sizeValue: string): void {
     const trimmed = String(sizeValue).trim();
     if (!trimmed) return;
+    if (setInSleeveGeneratedSizeIsLocked()) {
+      const lock = readSetInSleeveGeneratedSizeLockFromDraft();
+      if (!setInSleeveLockedSizeChangeAllowed(lock.selectedSize, trimmed)) {
+        refreshExpressWhoSizePanel();
+        return;
+      }
+    }
     if (!canInteractWithSizeStep()) return;
     const aud = expressWhoToChartAudience(values.who);
     if (!isValidExpressSizeForAudience(aud, trimmed)) return;
@@ -1176,6 +1204,9 @@ function initExpressPage() {
         persistExpressSession();
         persistExpressBuilderState(values, chartFit);
         persistExpressSession();
+        if (expressPageConstruction() === SET_IN_SLEEVE_CONSTRUCTION) {
+          stampSetInSleeveGeneratedSizeLock();
+        }
 
         const baseWorkspaceHref =
           document
