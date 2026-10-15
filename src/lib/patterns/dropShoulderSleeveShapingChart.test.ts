@@ -18,6 +18,7 @@ import {
   generateDropShoulderPattern,
 } from "./dropShoulderPatternOutput";
 import type { SleevelessPatternDisplayRow } from "./sleevelessPatternOutput";
+import { renderPatternDisplayRowsHtml } from "./sleevelessPatternDisplayHtml";
 import { renderSleevelessPrintPieceHtml } from "./sleevelessPatternPrintRender";
 import { SCRAP_OFF_GLOSSARY_ID } from "./neckShoulderActiveIntroCopy";
 import { sleeveEvenShapingSchedule } from "./evenShapingSchedule";
@@ -424,6 +425,7 @@ describe("buildDropShoulderSleeveDisplayRows", () => {
     const rows = buildDropShoulderSleeveDisplayRows({ ...CUFF_UP_SAMPLE, valid: true });
     const preShaping = dropShoulderSleevePreShapingSpan(CUFF_UP_SAMPLE);
     const chartRcs = dropShoulderSleeveShapingRcSequence(CUFF_UP_SAMPLE);
+    const screen = renderPatternDisplayRowsHtml(rows, { pieceSectionId: "sleeve" });
     const printHtml = renderSleevelessPrintPieceHtml(rows, "", "sleeve");
 
     expect(printHtml).toContain(`RC: ${String(preShaping.bodyStartRc).padStart(3, "0")}`);
