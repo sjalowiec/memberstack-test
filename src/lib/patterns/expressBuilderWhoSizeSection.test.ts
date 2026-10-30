@@ -245,7 +245,7 @@ describe("ExpressBuilderWhoSizeSection shared markup", () => {
     expect(dropShoulderBuilderAstro).not.toContain("SET_IN_SLEEVE_WHO_OPTIONS");
   });
 
-  it("limits Set-In Sleeve to Misses, Women's, and Men's chart choices", () => {
+  it("offers Misses, Women's, and Men's for a new Set-In Sleeve pattern", () => {
     const setInBuilderAstro = readFileSync(
       resolve("src/pages/patterns/set-in-sleeve/builder.astro"),
       "utf8",
@@ -257,6 +257,8 @@ describe("ExpressBuilderWhoSizeSection shared markup", () => {
     expect(setInCharts).toContain('{ value: "women", label: "Misses" }');
     expect(setInCharts).toContain('{ value: "plus", label: "Women\'s" }');
     expect(setInCharts).toContain('{ value: "men", label: "Men\'s" }');
+    expect(setInCharts).toContain('{ value: "plus", label: "Women\'s" }');
+    expect(setInCharts).toContain('if (key === "plus") return "Women\'s"');
     expect(setInCharts).not.toContain('label: "Kids"');
     expect(setInCharts).not.toContain('label: "Baby"');
     expect(setInBuilderAstro).toContain("Why no Baby or Children's sizes?");

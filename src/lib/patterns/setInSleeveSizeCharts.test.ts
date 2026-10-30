@@ -94,8 +94,12 @@ describe("Set-In Sleeve adult size charts", () => {
     expect(saved.who).toBe("kids");
     expect(saved.selectedSize).toBe("4 yr");
 
-    const adult: Record<string, string> = { who: "plus", selectedSize: "1X" };
-    omitUnsupportedSetInSleeveWho(adult, { editingSavedProject: false });
-    expect(adult).toEqual({ who: "plus", selectedSize: "1X" });
+    const freshWomens: Record<string, string> = { who: "plus", selectedSize: "1X" };
+    omitUnsupportedSetInSleeveWho(freshWomens, { editingSavedProject: false });
+    expect(freshWomens).toEqual({ who: "plus", selectedSize: "1X" });
+
+    const savedWomens: Record<string, string> = { who: "plus", selectedSize: "X" };
+    omitUnsupportedSetInSleeveWho(savedWomens, { editingSavedProject: true });
+    expect(savedWomens).toEqual({ who: "plus", selectedSize: "X" });
   });
 });

@@ -1,8 +1,8 @@
 /**
- * Set-In Sleeve size charts. Stored keys stay the shared sweater chart keys:
- * Misses → `misses` (Express who `women`), Women's → `plus`, Men's → `men`.
- * Baby and Kids are not offered in this builder. Sleeveless and Drop Shoulder
- * keep the shared Women / Men / Kids / Baby picker.
+ * Set-In Sleeve size charts offered for a new pattern.
+ * Misses → `misses` (Express who `women`). Women's → `plus` (X through 6X).
+ * Men's → `men`. Baby and Kids are not offered.
+ * Sleeveless and Drop Shoulder keep their own pickers.
  */
 
 import {
@@ -46,7 +46,7 @@ export function setInSleeveAudiencePrefixLabel(who: unknown, chartAudience?: unk
   return "";
 }
 
-/** Who values that select Misses, Women's, or Men's. Kids and Baby are not included. */
+/** Who values offered for a new Set-In Sleeve pattern. */
 export function setInSleeveWhoIsSupported(who: unknown): boolean {
   const key = String(who ?? "").trim().toLowerCase();
   if (key === "women" || key === "woman" || key === "misses") return true;
@@ -56,8 +56,8 @@ export function setInSleeveWhoIsSupported(who: unknown): boolean {
 }
 
 /**
- * Drop a Baby or Kids selection on a new Set-In Sleeve session.
- * Saved projects keep their stored chart so existing patterns are left intact.
+ * Drop Baby or Kids on a new Set-In Sleeve session.
+ * Saved projects keep their stored chart.
  */
 export function omitUnsupportedSetInSleeveWho(
   values: Record<string, string>,
