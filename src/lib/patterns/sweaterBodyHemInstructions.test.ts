@@ -136,6 +136,11 @@ describe("sweater pattern hem instructions", () => {
     expect(back).toContain(`RC: 000 The finished hem is ${calculated.body.bodyBlock.hemStitches} stitches and ${hemRows} rows deep`);
     expect(back).toContain(`hung hem for ${hemRows * 2} rows so the hem can be folded. Reset the row counter to ${formatRcColon(hemRows)}.`);
     expect(back).toContain(`Knit in pattern to ${formatRcColon(armholeRc)}.`);
+    const front = setInSleeveInstructionSection(doc, "front");
+    expect(front).toContain("RC: 000 Finish your hem to match the back.");
+    expect(front).toContain(`When the hem is complete, the row counter shows ${formatRcColon(hemRows)}.`);
+    expect(front).not.toContain("hung hem");
+    expect(front).not.toContain("Choose one way to work it:");
     expect(back.indexOf("Choose one way to work it:")).toBeLessThan(
       back.indexOf(`Knit in pattern to ${formatRcColon(armholeRc)}.`),
     );
