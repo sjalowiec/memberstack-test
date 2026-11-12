@@ -54,6 +54,11 @@ export type ActiveSideInstructionTableRow = {
    * `stitchesRemaining` still tracks the active-shoulder count so downstream rows and bind-off math are unaffected.
    */
   stitchesRemainingDisplay?: string;
+  /**
+   * Extra sentence for a second shaping action on a row the timeline already used.
+   * Kept off {@link action} so stitch-count wording stays a single verb phrase.
+   */
+  passNote?: string;
   /** Presentation-only: insert the armhole row-counter reset in a Case 4 (neckline-first) checklist. */
   rowCounterReset?: boolean;
   rowCounterResetGarmentRc?: number;
@@ -62,6 +67,12 @@ export type ActiveSideInstructionTableRow = {
 /** Back neckline checklist: prepend center divide/setup row at the timeline center-bind-off RC. */
 export type ActiveShoulderChecklistOptions = {
   includeCenterNecklineSetupRow?: boolean;
+  /**
+   * Center-seam left pieces place the center edge on the right. The timeline still records
+   * that edge as the inner edge; only the carriage label is mirrored so a neck bind-off
+   * starts with the carriage on the right.
+   */
+  invertCarriageParity?: boolean;
 };
 
 /** Edge label for the center neckline divide/setup row (not a worked shaping pass). */
@@ -327,6 +338,37 @@ function timelineHasDeepRoundCenterBindOff(timeline: readonly RowEntry[]): boole
   return first.events.some(
     (e) => e.side === "center" && e.edge === "center" && e.kind === "bindOff" && e.amount > 0,
   );
+}
+
+function carriageStartsAtOuterEdge(rc: number, side: "left" | "right"): boolean {
+  const position =
+    side === "left" ? carriagePositionForSecondShoulderRc(rc) : carriagePositionForActiveSideRc(rc);
+  return side === "right" ? position === "Right" : position === "Left";
+}
+
+/**
+ * One timeline row that shapes both the neck edge and the shoulder edge is one carriage pass.
+ * The carriage has to start at the shoulder edge so the bind-off or decrease begins the row.
+ * The neck edge is shaped when the carriage arrives. A row whose carriage already sits at the
+ * neck cannot start a shoulder bind-off.
+ */
+export function simultaneousShapingPassNote(args: {
+  localRc: number;
+  side: "left" | "right";
+  outerKind: "bindOff" | "decrease" | "hold" | null;
+  innerKind: "bindOff" | "decrease" | "hold" | null;
+  role: "outer" | "inner";
+}): string | null {
+  if (!args.outerKind || !args.innerKind) return null;
+  const atOuter = carriageStartsAtOuterEdge(args.localRc, args.side);
+  if (atOuter) {
+    return args.role === "outer"
+      ? "Start of this row, at the shoulder edge."
+      : "Same row. Shape the neck edge when the carriage reaches it.";
+  }
+  return args.role === "inner"
+    ? "The carriage is at the neck edge on this row."
+    : "Same row as the neckline shaping. The carriage is at the neck edge, so this shoulder bind-off cannot start the pass.";
 }
 
 function activeSideActionText(action: ActiveSideScheduledAction): string {
@@ -638,7 +680,9 @@ function buildSideInstructionTableRows(
   );
   const toDisplay = (rel: number) =>
     displayChecklistRc(rel, rcBase, originGarmentRc, firstArmholeGarmentRc, rowCounterPolicy);
-  const invertCarriage = side === "left";
+  const invertCarriage = side === "left" || options?.invertCarriageParity === true;
+  const noteSide: "left" | "right" =
+    options?.invertCarriageParity === true ? (side === "right" ? "left" : "right") : side;
   const carriageFor = (rc: number) =>
     invertCarriage ? carriagePositionForSecondShoulderRc(rc) : carriagePositionForActiveSideRc(rc);
   const insertArmholeReset =
@@ -731,12 +775,36 @@ function buildSideInstructionTableRows(
       stitchesRemaining,
     );
     stitchesRemaining = Math.max(0, stitchesRemaining - action.amount);
+    const sameRowPartner = source.actions.find(
+      (other) =>
+        other !== action &&
+        other.sourceRelativeRow === action.sourceRelativeRow &&
+        other.edge !== action.edge &&
+        (other.edge === "Neck" || action.edge === "Neck"),
+    );
+    const passNote =
+      source.alignDisplayRcToTimeline && sameRowPartner
+        ? simultaneousShapingPassNote({
+            localRc: displayRc,
+            side: noteSide,
+            outerKind: (action.edge === "Neck" ? sameRowPartner.kind : action.kind) as
+              | "bindOff"
+              | "decrease"
+              | "hold",
+            innerKind: (action.edge === "Neck" ? action.kind : sameRowPartner.kind) as
+              | "bindOff"
+              | "decrease"
+              | "hold",
+            role: action.edge === "Neck" ? "inner" : "outer",
+          })
+        : null;
     out.push({
       rc: displayRc,
       carriagePosition: carriageFor(displayRc),
       action: activeSideActionText(action),
       edge: action.edge,
       stitchesRemaining,
+      ...(passNote ? { passNote } : {}),
     });
     checklistIdx = source.alignDisplayRcToTimeline
       ? Math.max(checklistIdx, action.sourceRelativeRow + 1)

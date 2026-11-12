@@ -212,7 +212,11 @@ describe("set-in instructions-only neckline shaping", () => {
     const backShaping = setInNecklinePrintShaping(
       result.neckShoulderShapingChart,
       result.debug.armholeStartRow,
-      setInBackPrintShapingOptions({ centerSeamHalf: true, shallowRound: false }),
+      setInBackPrintShapingOptions({
+        centerSeamHalf: true,
+        shallowRound: false,
+        invertCarriageParity: true,
+      }),
     );
     const frontShaping = setInNecklinePrintShaping(
       result.frontNeckShoulderShapingChart,
