@@ -8,7 +8,6 @@ import {
   withDropShoulderConstructionAuthored,
 } from "./patternConstructionIdentity";
 import { withSidewaysCardiganConstructionAuthored } from "./sidewaysCardiganConstructionIdentity";
-import { withSetInSleeveConstructionAuthored } from "./setInSleeveConstructionIdentity";
 import { saveCurrentPattern } from "./patternStorage";
 import { stubLocalStorage } from "./test/stubLocalStorage";
 import {
@@ -26,7 +25,6 @@ import {
   resolvePatternProjectSaveNameFromState,
   sanitizePatternPrintFilenameTitle,
   SLEEVELESS_PATTERN_ONLINE_HEADING_FALLBACK,
-  SIDEWAYS_V_NECK_PATTERN_ONLINE_HEADING_FALLBACK,
 } from "./sleevelessPatternProjectMeta";
 import {
   EXPRESS_EDITING_FALLBACK_LABEL,
@@ -237,58 +235,6 @@ describe("resolvePatternProjectSaveName", () => {
     expect(resolvePatternProjectSaveNameFromState()).toBe("Women's Sideways V-Neck");
   });
 
-  it("uses Set-In Sleeve Sweater in the auto title and leaves size and garment options out", () => {
-    saveCurrentPattern({
-      fit: { sizingChart: "misses", selectedSize: "7" },
-      style: withSetInSleeveConstructionAuthored({
-        garmentStyle: "cardigan",
-        neckline: "v",
-        sleeveLength: "three-quarter",
-      }),
-      patternProject: { title: "", notes: "" },
-    });
-    expect(resolvePatternDisplayName()).toBe("Misses Set-In Sleeve Sweater");
-    expect(resolvePatternProjectSaveNameFromState()).toBe("Misses Set-In Sleeve Sweater");
-    expect(refreshAutoPatternProjectTitle().title).toBe("Misses Set-In Sleeve Sweater");
-    expect(getSleevelessPatternOnlineHeading(getPatternProjectMeta())).toBe(
-      "Misses Set-In Sleeve Sweater",
-    );
-    expect(resolvePatternPrintDocumentTitle(getPatternProjectPrintFields().title, "fallback")).toBe(
-      "Misses Set-In Sleeve Sweater",
-    );
-  });
-
-  it("uses Men's Set-In Sleeve Sweater for a men's set-in draft", () => {
-    saveCurrentPattern({
-      fit: { sizingChart: "men", selectedSize: "4X" },
-      style: withSetInSleeveConstructionAuthored({ garmentStyle: "pullover" }),
-      patternProject: { title: "", notes: "" },
-    });
-    expect(refreshAutoPatternProjectTitle().title).toBe("Men's Set-In Sleeve Sweater");
-  });
-
-  it("uses Women's Set-In Sleeve Sweater only for the Women's plus chart", () => {
-    saveCurrentPattern({
-      fit: { sizingChart: "plus", selectedSize: "X" },
-      style: withSetInSleeveConstructionAuthored({ garmentStyle: "pullover" }),
-      patternProject: { title: "", notes: "" },
-    });
-    expect(refreshAutoPatternProjectTitle().title).toBe("Women's Set-In Sleeve Sweater");
-  });
-
-  it("replaces a leftover Sleeveless auto title when the draft is a set-in sleeve", () => {
-    saveCurrentPattern({
-      fit: { sizingChart: "misses", selectedSize: "7" },
-      style: withSetInSleeveConstructionAuthored({ garmentStyle: "pullover" }),
-      patternProject: { title: "Women's Sleeveless", notes: "", titleCustomized: true },
-    });
-    expect(refreshAutoPatternProjectTitle().title).toBe("Misses Set-In Sleeve Sweater");
-    expect(getPatternProjectPrintFields().title).toBe("Misses Set-In Sleeve Sweater");
-    expect(getSleevelessPatternOnlineHeading({ title: "", notes: "" })).toBe(
-      "Set-in sleeve sweater · Pattern instructions",
-    );
-  });
-
   it("prefers a non-empty edit drawer title over state fallbacks", () => {
     writeActiveCustomPatternProjectId("proj-1", "Saved Name");
     const root = {
@@ -417,51 +363,6 @@ describe("resolvePatternDisplayName — saved name is source of truth", () => {
         "Drop Shoulder Sweater Pattern | Knit it Now",
       ),
     ).toBe("Cynthia's Drop Shoulder");
-  });
-
-  it("uses a named saved Sideways pattern title for the online heading", () => {
-    saveCurrentPattern({
-      style: withSidewaysCardiganConstructionAuthored(
-        { garmentStyle: "pullover", patternMode: "express" },
-        "cuff-up",
-        "pullover",
-      ),
-      fit: { sizingChart: "misses", selectedSize: "8" },
-      patternProject: { title: "Sue's V-neck pullover", notes: "", titleCustomized: true },
-    });
-    writeActiveCustomPatternProjectId("proj-sw", "Sue's V-neck pullover");
-
-    expect(resolvePatternDisplayName()).toBe("Sue's V-neck pullover");
-    expect(getPatternProjectPrintFields().title).toBe("Sue's V-neck pullover");
-    expect(getSleevelessPatternOnlineHeading(getPatternProjectMeta())).toBe(
-      "Sue's V-neck pullover",
-    );
-  });
-
-  it("uses Sue's Sideways V-Neck as the Cardigan pattern-page heading", () => {
-    saveCurrentPattern({
-      style: withSidewaysCardiganConstructionAuthored(
-        { garmentStyle: "cardigan", patternMode: "express" },
-        "cuff-up",
-        "cardigan",
-      ),
-      fit: { sizingChart: "misses", selectedSize: "8" },
-      patternProject: { title: "Sue's Sideways V-Neck", notes: "", titleCustomized: true },
-    });
-    writeActiveCustomPatternProjectId("proj-sw-cardigan", "Sue's Sideways V-Neck");
-    expect(getSleevelessPatternOnlineHeading(getPatternProjectMeta())).toBe(
-      "Sue's Sideways V-Neck",
-    );
-  });
-
-  it("uses the Sideways online heading fallback when the sideways draft has no title", () => {
-    saveCurrentPattern({
-      style: withSidewaysCardiganConstructionAuthored({ garmentStyle: "pullover" }, "cuff-up", "pullover"),
-      patternProject: { title: "", notes: "" },
-    });
-    expect(getSleevelessPatternOnlineHeading({ title: "", notes: "" })).toBe(
-      SIDEWAYS_V_NECK_PATTERN_ONLINE_HEADING_FALLBACK,
-    );
   });
 
   it("preserves the saved name when reopening and editing a saved pattern", () => {

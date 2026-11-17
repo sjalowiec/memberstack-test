@@ -1027,14 +1027,6 @@
     color: #374151;
   }
 
-  #pattern-content .sleeveless-pattern-diagram-seam-note {
-    margin: 0 0 0.5rem;
-    max-width: 36rem;
-    font-size: 0.9rem;
-    line-height: 1.35;
-    color: #374151;
-  }
-
   #pattern-content .sleeveless-pattern-diagram-panel__svg {
     width: 100%;
     max-width: 100%;
@@ -1249,15 +1241,6 @@
     width: 100%;
     max-width: 100%;
     height: auto;
-  }
-
-  #pattern-content .set-in-sleeve-diagram {
-    display: block;
-    width: 100%;
-    max-width: 100%;
-    height: auto;
-    max-height: none;
-    overflow: visible;
   }
 
   /* Ensure inlined garment SVG paints (same-origin HTML fragment insertion). */
@@ -1881,13 +1864,6 @@
     max-width: 90vw;
     max-height: 90vh;
     height: auto;
-  }
-
-  .sleeveless-diagram-modal__content svg.set-in-sleeve-diagram {
-    width: min(90vw, 900px);
-    max-width: 90vw;
-    height: auto;
-    max-height: none;
   }
 
   /* Video help modal: iframe lives inside a constrained column; do not inherit diagram min(90vw) width (avoids horizontal overflow). */
@@ -2717,13 +2693,6 @@
       margin: 0 0 0.04in !important;
       font-size: 9pt !important;
       line-height: 1.15 !important;
-    }
-
-    #pattern-content .sleeveless-pattern-diagram-seam-note {
-      margin: 0 0 0.06in !important;
-      max-width: none;
-      font-size: 9pt !important;
-      line-height: 1.25 !important;
     }
 
     /*

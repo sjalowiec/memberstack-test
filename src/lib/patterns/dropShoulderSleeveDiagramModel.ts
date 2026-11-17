@@ -5,11 +5,8 @@
  * renderers. Does not compute stitches, rows, shaping, or sizing.
  */
 
-import {
-  castOnEdgeDiagramLabel,
-  formatPatternDiagramMeasurement,
-  formatStitchesRowsDiagramLabel,
-} from "./patternStitchesRowsDiagramLabel";
+import { lengthFromRowsForDiagram } from "./sleevelessRowAccounting";
+import { castOnEdgeDiagramLabel } from "./patternStitchesRowsDiagramLabel";
 import type { SleevelessBackPatternResult } from "./sleevelessPatternOutput";
 import type { DropShoulderSleeveDirection } from "./dropShoulderSleeveConstruction";
 import { resolveDropShoulderSleeveBodyRowsForDiagram } from "./sleevelessGarmentDiagramReplacements";
@@ -41,18 +38,27 @@ function positiveInt(n: unknown): number {
   return Math.max(0, Math.round(n));
 }
 
-function storedInches(n: unknown): number | undefined {
-  return typeof n === "number" && Number.isFinite(n) && n > 0 ? n : undefined;
+function formatLengthNumber(n: number): string {
+  const rounded = Math.round(n);
+  if (Math.abs(n - rounded) < 1e-9) return String(rounded);
+  const one = Math.round(n * 10) / 10;
+  return String(one).replace(/\.0$/, "");
+}
+
+function formatLength(inchesOrCm: number, unit: DropShoulderDiagramUnit): string {
+  return `${formatLengthNumber(inchesOrCm)} ${unit}`;
 }
 
 function formatRowsLengthLabel(
   rows: number,
-  inches: number | undefined,
+  rowsPerInch: number,
   unit: DropShoulderDiagramUnit,
 ): string {
   const rowN = Math.max(0, Math.round(rows));
   if (rowN <= 0) return "";
-  return formatStitchesRowsDiagramLabel(rowN, "rows", formatPatternDiagramMeasurement(inches, unit));
+  const fromRows = lengthFromRowsForDiagram(rowN, rowsPerInch, unit);
+  if (fromRows === undefined) return `${rowN} rows`;
+  return `${rowN} rows / ${formatLength(fromRows, unit)}`;
 }
 
 /**
@@ -72,10 +78,6 @@ export function buildDropShoulderSleeveStitchesRowsModel(
         dropShoulderSleeveCuffRows?: number;
         dropShoulderSleeveTopStitches?: number;
         dropShoulderSleeveWristStitches?: number;
-        dropShoulderSleeveLengthInches?: number;
-        dropShoulderWristInches?: number;
-        dropShoulderUpperArmInches?: number;
-        dropShoulderCuffDepthInches?: number;
       })
     | undefined;
   if (!d) return null;
@@ -107,12 +109,8 @@ export function buildDropShoulderSleeveStitchesRowsModel(
     sleeveTotalRows,
     wristWidthLabel: castOnEdgeDiagramLabel(wristStitches, spi, unit),
     topWidthLabel: castOnEdgeDiagramLabel(topStitches, spi, unit),
-    cuffDepthLabel: formatRowsLengthLabel(cuffRows, storedInches(d.dropShoulderCuffDepthInches), unit),
-    sleeveBodyLengthLabel: formatRowsLengthLabel(sleeveBodyRows, undefined, unit),
-    sleeveTotalLengthLabel: formatRowsLengthLabel(
-      sleeveTotalRows,
-      storedInches(d.dropShoulderSleeveLengthInches),
-      unit,
-    ),
+    cuffDepthLabel: formatRowsLengthLabel(cuffRows, rpi, unit),
+    sleeveBodyLengthLabel: formatRowsLengthLabel(sleeveBodyRows, rpi, unit),
+    sleeveTotalLengthLabel: formatRowsLengthLabel(sleeveTotalRows, rpi, unit),
   };
 }

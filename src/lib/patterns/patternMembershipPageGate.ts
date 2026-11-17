@@ -12,16 +12,6 @@ import {
   readFreshVerifiedMemberAccess,
   resolveVerifiedMemberAccess,
 } from "../memberAccessClient";
-import {
-  isLocalPatternTestingEnabled,
-  localPatternTestingAccess,
-} from "./localPatternTesting";
-import {
-  hostedSetInSleeveDraftOwnerId,
-  isHostedMeasurementCopyDevTesting,
-  isHostedSetInSleeveDevTesting,
-  setInSleeveDevTestingAccess,
-} from "./setInSleeveDevTesting";
 import { loadCustomPatternProject } from "./customPatternProjectClient";
 import { enforcePatternDraftOwner } from "./patternDraftOwnerGuard";
 import {
@@ -118,14 +108,6 @@ export async function applyFormerMemberReadOnlyException(
 export async function resolvePatternMembershipGateDecision(
   deps: ApplyFormerMemberReadOnlyDeps & { force?: boolean } = {},
 ): Promise<PatternMembershipGateDecision> {
-  if (isLocalPatternTestingEnabled()) {
-    return decidePatternMembershipGate(localPatternTestingAccess());
-  }
-
-  if (isHostedSetInSleeveDevTesting() || isHostedMeasurementCopyDevTesting()) {
-    return decidePatternMembershipGate(setInSleeveDevTestingAccess());
-  }
-
   if (typeof window === "undefined") {
     return decidePatternMembershipGate(
       {
@@ -232,14 +214,9 @@ function setGateState(root: HTMLElement, state: PatternMembershipGateState): voi
   }
 }
 
-/**
- * On hosted Set-In Sleeve testing the draft belongs to the fixed test identity,
- * even when a Memberstack session is also present. Using the Memberstack id
- * here clears the test draft (selected size and loaded pattern).
- */
+/** The local working draft belongs to the current Memberstack member. */
 async function enforceDraftOwnerForCurrentPage(): Promise<void> {
-  const hostedOwner = hostedSetInSleeveDraftOwnerId();
-  enforcePatternDraftOwner(hostedOwner ?? (await resolveCurrentMemberIdForDraftGuard()));
+  enforcePatternDraftOwner(await resolveCurrentMemberIdForDraftGuard());
 }
 
 /**

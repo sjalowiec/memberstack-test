@@ -11,21 +11,19 @@ import {
 import { cardiganFrontNeckOpeningStitches } from "./roundNeckNotation";
 import { sleevelessCardiganFrontEdgeFinishingMode } from "./sleevelessPatternFinishing";
 import { resolveSleevelessFrontDiagramSrc } from "./sleevelessFrontJapaneseNotation";
+import {
+  formatKnittedDiagramMeasurement,
+  formatPatternDiagramMeasurement,
+  knittedWidthInches,
+} from "./patternStitchesRowsDiagramLabel";
 import { buildSleevelessFrontStsRowsDiagramModel } from "./sleevelessFrontStsRowsDiagramModel";
 import {
   buildSleevelessFrontStsRowsDiagramSvg,
   SLEEVELESS_FRONT_STS_ROWS_VIEWBOX,
   SLEEVELESS_FRONT_STS_ROWS_VISUAL,
-  mirrorStsRowsDiagramHorizontally,
   tryBuildLiveSleevelessFrontStsRowsDiagramSvg,
   tryBuildSleevelessFrontStsRowsDiagramSvg,
 } from "./sleevelessFrontStsRowsDiagramSvg";
-import {
-  formatKnittedCountMeasurement,
-  formatKnittedDiagramMeasurement,
-  formatPatternDiagramMeasurement,
-  knittedWidthInches,
-} from "./patternStitchesRowsDiagramLabel";
 import { generateSleevelessBackPattern } from "./sleevelessPatternOutput";
 
 const srcRoot = join(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -431,6 +429,17 @@ function measureTextYs(svg: string, measure: string): number[] {
     "g",
   );
   return [...svg.matchAll(re)].map((m) => Number(m[1]));
+}
+
+function expectedInches(count: number, perInch: number): string {
+  if (!(perInch > 0) || !(count > 0)) return "";
+  const n = count / perInch;
+  const rounded = Math.round(n);
+  const text =
+    Math.abs(n - rounded) < 0.05
+      ? String(rounded)
+      : String(Math.round(n * 10) / 10).replace(/\.0$/, "");
+  return `${text} in`;
 }
 
 function expectNormalizedSectionHeights(svg: string): void {
@@ -1136,13 +1145,6 @@ describe("buildSleevelessFrontStsRowsDiagramSvg", () => {
     expect(widthLabelSts(svg, "shoulder")).toBe(model.widths.shoulderStitchesPerSide);
     expect(lengthLabelRows(svg, "garment-length")).toBe(model.rows.expectedGarmentRows);
     expect(lengthLabelRows(svg, "body-length")).toBe(model.rows.rowsFromCastOnToArmholeStart);
-    expect(svg).toContain(
-      formatKnittedCountMeasurement(
-        model.rows.rowsFromCastOnToArmholeStart,
-        model.rows.rowsPerInch,
-        "in",
-      ),
-    );
     expect(lengthLabelRows(svg, "hem")).toBe(model.rows.hemRows);
     expect(lengthLabelRows(svg, "armhole")).toBe(model.rows.armholeRows);
     expect(svg).toContain(
@@ -1151,9 +1153,7 @@ describe("buildSleevelessFrontStsRowsDiagramSvg", () => {
         "in",
       ),
     );
-    expect(svg).toContain(
-      formatKnittedCountMeasurement(model.widths.bustStitches, model.widths.stitchesPerInch, "in"),
-    );
+    expect(svg).toContain(formatPatternDiagramMeasurement(model.finished.bustWidthInches, "in"));
     expect(svg).toContain(formatPatternDiagramMeasurement(model.finished.garmentLengthInches, "in"));
   });
 
@@ -1229,9 +1229,7 @@ describe("buildSleevelessFrontStsRowsDiagramSvg", () => {
         "in",
       ),
     );
-    expect(svg).toContain(
-      formatKnittedCountMeasurement(model.widths.bustStitches, model.widths.stitchesPerInch, "in"),
-    );
+    expect(svg).toContain(formatPatternDiagramMeasurement(model.finished.bustWidthInches, "in"));
   });
 
   it("maps garment widths from model stitch counts", () => {
@@ -1628,18 +1626,14 @@ describe("buildSleevelessFrontStsRowsDiagramSvg", () => {
       expect(lengthLabelRows(svg, "armhole")).toBe(model.rows.armholeRows);
       expect(lengthLabelRows(svg, "neck-depth")).toBe(model.neckline.depthRows);
 
-      expect(svg).toContain(
-      formatKnittedCountMeasurement(model.widths.bustStitches, model.widths.stitchesPerInch, "in"),
-    );
+      expect(svg).toContain(formatPatternDiagramMeasurement(model.finished.bustWidthInches, "in"));
       expect(svg).toContain(
         formatKnittedDiagramMeasurement(
           knittedWidthInches(model.widths.hemStitches, model.widths.stitchesPerInch),
           "in",
         ),
       );
-      expect(svg).toContain(
-        formatKnittedCountMeasurement(model.widths.necklineStitches, model.widths.stitchesPerInch, "in"),
-      );
+      expect(svg).toContain(formatPatternDiagramMeasurement(model.finished.neckWidthInches, "in"));
       expect(svg).toContain(formatPatternDiagramMeasurement(model.finished.garmentLengthInches, "in"));
       expect(svg).toContain(formatPatternDiagramMeasurement(model.finished.armholeDepthInches, "in"));
       expect(svg).toContain(formatPatternDiagramMeasurement(model.finished.neckDepthInches, "in"));
@@ -1947,41 +1941,5 @@ describe("live Pullover V-neck Front Stitches & Rows cutover", () => {
     const printPage = readFileSync(join(srcRoot, "scripts/sleeveless-print-page.ts"), "utf8");
     expect(printPage).toContain("loadSleevelessFrontDiagramSvgMarkup");
     expect(printPage).toContain("loadSleevelessBackDiagramSvgMarkup");
-  });
-});
-
-describe("center-seam half diagram orientation", () => {
-  it("moves the center edge to the right for a left half and keeps the name readable", () => {
-    const pattern = amandaVNeckPattern();
-    const result = generateSleevelessBackPattern(pattern);
-    const right = tryBuildLiveSleevelessFrontStsRowsDiagramSvg(result, pattern, undefined, {
-      pieceLabel: "RIGHT FRONT",
-      centerEdge: "left",
-    });
-    const left = tryBuildLiveSleevelessFrontStsRowsDiagramSvg(result, pattern, undefined, {
-      pieceLabel: "LEFT FRONT",
-      centerEdge: "right",
-    });
-    expect(right).toContain(">RIGHT FRONT<");
-    expect(right).toContain('data-center-edge="left"');
-    expect(right).toContain("Center edge on the left");
-    expect(left).toContain(">LEFT FRONT<");
-    expect(left).toContain('data-center-edge="right"');
-    expect(left).toContain("Center edge on the right. Armhole edge on the left.");
-    const startX = (svg: string | null) => Number(svg?.match(/<path[^>]*\bd="M ([0-9.]+)/)?.[1]);
-    expect(startX(left)).not.toBe(startX(right));
-    expect(startX(left)).toBeGreaterThan(startX(right));
-  });
-
-  it("reflects path and text positions without reversing the letters", () => {
-    const svg = `<svg viewBox="0 0 400 500"><rect x="0" y="0" width="400" height="500" fill="#fff"/><path d="M 10 20 L 30 40 C 10 20 30 40 50 60"/><polygon points="10,20 14,26 6,26"/><text x="10" text-anchor="start" data-side="left">CF</text></svg>`;
-    const out = mirrorStsRowsDiagramHorizontally(svg, 400);
-    expect(out).toContain('d="M 390 20 L 370 40 C 390 20 370 40 350 60"');
-    expect(out).toContain('<rect x="0" y="0" width="400" height="500" fill="#fff"/>');
-    expect(out).toContain('points="390,20 386,26 394,26"');
-    expect(out).toContain('x="390"');
-    expect(out).toContain('text-anchor="end"');
-    expect(out).toContain('data-side="right"');
-    expect(out).toContain(">CF<");
   });
 });

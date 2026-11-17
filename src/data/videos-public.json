@@ -1131,7 +1131,7 @@
     "title": "Yarns for Machine Knitting",
     "description": "You don't need special coned yarn to knit with a knitting machine. Many knitters use yarn on cones so they don't have to work in as many yarn ends as you do with balled or skeined yarn. Machine knitters can knit almost anything a hand knitter can knit, only faster! Stripes, tuck (knit in the row below), slip, multi-color texture stitches, stranded multi color work, lace. You name it!",
     "access_level": "public",
-    "posterUrl": "https://i.vimeocdn.com/video/2209149684-b6dbfb2427e6a2f6f3ec91b69e917df8343cc4b4397c834d399a1e2c0ef84cfb-d_1280x720?r=pad",
+    "posterUrl": "https://i.vimeocdn.com/video/1019678624-cb7c7fb1ed9a81125d2a90d81d8961f3473dce7f0e7cbd9a86619001827aa340-d_1280x720?r=pad",
     "vimeo_id_public": 151858444,
     "category": "Introduction to Machine Knitting",
     "subcategory": "What you need to know",
@@ -7070,7 +7070,7 @@
     "slug": "lk150-replace-the-sponge",
     "title": "Lk150 Replace the Sponge",
     "description": "The sponge on any knitting machine will deteriorate with time. It doesn't matter how old your machine is or how much it was used. Replace the sponge BEFORE it causes trouble",
-    "access_level": "member",
+    "access_level": "public",
     "posterUrl": "https://i.vimeocdn.com/video/1791714410-f425c3dec2b9bed0576774b56fb8bdda30e11e27c0ec9684492d5f4ea2be35a5-d_1280x720?r=pad",
     "category": "Machine Maintenance",
     "subcategory": "General Information",
@@ -7746,6 +7746,18 @@
         "time": 88
       }
     ]
+  },
+  {
+    "content_id": 2216,
+    "slug": "lk150-second-tension-mast-assembly",
+    "title": "LK150 Second Tension Mast Assembly",
+    "description": "Assemble and install a second tension mast on the Silver Reed LK150.",
+    "access_level": "public",
+    "status": "published",
+    "posterUrl": "https://i.vimeocdn.com/video/2215184988-ac012a780470fb11edc7280d5490d2882194be82564cdb281d194a36d5b58289-d_1280x720?r=pad",
+    "category": "Machine Maintenance",
+    "subcategory": "General Information",
+    "vimeo_id": 1238151241
   },
   {
     "content_id": 5003,

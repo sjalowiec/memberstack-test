@@ -160,29 +160,6 @@
   overflow: visible;
 }
 
-/*
- * Laid-open Set-In Sleeve: one scale for width and length. The viewBox follows
- * the sleeve. Do not force a blueprint aspect ratio that would stretch it.
- */
-.sl-measure-workspace__body.express-measurements-confirm-page[data-express-construction="set-in-sleeve"]
-  .express-mbp-art,
-.express-measurements-confirm-page[data-express-construction="set-in-sleeve"]:not(
-    .sleeveless-unified-review-page
-  )
-  .express-mbp-stage[data-measurement-overlay-mode="mobile"]
-  .express-mbp-art,
-.express-measurements-confirm-page:not(.sleeveless-unified-review-page)
-  .express-mbp-stage[data-measurement-overlay-mode="mobile"]
-  .express-mbp-art[data-sleeve-schematic="laid-open-gauge-v1"],
-.express-mbp-art[data-sleeve-schematic="laid-open-gauge-v1"] {
-  width: 100%;
-  max-width: 100%;
-  height: auto;
-  max-height: none;
-  aspect-ratio: auto;
-  object-fit: contain;
-}
-
 @container sl-edit-workspace (min-width: 1100px) {
   .sl-edit-workspace__measure .sl-measure-workspace__body {
     min-height: 0;

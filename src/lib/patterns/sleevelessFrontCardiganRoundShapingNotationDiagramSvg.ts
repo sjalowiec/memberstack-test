@@ -10,16 +10,7 @@
  */
 
 import { cardiganFrontInitialNeckBindOffStitches } from "./roundNeckNotation";
-import {
-  armholeTopBaseline,
-  dropStackKeepingGaps,
-  notationBoxHitsSegment,
-  notationElbowLeader,
-  notationLabelBox,
-  placeUpwardStackClearOfCeiling,
-  rcBaselineGap,
-  separateBaseline,
-} from "./shapingNotationCrowdLayout";
+import { cardiganArmholeNotationYs } from "./sleevelessFrontCardiganArmholeNotationLayout";
 import { formatRcNotation } from "./sleevelessBackJapaneseNotation";
 import { shoulderShapingNotationLinesFromTimeline } from "./shoulderShapingNotation";
 import { isSleevelessShapedBodyShape } from "./sleevelessAlineShaping";
@@ -46,7 +37,6 @@ import {
   cardiganRoundScoopXAtY,
 } from "./sleevelessFrontCardiganRoundNeckCurve";
 import { collectRoundFrontInnerNeckShapingPoints } from "./sleevelessFrontRoundShapingNotationDiagramSvg";
-import { setInCenterSeamHalfNotation } from "./setInSleeve/setInCenterSeamHalfNotation";
 import {
   buildSleevelessFrontStsRowsDiagramModel,
   isSleevelessFrontStsRowsRoundNeckline,
@@ -333,7 +323,7 @@ export function buildSleevelessFrontCardiganRoundShapingNotationDiagramSvg(
   if (!shouldUseGeneratedSleevelessFrontCardiganRoundNotation(result, patternData)) {
     return unsupportedSvg();
   }
-  let model = buildSleevelessFrontStsRowsDiagramModel(result, patternData);
+  const model = buildSleevelessFrontStsRowsDiagramModel(result, patternData);
   if (
     !model ||
     !isSupportedCardiganRoundModel(model) ||
@@ -342,45 +332,15 @@ export function buildSleevelessFrontCardiganRoundShapingNotationDiagramSvg(
     return unsupportedSvg();
   }
 
-  const pieceNotation = setInCenterSeamHalfNotation(result);
-  if (pieceNotation && isSleevelessFrontStsRowsRoundNeckline(model.neckline)) {
-    const armholeStartRc = model.armhole.startGarmentRc;
-    model = {
-      ...model,
-      neckline: {
-        ...model.neckline,
-        startGarmentRc:
-          pieceNotation.neckStartLocalRc !== undefined
-            ? armholeStartRc + pieceNotation.neckStartLocalRc
-            : model.neckline.startGarmentRc,
-      },
-      shoulder: {
-        ...model.shoulder,
-        startGarmentRc:
-          pieceNotation.shoulderStartLocalRc !== undefined
-            ? armholeStartRc + pieceNotation.shoulderStartLocalRc
-            : model.shoulder.startGarmentRc,
-      },
-    };
-  }
-
   const { frame, bands } = buildCardiganRoundFrame(model);
   const tapered = usesSleevelessFrontAlineBodySilhouette(model);
-  const frontShoulderLines = pieceNotation
-    ? pieceNotation.shoulderLines
-    : cardiganRoundFrontShoulderNotationLines(result, model);
+  const frontShoulderLines = cardiganRoundFrontShoulderNotationLines(result, model);
   const labels = buildLabels(result, patternData ?? {}, frontShoulderLines.join("\n"));
   const armholeStart = model.armhole.startGarmentRc;
   const neckStartGarmentRc = model.neckline.startGarmentRc;
   const timeline = frontTimeline(result);
-  const neckPoints = collectRoundFrontInnerNeckShapingPoints(timeline, pieceNotation?.side ?? "right");
-  const cfNeckBoSts =
-    pieceNotation && pieceNotation.neckOpeningStitches > 0
-      ? pieceNotation.neckOpeningStitches
-      : resolveCardiganCfNeckBindOffSts(result, model);
-  const neckBoSource = pieceNotation
-    ? "center-seam-half-timeline"
-    : "cardiganFrontInitialNeckBindOffStitches";
+  const neckPoints = collectRoundFrontInnerNeckShapingPoints(timeline, "right");
+  const cfNeckBoSts = resolveCardiganCfNeckBindOffSts(result, model);
   const gutterX = Math.max(8, frame.left - 10);
   const resetY = labels.rcReset ? frame.armholeStartY - RC_RESET_GAP : frame.armholeStartY;
   const hemMidX = (frame.hemLeft + frame.hemRight) / 2;
@@ -439,22 +399,16 @@ export function buildSleevelessFrontCardiganRoundShapingNotationDiagramSvg(
     labels.rcReset && Math.abs(frame.neckStartY - frame.armholeStartY) < 1.5
       ? RC_RESET_GAP + Math.round(FS_RC * 1.25)
       : 0;
-  const neckRcY = separateBaseline(
-    frame.neckStartY - neckStartOffset,
-    [resetY, frame.armholeStartY, frame.shoulderY],
-    rcBaselineGap(FS_RC),
-    { min: 16, max: VB_H - 16 },
-  );
   parts.push(
     rcText(
       gutterX,
-      neckRcY,
+      frame.neckStartY - neckStartOffset,
       labels.rcNeckStart,
       "neck-start-rc",
       ` data-rc="${escapeXml(labels.rcNeckStart)}" data-garment-rc="${fmtNum(neckStartGarmentRc)}"`,
     ),
   );
-  const shareTopRcGuide = Math.abs(neckRcY - frame.shoulderY) < FS_RC;
+  const shareTopRcGuide = Math.abs(frame.neckStartY - neckStartOffset - frame.shoulderY) < FS_RC;
   if (labels.rcShoulderStart && !shareTopRcGuide) {
     parts.push(
       rcText(
@@ -536,16 +490,8 @@ export function buildSleevelessFrontCardiganRoundShapingNotationDiagramSvg(
     })),
   ].filter((entry) => entry.line.length > 0);
   const armholeBoY = frame.armholeStartY;
-  const armholePlaced = placeUpwardStackClearOfCeiling({
-    count: armholeStack.length,
-    startY: armholeBoY,
-    gap: NECK_NOTATION_GAP,
-    topBaseline: armholeTopBaseline(frame.shoulderY, FS_NOTATION),
-    belowY: frame.armholeStartY + NECK_NOTATION_GAP,
-  });
-  const armholeYs = armholePlaced.ys;
-  const armholeUpYs = armholeYs.filter((y, index) => index === 0 || y <= armholeBoY + 0.5);
-  const armholeOutlineX = armholeUpYs.reduce(
+  const armholeYs = cardiganArmholeNotationYs(armholeBoY, armholeStack.length);
+  const armholeOutlineX = armholeYs.reduce(
     (maxX, y) => Math.max(maxX, rightArmholeOutlineXAtY(frame, y)),
     frame.afterRight,
   );
@@ -561,17 +507,6 @@ export function buildSleevelessFrontCardiganRoundShapingNotationDiagramSvg(
     const y = armholeYs[i]!;
     parts.push(
       `<text data-role="${entry.role}" data-notation="${escapeXml(entry.notation)}" data-label-zone="armhole" data-stack-order="${i}" x="${fmtNum(armholeLabelX)}" y="${fmtNum(y)}" text-anchor="start" fill="${MUTED}" ${textFont(FS_NOTATION)}>${escapeXml(entry.line)}</text>`,
-    );
-  }
-  if (armholePlaced.firstOverflow >= 0) {
-    parts.push(
-      notationElbowLeader({
-        role: "armhole-label-leader",
-        edgeX: frame.afterRight,
-        edgeY: frame.lastArmholeY,
-        labelX: armholeLabelX,
-        labelY: armholeYs[armholePlaced.firstOverflow]!,
-      }),
     );
   }
 
@@ -591,61 +526,14 @@ export function buildSleevelessFrontCardiganRoundShapingNotationDiagramSvg(
   const minTop = scoopTop + 8;
   const neckLastBaseline =
     topIfPreferred < minTop ? preferredBoY + (minTop - topIfPreferred) : preferredBoY;
-  const preliminaryNeckYs = stackYs(neckLastBaseline, neckStack.length, NECK_NOTATION_GAP, "up");
-  const preliminaryMidY =
-    preliminaryNeckYs.length > 0
-      ? (Math.min(...preliminaryNeckYs) + Math.max(...preliminaryNeckYs)) / 2
-      : frame.neckStartY;
-  const scoopX = cardiganRoundScoopXAtY(frame, preliminaryMidY);
+  const neckYs = stackYs(neckLastBaseline, neckStack.length, NECK_NOTATION_GAP, "up");
+  const neckMidY = neckYs.length > 0 ? (Math.min(...neckYs) + Math.max(...neckYs)) / 2 : frame.neckStartY;
+  const scoopX = cardiganRoundScoopXAtY(frame, neckMidY);
   const rcSafeX = gutterX + RC_GUTTER_MIN_CLEARANCE;
   const neckLabelX = clamp(Math.max(scoopX + SCOOP_EDGE_GAP, rcSafeX), rcSafeX, ARMHOLE_LABEL_SAFE_MAX_X);
-  const roundNeckLineFits = (line: string, baseline: number) => {
-    if (baseline <= frame.neckCornerY + 2) return false;
-    const box = notationLabelBox(neckLabelX, baseline, line, FS_NOTATION, "start");
-    const samples = [baseline - FS_NOTATION * 0.35, baseline];
-    for (const y of samples) {
-      if (y >= frame.neckStartY || y <= frame.neckCornerY) continue;
-      if ((box.left + box.right) / 2 < cardiganRoundScoopXAtY(frame, y) + 2) return false;
-      const slopeX = rightShoulderOutlineXAtY(frame, y);
-      const inset = (box.right - box.left) * 0.2;
-      if (slopeX > box.left + inset && slopeX < box.right - inset) return false;
-    }
-    if (
-      notationBoxHitsSegment(box, frame.neckRight, frame.neckCornerY, frame.afterRight, frame.shoulderY, 6) ||
-      notationBoxHitsSegment(box, frame.neckLeft, frame.shoulderY, frame.afterRight, frame.shoulderY, 6) ||
-      notationBoxHitsSegment(box, frame.neckLeft, frame.neckStartY, frame.neckRight, frame.neckStartY, 6) ||
-      notationBoxHitsSegment(box, frame.neckLeft, frame.armholeStartY, frame.right, frame.armholeStartY, 4)
-    ) {
-      return false;
-    }
-    return true;
-  };
-  const neckYs = dropStackKeepingGaps({
-    ys: preliminaryNeckYs,
-    gap: NECK_NOTATION_GAP,
-    limit: Math.min(VB_H - 28, frame.armholeStartY + NECK_NOTATION_GAP * 2),
-    fits: (index, baseline) => roundNeckLineFits(neckStack[index]?.line ?? "", baseline),
-  });
-  const inBand = neckYs.filter((y) => y <= frame.neckStartY + 0.5);
-  const neckDrawnLast =
-    inBand.length > 0 ? Math.max(...inBand) : neckYs.length > 0 ? Math.max(...neckYs) : neckLastBaseline;
-  const neckTopY = neckYs.length > 0 ? Math.min(...neckYs) : frame.neckStartY;
-  const neckLeaderEdgeY = Math.min(frame.neckStartY, Math.max(neckTopY, frame.neckCornerY + 1));
-  const neckLeaderEdgeX = cardiganRoundScoopXAtY(frame, neckLeaderEdgeY);
   parts.push(
-    `<g data-role="neck-label-zone" data-x="${fmtNum(neckLabelX)}" data-y="${fmtNum(neckDrawnLast)}" data-scoop-x="${fmtNum(scoopX)}" data-rc-safe-x="${fmtNum(rcSafeX)}" data-placement="cardigan-round-scoop"></g>`,
+    `<g data-role="neck-label-zone" data-x="${fmtNum(neckLabelX)}" data-y="${fmtNum(neckLastBaseline)}" data-scoop-x="${fmtNum(scoopX)}" data-rc-safe-x="${fmtNum(rcSafeX)}" data-placement="cardigan-round-scoop"></g>`,
   );
-  if (neckTopY >= frame.neckStartY - 2 || neckLabelX - neckLeaderEdgeX > 22) {
-    parts.push(
-      notationElbowLeader({
-        role: "neck-label-leader",
-        edgeX: neckLeaderEdgeX,
-        edgeY: neckLeaderEdgeY,
-        labelX: neckLabelX,
-        labelY: neckTopY,
-      }),
-    );
-  }
   for (const [i, entry] of neckStack.entries()) {
     const y = neckYs[i]!;
     parts.push(
@@ -716,7 +604,7 @@ export function buildSleevelessFrontCardiganRoundShapingNotationDiagramSvg(
   const desc = `Sleeveless Cardigan left Front Round-neck shaping notation. ${labels.castOn}. Neck ${labels.rcNeckStart}. Armhole ${labels.rcArmholeBo}.`;
 
   return [
-    `<svg xmlns="http://www.w3.org/2000/svg" class="sleeveless-cardigan-round-notation-svg" viewBox="0 0 ${VB_W} ${VB_H}" role="img" aria-labelledby="sleeveless-cardigan-round-notation-title" data-sleeveless-cardigan-round-generated-notation="true" data-supported="true" data-piece="front" data-garment-style="cardigan" data-front-piece="leftFront" data-neckline-style="round" data-neckline-construction="half-front-cf" data-body-shape="${escapeXml(model.bodyShape)}" data-body-shaping-direction="${escapeXml(model.bodyShaping.direction)}" data-body-start-stitches="${fmtNum(model.bodyShaping.hemStitches)}" data-body-end-stitches="${fmtNum(model.bodyShaping.bustStitches)}" data-body-shaping-start-rc="${fmtNum(model.bodyShaping.startRc)}" data-body-shaping-end-rc="${fmtNum(model.bodyShaping.endRc)}" data-body-shaping-start-y="${fmtNum(frame.shapeStartY)}" data-body-shaping-end-y="${fmtNum(frame.shapeEndY)}" data-body-shaping="${escapeXml(tapered ? labels.bodyShaping : "")}" data-body-label-x="${fmtNum(bodyLabelX)}" data-body-outline-x-at-label="${fmtNum(bodyOutlineX)}" data-shaping-edge="side-seam" data-front-band-included="false" data-cf-x="${fmtNum(frame.left)}" data-rc-gutter-x="${fmtNum(gutterX)}" data-rc-gutter-min-clearance="${fmtNum(RC_GUTTER_MIN_CLEARANCE)}" data-scoop-edge-gap="${fmtNum(SCOOP_EDGE_GAP)}" data-neck-contour="one-sided-scoop" data-shoulder-contour="slope" data-reset="${labels.rcReset ? "true" : "false"}" data-hem-sts="${fmtNum(model.widths.hemStitches)}" data-bust-sts="${fmtNum(model.widths.bustStitches)}" data-after-armhole-sts="${fmtNum(model.widths.stitchesAfterArmhole)}" data-neck-sts="${fmtNum(model.widths.necklineStitches)}" data-shoulder-sts="${fmtNum(model.widths.shoulderStitchesPerSide)}" data-hem-width="${fmtNum(frame.hemWidth)}" data-bust-width="${fmtNum(frame.bodyWidth)}" data-after-armhole-width="${fmtNum(frame.afterWidth)}" data-neck-width="${fmtNum(frame.neckWidth)}" data-px-per-stitch="${fmtNum(frame.pxPerStitch)}" data-hem-left="${fmtNum(frame.hemLeft)}" data-hem-right="${fmtNum(frame.hemRight)}" data-bust-left="${fmtNum(frame.left)}" data-bust-right="${fmtNum(frame.right)}" data-after-left="${fmtNum(frame.afterLeft)}" data-after-right="${fmtNum(frame.afterRight)}" data-bo-right="${fmtNum(frame.boRight)}" data-neck-left="${fmtNum(frame.neckLeft)}" data-neck-right="${fmtNum(frame.neckRight)}" data-bottom-y="${fmtNum(frame.bottomY)}" data-hem-y="${fmtNum(frame.hemY)}" data-armhole-start-y="${fmtNum(frame.armholeStartY)}" data-last-armhole-y="${fmtNum(frame.lastArmholeY)}" data-neck-start-y="${fmtNum(frame.neckStartY)}" data-shoulder-y="${fmtNum(frame.shoulderY)}" data-neck-corner-y="${fmtNum(frame.neckCornerY)}" data-shoulder-top-y="${fmtNum(frame.shoulderTopY)}" data-armhole-start-garment-rc="${fmtNum(armholeStart)}" data-neck-start-garment-rc="${fmtNum(neckStartGarmentRc)}" data-last-armhole-garment-rc="${fmtNum(model.armhole.lastGarmentRc)}" data-bind-off-sts="${fmtNum(model.armhole.bindOffStsEachSide)}" data-decrease-sts="${fmtNum(model.armhole.decreaseStsEachSide)}" data-cf-neck-bo-sts="${fmtNum(cfNeckBoSts)}" data-center-held="false" data-neck-decrease-count="${fmtNum(neckPoints.length)}" data-shoulder-point-count="${fmtNum(model.shoulder.points.length)}" data-shoulder-budget="${fmtNum(model.shoulder.stitchesPerSide)}" data-shoulder-shaping-source="frontNeckShoulderTimeline-right" data-cast-on="${escapeXml(labels.castOn)}" data-armhole-bo="${escapeXml(labels.armholeBo)}" data-armhole-shaping="${escapeXml(labels.armholeShaping)}" data-neck-bo="${escapeXml(labels.neckBo)}" data-neck-shaping="${escapeXml(labels.neckShaping)}" data-shoulder-shaping="${escapeXml(labels.shoulderShaping)}" data-rc-neck-start="${escapeXml(labels.rcNeckStart)}" data-rc-armhole-bo="${escapeXml(labels.rcArmholeBo)}" data-rc-reset="${escapeXml(labels.rcReset)}" data-rc-shoulder-start="${escapeXml(labels.rcShoulderStart)}" data-cf-neck-bo-source="${neckBoSource}" data-neck-shaping-source="frontNeckShoulderTimeline-inner-right" data-timeline-source="frontNeckShoulderTimeline-cardigan-round-right-edge" width="100%" height="auto" preserveAspectRatio="xMidYMid meet">`,
+    `<svg xmlns="http://www.w3.org/2000/svg" class="sleeveless-cardigan-round-notation-svg" viewBox="0 0 ${VB_W} ${VB_H}" role="img" aria-labelledby="sleeveless-cardigan-round-notation-title" data-sleeveless-cardigan-round-generated-notation="true" data-supported="true" data-piece="front" data-garment-style="cardigan" data-front-piece="leftFront" data-neckline-style="round" data-neckline-construction="half-front-cf" data-body-shape="${escapeXml(model.bodyShape)}" data-body-shaping-direction="${escapeXml(model.bodyShaping.direction)}" data-body-start-stitches="${fmtNum(model.bodyShaping.hemStitches)}" data-body-end-stitches="${fmtNum(model.bodyShaping.bustStitches)}" data-body-shaping-start-rc="${fmtNum(model.bodyShaping.startRc)}" data-body-shaping-end-rc="${fmtNum(model.bodyShaping.endRc)}" data-body-shaping-start-y="${fmtNum(frame.shapeStartY)}" data-body-shaping-end-y="${fmtNum(frame.shapeEndY)}" data-body-shaping="${escapeXml(tapered ? labels.bodyShaping : "")}" data-body-label-x="${fmtNum(bodyLabelX)}" data-body-outline-x-at-label="${fmtNum(bodyOutlineX)}" data-shaping-edge="side-seam" data-front-band-included="false" data-cf-x="${fmtNum(frame.left)}" data-rc-gutter-x="${fmtNum(gutterX)}" data-rc-gutter-min-clearance="${fmtNum(RC_GUTTER_MIN_CLEARANCE)}" data-scoop-edge-gap="${fmtNum(SCOOP_EDGE_GAP)}" data-neck-contour="one-sided-scoop" data-shoulder-contour="slope" data-reset="${labels.rcReset ? "true" : "false"}" data-hem-sts="${fmtNum(model.widths.hemStitches)}" data-bust-sts="${fmtNum(model.widths.bustStitches)}" data-after-armhole-sts="${fmtNum(model.widths.stitchesAfterArmhole)}" data-neck-sts="${fmtNum(model.widths.necklineStitches)}" data-shoulder-sts="${fmtNum(model.widths.shoulderStitchesPerSide)}" data-hem-width="${fmtNum(frame.hemWidth)}" data-bust-width="${fmtNum(frame.bodyWidth)}" data-after-armhole-width="${fmtNum(frame.afterWidth)}" data-neck-width="${fmtNum(frame.neckWidth)}" data-px-per-stitch="${fmtNum(frame.pxPerStitch)}" data-hem-left="${fmtNum(frame.hemLeft)}" data-hem-right="${fmtNum(frame.hemRight)}" data-bust-left="${fmtNum(frame.left)}" data-bust-right="${fmtNum(frame.right)}" data-after-left="${fmtNum(frame.afterLeft)}" data-after-right="${fmtNum(frame.afterRight)}" data-bo-right="${fmtNum(frame.boRight)}" data-neck-left="${fmtNum(frame.neckLeft)}" data-neck-right="${fmtNum(frame.neckRight)}" data-bottom-y="${fmtNum(frame.bottomY)}" data-hem-y="${fmtNum(frame.hemY)}" data-armhole-start-y="${fmtNum(frame.armholeStartY)}" data-last-armhole-y="${fmtNum(frame.lastArmholeY)}" data-neck-start-y="${fmtNum(frame.neckStartY)}" data-shoulder-y="${fmtNum(frame.shoulderY)}" data-neck-corner-y="${fmtNum(frame.neckCornerY)}" data-shoulder-top-y="${fmtNum(frame.shoulderTopY)}" data-armhole-start-garment-rc="${fmtNum(armholeStart)}" data-neck-start-garment-rc="${fmtNum(neckStartGarmentRc)}" data-last-armhole-garment-rc="${fmtNum(model.armhole.lastGarmentRc)}" data-bind-off-sts="${fmtNum(model.armhole.bindOffStsEachSide)}" data-decrease-sts="${fmtNum(model.armhole.decreaseStsEachSide)}" data-cf-neck-bo-sts="${fmtNum(cfNeckBoSts)}" data-center-held="false" data-neck-decrease-count="${fmtNum(neckPoints.length)}" data-shoulder-point-count="${fmtNum(model.shoulder.points.length)}" data-shoulder-budget="${fmtNum(model.shoulder.stitchesPerSide)}" data-shoulder-shaping-source="frontNeckShoulderTimeline-right" data-cast-on="${escapeXml(labels.castOn)}" data-armhole-bo="${escapeXml(labels.armholeBo)}" data-armhole-shaping="${escapeXml(labels.armholeShaping)}" data-neck-bo="${escapeXml(labels.neckBo)}" data-neck-shaping="${escapeXml(labels.neckShaping)}" data-shoulder-shaping="${escapeXml(labels.shoulderShaping)}" data-rc-neck-start="${escapeXml(labels.rcNeckStart)}" data-rc-armhole-bo="${escapeXml(labels.rcArmholeBo)}" data-rc-reset="${escapeXml(labels.rcReset)}" data-rc-shoulder-start="${escapeXml(labels.rcShoulderStart)}" data-cf-neck-bo-source="cardiganFrontInitialNeckBindOffStitches" data-neck-shaping-source="frontNeckShoulderTimeline-inner-right" data-timeline-source="frontNeckShoulderTimeline-cardigan-round-right-edge" width="100%" height="auto" preserveAspectRatio="xMidYMid meet">`,
     `<title id="sleeveless-cardigan-round-notation-title">Sleeveless Cardigan left Front Round-neck shaping notation</title>`,
     `<desc>${escapeXml(desc)}</desc>`,
     `<style type="text/css"><![CDATA[text{font-family:${FONT}}]]></style>`,

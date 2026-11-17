@@ -17,10 +17,6 @@ import {
   sanitizeSavedProjectForHydration,
   withDropShoulderConstructionFamily,
 } from "./patternConstructionIdentity";
-import {
-  isActiveSetInSleeveConstruction,
-  withSetInSleeveConstructionFamily,
-} from "./setInSleeveConstructionIdentity";
 import { normalizePatternRecordNeckWidth } from "./customBuildEffectiveNeckOpeningWidth";
 import { repairSavedPatternMeasurementOverrides } from "./historicalTenTimesMeasurementOverrideRepair";
 import {
@@ -282,19 +278,16 @@ export function buildSavePayloadFromWorkingDraft(
       ? { ...fitWithoutCb, cbMeasurementOverrides: { ...measurementOverrides } }
       : fitWithoutCb;
 
-  const allowSetInSleeve = isActiveSetInSleeveConstruction();
-  const allowDropShoulder = !allowSetInSleeve && isActiveDropShoulderConstruction();
+  const allowDropShoulder = isActiveDropShoulderConstruction();
   let customOverrides = options.customOverrides ?? {};
-  if (allowSetInSleeve) {
-    customOverrides = withSetInSleeveConstructionFamily(customOverrides);
-  } else if (allowDropShoulder) {
+  if (allowDropShoulder) {
     customOverrides = withDropShoulderConstructionFamily(customOverrides);
   }
 
-  // Persist sleeve-field edit flags with the project so a custom upper arm, cuff, or length
-  // stays protected after reopen. Drop Shoulder and Set-In Sleeve share this metadata.
+  // Persist Drop Shoulder user-edited sleeve-field state with the project so a manual upper-arm/wrist
+  // value stays protected after reopen (the flags otherwise live only in the Express-builder blob).
   // The live builder state is the source of truth at save time; an unedited pattern removes the key.
-  if (allowDropShoulder || allowSetInSleeve) {
+  if (allowDropShoulder) {
     const editedFlags = readDropShoulderUserEditedSleeveFields();
     if (hasAnyDropShoulderUserEditedSleeveField(editedFlags)) {
       fitForSave[DROP_SHOULDER_USER_EDITED_SLEEVE_FIELDS_KEY] =

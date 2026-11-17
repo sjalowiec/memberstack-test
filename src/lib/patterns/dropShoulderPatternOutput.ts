@@ -17,6 +17,7 @@ import {
   calculateHemRowsFromInches,
   roundUpToEvenRows,
 } from "./hemDefaults";
+import { resolveEffectiveCuffDepthInches } from "./customBuildEffectiveCuffDepth";
 import { resolveEffectiveFinishedBustInches } from "./customBuildEffectiveFinishedBust";
 import { resolveEffectiveFinishedLengthInches } from "./customBuildEffectiveFinishedLength";
 import { resolveEffectiveShoulderWidthInches } from "./customBuildEffectiveShoulderWidth";
@@ -50,7 +51,7 @@ import {
   isDropShoulderPatternData,
   resolveDropShoulderSleeveInches,
 } from "./dropShoulderSleeveMeasurementOverrides";
-import { resolveCuffUpSweaterSleevePiece } from "./legoBlocks/sweaterSleeveCuff";
+import { calculateDropShoulderSleevePieceNumbers } from "./dropShoulderSleevePieceNumbers";
 import { readEffectiveDropShoulderUserEditedSleeveFields } from "./dropShoulderUserEditedSleeveFields";
 import { findExpressChartRow } from "./sleevelessExpressSizeChartClient";
 import {
@@ -68,16 +69,12 @@ import {
   roundNeckPlanCenterWrittenLine,
   roundNeckPlanFinishHeldStitchesLine,
   roundNeckPlanOneSideNeckEdgeWrittenLines,
-  roundNeckEdgeLinesAroundArmholeMarker,
   isShallowSinglesOnlyPlan,
   appendEvenShapingRowListToInstruction,
 } from "./roundNeckPlanPresentation";
 import { cardiganFrontInitialNeckBindOffStitches } from "./roundNeckNotation";
 import { dropShoulderShoulderBindOffVideoRow } from "./dropShoulderShoulderBindOffVideo";
 import { dropShoulderRoundNecklineVideoRow } from "./dropShoulderRoundNecklineVideoTip";
-import { dropShoulderHoldPositionVideoRow } from "./dropShoulderHoldPositionVideoTip";
-import { straightShoulderShallowRoundNeckWrittenLines } from "./straightShoulderShallowRoundNeck";
-import { straightShoulderDeepRoundNeckWrittenLines } from "./straightShoulderDeepRoundNeck";
 import { attachNecklinePrintInstructions } from "./patternPrintWrittenShaping";
 import { roundBackNecklineShapingVideoRow } from "./roundBackNecklineShapingVideoTip";
 import {
@@ -85,7 +82,6 @@ import {
   pieceMarkersSeamingTipDisplayRow,
   formatRcColon,
   insertLifelineReminderAfterOpening,
-  lifelineBeforeDividingNecklineReminderTrustedHtml,
   type SleevelessPatternDisplayRow,
   type SleevelessBackPatternResult,
   type SleevelessBackPatternDebug,
@@ -101,10 +97,6 @@ import {
   resolveBustDartForSweaterFront,
 } from "./legoBlocks/bustDart";
 import type { NeckShoulderShapingChart } from "./neckShoulderShapingChart";
-import {
-  shallowNeckShortRowShoulderBlocks,
-  shortRowShoulderGroups,
-} from "./shallowNeckShortRowShoulder";
 import {
   buildDropShoulderBackNeckShapingTimeline,
   buildDropShoulderFrontNeckShapingChart,
@@ -142,12 +134,6 @@ import {
   sidewaysCuffUpCuffChoiceLines,
   sidewaysTopDownCuffChoiceLines,
 } from "./sidewaysCardiganSleeveCuffCopy";
-import {
-  cuffUpNoRibbingCastOnSentence,
-  SLEEVE_NO_RIBBING_CHART_FINISH,
-  sleeveCuffRibbingOmitted,
-  topDownNoRibbingFinishSentence,
-} from "./sleeveCuffRibbingDepth";
 
 /** Drop shoulder result reuses the sleeveless contract and adds the sleeve piece. */
 export type DropShoulderPatternResult = SleevelessBackPatternResult & {
@@ -170,10 +156,7 @@ export type BuildDropShoulderSleeveRowsArgs = {
   sleeveTotalRows: number;
   direction: DropShoulderSleeveDirection;
   valid: boolean;
-  /**
-   * Sideways-only extras: hand-sew note, cuff-up chart label, and upper-arm bind-off.
-   * Cuff choice lines are written for every sweater sleeve.
-   */
+  /** Sideways offers an optional ribbed cuff. Drop Shoulder leaves this unset. */
   optionalRibbing?: boolean;
   /** Replaces the sideways hand-sew line when optional ribbing is on. */
   handSewLine?: string;
@@ -286,16 +269,12 @@ function sleeveBodyRemainderLine(
   shapingVerb: "increase" | "decrease" = "increase",
   hadShaping = false,
   cuffStartRc?: number,
-  omitCuffRibbing = false,
 ): string {
   if (rowsAfterShaping <= 0) return "";
   if (hadShaping && direction === "cuff-up") {
     return knitEvenAfterFinalShapingLine(rowsAfterShaping, sleeveTotalRows, shapingVerb);
   }
   if (hadShaping && direction === "top-down" && cuffStartRc !== undefined) {
-    if (omitCuffRibbing) {
-      return knitEvenAfterFinalShapingLine(rowsAfterShaping, cuffStartRc, shapingVerb);
-    }
     const rowWord = rowsAfterShaping === 1 ? "1 row even" : `${rowsAfterShaping} rows even`;
     const noun = shapingVerb === "decrease" ? "decrease" : "increase";
     return `After the final ${noun}, knit ${rowWord} in pattern, then begin the cuff at ${formatRcColon(cuffStartRc)}.`;
@@ -415,8 +394,8 @@ function hemBlocks(
     {
       kind: "block",
       rc: formatRcColon(0),
-      paragraphs: choices
-        ? choices.paragraphs
+      paragraphs: hemRowsValid
+        ? [knitEvenLine(hemRows)]
         : [
             "Hem rows could not be calculated — check row gauge and sizing chart. Knit your hem to the depth you prefer, then continue.",
           ],
@@ -522,32 +501,6 @@ function splitTrustedParagraphsAtShoulderCompletion(
 
   flushBuffer();
   return blocks;
-}
-
-/**
- * Place the hold-position Quick Tip on the block that first puts the opposite side into hold.
- */
-function pushStraightShoulderShallowNeckBlocks(
-  rows: SleevelessPatternDisplayRow[],
-  lines: readonly string[],
-  shoulderStsEach: number,
-): void {
-  const holdIdx = lines.findIndex((line) => /into hold/i.test(line.replace(/<[^>]+>/g, " ")));
-  const tip = dropShoulderHoldPositionVideoRow();
-  if (holdIdx < 0 || !tip) {
-    rows.push(...splitTrustedParagraphsAtShoulderCompletion(lines, shoulderStsEach));
-    return;
-  }
-  rows.push({
-    kind: "block",
-    trustedParagraphs: lines.slice(0, holdIdx + 1),
-    paragraphs: [],
-    tipHtml: tip.tipHtml,
-    tipHtmlIsFull: true,
-    tipPresentation: "quick-tip",
-    tipId: tip.tipId,
-  });
-  rows.push(...splitTrustedParagraphsAtShoulderCompletion(lines.slice(holdIdx + 1), shoulderStsEach));
 }
 
 /** Local neckline RC after the row-counter reset (matches chart/map/checklist RC 000). */
@@ -680,42 +633,6 @@ function dropShoulderPulloverBothShouldersFinishParagraphs(
   ];
 }
 
-/**
- * Deep front that starts below the armhole: knit even and bind off first, with the
- * shoulder count on that instruction. The completion sentence follows the bind-off.
- */
-function dropShoulderBeforeArmholeShoulderFinishBlocks(
-  shoulderStsEach: number,
-  shoulderFinishRc: number,
-  secondShoulderSentence: string,
-): Block[] {
-  const workBlock = (): Block => ({
-    kind: "block",
-    trustedParagraphs: [
-      `When neckline shaping is complete and ${shoulderStsEach} stitches remain on the working shoulder, knit even to ${formatRcColon(shoulderFinishRc)} (no further neck-edge decreases).`,
-      `Bind off the ${shoulderStsEach} shoulder stitches.`,
-    ],
-    paragraphs: [],
-    stitchCount: shoulderStsEach > 0 ? shoulderStsEach : undefined,
-  });
-  const completeBlock = (orderLabel: "first" | "second"): Block => ({
-    kind: "block",
-    trustedParagraphs: [`The ${orderLabel} shoulder is complete.`],
-    paragraphs: [],
-  });
-  return [
-    workBlock(),
-    completeBlock("first"),
-    {
-      kind: "block",
-      trustedParagraphs: [secondShoulderSentence],
-      paragraphs: [],
-    },
-    workBlock(),
-    completeBlock("second"),
-  ];
-}
-
 /** Hem → bust side shaping in the BODY section (drop shoulder: no armhole bind-offs after this). */
 function appendDropShoulderAlineBodyRows(
   rows: SleevelessPatternDisplayRow[],
@@ -826,9 +743,6 @@ function buildBackRows(args: {
   backNeckSts: number;
   backNeckDepthRows: number;
   backRoundNeckPlan: RoundNecklinePlanResult | null;
-  /** Shallow back only. Straight-shoulder wording stays in place when this is omitted. */
-  shortRowShoulders?: boolean;
-  rowsPerInch?: number;
   alineBodyShaping?: SleevelessAlineBodyShapingPlan | null;
   alineShapingEdgeScope?: SleevelessAlineShapingEdgeScope;
 }): SleevelessPatternDisplayRow[] {
@@ -898,19 +812,13 @@ function buildBackRows(args: {
       args.totalRows,
     );
     const necklineWrittenStartRc = dropShoulderNecklineWrittenStartRc(true, neckStartRc)!;
-    const executionLines =
-      plan.strategy === "shallow-round"
-        ? straightShoulderShallowRoundNeckWrittenLines(plan, args.bodyWidthSts, {
-            necklineStartRc: necklineWrittenStartRc,
-            shoulderCompleteRc: necklineLocalTotalRows,
-          })
-        : roundNeckBackShallowExecutionWrittenLines(plan, {
-            bodyWidthStitches: args.bodyWidthSts,
-            rc: {
-              necklineStartRc: necklineWrittenStartRc,
-              shoulderCompleteRc: necklineLocalTotalRows,
-            },
-          });
+    const executionLines = roundNeckBackShallowExecutionWrittenLines(plan, {
+      bodyWidthStitches: args.bodyWidthSts,
+      rc: {
+        necklineStartRc: necklineWrittenStartRc,
+        shoulderCompleteRc: necklineLocalTotalRows,
+      },
+    });
     // Isolated, hardcoded explainer video shown immediately before the shoulder
     // bind-off instructions. See `dropShoulderShoulderBindOffVideo.ts`.
     rows.push(dropShoulderShoulderBindOffVideoRow());
@@ -932,66 +840,7 @@ function buildBackRows(args: {
       tipPresentation: "quick-tip",
       tipId: roundBackNeckVideoTip.tipId,
     });
-    const shortRowBlocks =
-      args.shortRowShoulders && plan.strategy === "shallow-round"
-        ? shallowNeckShortRowShoulderBlocks({
-            plan,
-            bodyWidthStitches: args.bodyWidthSts,
-            shoulderGroups: shortRowShoulderGroups(
-              args.shoulderStsEach,
-              args.backNeckDepthRows,
-              args.rowsPerInch ?? 0,
-            ),
-            depthRows: args.backNeckDepthRows,
-          })
-        : null;
-    if (shortRowBlocks) {
-      rows[rows.length - 1] = {
-        kind: "block",
-        rc: dropShoulderNecklineFirstBlockRc(true, neckStartRc),
-        trustedParagraphs: insertLifelineReminderAfterOpening([
-          "Begin back neckline shaping.",
-          "Work the neckline bind-offs and decreases in the same rows as the short-row shoulder shaping.",
-        ]),
-        paragraphs: [],
-        tipHtml: roundBackNeckVideoTip.tipHtml,
-        tipHtmlIsFull: true,
-        tipPresentation: "quick-tip",
-        tipId: roundBackNeckVideoTip.tipId,
-      };
-      const holdTip = dropShoulderHoldPositionVideoRow();
-      for (const block of shortRowBlocks) {
-        const holdIdx = block.lines.findIndex((line) => /into hold/i.test(line.replace(/<[^>]+>/g, " ")));
-        if (holdIdx >= 0 && holdTip) {
-          rows.push({
-            kind: "block",
-            trustedParagraphs: block.lines.slice(0, holdIdx + 1),
-            paragraphs: [],
-            tipHtml: holdTip.tipHtml,
-            tipHtmlIsFull: true,
-            tipPresentation: "quick-tip",
-            tipId: holdTip.tipId,
-          });
-          rows.push({
-            kind: "block",
-            trustedParagraphs: block.lines.slice(holdIdx + 1),
-            paragraphs: [],
-            stitchCount: block.stitchCount,
-          });
-        } else {
-          rows.push({
-            kind: "block",
-            trustedParagraphs: block.lines,
-            paragraphs: [],
-            stitchCount: block.stitchCount,
-          });
-        }
-      }
-    } else if (plan.strategy === "shallow-round") {
-      pushStraightShoulderShallowNeckBlocks(rows, executionLines, args.shoulderStsEach);
-    } else {
-      rows.push(...splitTrustedParagraphsAtShoulderCompletion(executionLines, args.shoulderStsEach));
-    }
+    rows.push(...splitTrustedParagraphsAtShoulderCompletion(executionLines, args.shoulderStsEach));
   } else {
     rows.push({
       kind: "block",
@@ -1058,24 +907,12 @@ function buildPulloverFrontRows(args: {
   }
 
   const pulloverMarkerLine = "Place a marker at each end of this row to mark the base of the armhole.";
-  const frontPlanForMarker =
-    !args.isVNeck && args.neckSts > 0
-      ? calculateRoundNecklinePlan({
-          necklineStitches: args.neckSts,
-          necklineDepthRows: args.frontNeckDepthRows,
-        })
-      : null;
-  const deepRoundAtArmhole =
-    frontPlanForMarker?.strategy === "deep-round" && timing.neckStartRc === args.armholeMarkerRc;
   if (!timing.neckStartsBeforeMarker) {
     rows.push({ kind: "section", title: "ABOVE ARMHOLE MARKERS" });
-    const markerFollow = [knitEvenLine(timing.straightAboveMarkerRows)].filter((line) => line.length > 0);
-    if (deepRoundAtArmhole) {
-      markerFollow.push(
-        "Begin the front neckline on this same row. After the row counter resets to RC 000, use that counter for the neckline and both shoulders.",
-      );
-    }
-    const pulloverFrontAboveMarker = armholeMarkerBlockParagraphs(pulloverMarkerLine, markerFollow);
+    const pulloverFrontAboveMarker = armholeMarkerBlockParagraphs(
+      pulloverMarkerLine,
+      [knitEvenLine(timing.straightAboveMarkerRows)].filter((line) => line.length > 0),
+    );
     rows.push({
       kind: "block",
       rc: formatRcColon(args.armholeMarkerRc),
@@ -1142,134 +979,42 @@ function buildPulloverFrontRows(args: {
       );
       rows.push(...splitTrustedParagraphsAtShoulderCompletion(finishTrusted, args.shoulderStsEach));
     } else {
-      const frontPlan =
-        frontPlanForMarker ??
-        calculateRoundNecklinePlan({
-          necklineStitches: args.neckSts,
-          necklineDepthRows: args.frontNeckDepthRows,
-        });
-      if (frontPlan.strategy === "deep-round" && neckStartRc === args.armholeMarkerRc) {
-        rows.push({
-          kind: "block",
-          rc: dropShoulderNecklineFirstBlockRc(useLocalNecklineRc, neckStartRc),
-          trustedParagraphs: insertLifelineReminderAfterOpening([
-            "Begin front neckline shaping.",
-            "Drop-shoulder shoulders are worked straight — there is no shoulder shaping.",
-          ]),
-          paragraphs: [],
-        });
-        pushStraightShoulderShallowNeckBlocks(
-          rows,
-          straightShoulderDeepRoundNeckWrittenLines(frontPlan, args.bodyWidthSts, {
-            necklineStartRc: necklineWrittenStartRc ?? 0,
-            shoulderCompleteRc: shoulderFinishRc,
-          }),
-          args.shoulderStsEach,
-        );
-      } else {
-      // Catalog video 2212: pullover round front only. V-neck and cardigan stay out.
+      const { lines, plan } = roundNeckEdgeLines(
+        args.neckSts,
+        args.frontNeckDepthRows,
+        necklineWrittenStartRc,
+      );
+      const centerLine = roundNeckPlanCenterWrittenLine(plan);
+      const introTrusted = insertLifelineReminderAfterOpening([
+        centerLine ? `${centerLine} for the neck.` : "Shape the neck.",
+        ...dropShoulderPulloverFrontShoulderDivideParagraphs(),
+        ...lines,
+        ...(isShallowSinglesOnlyPlan(plan) ? [roundNeckPlanFinishHeldStitchesLine()] : []),
+      ]);
+      const finishTrusted = dropShoulderPulloverBothShouldersFinishParagraphs(
+        args.shoulderStsEach,
+        shoulderFinishRc,
+        DROP_SHOULDER_PULLOVER_ROUND_NECK_SECOND_SHOULDER_SENTENCE,
+      );
+      // Catalog video 2212: pullover round front only (center + neck-edge, no
+      // shoulder shaping). Insert before the shaping block so knitters can watch
+      // first. V-neck and cardigan use a different process and must not get this tip.
       const roundNeckHelp = dropShoulderRoundNecklineVideoRow();
       if (roundNeckHelp) rows.push(roundNeckHelp);
-      if (frontPlan.strategy === "shallow-round") {
-        rows.push({
-          kind: "block",
-          rc: dropShoulderNecklineFirstBlockRc(useLocalNecklineRc, neckStartRc),
-          trustedParagraphs: insertLifelineReminderAfterOpening([
-            "Begin front neckline shaping.",
-            "Drop-shoulder shoulders are worked straight — there is no shoulder shaping.",
-          ]),
-          paragraphs: [],
-        });
-        pushStraightShoulderShallowNeckBlocks(
-          rows,
-          straightShoulderShallowRoundNeckWrittenLines(frontPlan, args.bodyWidthSts, {
-            necklineStartRc: necklineWrittenStartRc ?? 0,
-            shoulderCompleteRc: shoulderFinishRc,
-          }),
-          args.shoulderStsEach,
-        );
-        appendDropShoulderFrontArmholeMarkerDuringNeckline(
-          rows,
-          timing,
-          pulloverMarkerLine,
-          A,
-          useLocalNecklineRc,
-        );
-      } else {
-        const { lines, plan } = roundNeckEdgeLines(
-          args.neckSts,
-          args.frontNeckDepthRows,
-          necklineWrittenStartRc,
-        );
-        const centerLine = roundNeckPlanCenterWrittenLine(plan);
-        const centerSentence = centerLine
-          ? `${centerLine.replace(/\.\s*$/, "")} for the neck.`
-          : "Shape the neck.";
-        const edgeSplit =
-          timing.neckStartsBeforeMarker && necklineWrittenStartRc !== undefined
-            ? roundNeckEdgeLinesAroundArmholeMarker(
-                plan,
-                necklineWrittenStartRc,
-                args.armholeMarkerRc,
-              )
-            : { beforeMarker: lines, fromMarker: [] as string[] };
-        const heldFinish =
-          isShallowSinglesOnlyPlan(plan) ? [roundNeckPlanFinishHeldStitchesLine()] : [];
-        const setupTrusted = [
-          lifelineBeforeDividingNecklineReminderTrustedHtml(),
-          centerSentence,
-          ...dropShoulderPulloverFrontShoulderDivideParagraphs(),
-          ...edgeSplit.beforeMarker,
-          ...(edgeSplit.fromMarker.length === 0 ? heldFinish : []),
-        ];
-        rows.push({
-          kind: "block",
-          rc: dropShoulderNecklineFirstBlockRc(useLocalNecklineRc, neckStartRc),
-          trustedParagraphs: setupTrusted,
-          paragraphs: [],
-        });
-        if (timing.neckStartsBeforeMarker && edgeSplit.fromMarker.length > 0) {
-          const markerWithNeckline = armholeMarkerBlockParagraphs(pulloverMarkerLine, [
-            ...edgeSplit.fromMarker,
-            ...heldFinish,
-          ]);
-          rows.push({
-            kind: "block",
-            rc: formatRcColon(args.armholeMarkerRc),
-            paragraphs: markerWithNeckline.paragraphs,
-            trustedParagraphs: markerWithNeckline.trustedParagraphs,
-          });
-        } else {
-          appendDropShoulderFrontArmholeMarkerDuringNeckline(
-            rows,
-            timing,
-            pulloverMarkerLine,
-            timing.neckStartsBeforeMarker ? 0 : A,
-            useLocalNecklineRc,
-          );
-        }
-        if (timing.neckStartsBeforeMarker) {
-          rows.push(
-            ...dropShoulderBeforeArmholeShoulderFinishBlocks(
-              args.shoulderStsEach,
-              shoulderFinishRc,
-              DROP_SHOULDER_PULLOVER_ROUND_NECK_SECOND_SHOULDER_SENTENCE,
-            ),
-          );
-        } else {
-          rows.push(
-            ...splitTrustedParagraphsAtShoulderCompletion(
-              dropShoulderPulloverBothShouldersFinishParagraphs(
-                args.shoulderStsEach,
-                shoulderFinishRc,
-                DROP_SHOULDER_PULLOVER_ROUND_NECK_SECOND_SHOULDER_SENTENCE,
-              ),
-              args.shoulderStsEach,
-            ),
-          );
-        }
-      }
-      }
+      rows.push({
+        kind: "block",
+        rc: dropShoulderNecklineFirstBlockRc(useLocalNecklineRc, neckStartRc),
+        trustedParagraphs: introTrusted,
+        paragraphs: [],
+      });
+      appendDropShoulderFrontArmholeMarkerDuringNeckline(
+        rows,
+        timing,
+        pulloverMarkerLine,
+        A,
+        useLocalNecklineRc,
+      );
+      rows.push(...splitTrustedParagraphsAtShoulderCompletion(finishTrusted, args.shoulderStsEach));
     }
   } else {
     rows.push({
@@ -1512,14 +1257,11 @@ export function buildDropShoulderSleeveDisplayRows(
     direction: args.direction,
   };
   const sleeveShapingChartRows = buildDropShoulderSleeveShapingChartRows(chartInput, {
-    finalAction:
-      args.direction === "top-down"
-        ? sleeveCuffRibbingOmitted(args.cuffRows)
-          ? SLEEVE_NO_RIBBING_CHART_FINISH
-          : SIDEWAYS_TOP_DOWN_CHART_FINISH
-        : args.optionalRibbing
-          ? SIDEWAYS_CUFF_UP_CHART_FINISH
-          : undefined,
+    finalAction: args.optionalRibbing
+      ? args.direction === "top-down"
+        ? SIDEWAYS_TOP_DOWN_CHART_FINISH
+        : SIDEWAYS_CUFF_UP_CHART_FINISH
+      : undefined,
   });
   const showSleeveShapingChart = dropShoulderSleeveNeedsShapingChart(chartInput);
   const shapingRcSequence = dropShoulderSleeveShapingRcSequence(chartInput);
@@ -1540,7 +1282,6 @@ export function buildDropShoulderSleeveDisplayRows(
       shapingPlan.shapingDirection,
       hadShaping,
       args.sleeveBodyRows,
-      sleeveCuffRibbingOmitted(args.cuffRows),
     ),
   ].filter((p) => p.length > 0);
   const preShaping = dropShoulderSleevePreShapingSpan(chartInput);
@@ -1600,9 +1341,7 @@ export function buildDropShoulderSleeveDisplayRows(
     } else {
       rows.push({
         kind: "block",
-        trustedParagraphs: dropShoulderSleeveNoShapingNoteTrustedParagraphs(
-          Boolean(args.optionalRibbing) || args.direction === "top-down",
-        ),
+        trustedParagraphs: dropShoulderSleeveNoShapingNoteTrustedParagraphs(args.optionalRibbing),
       });
     }
   }
@@ -1634,26 +1373,19 @@ export function buildDropShoulderSleeveDisplayRows(
       stitchesOnNeedlesAtBodyStart > 0 ? stitchesOnNeedlesAtBodyStart : undefined,
     );
     appendSleeveShapingChartSection();
-    if (sleeveCuffRibbingOmitted(args.cuffRows)) {
-      rows.push({
-        kind: "block",
-        rc: formatRcColon(args.sleeveBodyRows),
-        paragraphs: [topDownNoRibbingFinishSentence()],
-        stitchCount: stitchesAfterSleeveBodyShaping > 0 ? stitchesAfterSleeveBodyShaping : undefined,
-      });
-    } else {
-      rows.push({ kind: "section", title: "CUFF" });
-      rows.push({
-        kind: "block",
-        rc: formatRcColon(args.sleeveBodyRows),
-        paragraphs: [],
-        trustedParagraphs: sidewaysTopDownCuffChoiceLines(
-          stitchesAfterSleeveBodyShaping,
-          args.cuffRows,
-        ),
-        stitchCount: stitchesAfterSleeveBodyShaping > 0 ? stitchesAfterSleeveBodyShaping : undefined,
-      });
-    }
+    rows.push({ kind: "section", title: "CUFF" });
+    rows.push({
+      kind: "block",
+      rc: formatRcColon(args.sleeveBodyRows),
+      paragraphs: args.optionalRibbing ? [] : [knitEvenLine(args.cuffRows)],
+      trustedParagraphs: args.optionalRibbing
+        ? sidewaysTopDownCuffChoiceLines(stitchesAfterSleeveBodyShaping, args.cuffRows)
+        : [
+            knitEvenLine(args.cuffRows),
+            bindOffLooselyOrScrapOffTrustedParagraph("cuff/wrist edge"),
+          ].filter((line) => line.length > 0),
+      stitchCount: stitchesAfterSleeveBodyShaping > 0 ? stitchesAfterSleeveBodyShaping : undefined,
+    });
     return rows;
   }
 
@@ -1662,24 +1394,20 @@ export function buildDropShoulderSleeveDisplayRows(
     kind: "block",
     paragraphs: sidewaysOptionalRibbingIntro(args),
   });
-  if (sleeveCuffRibbingOmitted(args.cuffRows)) {
-    rows.push({
-      kind: "block",
-      rc: formatRcColon(0),
-      paragraphs: [cuffUpNoRibbingCastOnSentence(args.wristSts)],
-      stitchCount: args.wristSts > 0 ? args.wristSts : undefined,
-    });
-  } else {
-    rows.push({ kind: "section", title: "CUFF" });
-    rows.push({
-      kind: "block",
-      rc: formatRcColon(0),
-      paragraphs: [],
-      trustedParagraphs: sidewaysCuffUpCuffChoiceLines(args.wristSts, args.cuffRows),
-      stitchCount: args.wristSts > 0 ? args.wristSts : undefined,
-    });
-    rows.push(cuffUpSleeveBodyRowCounterResetBlock());
+  if (!args.optionalRibbing) {
+    rows.push(castOnBlock(args.wristSts, "the sleeve cuff"));
   }
+  rows.push({ kind: "section", title: "CUFF" });
+  rows.push({
+    kind: "block",
+    rc: formatRcColon(0),
+    paragraphs: args.optionalRibbing ? [] : [knitEvenLine(args.cuffRows)],
+    ...(args.optionalRibbing
+      ? { trustedParagraphs: sidewaysCuffUpCuffChoiceLines(args.wristSts, args.cuffRows) }
+      : {}),
+    stitchCount: args.wristSts > 0 ? args.wristSts : undefined,
+  });
+  rows.push(cuffUpSleeveBodyRowCounterResetBlock());
   appendSleeveBodyBlocks(
     stitchesOnNeedlesAtBodyStart > 0 ? stitchesOnNeedlesAtBodyStart : undefined,
   );
@@ -1723,8 +1451,6 @@ export function generateDropShoulderPattern(
   const style = section(patternData.style);
   const isCardigan = String(style.frontStyle) === "open";
   const isVNeck = isSleevelessVNeckChoice(patternData);
-  const shortRowShoulders =
-    String(style.shoulderShaping) === "short-row" && !isCardigan && !isVNeck;
   const sleeveDirection: DropShoulderSleeveDirection =
     options?.sleeveDirection ?? DROP_SHOULDER_SLEEVE_DIRECTION_DEFAULT;
 
@@ -1735,6 +1461,7 @@ export function generateDropShoulderPattern(
   const backNeckDepthIn = resolveEffectiveBackNeckDepthInches(patternData);
   const frontNeckDepthIn = resolveEffectiveFrontNeckDepthInches(patternData);
   const hemDepthIn = resolveEffectiveHemDepthInches(patternData, audience);
+  const cuffDepthIn = resolveEffectiveCuffDepthInches(patternData, audience);
 
   const sm = selectedMeasurements(patternData);
   const fitSection = section(patternData.fit);
@@ -1903,16 +1630,14 @@ export function generateDropShoulderPattern(
   const backNeckSts = Math.max(0, bustBodySts - 2 * shoulderStsEach);
 
   // ---- Sleeve math (flat piece width = circumference; top edge = upper arm) ----
-  const sleevePiece = resolveCuffUpSweaterSleevePiece({
-    patternData,
-    audience,
+  const sleevePiece = calculateDropShoulderSleevePieceNumbers({
     finishedUpperArmInches: upperArmIn,
     finishedWristInches: wristIn,
     sleeveLengthInches: sleeveLengthIn,
     stitchesPerInch: spi,
     rowsPerInch: rpi,
+    cuffDepthInches: cuffDepthIn,
   });
-  const cuffDepthIn = sleevePiece.cuffDepthInches;
   const { topSts, wristSts, cuffRows, sleeveBodyRows, sleeveTotalRows } = sleevePiece;
   const sleeveValid = topSts > 0 && wristSts > 0 && sleeveTotalRows > 0;
 
@@ -1991,8 +1716,6 @@ export function generateDropShoulderPattern(
     backNeckSts,
     backNeckDepthRows,
     backRoundNeckPlan,
-    shortRowShoulders,
-    rowsPerInch: rpi,
     alineBodyShaping,
   });
 
@@ -2044,7 +1767,6 @@ export function generateDropShoulderPattern(
     shoulderStsEach: isCardigan ? cardiganFrontShoulderSts : shoulderStsEach,
     frontNeckDepthRows: isCardigan && isVNeck ? cardiganVNeckScheduleRows : frontNeckDepthRows,
     frontNecklineStartRC,
-    armholeMarkerRc,
     totalRows,
     bustBodySts,
     frontPieceStitches: isCardigan ? cardiganHalfLeftBustBodySts : undefined,
@@ -2097,22 +1819,8 @@ export function generateDropShoulderPattern(
           totalRows,
           bustBodySts,
           rowsPerInch: rpi,
-          shortRowShoulders,
         }) ?? undefined
       : undefined;
-
-  if (shortRowShoulders) {
-    const backText = displayRows
-      .flatMap((row) =>
-        row.kind === "block" ? [...(row.trustedParagraphs ?? []), ...(row.paragraphs ?? [])] : [],
-      )
-      .join("\n");
-    if (backText.includes("there is no shoulder shaping")) {
-      warnings.push(
-        "Short-row shoulders were requested, but the calculated neckline depth does not have a separate row for every neckline action and every shoulder wrap. The straight-shoulder instructions were kept. Garment measurements were not changed.",
-      );
-    }
-  }
 
   const sleeveDisplayRows = buildDropShoulderSleeveDisplayRows({
     topSts,

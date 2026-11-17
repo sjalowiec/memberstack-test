@@ -83,10 +83,7 @@ export function collectCompleteShoulderShapingPoints(
   _chart?: NeckShoulderShapingChart,
   options?: ShoulderShapingNotationOptions,
 ): StitchDecreasePoint[] {
-  const lastArmhole = _chart?.frontVNeckArmholeComposition?.lastArmholeGarmentRc;
-  const points = collectOuterShoulderBindOffPoints(timeline, side).filter(
-    (point) => lastArmhole === undefined || point.row > lastArmhole,
-  );
+  const points = collectOuterShoulderBindOffPoints(timeline, side);
   const remainder = finalShoulderRemainderStitches(timeline, side);
   if (remainder <= 0) return points;
 

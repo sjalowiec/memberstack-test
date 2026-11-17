@@ -1,12 +1,16 @@
 import { describe, expect, it } from "vitest";
 import {
   KIN_TAITEXMA_160_COURSE_SLUG,
-  BEGINNER_WORKSHOP_COURSE_SLUG,
+  BROTHER_930_940_COURSE_PRICE_ID,
+  BROTHER_930_940_COURSE_SLUG,
   BROTHER_KH260_COURSE_SLUG,
   LEGACY_BEGINNER_WORKSHOP_COURSE_PLAN_ID,
   LEGACY_BROTHER_260_COURSE_PLAN_ID,
+  LEGACY_BROTHER_930_940_COURSE_PLAN_ID,
+  PAID_BROTHER_930_940_COURSE_PLAN_ID,
   LK150_FUN_COURSE_PLAN_ID,
   LK150_FUN_COURSE_SLUG,
+  LEGACY_KIN_LK150_PATTERNING_PLAN_ID,
   LK150_PATTERNING_COURSE_PLAN_ID,
   LK150_PATTERNING_COURSE_SLUG,
   LEGACY_SK840_COURSE_PLAN_ID,
@@ -177,6 +181,7 @@ describe("hasCourseMembershipAccess", () => {
       PAID_TH160_COURSE_PLAN_ID,
       LEGACY_BROTHER_260_COURSE_PLAN_ID,
       PAID_BROTHER_260_COURSE_PLAN_ID,
+      LEGACY_KIN_LK150_PATTERNING_PLAN_ID,
       LK150_PATTERNING_COURSE_PLAN_ID,
       PAID_LK150_PATTERNING_COURSE_PLAN_ID,
       LK150_FUN_COURSE_PLAN_ID,
@@ -278,40 +283,6 @@ describe("canAccessCourse", () => {
     expect(
       hasIndividualCoursePurchase(LEGACY_SK840_COURSE_SLUG, sk840Buyer),
     ).toBe(true);
-  });
-
-  it("legacy Beginner Workshop plan holders access only Course 33", () => {
-    const buyer = payloadWithPlan(LEGACY_BEGINNER_WORKSHOP_COURSE_PLAN_ID);
-    expect(
-      canAccessCourse("member", buyer, { courseSlug: BEGINNER_WORKSHOP_COURSE_SLUG }),
-    ).toBe(true);
-    expect(canAccessCourse("member", buyer, { courseSlug: "33" })).toBe(true);
-    expect(hasIndividualCoursePurchase(BEGINNER_WORKSHOP_COURSE_SLUG, buyer)).toBe(true);
-    expect(hasIndividualCoursePurchase("33", buyer)).toBe(true);
-    expect(canAccessCourse("member", buyer, { courseSlug: BROTHER_KH260_COURSE_SLUG })).toBe(
-      false,
-    );
-    expect(canAccessCourse("member", buyer, { courseSlug: LK150_FUN_COURSE_SLUG })).toBe(false);
-    expect(canAccessCourse("member", buyer, { courseSlug: "ribber-basic-bootcamp" })).toBe(false);
-    expect(hasIndividualCoursePurchase(BROTHER_KH260_COURSE_SLUG, buyer)).toBe(false);
-    expect(hasIndividualCoursePurchase(LK150_FUN_COURSE_SLUG, buyer)).toBe(false);
-    expect(hasCourseMembershipAccess(buyer)).toBe(false);
-    expect(MEMBER_PLAN_IDS).not.toContain(LEGACY_BEGINNER_WORKSHOP_COURSE_PLAN_ID);
-    expect(COURSE_ACCESS_PLAN_IDS).not.toContain(LEGACY_BEGINNER_WORKSHOP_COURSE_PLAN_ID);
-    const member = payloadWithPlan(MEMBERSHIPS.membership.memberstackPlanId);
-    expect(
-      canAccessCourse("member", member, { courseSlug: BEGINNER_WORKSHOP_COURSE_SLUG }),
-    ).toBe(true);
-    expect(hasIndividualCoursePurchase(BEGINNER_WORKSHOP_COURSE_SLUG, member)).toBe(false);
-    const canceled = {
-      data: {
-        id: "ms_member",
-        planConnections: [{ planId: LEGACY_BEGINNER_WORKSHOP_COURSE_PLAN_ID, status: "CANCELED" }],
-      },
-    };
-    expect(
-      canAccessCourse("member", canceled, { courseSlug: BEGINNER_WORKSHOP_COURSE_SLUG }),
-    ).toBe(false);
   });
 
   it("legacy Brother 260 plan holders access only Course 87", () => {
@@ -430,6 +401,69 @@ describe("canAccessCourse", () => {
     expect(PAID_SK840_COURSE_PLAN_ID).toBe("pln_course-sk840--xy1u30uqt");
   });
 
+  it("Legacy and Paid Brother 930/940 plans grant access only to Course 103", () => {
+    const legacy = payloadWithPlan(LEGACY_BROTHER_930_940_COURSE_PLAN_ID);
+    const paid = payloadWithPlan(PAID_BROTHER_930_940_COURSE_PLAN_ID);
+
+    expect(canAccessCourse("purchase", legacy, { courseSlug: BROTHER_930_940_COURSE_SLUG })).toBe(
+      true,
+    );
+    expect(canAccessCourse("purchase", legacy, { courseSlug: "103" })).toBe(true);
+    expect(canAccessCourse("purchase", paid, { courseSlug: BROTHER_930_940_COURSE_SLUG })).toBe(
+      true,
+    );
+    expect(canAccessCourse("purchase", paid, { courseSlug: "103" })).toBe(true);
+    expect(hasIndividualCoursePurchase(BROTHER_930_940_COURSE_SLUG, legacy)).toBe(true);
+    expect(hasIndividualCoursePurchase(BROTHER_930_940_COURSE_SLUG, paid)).toBe(true);
+    expect(canAccessCourse("purchase", paid, { courseSlug: KIN_TAITEXMA_160_COURSE_SLUG })).toBe(
+      false,
+    );
+    expect(canAccessCourse("purchase", paid, { courseSlug: LEGACY_SK840_COURSE_SLUG })).toBe(false);
+    expect(canAccessCourse("purchase", legacy, { courseSlug: BROTHER_KH260_COURSE_SLUG })).toBe(
+      false,
+    );
+    expect(MEMBER_PLAN_IDS).not.toContain(PAID_BROTHER_930_940_COURSE_PLAN_ID);
+    expect(MEMBER_PLAN_IDS).not.toContain(LEGACY_BROTHER_930_940_COURSE_PLAN_ID);
+    expect(COURSE_ACCESS_PLAN_IDS).not.toContain(PAID_BROTHER_930_940_COURSE_PLAN_ID);
+    expect(COURSE_ACCESS_PLAN_IDS).not.toContain(LEGACY_BROTHER_930_940_COURSE_PLAN_ID);
+    expect(
+      canAccessCourse("purchase", payloadWithPlan(BROTHER_930_940_COURSE_PRICE_ID), {
+        courseSlug: BROTHER_930_940_COURSE_SLUG,
+      }),
+    ).toBe(false);
+    const canceled = {
+      data: {
+        id: "ms_member",
+        planConnections: [{ planId: LEGACY_BROTHER_930_940_COURSE_PLAN_ID, status: "CANCELED" }],
+      },
+    };
+    expect(canAccessCourse("purchase", canceled, { courseSlug: BROTHER_930_940_COURSE_SLUG })).toBe(
+      false,
+    );
+  });
+
+  it("Legacy KIN_LK150 Patterning tag unlocks only Course 34", () => {
+    const owner = payloadWithPlan(LEGACY_KIN_LK150_PATTERNING_PLAN_ID);
+    expect(canAccessCourse("purchase", owner, { courseSlug: LK150_PATTERNING_COURSE_SLUG })).toBe(
+      true,
+    );
+    expect(canAccessCourse("purchase", owner, { courseSlug: "34" })).toBe(true);
+    expect(hasIndividualCoursePurchase(LK150_PATTERNING_COURSE_SLUG, owner)).toBe(true);
+    expect(canAccessCourse("purchase", owner, { courseSlug: "lk-150-fun" })).toBe(false);
+    expect(canAccessCourse("purchase", owner, { courseSlug: "lk-150-quick-start" })).toBe(false);
+    expect(canAccessCourse("member", owner, { courseSlug: BROTHER_KH260_COURSE_SLUG })).toBe(false);
+    expect(hasCourseMembershipAccess(owner)).toBe(false);
+    const canceled = {
+      data: {
+        id: "ms_member",
+        planConnections: [{ planId: LEGACY_KIN_LK150_PATTERNING_PLAN_ID, status: "CANCELED" }],
+      },
+    };
+    expect(
+      canAccessCourse("purchase", canceled, { courseSlug: LK150_PATTERNING_COURSE_SLUG }),
+    ).toBe(false);
+  });
+
   it("does not grant course access from a Price ID", () => {
     expect(
       canAccessCourse("purchase", payloadWithPlan(TH160_COURSE_PRICE_ID), {
@@ -450,45 +484,6 @@ describe("canAccessCourse", () => {
     expect(canAccessCourse("purchase", th160Paid, { courseSlug: "111" })).toBe(false);
     expect(canAccessCourse("purchase", sk840Paid, { courseSlug: "111" })).toBe(true);
     expect(canAccessCourse("purchase", sk840Paid, { courseSlug: "86" })).toBe(false);
-  });
-
-  it("keeps membership and course-plan access, and adds a verified Home Study purchase", () => {
-    const member = payloadWithPlan(MEMBERSHIPS.membership.memberstackPlanId);
-    expect(
-      canAccessCourse("member", member, {
-        courseSlug: "ribber-basic-bootcamp",
-        verifiedHomeStudyCourseIds: [],
-      }),
-    ).toBe(true);
-    expect(
-      canAccessCourse("purchase", loggedInNoPlan, {
-        courseSlug: KIN_TAITEXMA_160_COURSE_SLUG,
-        verifiedHomeStudyCourseIds: [86],
-      }),
-    ).toBe(true);
-    expect(
-      canAccessCourse("purchase", loggedInNoPlan, {
-        courseSlug: "86",
-        verifiedHomeStudyCourseIds: [86],
-      }),
-    ).toBe(true);
-    expect(
-      canAccessCourse("member", loggedInNoPlan, {
-        courseSlug: LEGACY_SK840_COURSE_SLUG,
-        verifiedHomeStudyCourseIds: [86],
-      }),
-    ).toBe(false);
-    expect(
-      canAccessCourse("member", loggedInNoPlan, {
-        courseSlug: "49",
-        verifiedHomeStudyCourseIds: [49],
-      }),
-    ).toBe(false);
-    expect(
-      canAccessCourse("member", loggedInNoPlan, {
-        courseSlug: KIN_TAITEXMA_160_COURSE_SLUG,
-      }),
-    ).toBe(false);
   });
 });
 

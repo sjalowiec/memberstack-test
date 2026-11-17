@@ -385,13 +385,11 @@
       lastFocus = null;
     }
 
-    function buildVimeoSrc(vimeoId, autoplay) {
+    function buildVimeoSrc(vimeoId) {
       return (
         "https://player.vimeo.com/video/" +
         vimeoId +
-        "?" +
-        (autoplay ? "autoplay=1&" : "") +
-        "api=1&player_id=" +
+        "?autoplay=1&api=1&player_id=" +
         encodeURIComponent(IFRAME_PLAYER_ID)
       );
     }
@@ -483,7 +481,7 @@
       destroyVimeoPlayer();
       resetIframeElement();
       iframe.title = label;
-      iframe.src = buildVimeoSrc(vimeoId, trigger.getAttribute("data-video-autoplay") !== "false");
+      iframe.src = buildVimeoSrc(vimeoId);
       modal.hidden = false;
       modal.setAttribute("aria-hidden", "false");
       document.body.style.overflow = "hidden";

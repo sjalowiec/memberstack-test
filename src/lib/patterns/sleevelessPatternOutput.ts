@@ -5,10 +5,6 @@
 
 import { calculateArmholeShaping, type ArmholeResult } from "./legoBlocks/armholeBlock";
 import {
-  calculateSetInArmhole,
-  type SetInArmholePlan,
-} from "./setInSleeve/setInArmhole";
-import {
   insertBustDartIntoFrontBodyDisplayRows,
   resolveBustDartForSweaterFront,
 } from "./legoBlocks/bustDart";
@@ -20,7 +16,6 @@ import {
   sweaterBodyHemFrontDisplay,
   sweaterBodyHemTechniqueTipFields,
 } from "./sweaterBodyHemInstructions";
-import { CONTINUOUS_PIECE_CHART_COUNTER_NOTE } from "./chartCounterHeader";
 import { formatRowCounterResetGarmentRcLabel, RESET_ROW_COUNTER_TEXT } from "./rowCounterReset";
 import { parseInlineMarkedLine } from "./inlineRcHeading";
 import {
@@ -97,14 +92,8 @@ import {
 } from "./sleevelessPatternFinishing";
 import { buildVNeckFrontFullWidthTimeline } from "./vNeckFrontFullWidthTimeline";
 import {
-  cardiganArmholeEventsFromSteps,
   composeFrontVNeckTimelineWithArmholeOverlap,
-  composeNecklineTimelineWithArmholeOverlay,
   displayRcFromGarmentRc,
-  alignSleevelessNeckShoulderTimelineToCarriageSide,
-  phaseLockTimelineToCarriageSide,
-  resolveFrontVNeckRowCounterDisplayPolicy,
-  pulloverArmholeEventsFromSteps,
   FRONT_VNECK_HANDOFF_AFTER_ARMHOLE,
   FRONT_VNECK_HANDOFF_BEFORE_ARMHOLE,
   FRONT_VNECK_HANDOFF_WITH_ARMHOLE,
@@ -142,7 +131,6 @@ import {
 } from "./roundNeckNotation";
 import {
   roundNeckBackShallowSleevelessSummaryWrittenLines,
-  roundNeckFrontSetInSetupWrittenLines,
   type RoundNecklinePlanResult,
 } from "./roundNeckPlanPresentation";
 import { buildGlossaryTooltipPlaceholderHtml } from "../glossary/glossaryTooltipPrint";
@@ -552,35 +540,6 @@ export type SleevelessBackPatternDebug = {
   frontArmholeNecklineOverlap?: FrontArmholeNecklineOverlap;
   /** Pullover V-neck Front written-instruction timing (presentation only). */
   frontVNeckShapingTimingCase?: FrontVNeckShapingTimingCase;
-  /** One seam stitch on the center edge. Set-In Sleeve center-seam halves only. */
-  centerSeamStitch?: boolean;
-};
-
-export type SleevelessPatternGenerationOptions = {
-  /**
-   * Replace the sleeveless armhole event list used by V-neck overlap with the approved
-   * set-in armhole. Neckline and shoulder formulas stay on the same stitch and row budget.
-   */
-  useSetInArmhole?: boolean;
-  /**
-   * Which cardigan half to write. Default left. Sleeveless and Drop Shoulder do not set this.
-   */
-  cardiganHalfSide?: "left" | "right";
-  /**
-   * Add one seam stitch on the center edge of this half. Default false, so existing
-   * cardigan fronts stay unchanged. Set-In Sleeve sets this only for a new center seam.
-   */
-  centerSeamStitch?: boolean;
-  /**
-   * Set-In back halves are generated through the front writer. Use the back neck plan
-   * so the short back depth stays shallow, matching the full back.
-   */
-  centerSeamBackHalf?: boolean;
-  /**
-   * Set-In back halves are generated through the front writer. Skip the front bust-dart
-   * slot so that control stays on the real front.
-   */
-  omitBustDart?: boolean;
 };
 
 /** Two-column pattern UI: piece banner, section title, or instruction block with optional stitch count. */
@@ -588,14 +547,8 @@ export type SleevelessPatternDisplayRow =
   | { kind: "piece"; title: string }
   /** `title` is plain text (slug/id + plain-text lines); `titleHtml` is optional trusted heading markup (e.g. a glossary link). */
   | { kind: "section"; title: string; titleHtml?: string }
-  /**
-   * Filled client-side with chart table (see pattern tab).
-   * `chartPiece` names a center-seam half so that mount gets that half's checklist.
-   */
-  | {
-      kind: "neckShoulderChartTableMount";
-      chartPiece?: "left-back" | "right-back" | "left-front" | "right-front";
-    }
+  /** Filled client-side with chart table (see pattern tab). */
+  | { kind: "neckShoulderChartTableMount" }
   /**
    * Optional Bust Dart control + (when active) full dart knitting instructions.
    * Placed in Front BODY at the dart RC. Screen shows controls; print omits inactive slots.
@@ -654,8 +607,6 @@ export type SleevelessPatternDisplayRow =
       bodyShapingChartRows?: SleevelessBodyShapingChartRow[];
       /** Overrides the default body-shaping chart id when more than one chart is on a piece. */
       bodyShapingChartId?: string;
-      /** Piece name for a body chart that is printed apart from its instructions. */
-      bodyShapingChartTitle?: string;
       /** Optional completed-rows switch label for this body-shaping chart only. */
       bodyShapingChartCompletedRowsLabel?: string;
       /**
@@ -668,13 +619,6 @@ export type SleevelessPatternDisplayRow =
         edge: string;
         stitchesRemaining: number;
       }[];
-      /**
-       * When set, the checklist id is `${sleeveShapingChartId}-${piece}`.
-       * Omit it to keep the Drop Shoulder sleeve chart id.
-       */
-      sleeveShapingChartId?: string;
-      /** Header sentence naming this chart's row counter. Presentation only. */
-      chartCounterNote?: string;
       /** Total stitches on the piece after this block; shown in the right column when defined */
       stitchCount?: number;
       /**
@@ -692,8 +636,6 @@ export type SleevelessPatternDisplayRow =
 
 export type SleevelessBackPatternResult = {
   warnings: string[];
-  /** Present when generation was asked to use the set-in armhole and the plan succeeded. */
-  setInArmholePlan?: SetInArmholePlan;
   /** Plain lines derived from {@link displayRows} (debug / console). */
   lines: string[];
   /** Structured back instructions for two-column rendering. */
@@ -1615,9 +1557,9 @@ export function formatShallowBackHoldCenterDivideExecution(args: {
   const centerWord = N === 1 ? "stitch" : "stitches";
   const parts = [
     `Place the center ${N} ${centerWord} in hold.`,
-    "Place the Second Shoulder stitches in hold.",
-    "Place the Second Shoulder neckline stitches in hold.",
-    `Work the First Shoulder (${stitchCountPhrase(R)}) and the neck edge. The Second Shoulder (${stitchCountPhrase(L)}) stays in hold.`,
+    "Place the opposite (left) shoulder stitches in hold.",
+    "Place the opposite (left) neckline stitches in hold.",
+    `Work the right shoulder (${stitchCountPhrase(R)}) and right neck edge; left shoulder (${stitchCountPhrase(L)}) remains parked.`,
   ];
   return parts.join(" ");
 }
@@ -1749,10 +1691,6 @@ function backNecklineShoulderSummaryParagraphs(args: {
   firstArmholeRC?: number | null;
   /** When false, omit the lifeline reminder (cardigan half fronts). Defaults to true. */
   includeLifelineReminder?: boolean;
-  /** Set-in sleeve: center and opposite-shoulder holds are named separately. */
-  disjointHoldRanges?: boolean;
-  /** Set-in pullover front: First Shoulder / Second Shoulder needle setup. */
-  setInFrontRoundNeckPlan?: RoundNecklinePlanResult | null;
 }): string[] | null {
   let leftS: number | undefined;
   let rightS: number | undefined;
@@ -1802,18 +1740,11 @@ function backNecklineShoulderSummaryParagraphs(args: {
       : undefined;
 
   const includeLifeline = args.includeLifelineReminder !== false;
-  if (args.setInFrontRoundNeckPlan && (args.stitchesAfterArmhole ?? 0) > 0) {
-    return insertLifelineReminderAfterOpening(
-      roundNeckFrontSetInSetupWrittenLines(args.setInFrontRoundNeckPlan, args.stitchesAfterArmhole ?? 0),
-      includeLifeline,
-    );
-  }
   let lines: string[];
   if (args.backRoundNeckPlan?.strategy === "shallow-round") {
     lines = roundNeckBackShallowSleevelessSummaryWrittenLines(args.backRoundNeckPlan, {
       bodyWidthStitches: args.stitchesAfterArmhole ?? 0,
       necklineStartRcLabel,
-      disjointHoldRanges: args.disjointHoldRanges,
     });
   } else {
     lines = ["Use the checklist below for row-by-row neckline and shoulder shaping."];
@@ -1954,8 +1885,6 @@ export function buildSleevelessBackDisplayRows(args: {
   alineBodyShaping?: SleevelessAlineBodyShapingPlan | null;
   /** Cardigan left front: one armhole edge only; back/pullover use both side edges. */
   alineShapingEdgeScope?: SleevelessAlineShapingEdgeScope;
-  /** Set-in sleeve back: do not repeat the center needles inside the opposite-shoulder hold. */
-  disjointHoldRanges?: boolean;
 }): SleevelessPatternDisplayRow[] {
   const rows: SleevelessPatternDisplayRow[] = [];
   rows.push({ kind: "piece", title: "BACK" });
@@ -2066,12 +1995,7 @@ export function buildSleevelessBackDisplayRows(args: {
         ...(useTrusted
           ? { trustedParagraphs: beforeChartLines, paragraphs: [plainShapingLine] }
           : { paragraphs: beforeChartLines }),
-        ...(chartRows.length > 0
-          ? {
-              bodyShapingChartRows: chartRows,
-              chartCounterNote: CONTINUOUS_PIECE_CHART_COUNTER_NOTE,
-            }
-          : {}),
+        ...(chartRows.length > 0 ? { bodyShapingChartRows: chartRows } : {}),
         stitchCount: A > 0 ? A : undefined,
       });
       // "N sts remain after shaping." stays AFTER the chart (decrease / waist-shaped only).
@@ -2402,7 +2326,6 @@ export function buildSleevelessBackDisplayRows(args: {
       backRoundNeckPlan: args.backRoundNeckPlan,
       backNecklineStartRC: args.backNecklineStartRC,
       firstArmholeRC: args.firstArmholeRC,
-      disjointHoldRanges: args.disjointHoldRanges,
     });
     rows.push(
       ...sleevelessBackNecklineSummaryWithVideoTipRows({
@@ -2430,7 +2353,6 @@ export function buildSleevelessBackDisplayRows(args: {
       backRoundNeckPlan: args.backRoundNeckPlan,
       backNecklineStartRC: args.backNecklineStartRC,
       firstArmholeRC: args.firstArmholeRC,
-      disjointHoldRanges: args.disjointHoldRanges,
     });
     rows.push(
       ...sleevelessBackNecklineSummaryWithVideoTipRows({
@@ -2465,8 +2387,6 @@ function applyFrontArmholeOverlapSummary(
   summary?: {
     bindOffSts?: number;
     decreaseSts?: number;
-    /** Set-in keeps the armhole heading so its coordinated lines can replace the sleeveless prose. */
-    preserveArmholeSection?: boolean;
   },
 ): SleevelessPatternDisplayRow[] {
   if (!overlap) {
@@ -2475,7 +2395,7 @@ function applyFrontArmholeOverlapSummary(
 
   const timing = resolveFrontVNeckShapingTimingCase(overlap);
   if (timing === "before-armhole") {
-    return summary?.preserveArmholeSection ? [...rows] : dropFrontArmholeSection(rows);
+    return dropFrontArmholeSection(rows);
   }
 
   const completed = overlap.completedDecreaseSts;
@@ -2627,12 +2547,8 @@ export function buildSleevelessFrontDisplayRows(args: {
   shoulderStitches?: number;
   /** Piece banner (default `FRONT`; round cardigan uses `LEFT FRONT`). */
   pieceTitle?: string;
-  /** Cast-on sentence only, e.g. `"the left front"` or `"the right front"`. */
-  castOnForPieceLabel?: string;
   /** When true, intro explains half-body cast-on vs full pullover front. */
   introIsCardiganHalf?: boolean;
-  /** One seam stitch was added on the center edge of this half. */
-  centerSeamStitch?: boolean;
   /** Garment RC where armhole shaping begins — required to clamp post-armhole rows without touching BODY. */
   garmentArmholeStartRC?: number;
   /** When true, armhole checkpoint copy names V-neck and the armhole reset explicitly. */
@@ -2643,10 +2559,6 @@ export function buildSleevelessFrontDisplayRows(args: {
   armholeBindOffSts?: number;
   armholeDecreaseSts?: number;
   stitchesAfterArmhole?: number;
-  /** Set-in pullover round neck: needle setup for First Shoulder and Second Shoulder. */
-  setInFrontRoundNeckPlan?: RoundNecklinePlanResult | null;
-  /** Set-in keeps the front ARMHOLE heading when the neckline begins first. */
-  setInPreserveArmholeSection?: boolean;
 }): SleevelessPatternDisplayRow[] {
   const sharedRows: SleevelessPatternDisplayRow[] = [];
   let inBackNecklineSection = false;
@@ -2742,7 +2654,6 @@ export function buildSleevelessFrontDisplayRows(args: {
     applyFrontArmholeOverlapSummary(sharedRowsWithCase1Milestone, args.armholeNecklineOverlap, {
       bindOffSts: args.armholeBindOffSts,
       decreaseSts: args.armholeDecreaseSts,
-      preserveArmholeSection: args.setInPreserveArmholeSection === true,
     }),
     knitterFacingVNeckRc,
   );
@@ -2756,20 +2667,8 @@ export function buildSleevelessFrontDisplayRows(args: {
   // The full-width (pullover) front has no introductory paragraph: the headings, row-counter labels,
   // and shaping checklist already provide the needed context, so instructions begin directly.
   if (args.introIsCardiganHalf) {
-    const rightHalf = args.castOnForPieceLabel === "the right front";
-    const seam = args.centerSeamStitch === true;
     const introParagraphs = [
-      !seam && !rightHalf
-        ? "This piece is half the body width (one center-front edge). Cast-on and armhole counts below are for the left front only. Work the front from the hem up — cast on, knit the hem and body, shape the armhole, then continue into the front neckline. Body/side shaping on the front is worked only on the armhole edge."
-        : [
-            `This piece is half the body width. Cast-on and armhole counts below are for ${args.castOnForPieceLabel ?? "the left front"} only.`,
-            seam
-              ? `One seam stitch is included on the center edge. It stays on that edge through the body and armhole, and it is bound off at the start of the center neckline. Hang the center edge on the ${rightHalf ? "left" : "right"} side of the needle bed and the armhole edge on the ${rightHalf ? "right" : "left"}. Bind off the center edge with the carriage on the ${rightHalf ? "left" : "right"}. Bind off the armhole edge with the carriage on the ${rightHalf ? "right" : "left"}.`
-              : "",
-            "Work the piece from the hem up — cast on, knit the hem and body, shape the armhole, then continue into the neckline. Body shaping is worked only on the armhole edge.",
-          ]
-            .filter((line) => line.length > 0)
-            .join(" "),
+      "This piece is half the body width (one center-front edge). Cast-on and armhole counts below are for the left front only. Work the front from the top — the cast-on, body, body shaping, and armhole steps are written out in full below, then continue into the front neckline shaping. Body/side shaping on the front is worked only on the armhole edge.",
     ];
     if (!cardiganBeforeArmhole) {
       introParagraphs.push("After the armhole reset, use Armhole RC — not the body row counter.");
@@ -2817,10 +2716,7 @@ export function buildSleevelessFrontDisplayRows(args: {
         necklineStitches: args.necklineStitches,
         fullNecklineStitches: args.fullNecklineStitches,
         shoulderStitches: args.shoulderStitches,
-        stitchesAfterArmhole: args.stitchesAfterArmhole,
         includeLifelineReminder: !args.introIsCardiganHalf,
-        setInFrontRoundNeckPlan:
-          args.isVNeck || args.introIsCardiganHalf ? undefined : args.setInFrontRoundNeckPlan,
       });
       if (summary) {
         rows.push({
@@ -2832,15 +2728,6 @@ export function buildSleevelessFrontDisplayRows(args: {
           tipId: "sleeveless-neckline-orientation",
         });
       }
-    } else if (args.introIsCardiganHalf && overlapVNeck) {
-      rows.push({
-        kind: "block",
-        paragraphs: ["Follow the checklist below for the exact row-by-row sequence."],
-        tipHtml: necklineShoulderOrientationHelpCardInnerHtml(),
-        tipHtmlIsFull: true,
-        tipPresentation: "help-card",
-        tipId: "sleeveless-neckline-orientation",
-      });
     }
   } else {
     rows.push({
@@ -2902,8 +2789,7 @@ function makePlaceholderNeckShoulderExecution(startRC: number) {
  * Demo uses overlapping RC for neck + shoulder; real data can separate them.
  */
 export function generateSleevelessBackPattern(
-  patternData: Record<string, unknown>,
-  options?: SleevelessPatternGenerationOptions,
+  patternData: Record<string, unknown>
 ): SleevelessBackPatternResult {
   const warnings: string[] = [];
 
@@ -3124,8 +3010,6 @@ export function generateSleevelessBackPattern(
   }
   /* --- end body block --- */
 
-  const cardiganHalfSide = options?.cardiganHalfSide === "right" ? "right" : "left";
-  const centerSeamStitch = options?.centerSeamStitch === true ? 1 : 0;
   const cardiganLeftHalfWidths =
     isCardiganHalfFrontBody &&
     castOnSts > 0 &&
@@ -3138,19 +3022,12 @@ export function generateSleevelessBackPattern(
             bustBodySts,
             stitchesAfterArmhole,
           },
-          cardiganHalfSide,
+          "left",
         )
       : null;
-  let cardiganHalfLeftCastOnSts = cardiganLeftHalfWidths?.hemCastOnSts;
-  let cardiganHalfLeftBustBodySts = cardiganLeftHalfWidths?.bustBodySts;
-  let cardiganHalfLeftStitchesAfterArmhole = cardiganLeftHalfWidths?.stitchesAfterArmhole;
-  if (centerSeamStitch > 0) {
-    if (cardiganHalfLeftCastOnSts !== undefined) cardiganHalfLeftCastOnSts += centerSeamStitch;
-    if (cardiganHalfLeftBustBodySts !== undefined) cardiganHalfLeftBustBodySts += centerSeamStitch;
-    if (cardiganHalfLeftStitchesAfterArmhole !== undefined) {
-      cardiganHalfLeftStitchesAfterArmhole += centerSeamStitch;
-    }
-  }
+  const cardiganHalfLeftCastOnSts = cardiganLeftHalfWidths?.hemCastOnSts;
+  const cardiganHalfLeftBustBodySts = cardiganLeftHalfWidths?.bustBodySts;
+  const cardiganHalfLeftStitchesAfterArmhole = cardiganLeftHalfWidths?.stitchesAfterArmhole;
 
   if (
     isCardiganHalfFrontBody &&
@@ -3193,24 +3070,6 @@ export function generateSleevelessBackPattern(
   let firstArmholeRCNum: number | null = null;
 
   const stitchesAtArmholeStart = alineBodyShaping ? bustBodySts : castOnSts;
-
-  const setInArmholeResult =
-    options?.useSetInArmhole === true &&
-    stitchesAtArmholeStart > 0 &&
-    stitchesAfterArmhole !== undefined &&
-    stitchesAfterArmhole > 0 &&
-    stitchesAfterArmhole < stitchesAtArmholeStart &&
-    armholeDepthRows > 0
-      ? calculateSetInArmhole({
-          startingStitches: stitchesAtArmholeStart,
-          targetStitches: stitchesAfterArmhole,
-          totalRows: armholeDepthRows,
-        })
-      : null;
-  const setInArmholePlan = setInArmholeResult && setInArmholeResult.ok ? setInArmholeResult : null;
-  if (setInArmholeResult && !setInArmholeResult.ok) {
-    warnings.push(setInArmholeResult.message);
-  }
 
   if (
     stitchesAtArmholeStart > 0 &&
@@ -3458,20 +3317,18 @@ export function generateSleevelessBackPattern(
   ) {
     const shoulderSts = shoulderStitches;
     const initialCenterSts = initialBackCenterNeckStitches(necklineStitches);
-    const useHalfFrontCounts =
-      isCardiganRoundHalfFront || (isFrontVNeck && centerSeamStitch > 0 && isCardiganHalfFrontBody);
-    const necklineOpeningStsForFrontPiece = useHalfFrontCounts
-      ? Math.max(1, Math.round(necklineStitches / 2)) + centerSeamStitch
+    const necklineOpeningStsForFrontPiece = isCardiganRoundHalfFront
+      ? Math.max(1, Math.round(necklineStitches / 2))
       : necklineStitches;
     const initialCenterStsFrontPiece = initialCenterNeckStitches(necklineOpeningStsForFrontPiece);
     const stitchesAfterArmholeForFrontPiece =
-      useHalfFrontCounts
+      isCardiganRoundHalfFront
         ? (cardiganFrontPostArmholeSts ??
           cardiganHalfLeftStitchesAfterArmhole ??
           stitchesAfterArmhole!)
         : stitchesAfterArmhole!;
 
-    const shoulderStsForFrontPiece = useHalfFrontCounts
+    const shoulderStsForFrontPiece = isCardiganRoundHalfFront
       ? Math.max(1, stitchesAfterArmholeForFrontPiece - necklineOpeningStsForFrontPiece)
       : shoulderSts;
 
@@ -3502,11 +3359,10 @@ export function generateSleevelessBackPattern(
       centerNeckBindOff: necklineOpeningStsForFrontPiece,
       ...(isCardiganRoundHalfFront
         ? {
-            cardiganCfInitialBindOff:
-              cardiganFrontInitialNeckBindOffStitches(
-                necklineStitches,
-                effectiveFrontNeckDepthRows,
-              ) + centerSeamStitch,
+            cardiganCfInitialBindOff: cardiganFrontInitialNeckBindOffStitches(
+              necklineStitches,
+              effectiveFrontNeckDepthRows,
+            ),
           }
         : {}),
       neckDepthRows:
@@ -3546,10 +3402,7 @@ export function generateSleevelessBackPattern(
     };
     /** Shoulder bind-off chunks from **back** neck depth / opening math only — never from the front neckline choice. */
     const shoulderSchedule = computeShoulderBindoffSchedule(patternNumbers);
-    const shoulderTimelineOpts = {
-      ...(shoulderSchedule !== null ? { shoulderSchedule } : {}),
-      ...(options?.useSetInArmhole === true ? { finishShoulderOnLastRow: true as const } : {}),
-    };
+    const shoulderTimelineOpts = shoulderSchedule !== null ? { shoulderSchedule } : undefined;
 
     /**
      * Provisional back pass (no minFinal) seeds minFinal for the front pass; the front's final
@@ -3616,131 +3469,37 @@ export function generateSleevelessBackPattern(
       : buildNeckShoulderTimelineAndChartRows(frontPatternNumbers, {
           ...shoulderTimelineOpts,
           ...(isCardiganRoundHalfFront ? {} : provisionalMinFinalOpts),
-          ...(options?.useSetInArmhole === true && isCardiganRoundHalfFront
-            ? { cardiganMatchesPulloverShoulderLine: true as const }
-            : {}),
-          ...(options?.useSetInArmhole === true && centerSeamStitch > 0 && necklineStitches !== undefined
-            ? {
-                centerSeamOneEdgeNeck: {
-                  fullNecklineStitches: necklineStitches,
-                  matchBackPlan: options?.centerSeamBackHalf === true,
-                },
-              }
-            : {}),
         });
     frontTimeline = builtFront.timeline;
     frontLiveRows = builtFront.chartRows;
 
     /**
-     * Overlay leftover armhole events onto the neckline timeline.
-     * Sleeveless pullover V: every timing. Sleeveless cardigan V: only before the armhole.
-     * Set-in pullover V uses that same divide composer. Set-in round necks and cardigan
-     * fronts overlay the existing neckline timeline; a cardigan is already a separate piece.
+     * Overlay leftover armhole events onto the full-width V timeline.
+     * Pullover: every timing case. Cardigan V: only when the V begins before the armhole
+     * (Case 4 continuous garment RC). Other cardigan V timings keep the existing reset path.
      */
-    const setInArmholeEvents =
-      setInArmholePlan && firstArmholeRCNum !== null
-        ? pulloverArmholeEventsFromSteps({
-            firstArmholeGarmentRc: firstArmholeRCNum,
-            bindOffStepsEachSide: [
-              setInArmholePlan.initialBindOffStitchesEachSide,
-              ...setInArmholePlan.stairStepBindOffsEachSide,
-            ],
-            decreaseStitchesEachSide: setInArmholePlan.decreaseStitchesEachSide,
-          })
-        : undefined;
-    const canComposeArmhole =
+    if (
+      isFrontVNeck &&
       armholeMathResult !== null &&
       firstArmholeRCNum !== null &&
       stitchesAfterArmhole !== undefined &&
-      frontTimeline.length > 0;
-    const sleevelessVCompose =
-      options?.useSetInArmhole !== true &&
-      isFrontVNeck &&
-      canComposeArmhole &&
-      (!isCardiganHalfFrontBody || frontNecklineStartRC < firstArmholeRCNum);
-    const setInPulloverVCompose =
-      options?.useSetInArmhole === true &&
-      isFrontVNeck &&
-      !isCardiganHalfFrontBody &&
-      canComposeArmhole;
-    const setInNecklineOverlay =
-      options?.useSetInArmhole === true &&
-      canComposeArmhole &&
-      setInArmholePlan !== null &&
-      (!isFrontVNeck || isCardiganHalfFrontBody);
-
-    if (sleevelessVCompose || setInPulloverVCompose) {
-      const composed = composeFrontVNeckTimelineWithArmholeOverlap(frontTimeline, {
-        firstArmholeGarmentRc: firstArmholeRCNum!,
-        armholeStartSts: stitchesAtArmholeStart,
-        bindOffSts: armholeMathResult!.bindOffSts,
-        decreaseSts: armholeMathResult!.decreaseSts,
-        stitchesAfterArmhole: stitchesAfterArmhole!,
-        ...(setInArmholeEvents ? { armholeEvents: setInArmholeEvents } : {}),
-      });
-      if (composed.overlap) {
-        frontArmholeNecklineOverlap = composed.overlap;
-        frontTimeline = composed.timeline;
-        frontLiveRows = neckShoulderChartRowsFromTimeline(frontTimeline, {
-          lastArmholeGarmentRc: composed.overlap.lastArmholeGarmentRc,
-        });
-      }
-    } else if (setInNecklineOverlay && setInArmholeEvents) {
-      const cardiganEvents = isCardiganHalfFrontBody
-        ? cardiganArmholeEventsFromSteps({
-            firstArmholeGarmentRc: firstArmholeRCNum!,
-            bindOffStepsEachSide: [
-              setInArmholePlan!.initialBindOffStitchesEachSide,
-              ...setInArmholePlan!.stairStepBindOffsEachSide,
-            ],
-            decreaseStitchesEachSide: setInArmholePlan!.decreaseStitchesEachSide,
-          })
-        : setInArmholeEvents;
-      const composed = composeNecklineTimelineWithArmholeOverlay(frontTimeline, {
-        firstArmholeGarmentRc: firstArmholeRCNum!,
-        armholeStartSts: isCardiganHalfFrontBody
-          ? (cardiganHalfLeftBustBodySts ?? stitchesAtArmholeStart)
-          : stitchesAtArmholeStart,
-        bindOffSts: armholeMathResult!.bindOffSts,
-        decreaseSts: armholeMathResult!.decreaseSts,
-        stitchesAfterArmhole: isCardiganHalfFrontBody
-          ? (cardiganFrontPostArmholeSts ??
-            cardiganHalfLeftStitchesAfterArmhole ??
-            stitchesAfterArmhole!)
-          : stitchesAfterArmhole!,
-        armholeEvents: cardiganEvents,
-      });
-      if (composed.overlap) {
-        frontArmholeNecklineOverlap = composed.overlap;
-        frontTimeline = composed.timeline;
-        frontLiveRows = neckShoulderChartRowsFromTimeline(frontTimeline, {
-          lastArmholeGarmentRc: composed.overlap.lastArmholeGarmentRc,
-        });
-      }
-    }
-
-    if (options?.useSetInArmhole === true && firstArmholeRCNum !== null && frontTimeline.length > 0) {
-      frontTimeline = phaseLockTimelineToCarriageSide(
-        frontTimeline,
-        firstArmholeRCNum,
-        resolveFrontVNeckRowCounterDisplayPolicy(frontArmholeNecklineOverlap),
-      );
-      frontLiveRows = neckShoulderChartRowsFromTimeline(frontTimeline, {
-        ...(frontArmholeNecklineOverlap
-          ? { lastArmholeGarmentRc: frontArmholeNecklineOverlap.lastArmholeGarmentRc }
-          : {}),
-      });
-    } else if (
-      !isFrontVNeck &&
-      !isCardiganHalfFrontBody &&
-      firstArmholeRCNum !== null &&
-      frontTimeline.length > 0
+      frontTimeline.length > 0 &&
+      (!isCardiganHalfFrontBody || frontNecklineStartRC < firstArmholeRCNum)
     ) {
-      frontTimeline = alignSleevelessNeckShoulderTimelineToCarriageSide(
-        frontTimeline,
-        firstArmholeRCNum,
-      );
-      frontLiveRows = neckShoulderChartRowsFromTimeline(frontTimeline);
+      const composed = composeFrontVNeckTimelineWithArmholeOverlap(frontTimeline, {
+        firstArmholeGarmentRc: firstArmholeRCNum,
+        armholeStartSts: stitchesAtArmholeStart,
+        bindOffSts: armholeMathResult.bindOffSts,
+        decreaseSts: armholeMathResult.decreaseSts,
+        stitchesAfterArmhole,
+      });
+      if (composed.overlap) {
+        frontArmholeNecklineOverlap = composed.overlap;
+        frontTimeline = composed.timeline;
+        frontLiveRows = neckShoulderChartRowsFromTimeline(frontTimeline, {
+          lastArmholeGarmentRc: composed.overlap.lastArmholeGarmentRc,
+        });
+      }
     }
 
     const shoulderReferenceFrontTimeline =
@@ -3801,10 +3560,7 @@ export function generateSleevelessBackPattern(
             frontRightChunks.length > 0 ? frontRightChunks : shoulderSchedule.rightChunks,
           placementRows: shoulderSchedule.placementRows,
         };
-        alignedShoulderTimelineOpts = {
-          ...alignedShoulderTimelineOpts,
-          shoulderSchedule: alignedSchedule,
-        };
+        alignedShoulderTimelineOpts = { shoulderSchedule: alignedSchedule };
       }
     }
 
@@ -3827,57 +3583,20 @@ export function generateSleevelessBackPattern(
         ? rawLiveRows
         : neckShoulderChartRowsFromTimeline(timeline);
 
-    const backTimelineWithArmhole =
-      options?.useSetInArmhole === true &&
-      setInArmholePlan &&
-      firstArmholeRCNum !== null &&
-      armholeMathResult !== null &&
-      stitchesAfterArmhole !== undefined &&
-      setInArmholeEvents
-        ? composeNecklineTimelineWithArmholeOverlay(timeline, {
-            firstArmholeGarmentRc: firstArmholeRCNum,
-            armholeStartSts: stitchesAtArmholeStart,
-            bindOffSts: armholeMathResult.bindOffSts,
-            decreaseSts: armholeMathResult.decreaseSts,
-            stitchesAfterArmhole,
-            armholeEvents: setInArmholeEvents,
-          }).timeline
-        : timeline;
-    const backTimelineForChart =
-      options?.useSetInArmhole === true && firstArmholeRCNum !== null && backTimelineWithArmhole.length > 0
-        ? phaseLockTimelineToCarriageSide(
-            backTimelineWithArmhole,
-            firstArmholeRCNum,
-            resolveFrontVNeckRowCounterDisplayPolicy(frontArmholeNecklineOverlap),
-          )
-        : firstArmholeRCNum !== null && backTimelineWithArmhole.length > 0
-          ? alignSleevelessNeckShoulderTimelineToCarriageSide(
-              backTimelineWithArmhole,
-              firstArmholeRCNum,
-            )
-          : backTimelineWithArmhole;
-    const backRowsForChart =
-      backTimelineForChart === timeline
-        ? liveRows
-        : neckShoulderChartRowsFromTimeline(backTimelineForChart);
-
-    if (backRowsForChart.length > 0) {
-      backNeckShoulderTimeline = backTimelineForChart;
-      neckShoulderShapingChart = {
-        ...neckShoulderShapingChartFromRows(backRowsForChart, {
-          timeline: backTimelineForChart,
-          sleevelessFullWidthVNeckFront: false,
-        }),
-        ...(options?.useSetInArmhole === true ? { finishShoulderInsideRowBudget: true } : {}),
-      };
+    if (liveRows.length > 0) {
+      backNeckShoulderTimeline = timeline;
+      neckShoulderShapingChart = neckShoulderShapingChartFromRows(liveRows, {
+        timeline,
+        sleevelessFullWidthVNeckFront: false,
+      });
       neckShoulderChartUsesLiveRows = true;
 
-      const backCenterExec = centerBindOffExecutionTextFromChartRow(backTimelineForChart, backRowsForChart[0]);
-      const backDerived = shapingActionsFromTimeline(backTimelineForChart, {
+      const backCenterExec = centerBindOffExecutionTextFromChartRow(timeline, liveRows[0]);
+      const backDerived = shapingActionsFromTimeline(timeline, {
         centerBindOffShapingLine: backCenterExec?.shapingAtRcLine,
       });
       neckExec = generateNeckShoulderExecution({
-        startRC: preambleStartRcBeforeFirstShapingRow(backTimelineForChart[0]?.row ?? neckStartRC),
+        startRC: preambleStartRcBeforeFirstShapingRow(timeline[0]?.row ?? neckStartRC),
         centerNeck: center,
         leftShoulder: todoNeedle("left shoulder stitches"),
         rightShoulder: todoNeedle("right shoulder stitches"),
@@ -3889,17 +3608,14 @@ export function generateSleevelessBackPattern(
 
     if (frontLiveRows.length > 0) {
       frontNeckShoulderTimeline = frontTimeline;
-      frontNeckShoulderShapingChart = {
-        ...neckShoulderShapingChartFromRows(frontLiveRows, {
-          timeline: frontTimeline,
-          sleevelessFullWidthVNeckFront: isFrontVNeck,
-          ...(isSleevelessCardiganGarmentStyle(patternData) ? { sleevelessCardiganFront: true } : {}),
-          ...(frontArmholeNecklineOverlap
-            ? { frontVNeckArmholeComposition: frontArmholeNecklineOverlap }
-            : {}),
-        }),
-        ...(options?.useSetInArmhole === true ? { finishShoulderInsideRowBudget: true } : {}),
-      };
+      frontNeckShoulderShapingChart = neckShoulderShapingChartFromRows(frontLiveRows, {
+        timeline: frontTimeline,
+        sleevelessFullWidthVNeckFront: isFrontVNeck,
+        ...(isSleevelessCardiganGarmentStyle(patternData) ? { sleevelessCardiganFront: true } : {}),
+        ...(frontArmholeNecklineOverlap
+          ? { frontVNeckArmholeComposition: frontArmholeNecklineOverlap }
+          : {}),
+      });
       frontNeckShoulderChartUsesLiveRows = true;
 
       const firstRowCenterBo = centerBindOffAmountFirstTimelineRow(frontTimeline);
@@ -4013,14 +3729,11 @@ export function generateSleevelessBackPattern(
       });
     }
 
-    // A center-seam half is its own piece. Comparing it with the cardigan shoulder budget
-    // warns about a diagram this half does not use.
     if (
       backNeckShoulderTimeline &&
       frontNeckShoulderTimeline &&
       shoulderStitches !== undefined &&
-      shoulderStitches > 0 &&
-      !(options?.useSetInArmhole === true && centerSeamStitch > 0)
+      shoulderStitches > 0
     ) {
       const shoulderNotationSide = "right" as const;
       const frontShoulderBudget = isCardiganRoundHalfFront
@@ -4035,13 +3748,13 @@ export function generateSleevelessBackPattern(
       const backShoulderLines = shoulderShapingNotationLinesFromTimeline(
         backNeckShoulderTimeline,
         shoulderNotationSide,
-        neckShoulderShapingChart,
+        undefined,
         { shoulderStitchesBudget: shoulderStitches },
       );
       const frontShoulderLines = shoulderShapingNotationLinesFromTimeline(
         frontNeckShoulderTimeline,
         shoulderNotationSide,
-        frontNeckShoulderShapingChart,
+        undefined,
         { shoulderStitchesBudget: frontShoulderBudget },
       );
       if (backShoulderLines.join("\n") !== frontShoulderLines.join("\n")) {
@@ -4230,7 +3943,6 @@ export function generateSleevelessBackPattern(
     frontSvgLastRc: fb.last,
     backFirstShapingRowPassedToTimeline: neckStartRC,
     frontFirstShapingRowPassedToTimeline: frontNecklineStartRC,
-    ...(centerSeamStitch > 0 ? { centerSeamStitch: true as const } : {}),
     ...(isCardiganHalfFrontBody && cardiganHalfLeftCastOnSts !== undefined
       ? {
           cardiganHalfLeftCastOnSts: cardiganHalfLeftCastOnSts,
@@ -4328,7 +4040,6 @@ export function generateSleevelessBackPattern(
     shoulderStitches,
     alineBodyShaping,
     backRoundNeckPlan,
-    disjointHoldRanges: true,
   });
 
   const cardiganFrontAlineShaping =
@@ -4370,7 +4081,7 @@ export function generateSleevelessBackPattern(
           necklineStitches,
           shoulderStitches,
           armholeInstructionStyle: "cardiganHalfLeftFront",
-          castOnForPieceLabel: cardiganHalfSide === "right" ? "the right front" : "the left front",
+          castOnForPieceLabel: "the left front",
           alineBodyShaping: cardiganFrontAlineShaping,
           alineShapingEdgeScope: "armholeEdgeOnly",
         })
@@ -4381,8 +4092,8 @@ export function generateSleevelessBackPattern(
   const necklineStitchesForFrontSummary =
     necklineStitches === undefined
       ? undefined
-      : isCardiganRoundHalfFront || centerSeamStitch > 0
-        ? Math.max(1, Math.round(necklineStitches / 2)) + centerSeamStitch
+      : isCardiganRoundHalfFront
+        ? Math.max(1, Math.round(necklineStitches / 2))
         : necklineStitches;
 
   const displayRows = mergeAdjacentPlainKnitBlocks(backDisplayRowsRaw);
@@ -4398,7 +4109,7 @@ export function generateSleevelessBackPattern(
       neckChartRows: frontNeckShoulderShapingChart.rows,
       necklineStitches: necklineStitchesForFrontSummary,
       fullNecklineStitches: necklineStitches,
-      shoulderStitches: isCardiganRoundHalfFront || centerSeamStitch > 0
+      shoulderStitches: isCardiganRoundHalfFront
         ? Math.max(
             1,
             (cardiganFrontPostArmholeSts ??
@@ -4407,27 +4118,14 @@ export function generateSleevelessBackPattern(
               0) - (necklineStitchesForFrontSummary ?? 0),
           )
         : shoulderStitches,
-      pieceTitle: isCardiganHalfFrontBody
-        ? cardiganHalfSide === "right"
-          ? "RIGHT FRONT"
-          : "LEFT FRONT"
-        : undefined,
-      castOnForPieceLabel: isCardiganHalfFrontBody
-        ? cardiganHalfSide === "right"
-          ? "the right front"
-          : "the left front"
-        : undefined,
+      pieceTitle: isCardiganHalfFrontBody ? "LEFT FRONT" : undefined,
       introIsCardiganHalf: isCardiganHalfFrontBody,
-      centerSeamStitch: centerSeamStitch > 0,
       garmentArmholeStartRC: armholeStartRC,
       isVNeck: isSleevelessVNeckChoice(patternData),
       armholeNecklineOverlap: frontArmholeNecklineOverlap,
       armholeBindOffSts: armholeMathResult?.bindOffSts,
       armholeDecreaseSts: armholeMathResult?.decreaseSts,
       stitchesAfterArmhole: stitchesAfterArmhole,
-      setInFrontRoundNeckPlan:
-        !isCardigan && !isFrontVNeck ? frontRoundNeckPlan : undefined,
-      setInPreserveArmholeSection: options?.useSetInArmhole === true,
     })
   );
 
@@ -4454,9 +4152,7 @@ export function generateSleevelessBackPattern(
     warnings.push(...bustDart.warnings);
   }
   const frontDisplayRows = mergeAdjacentPlainKnitBlocks(
-    options?.omitBustDart === true
-      ? frontDisplayRowsBase
-      : insertBustDartIntoFrontBodyDisplayRows(frontDisplayRowsBase, bustDart, {
+    insertBustDartIntoFrontBodyDisplayRows(frontDisplayRowsBase, bustDart, {
       formatRc: formatRcColon,
       knitToRcLine: (targetRc) => `Knit to RC ${Math.max(0, Math.floor(targetRc))}.`,
       knitRowsToRcLine: (rows, targetRc) =>
@@ -4474,7 +4170,6 @@ export function generateSleevelessBackPattern(
 
   return {
     warnings,
-    ...(setInArmholePlan ? { setInArmholePlan } : {}),
     lines,
     displayRows: attachNecklinePrintInstructions(displayRows, backNeckShoulderTimeline, firstArmholeRCNum),
     frontDisplayRows: attachNecklinePrintInstructions(

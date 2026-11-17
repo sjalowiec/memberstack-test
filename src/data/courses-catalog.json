@@ -92,15 +92,14 @@
       "access": "member",
       "description": "A guided start-to-finish path for new machine knitters.",
       "href": "/courses/33",
-      "buttonLabel": "View Course",
-      "thumbnail": "/images/courses/beginner.webp"
+      "buttonLabel": "View Course"
     },
     {
       "slug": "ribber-basic-bootcamp",
       "title": "Ribber Basic Bootcamp",
       "category": "Getting Started",
       "catalogStatus": "available",
-      "access": "member",
+      "access": "purchase",
       "description": "Get comfortable with your ribber through hands-on practice: cast on, bind off, needle arrangements, and double-bed fabrics.",
       "href": "/courses/66",
       "buttonLabel": "View Course",

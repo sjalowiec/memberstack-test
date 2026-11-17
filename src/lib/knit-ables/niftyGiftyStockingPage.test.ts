@@ -47,7 +47,7 @@ function pngSize(filePath: string): { width: number; height: number } {
 }
 
 describe("Nifty Gifty Stocking Knit-able", () => {
-  it("stays unpublished until Watson saves a date", () => {
+  it("is public on November 5, 2026, after Christmas Stockings on the homepage", () => {
     expect(NIFTY_GIFTY_STOCKING_PATH).toBe("/knit-ables/nifty-gifty-stocking");
     expect(NIFTY_GIFTY_STOCKING_CANONICAL_URL).toBe(
       "https://knititnow.com/knit-ables/nifty-gifty-stocking",
@@ -60,7 +60,13 @@ describe("Nifty Gifty Stocking Knit-able", () => {
     expect(pageSource).toContain("knitAbleAccess.visible");
     expect(pageSource).toContain("applyKnitAbleCacheHeaders");
     expect(pageSource).toContain("`${NIFTY_GIFTY_STOCKING_TITLE} | Knit it Now`");
-    expect(KNIT_ABLE_INITIAL_PUBLISH_DATES["nifty-gifty-stocking"]).toBeUndefined();
+    expect(KNIT_ABLE_INITIAL_PUBLISH_DATES["nifty-gifty-stocking"]).toBe("2026-11-05");
+    expect(KNIT_ABLE_INITIAL_PUBLISH_DATES["christmas-stockings-your-way"]).toBeUndefined();
+    const homepage = readFileSync(resolve("src/pages/index.astro"), "utf8");
+    expect(homepage).toContain('id="home-featured-knitable-heading"');
+    expect(homepage).toContain("Christmas Stockings, Your Way");
+    expect(homepage).toContain('href="/knit-ables/christmas-stockings-your-way"');
+    expect(homepage).not.toContain("/knit-ables/nifty-gifty-stocking");
     expect(KNIT_ABLES_CARDS[1]?.href).toBe(NIFTY_GIFTY_STOCKING_PATH);
     expect(KNIT_ABLES_CARDS[1]?.title).toBe(NIFTY_GIFTY_STOCKING_TITLE);
     expect(KNIT_ABLES_CARDS[1]?.description).toBe(NIFTY_GIFTY_STOCKING_CARD_COPY);

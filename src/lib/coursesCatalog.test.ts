@@ -164,8 +164,8 @@ describe("resolveCatalogStatus", () => {
     "shows available for published cleaned courses",
     () => {
       expect(resolveCatalogStatus("not-enough-needles", "coming-soon")).toBe("available");
-      expect(resolveCatalogStatus("beginner-workshop", "coming-soon")).toBe("available");
       expect(resolveCatalogStatus("ribber-basic-bootcamp", "coming-soon")).toBe("available");
+      expect(resolveCatalogStatus("beginner-workshop", "coming-soon")).toBe("available");
     },
     20_000,
   );
@@ -183,7 +183,7 @@ describe("public course catalog cleanup", () => {
     "mastering-the-silver-reed-sk840-a-comprehensive-course",
   ] as const;
 
-  it("lists the published catalog courses, including Ribber Basic Bootcamp under Getting Started", () => {
+  it("lists SK840 and Course 86 as the public catalog courses", () => {
     const sections = getCourseCatalogEntriesByCategory();
     expect(sections.map((section) => section.category)).toEqual([
       "Getting Started",
@@ -199,12 +199,20 @@ describe("public course catalog cleanup", () => {
     expect(sections[0]?.courses[1]).toMatchObject({
       title: "Ribber Basic Bootcamp",
       category: "Getting Started",
+      access: "purchase",
       href: "/courses/66",
-      buttonLabel: "View Course",
-      access: "member",
-      status: "available",
       thumbnail: "/images/courses/ribber.webp",
+      buttonLabel: "View Course",
     });
+    expect(sections[0]?.courses[0]?.title).toBe("Beginner Workshop");
+    expect(sections[0]?.courses[0]?.description).toBe(
+      "A guided start-to-finish path for new machine knitters.",
+    );
+    expect(sections[0]?.courses[0]?.href).toBe("/courses/33");
+    expect(sections[0]?.courses[0]?.buttonLabel).toBe("View Course");
+    expect(sections[0]?.courses[0]?.access).toBe("member");
+    expect(sections[0]?.courses[0]?.status).toBe("available");
+    expect(sections[0]?.courses[0]?.thumbnail).toBe("/images/courses/beginner.webp");
     expect(sections[1]?.courses.map((course) => course.slug)).toEqual([
       "mastering-the-silver-reed-sk840",
     ]);
@@ -215,6 +223,10 @@ describe("public course catalog cleanup", () => {
       "brother-kh-kr-260-quick-start",
       "ultimate-brother-930-940-workshop",
     ]);
+    expect(sections[3]?.courses[1]?.href).toBe("/courses/103");
+    expect(sections[3]?.courses[1]?.access).toBe("purchase");
+    expect(sections[3]?.courses[1]?.status).toBe("available");
+    expect(sections[3]?.courses[1]?.thumbnail).toBe("/images/courses/940_course_thumb.webp");
     expect(sections[3]?.courses[0]?.href).toBe("/courses/87");
     expect(sections[3]?.courses[0]?.buttonLabel).toBe("View Course");
     expect(sections[3]?.courses[0]?.access).toBe("purchase");
@@ -274,7 +286,6 @@ describe("public course catalog cleanup", () => {
     for (const slug of hiddenPublicCatalogSlugs) {
       expect(slugs).not.toContain(slug);
     }
-    expect(slugs).toContain("ribber-basic-bootcamp");
     expect(getCourseCatalogCategories()).toEqual([
       "Getting Started",
       "Silver Reed",
@@ -357,7 +368,15 @@ describe("groupCourseCatalogSections", () => {
       "beginner-workshop",
       "ribber-basic-bootcamp",
     ]);
-    expect(sections[0]?.courses[1]?.href).toBe("/courses/66");
+    expect(sections[0]?.courses[1]).toMatchObject({
+      title: "Ribber Basic Bootcamp",
+      href: "/courses/66",
+      thumbnail: "/images/courses/ribber.webp",
+      category: "Getting Started",
+    });
+    expect(sections.filter((section) => section.courses.some((course) => course.href === "/courses/66"))).toHaveLength(1);
+    expect(sections[0]?.courses[0]?.access).toBe("member");
+    expect(sections[0]?.courses[0]?.href).toBe("/courses/33");
     expect(sections[1]?.courses.map((course) => course.slug)).toEqual([
       "mastering-the-silver-reed-sk840",
       "taitexma-th-tr-160-getting-started",
@@ -414,7 +433,7 @@ describe("groupCourseCatalogSections", () => {
 
     const published = sections.flatMap((section) => section.courses);
     expect(published.filter((course) => course.status === "available")).toHaveLength(9);
+    expect(published.filter((course) => course.href === "/courses/66")).toHaveLength(1);
     expect(published.map((course) => course.slug)).toContain("lk-150-quick-start");
-    expect(published.map((course) => course.slug)).toContain("ribber-basic-bootcamp");
   });
 });

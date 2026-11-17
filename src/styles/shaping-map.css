@@ -163,27 +163,6 @@
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
-/* Armhole-marker row. Distinct from the black shaping path and the stitch-count labels. */
-.shaping-map-armhole-marker-line {
-  fill: none;
-  stroke: #1d4e89;
-  stroke-width: 1.75;
-  stroke-dasharray: 2 3;
-}
-
-.shaping-map-armhole-marker-tick {
-  fill: #1d4e89;
-  stroke: #ffffff;
-  stroke-width: 1;
-}
-
-.shaping-map-armhole-marker-label {
-  fill: #1d4e89;
-  font-size: 13px;
-  font-weight: 700;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-}
-
 .shaping-map-practice {
   fill: rgba(183, 167, 224, 0.14);
   stroke: #111111;
@@ -420,33 +399,9 @@ button.ns-visual-guides__preview:focus-visible .ns-visual-guides__zoom {
   max-height: 260px;
 }
 
-/* Enlarged map inside the shared diagram modal.
-   The shared modal sizes every SVG to min(90vw, 900px) and centers it in a grid.
-   A tall shaping map then overflows, and that centering clips the edge labels.
-   Give this dialog a definite width and let the viewBox meet inside the viewport. */
-.sleeveless-diagram-modal__dialog:has(.shaping-map__svg--enlarged) {
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
-  width: min(92vw, 760px);
-  max-height: 92vh;
-  overflow: auto;
-}
-
-.sleeveless-diagram-modal__content:has(.shaping-map__svg--enlarged) {
-  display: block;
-  min-height: 0;
-  max-height: none;
-  overflow: visible;
-}
-
+/* Enlarged map inside the shared diagram modal: keep it readable (full labels + grid). */
 .sleeveless-diagram-modal__content .shaping-map__svg--enlarged {
-  display: block;
-  width: 100%;
-  height: auto;
-  min-width: 0;
-  max-width: 100%;
-  max-height: calc(92vh - 4.5rem);
+  min-width: min(88vw, 560px);
 }
 
 @media print {

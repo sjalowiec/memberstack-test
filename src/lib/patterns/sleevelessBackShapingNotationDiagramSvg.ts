@@ -8,7 +8,9 @@
 
 import { collectInnerNeckDecreasePointsFromTimeline } from "./notationOverlaySvg";
 import { isSleevelessShapedBodyShape } from "./sleevelessAlineShaping";
+import { shapingActionRowNumbers } from "./evenShapingSchedule";
 import {
+  armholeBindOffDecreaseFromEachSide,
   buildBackJapaneseNotationReplacements,
   formatRcNotation,
   garmentRcAtArmholeStart,
@@ -37,13 +39,6 @@ import {
   type StitchDecreasePoint,
 } from "./shapingNotationCompress";
 import { collectCompleteShoulderShapingPoints } from "./shoulderShapingNotation";
-import {
-  armholeTopBaseline,
-  notationElbowLeader,
-  placeUpwardStackClearOfCeiling,
-  rcBaselineGap,
-  separateBaseline,
-} from "./shapingNotationCrowdLayout";
 import type { SleevelessBackPatternResult } from "./sleevelessPatternOutput";
 
 const VB_W = SLEEVELESS_BACK_GARMENT_VB_W;
@@ -129,6 +124,13 @@ type NotationLabels = {
   rcShoulderStart: string;
 };
 
+type BackArmholeEvent = {
+  kind: "bindOff" | "decrease";
+  garmentRc: number;
+  localRc: number;
+  amount: number;
+};
+
 function rightBodyOutlineXAtY(frame: NotationFrame, y: number): number {
   if (frame.bodyDirection === "straight") return frame.right;
   if (y >= frame.bodyShapeStartY - 0.01) return frame.hemRight;
@@ -204,6 +206,18 @@ export function sleevelessBackShoulderNotationLines(
 
 function displayRcAfterArmholeReset(garmentRc: number, armholeStart: number): number {
   return Math.max(0, Math.floor(garmentRc) - Math.floor(armholeStart));
+}
+
+function backArmholeDecreaseEvents(
+  armholeStart: number,
+  decreaseSts: number,
+): BackArmholeEvent[] {
+  return shapingActionRowNumbers(2, decreaseSts, 2).map((localRc) => ({
+    kind: "decrease" as const,
+    garmentRc: armholeStart + localRc,
+    localRc,
+    amount: 1,
+  }));
 }
 
 function buildFrame(
@@ -367,15 +381,7 @@ export function buildSleevelessBackShapingNotationDiagramSvg(
   const tapered =
     usesSleevelessBackAlineBodySilhouette(model) || frame.bodyDirection !== "straight";
   const shoulderSts = shoulderPasses.reduce((sum, p) => sum + Math.max(0, p.amount), 0);
-  const rightArmholeEvents = model.armhole.events.filter((event) => event.side === "right");
-  const decreaseEvents = rightArmholeEvents
-    .filter((event) => event.kind === "decrease")
-    .map((event) => ({
-      kind: "decrease" as const,
-      garmentRc: event.garmentRc,
-      localRc: event.garmentRc - armholeStart,
-      amount: event.amount,
-    }));
+  const decreaseEvents = backArmholeDecreaseEvents(armholeStart, decreaseSts);
   const timeline = backTimeline(result);
   const neckPointsTimeline = collectInnerNeckDecreasePointsFromTimeline(timeline, "right");
   const gutterX = Math.max(8, Math.min(frame.left, frame.hemLeft) - 10);
@@ -451,12 +457,7 @@ export function buildSleevelessBackShapingNotationDiagramSvg(
       : Math.abs(frame.neckStartY - frame.shoulderY) < 1.5
         ? RC_RESET_GAP
         : 0;
-  const neckRcY = separateBaseline(
-    frame.neckStartY + neckStartOffset,
-    [resetY, frame.armholeStartY],
-    rcBaselineGap(FS_RC),
-    { min: 16, max: VB_H - 16 },
-  );
+  const neckRcY = frame.neckStartY + neckStartOffset;
   const shoulderRcY = frame.shoulderY;
   /**
    * Neck start and shoulder start are consecutive garment rows on a shallow Back.
@@ -485,15 +486,8 @@ export function buildSleevelessBackShapingNotationDiagramSvg(
     );
   }
 
-  for (const event of rightArmholeEvents.filter((item) => item.kind === "bindOff")) {
-    parts.push(
-      eventHook(
-        "armhole-event",
-        event.garmentRc - armholeStart,
-        event.garmentRc,
-        sleevelessBackYAtRc(event.garmentRc, bands),
-      ),
-    );
+  if (bindOffSts > 0) {
+    parts.push(eventHook("armhole-event", 0, armholeStart, frame.armholeStartY));
   }
   for (const ev of decreaseEvents) {
     parts.push(eventHook("armhole-event", ev.localRc, ev.garmentRc, sleevelessBackYAtRc(ev.garmentRc, bands)));
@@ -536,29 +530,10 @@ export function buildSleevelessBackShapingNotationDiagramSvg(
       line,
     })),
   ].filter((entry) => entry.line.length > 0);
-  const armholePlaced = placeUpwardStackClearOfCeiling({
-    count: armholeStack.length,
-    startY: armholeBoY,
-    gap: ARMHOLE_NOTATION_GAP,
-    topBaseline: armholeTopBaseline(frame.shoulderY, FS_NOTATION),
-    belowY: frame.armholeStartY + ARMHOLE_NOTATION_GAP,
-  });
-  const armholeYs = armholePlaced.ys;
   for (const [i, entry] of armholeStack.entries()) {
-    const y = armholeYs[i]!;
+    const y = armholeBoY - i * ARMHOLE_NOTATION_GAP;
     parts.push(
       `<text data-role="${entry.role}" data-notation="${escapeXml(entry.notation)}" data-label-zone="armhole" data-stack-order="${i}" x="${fmtNum(armholeLabelX)}" y="${fmtNum(y)}" text-anchor="start" fill="${MUTED}" ${textFont(FS_NOTATION)}>${escapeXml(entry.line)}</text>`,
-    );
-  }
-  if (armholePlaced.firstOverflow >= 0) {
-    parts.push(
-      notationElbowLeader({
-        role: "armhole-label-leader",
-        edgeX: frame.afterRight,
-        edgeY: frame.lastArmholeY,
-        labelX: armholeLabelX,
-        labelY: armholeYs[armholePlaced.firstOverflow]!,
-      }),
     );
   }
 

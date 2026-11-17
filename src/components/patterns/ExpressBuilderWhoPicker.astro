@@ -1,36 +1,23 @@
 ---
 /** Shared Women / Men / Kids / Baby text buttons for sweater Pattern Builders. */
 
-interface WhoOption {
-  value: string;
-  label: string;
-}
-
 interface Props {
   labelledBy: string;
-  /** Set-In Sleeve passes Misses / Women's / Men's. Other builders keep the default four. */
-  whoOptions?: readonly WhoOption[];
 }
 
-/** Presentation-only labels. Default values stay `women` / `men` / `kids` / `baby` for sizing. */
-const defaultWhoOptions = [
+const { labelledBy } = Astro.props;
+
+/** Presentation-only labels. Values stay `women` / `men` / `kids` / `baby` for sizing. */
+const whoOptions = [
   { value: "women", label: "Women" },
   { value: "men", label: "Men" },
   { value: "kids", label: "Kids" },
   { value: "baby", label: "Baby" },
 ] as const;
-
-const { labelledBy, whoOptions = defaultWhoOptions } = Astro.props;
-const usesAdultRanges = whoOptions.some((opt) => opt.value === "plus");
 ---
 
 <div
-  class:list={[
-    "express-options--who",
-    "express-options--who-text",
-    "hat-length-picker__grid",
-    { "express-options--who-ranges": usesAdultRanges },
-  ]}
+  class="express-options--who express-options--who-text hat-length-picker__grid"
   role="group"
   aria-labelledby={labelledBy}
 >

@@ -182,6 +182,27 @@ function resetOutlineExpandState() {
 const lessonDrafts = new Map<string, LessonRecord>();
 const lessonSavedJson = new Map<string, string>();
 
+type EditorialInfo = {
+  draftRevisionId: string | null;
+  previewedRevisionId: string | null;
+  publishedRevisionId: string | null;
+};
+
+let editorial: EditorialInfo = {
+  draftRevisionId: null,
+  previewedRevisionId: null,
+  publishedRevisionId: null,
+};
+
+function rememberEditorial(info: EditorialInfo | null | undefined) {
+  if (!info) return;
+  editorial = {
+    draftRevisionId: info.draftRevisionId ?? null,
+    previewedRevisionId: info.previewedRevisionId ?? null,
+    publishedRevisionId: info.publishedRevisionId ?? null,
+  };
+}
+
 const dragState = { kind: null as "item" | "lesson" | null, index: null as number | null };
 
 const dom = {
@@ -205,7 +226,11 @@ const dom = {
   courseThumbnailPreviewEmpty: null as HTMLElement | null,
   courseSettingsSaveBtn: null as HTMLButtonElement | null,
   courseSettingsPanel: null as HTMLDetailsElement | null,
-  previewLink: null as HTMLAnchorElement | null,
+  previewBtn: null as HTMLButtonElement | null,
+  publishBtn: null as HTMLButtonElement | null,
+  newTitle: null as HTMLInputElement | null,
+  newSlug: null as HTMLInputElement | null,
+  createCourseBtn: null as HTMLButtonElement | null,
   lessonList: null as HTMLElement | null,
   addLessonBtn: null as HTMLButtonElement | null,
   deleteLessonBtn: null as HTMLButtonElement | null,
@@ -281,21 +306,11 @@ function galleryIntroEditorHtml(component: Record<string, unknown>): string {
   return "";
 }
 
-function updateCoursePreviewLink(course: Record<string, unknown> | undefined, lessonSlug?: string | null) {
-  if (!dom.previewLink || currentCourseId == null) return;
-  const slug = String(course?.slug ?? "").trim();
-  const lessons = Array.isArray(courseData?.lessons) ? (courseData.lessons as LessonSlugSource[]) : [];
-  const previewLessonSlug = lessonSlug ? urlLessonSlug(lessons, lessonSlug) : "";
-  if (slug) {
-    const base = `/courses/legacy/${encodeURIComponent(slug)}?preview=true`;
-    dom.previewLink.href = previewLessonSlug
-      ? `${base.replace("?preview=true", "")}/${encodeURIComponent(previewLessonSlug)}?preview=true`
-      : base;
-    return;
-  }
-  dom.previewLink.href = lessonSlug
-    ? `/dev/course-preview/${currentCourseId}/${lessonSlug}`
-    : `/dev/course-preview/${currentCourseId}`;
+function updateCoursePreviewLink(
+  _course?: Record<string, unknown>,
+  _lessonSlug?: string | null,
+) {
+  // Preview opens the saved draft from the Preview button.
 }
 
 function updateCourseStatusSelectStyles() {
@@ -699,7 +714,11 @@ function bindDom() {
   dom.courseThumbnailPreviewEmpty = document.getElementById("course-editor-thumbnail-preview-empty");
   dom.courseSettingsSaveBtn = document.getElementById("course-editor-settings-save") as HTMLButtonElement | null;
   dom.courseSettingsPanel = document.getElementById("course-editor-settings-panel") as HTMLDetailsElement | null;
-  dom.previewLink = document.getElementById("course-editor-preview-link") as HTMLAnchorElement | null;
+  dom.previewBtn = document.getElementById("course-editor-preview") as HTMLButtonElement | null;
+  dom.publishBtn = document.getElementById("course-editor-publish") as HTMLButtonElement | null;
+  dom.newTitle = document.getElementById("course-editor-new-title") as HTMLInputElement | null;
+  dom.newSlug = document.getElementById("course-editor-new-slug") as HTMLInputElement | null;
+  dom.createCourseBtn = document.getElementById("course-editor-create") as HTMLButtonElement | null;
   dom.lessonList = document.getElementById("course-editor-lessons");
   dom.addLessonBtn = document.getElementById("course-editor-add-lesson") as HTMLButtonElement | null;
   dom.deleteLessonBtn = document.getElementById("course-editor-delete-lesson") as HTMLButtonElement | null;
@@ -965,6 +984,8 @@ type CourseActionPayload = {
   lesson?: LessonRecord;
   lessonSlug?: string;
   backupPath?: string;
+  editorial?: EditorialInfo;
+  courseId?: number;
 };
 
 function allLessonsForIdScope(): LessonRecord[] {
@@ -987,6 +1008,7 @@ async function postCourseAction(
   if (!res.ok || !payload.ok) {
     throw new Error(payload.error || "Course action failed.");
   }
+  rememberEditorial(payload.editorial);
   return payload;
 }
 
@@ -1182,6 +1204,13 @@ function isLessonDirty(slug: string) {
   const saved = lessonSavedJson.get(slug);
   if (!draft || !saved) return false;
   return JSON.stringify(draft) !== saved;
+}
+
+function courseHasUnsavedEdits(): boolean {
+  for (const slug of lessonDrafts.keys()) {
+    if (isLessonDirty(slug)) return true;
+  }
+  return isCourseSettingsDirty();
 }
 
 function typeMeta(type: string) {
@@ -5744,9 +5773,7 @@ function selectLesson(slug: string, force = false): boolean {
     lessonSavedJson.set(slug, JSON.stringify(cloneLesson(lesson)));
   }
 
-  if (dom.previewLink && currentCourseId != null) {
-    updateCoursePreviewLink(courseData?.course, slug);
-  }
+  updateCoursePreviewLink(courseData?.course, slug);
   if (dom.courseTitle) {
     dom.courseTitle.value = String(courseData?.course?.title ?? "");
     dom.courseTitle.readOnly = true;
@@ -5779,6 +5806,103 @@ function findEmptyBlockSlugs(lesson: LessonRecord) {
     .map((block) => String(block.slug ?? ""));
 }
 
+function fillCourseSelect() {
+  if (!dom.courseSelect) return;
+  dom.courseSelect.innerHTML = courseCatalog
+    .map(
+      (c) => `<option value="${c.id}">${escapeHtml(formatCourseCatalogLabel(c))}</option>`,
+    )
+    .join("");
+}
+
+async function previewDraft() {
+  if (currentCourseId == null) return;
+  if (courseHasUnsavedEdits()) {
+    setStatus("Save the draft before preview.", "is-error");
+    return;
+  }
+  if (!editorial.draftRevisionId) {
+    setStatus("Save a draft before preview.", "is-error");
+    return;
+  }
+  setStatus("Opening the draft preview…");
+  try {
+    const payload = await postCourseAction("previewDraft", {
+      revisionId: editorial.draftRevisionId,
+    });
+    const revisionId = payload.editorial?.draftRevisionId ?? editorial.draftRevisionId;
+    window.open(
+      `/admin/course-content/preview/${currentCourseId}?revision=${encodeURIComponent(revisionId)}`,
+      "_blank",
+      "noopener",
+    );
+    setStatus("Draft preview opened. Students still see the published course.", "is-success");
+  } catch (err) {
+    setStatus(err instanceof Error ? err.message : "Could not preview the draft.", "is-error");
+  }
+}
+
+async function publishDraft() {
+  if (currentCourseId == null) return;
+  if (courseHasUnsavedEdits()) {
+    setStatus("Save the draft before publishing.", "is-error");
+    return;
+  }
+  if (
+    !editorial.draftRevisionId ||
+    editorial.previewedRevisionId !== editorial.draftRevisionId
+  ) {
+    setStatus("Preview this draft before publishing.", "is-error");
+    return;
+  }
+  if (!window.confirm("Publish this previewed draft for students?")) return;
+  setStatus("Publishing the previewed draft…");
+  try {
+    await postCourseAction("publishDraft", { revisionId: editorial.draftRevisionId });
+    setStatus("Published the previewed draft.", "is-success");
+  } catch (err) {
+    setStatus(err instanceof Error ? err.message : "Could not publish the draft.", "is-error");
+  }
+}
+
+async function createCourse() {
+  const title = dom.newTitle?.value.trim() ?? "";
+  const slug = dom.newSlug?.value.trim() ?? "";
+  if (!title) {
+    setStatus("A course title is required.", "is-error");
+    return;
+  }
+  setStatus("Creating a private course…");
+  try {
+    const res = await fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "createCourse", title, slug }),
+    });
+    const payload = (await res.json()) as CourseActionPayload;
+    if (!res.ok || !payload.ok || !payload.courseId) {
+      throw new Error(payload.error || "Could not create the course.");
+    }
+    const catalogRes = await fetch(API_URL);
+    const catalogPayload = (await catalogRes.json()) as {
+      ok?: boolean;
+      courses?: CourseCatalogEntry[];
+      error?: string;
+    };
+    if (!catalogRes.ok || !catalogPayload.ok) {
+      throw new Error(catalogPayload.error || "The course was created, but the list did not reload.");
+    }
+    courseCatalog = catalogPayload.courses ?? [];
+    fillCourseSelect();
+    if (dom.newTitle) dom.newTitle.value = "";
+    if (dom.newSlug) dom.newSlug.value = "";
+    await loadCourse(payload.courseId);
+    setStatus("Private course created. Students cannot see it until you publish.", "is-success");
+  } catch (err) {
+    setStatus(err instanceof Error ? err.message : "Could not create the course.", "is-error");
+  }
+}
+
 async function saveLesson(fromRaw = false): Promise<boolean> {
   if (!selectedLessonSlug || currentCourseId == null) return false;
   if (lessonSaveInFlight) return false;
@@ -5788,7 +5912,7 @@ async function saveLesson(fromRaw = false): Promise<boolean> {
   const scrollSnapshot = captureScrollSnapshot();
   captureSnippetsOpen();
   const saveButton = fromRaw ? dom.advancedSaveBtn : dom.saveBtn;
-  const saveButtonLabel = fromRaw ? "Save lesson from JSON" : "Save lesson";
+  const saveButtonLabel = fromRaw ? "Save draft from JSON" : "Save draft";
 
   if (fromRaw && dom.rawLesson) {
     try {
@@ -5863,7 +5987,11 @@ async function saveLesson(fromRaw = false): Promise<boolean> {
     }
 
     const refreshRes = await fetch(`${API_URL}?courseId=${currentCourseId}&reload=${Date.now()}`);
-    const refreshPayload = (await refreshRes.json()) as { ok?: boolean; course?: CourseRecord };
+    const refreshPayload = (await refreshRes.json()) as {
+      ok?: boolean;
+      course?: CourseRecord;
+      editorial?: EditorialInfo;
+    };
     const refreshedLesson = refreshPayload.course?.lessons?.find(
       (item) => String(item.slug ?? "") === savedLessonSlug,
     );
@@ -5879,6 +6007,7 @@ async function saveLesson(fromRaw = false): Promise<boolean> {
       );
     }
 
+    rememberEditorial(refreshPayload.editorial);
     setLessonDraft(savedLessonSlug, JSON.parse(JSON.stringify(payload.storedLesson)) as LessonRecord);
     lessonSavedJson.set(savedLessonSlug, JSON.stringify(payload.storedLesson));
     applyCourseFromServer(refreshPayload.course, {
@@ -5891,11 +6020,11 @@ async function saveLesson(fromRaw = false): Promise<boolean> {
     restoreScrollSnapshot(pinnedEditorView?.scroll ?? scrollSnapshot);
     updateSaveState();
 
-    const backupName = payload.backupPath
-      ? String(payload.backupPath).split(/[/\\]/).pop()
-      : "created";
     setSaveButtonSaved(saveButton);
-    confirmSaveSuccess("Lesson saved", `Lesson saved. Backup: ${backupName}`);
+    confirmSaveSuccess(
+      "Draft saved",
+      "Draft saved. Students still see the published course until you publish.",
+    );
     return true;
   } catch (err) {
     resetSaveButtonSaving(saveButton);
@@ -5944,13 +6073,19 @@ async function loadCourse(
 
   try {
     const res = await fetch(`${API_URL}?courseId=${courseId}`);
-    const payload = (await res.json()) as { ok?: boolean; error?: string; course?: CourseRecord };
+    const payload = (await res.json()) as {
+      ok?: boolean;
+      error?: string;
+      course?: CourseRecord;
+      editorial?: EditorialInfo;
+    };
     if (!res.ok || !payload.ok || !payload.course) {
       throw new Error(payload.error || "Could not load course.");
     }
 
     currentCourseId = courseId;
     persistSelectedCourse(courseId);
+    rememberEditorial(payload.editorial);
     courseData = payload.course;
     lessonDrafts.clear();
     lessonSavedJson.clear();
@@ -6024,6 +6159,15 @@ export function initCourseContentEditor() {
   dom.sequencePrev?.addEventListener("click", () => navigateEditorSequence("prev"));
   dom.sequenceNext?.addEventListener("click", () => navigateEditorSequence("next"));
   dom.saveBtn?.addEventListener("click", () => saveLesson(false));
+  dom.previewBtn?.addEventListener("click", () => {
+    void previewDraft();
+  });
+  dom.publishBtn?.addEventListener("click", () => {
+    void publishDraft();
+  });
+  dom.createCourseBtn?.addEventListener("click", () => {
+    void createCourse();
+  });
   dom.revertBtn?.addEventListener("click", revertLesson);
   dom.lessonTitleInput?.addEventListener("input", () => {
     if (!dom.lessonTitleInput) return;
@@ -6120,14 +6264,7 @@ export function initCourseContentEditor() {
       if (!res.ok || !payload.ok) throw new Error(payload.error || "Could not load courses.");
 
       courseCatalog = payload.courses ?? [];
-      if (dom.courseSelect) {
-        dom.courseSelect.innerHTML = courseCatalog
-          .map(
-            (c) =>
-              `<option value="${c.id}">${escapeHtml(formatCourseCatalogLabel(c))}</option>`,
-          )
-          .join("");
-      }
+      fillCourseSelect();
 
       const allowedCourseIds = courseCatalog.map((course) => course.id);
       const nav = parseEditorNavigationState(window.location.search, allowedCourseIds);

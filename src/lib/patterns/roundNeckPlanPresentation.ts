@@ -44,16 +44,6 @@ function appendShapingRowListAfterSentence(line: string, rows: readonly number[]
   return parens ? `${line} ${parens}` : line;
 }
 
-function deepStairWrittenLine(steps: readonly number[], rows: readonly number[]): string {
-  const stairLine = `At the neck edge, bind off ${steps.join(", then ")} stitch${steps.length === 1 && steps[0] === 1 ? "" : "es"} on alternate (neck-edge) rows.`;
-  return appendShapingRowListAfterSentence(stairLine, rows);
-}
-
-function deepSingleWrittenLine(count: number, rows: readonly number[]): string {
-  const singleLine = `Decrease 1 stitch at the neck edge every other row ${count} time${count === 1 ? "" : "s"}.`;
-  return appendShapingRowListAfterSentence(singleLine, rows);
-}
-
 export type RoundNeckBackShallowExecutionOptions = {
   /** Full back body width in stitches — enables needle-range execution instructions. */
   bodyWidthStitches: number;
@@ -109,49 +99,6 @@ function sidePlan(
   side: RoundNeckPlanSide,
 ): RoundNecklineSidePlan {
   return side === "right" ? plan.right : plan.left;
-}
-
-function neckEdgeStitchTotal(side: RoundNecklineSidePlan): number {
-  return (
-    side.holdGroups.reduce((sum, n) => sum + n, 0) +
-    side.stairSteps.reduce((sum, n) => sum + n, 0) +
-    side.singleDecreaseCount
-  );
-}
-
-function stitchWord(n: number): string {
-  return n === 1 ? "stitch" : "stitches";
-}
-
-/**
- * Initial shoulder-section count (needles in work at the divide, including neckline
- * stitches still to shape) versus the finished shoulder left after that shaping.
- */
-export function shoulderSectionBreakdownLines(
-  leftSectionStitches: number,
-  rightSectionStitches: number,
-  leftNeckEdgeStitches: number,
-  rightNeckEdgeStitches: number,
-): string[] {
-  const describe = (label: string, section: number, neck: number): string | null => {
-    const finished = section - neck;
-    if (section <= 0 || neck <= 0 || finished <= 0) return null;
-    return `The ${label} has ${section} ${stitchWord(section)} in work. Shape ${neck} ${stitchWord(neck)} at the neckline edge. The finished shoulder is ${finished} ${stitchWord(finished)}.`;
-  };
-  if (
-    leftSectionStitches === rightSectionStitches &&
-    leftNeckEdgeStitches === rightNeckEdgeStitches
-  ) {
-    const finished = leftSectionStitches - leftNeckEdgeStitches;
-    if (leftSectionStitches <= 0 || leftNeckEdgeStitches <= 0 || finished <= 0) return [];
-    return [
-      `Each shoulder section has ${leftSectionStitches} ${stitchWord(leftSectionStitches)} in work. Shape ${leftNeckEdgeStitches} ${stitchWord(leftNeckEdgeStitches)} at the neckline edge. The finished shoulder is ${finished} ${stitchWord(finished)}.`,
-    ];
-  }
-  return [
-    describe("First Shoulder section", rightSectionStitches, rightNeckEdgeStitches),
-    describe("Second Shoulder section", leftSectionStitches, leftNeckEdgeStitches),
-  ].filter((line): line is string => Boolean(line));
 }
 
 /** Shallow machine-knit plan: short-row hold groups every other row (no stair bind-offs). */
@@ -312,13 +259,6 @@ function roundNeckBackShallowNeedleExecutionLines(
 /** Armhole-local RC label for sleeveless back-neck summary (e.g. `RC:049`). */
 export type RoundNeckBackShallowSleevelessSummaryOptions = RoundNeckBackShallowExecutionOptions & {
   necklineStartRcLabel?: string;
-  /**
-   * Name the center, the Second Shoulder, and the First Shoulder as three ranges that do not
-   * include each other. Sleeveless and Set-In Sleeve both use this. Pass `false` only for a
-   * caller that still wants the older combined hold (that range crosses the center and repeats
-   * the center stitches).
-   */
-  disjointHoldRanges?: boolean;
 };
 
 const SLEEVELESS_BACK_NECK_CHECKLIST_LINE =
@@ -355,70 +295,12 @@ export function roundNeckBackShallowSleevelessSummaryWrittenLines(
   const rightWorkRangeHtml = formatNeedleRangeHtml(
     formatNeedleRangeThrough(layout.rightShoulder.start, layout.rightShoulder.end),
   );
-  const leftShoulderRangeHtml = formatNeedleRangeHtml(
-    formatNeedleRangeThrough(layout.leftShoulder.start, layout.leftShoulder.end),
-  );
-
-  if (options?.disjointHoldRanges !== false) {
-    return [
-      ...(rcLine ? [rcLine] : []),
-      `Place center neckline needles ${centerRangeHtml} in hold${formatStitchCountValidation(counts.center)}.`,
-      `Put the Second Shoulder needles ${leftShoulderRangeHtml} into hold${formatStitchCountValidation(counts.leftShoulder)}.`,
-      `Work the First Shoulder on needles ${rightWorkRangeHtml}${formatStitchCountValidation(counts.rightShoulder)}.`,
-      ...shoulderSectionBreakdownLines(
-        counts.leftShoulder,
-        counts.rightShoulder,
-        neckEdgeStitchTotal(plan.left),
-        neckEdgeStitchTotal(plan.right),
-      ),
-      checklistLine,
-    ];
-  }
 
   return [
     ...(rcLine ? [rcLine] : []),
     `Place center neckline needles ${centerRangeHtml} in hold${formatStitchCountValidation(counts.center)}.`,
     `Put needles ${formatFirstSideHoldPhraseHtml(layout)} into hold${formatStitchCountValidation(counts.firstSideHold)}.`,
     `Work needles ${rightWorkRangeHtml} first${formatStitchCountValidation(counts.rightShoulder)}.`,
-    checklistLine,
-  ];
-}
-
-/**
- * Set-in sleeve front setup. Needle ranges come from the same bed layout as the back.
- * Round-neck sides are First Shoulder and Second Shoulder. This does not change stitch counts.
- */
-export function roundNeckFrontSetInSetupWrittenLines(
-  plan: RoundNecklinePlanResult | RoundNecklineShapingResult,
-  bodyWidthStitches: number,
-): string[] {
-  const checklistLine = SLEEVELESS_BACK_NECK_CHECKLIST_LINE;
-  if (bodyWidthStitches <= 0 || plan.centerBindOff <= 0) {
-    return ["Begin front neckline and shoulder shaping.", checklistLine];
-  }
-  const layout = computeShallowBackNeckNeedleLayout(bodyWidthStitches, plan.centerBindOff);
-  const { stitchCounts: counts } = layout;
-  const centerRangeHtml = formatCenterNeedleHoldPhraseHtml(layout);
-  const rightWorkRangeHtml = formatNeedleRangeHtml(
-    formatNeedleRangeThrough(layout.rightShoulder.start, layout.rightShoulder.end),
-  );
-  const leftShoulderRangeHtml = formatNeedleRangeHtml(
-    formatNeedleRangeThrough(layout.leftShoulder.start, layout.leftShoulder.end),
-  );
-  const centerLine = isShallowHoldRoundPlan(plan)
-    ? `Place center neckline needles ${centerRangeHtml} in hold${formatStitchCountValidation(counts.center)}.`
-    : `Remove center neckline needles ${centerRangeHtml} from work${formatStitchCountValidation(counts.center)}. Scrap off, bind off, or place these stitches on hold.`;
-  return [
-    "Begin front neckline and shoulder shaping.",
-    centerLine,
-    `Put the Second Shoulder needles ${leftShoulderRangeHtml} into hold${formatStitchCountValidation(counts.leftShoulder)}.`,
-    `Work the First Shoulder on needles ${rightWorkRangeHtml}${formatStitchCountValidation(counts.rightShoulder)}.`,
-    ...shoulderSectionBreakdownLines(
-      counts.leftShoulder,
-      counts.rightShoulder,
-      neckEdgeStitchTotal(plan.left),
-      neckEdgeStitchTotal(plan.right),
-    ),
     checklistLine,
   ];
 }
@@ -486,80 +368,33 @@ export function roundNeckPlanOneSideNeckEdgeWrittenLines(
 
   const lines: string[] = [];
   if (stairSteps.length > 0) {
-    lines.push(
-      deepStairWrittenLine(
-        stairSteps,
-        necklineStartRc !== undefined
-          ? shapingActionRowNumbers(necklineStartRc + 2, stairSteps.length, 2)
-          : [],
-      ),
-    );
+    const stairLine = `At the neck edge, bind off ${stairSteps.join(", then ")} stitch${stairSteps.length === 1 && stairSteps[0] === 1 ? "" : "es"} on alternate (neck-edge) rows.`;
+    if (necklineStartRc !== undefined) {
+      lines.push(
+        appendShapingRowListAfterSentence(
+          stairLine,
+          shapingActionRowNumbers(necklineStartRc + 2, stairSteps.length, 2),
+        ),
+      );
+    } else {
+      lines.push(stairLine);
+    }
   }
   if (singleDecreaseCount > 0) {
-    const firstSingleRc =
-      necklineStartRc !== undefined ? necklineStartRc + 2 * (stairSteps.length + 1) : undefined;
-    lines.push(
-      deepSingleWrittenLine(
-        singleDecreaseCount,
-        firstSingleRc !== undefined
-          ? shapingActionRowNumbers(firstSingleRc, singleDecreaseCount, 2)
-          : [],
-      ),
-    );
+    const singleLine = `Decrease 1 stitch at the neck edge every other row ${singleDecreaseCount} time${singleDecreaseCount === 1 ? "" : "s"}.`;
+    if (necklineStartRc !== undefined) {
+      const firstSingleRc = necklineStartRc + 2 * (stairSteps.length + 1);
+      lines.push(
+        appendShapingRowListAfterSentence(
+          singleLine,
+          shapingActionRowNumbers(firstSingleRc, singleDecreaseCount, 2),
+        ),
+      );
+    } else {
+      lines.push(singleLine);
+    }
   }
   return lines;
-}
-
-/**
- * Same deep-round neck-edge rows as {@link roundNeckPlanOneSideNeckEdgeWrittenLines},
- * split so instructions that reach the armhole marker can be printed with that marker.
- * Stitch groups and row numbers stay the same. A group that crosses the marker is
- * divided at that row.
- */
-export function roundNeckEdgeLinesAroundArmholeMarker(
-  plan: RoundNecklinePlanResult | RoundNecklineShapingResult,
-  necklineStartRc: number,
-  armholeMarkerRc: number,
-): { beforeMarker: string[]; fromMarker: string[] } {
-  if (isShallowHoldRoundPlan(plan)) {
-    return {
-      beforeMarker: roundNeckPlanOneSideNeckEdgeWrittenLines(plan, "right", { necklineStartRc }),
-      fromMarker: [],
-    };
-  }
-  const { stairSteps, singleDecreaseCount } = sidePlan(plan, "right");
-  const beforeMarker: string[] = [];
-  const fromMarker: string[] = [];
-  const stairRcs = shapingActionRowNumbers(necklineStartRc + 2, stairSteps.length, 2);
-  const beforeStairs: number[] = [];
-  const beforeStairRcs: number[] = [];
-  const fromStairs: number[] = [];
-  const fromStairRcs: number[] = [];
-  stairSteps.forEach((step, index) => {
-    const rc = stairRcs[index];
-    if (rc === undefined) return;
-    if (rc < armholeMarkerRc) {
-      beforeStairs.push(step);
-      beforeStairRcs.push(rc);
-    } else {
-      fromStairs.push(step);
-      fromStairRcs.push(rc);
-    }
-  });
-  if (beforeStairs.length > 0) beforeMarker.push(deepStairWrittenLine(beforeStairs, beforeStairRcs));
-  if (fromStairs.length > 0) fromMarker.push(deepStairWrittenLine(fromStairs, fromStairRcs));
-
-  const firstSingleRc = necklineStartRc + 2 * (stairSteps.length + 1);
-  const singleRcs = shapingActionRowNumbers(firstSingleRc, singleDecreaseCount, 2);
-  const beforeSingleRcs = singleRcs.filter((rc) => rc < armholeMarkerRc);
-  const fromSingleRcs = singleRcs.filter((rc) => rc >= armholeMarkerRc);
-  if (beforeSingleRcs.length > 0) {
-    beforeMarker.push(deepSingleWrittenLine(beforeSingleRcs.length, beforeSingleRcs));
-  }
-  if (fromSingleRcs.length > 0) {
-    fromMarker.push(deepSingleWrittenLine(fromSingleRcs.length, fromSingleRcs));
-  }
-  return { beforeMarker, fromMarker };
 }
 
 /** Insert comma-separated garment RC list before the closing stitch-count parenthetical. */

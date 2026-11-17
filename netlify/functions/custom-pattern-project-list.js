@@ -29,11 +29,7 @@ export default async (req) => {
 
   try {
     const store = getProjectsStore();
-    const listed = await listProjectSummaries(store, family, access.userId);
-    const projects =
-      access.devTest === "set-in-sleeve"
-        ? listed.filter((project) => project?.patternSystem === "set-in-sleeve")
-        : listed;
+    const projects = await listProjectSummaries(store, family, access.userId);
     return withCors(
       jsonResponse({
         ok: true,

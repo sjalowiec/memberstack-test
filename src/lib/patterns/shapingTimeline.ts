@@ -1,16 +1,11 @@
 import {
-  calculateBackRoundNecklinePlan,
   calculateDocumentedShallowRoundNecklineShaping,
   calculateRoundNecklinePlan,
   calculateRoundNecklineShaping,
   isShallowHoldRoundPlan,
   normalizeRoundNecklineDepthRows,
-  type RoundNecklinePlanResult,
   type RoundNecklineShapingResult,
-  type RoundNecklineSidePlan,
 } from "./legoBlocks/roundNeckline";
-import { computeShallowBackNeckNeedleLayout } from "./legoBlocks/shallowBackNeckNeedleLayout";
-import { alignShallowHoldGroupsToShoulderSections } from "./straightShoulderShallowRoundNeck";
 import { distributeTotalAcrossRows } from "./distributeTotalAcrossRows";
 
 export { distributeTotalAcrossRows };
@@ -163,10 +158,6 @@ function backInnerNeckRow(
   stairRowCount: number,
   neckInnerRowSpan: number,
   shallowHold: boolean,
-  /** Drop-shoulder straight shoulders: multi-stitch groups bind off; a 1-stitch group decreases. */
-  neckEdgeBindOrDecrease = false,
-  /** Deep straight shoulders: neck bind-offs and decreases on odd rows, when the carriage is at the neck. */
-  deepNeckEdgeOnOddRows = false,
 ): { events: ShapingEvent[]; innerNetL: number; innerNetR: number } {
   const events: ShapingEvent[] = [];
   let innerNetL = 0;
@@ -176,14 +167,12 @@ function backInnerNeckRow(
   }
 
   if (!shallowHold) {
-    // Default deep: local RC 2, 4, 6… Action index 0, 1, 2…
-    // Straight-shoulder drop shoulder at the armhole: odd rows 1, 3, 5… so the carriage is at the neck.
+    // Deep: local RC 2, 4, 6… → action index 0, 1, 2…
     const localFromCenter = i + 1;
-    const onActionRow = deepNeckEdgeOnOddRows ? localFromCenter % 2 === 1 : localFromCenter % 2 === 0;
-    if (!onActionRow) {
+    if (localFromCenter % 2 !== 0) {
       return { events, innerNetL, innerNetR };
     }
-    const actionIndex = deepNeckEdgeOnOddRows ? (localFromCenter - 1) / 2 : localFromCenter / 2 - 1;
+    const actionIndex = localFromCenter / 2 - 1;
     if (actionIndex < stairRowCount) {
       const leftStair = neckPlan.left.stairSteps;
       const rightStair = neckPlan.right.stairSteps;
@@ -234,14 +223,12 @@ function backInnerNeckRow(
   const si = j / 2;
   const lb = neckPlan.left.holdGroups[si] ?? 0;
   const rb = neckPlan.right.holdGroups[si] ?? 0;
-  const kindFor = (amount: number): ShapingEvent["kind"] =>
-    !neckEdgeBindOrDecrease ? "hold" : amount <= 1 ? "decrease" : "bindOff";
   if (lb > 0) {
-    events.push({ kind: kindFor(lb), side: "left", edge: "inner", amount: lb });
+    events.push({ kind: "hold", side: "left", edge: "inner", amount: lb });
     innerNetL += lb;
   }
   if (rb > 0) {
-    events.push({ kind: kindFor(rb), side: "right", edge: "inner", amount: rb });
+    events.push({ kind: "hold", side: "right", edge: "inner", amount: rb });
     innerNetR += rb;
   }
   return { events, innerNetL, innerNetR };
@@ -317,123 +304,6 @@ function neckInnerRowSpanForPlan(neckPlan: RoundNecklineShapingResult, stairRowC
   return 2 * (stairRowCount + maxSingles);
 }
 
-function sideNeckStitches(side: RoundNecklineSidePlan, shallow: boolean): number {
-  if (shallow) return side.holdGroups.reduce((sum, group) => sum + group, 0);
-  return side.stairSteps.reduce((sum, step) => sum + step, 0) + side.singleDecreaseCount;
-}
-
-/** Drop stitches from the end of one neck edge until it totals `keep`. */
-function trimSideToBudget(
-  side: RoundNecklineSidePlan,
-  shallow: boolean,
-  keep: number,
-): RoundNecklineSidePlan {
-  const next: RoundNecklineSidePlan = {
-    stairSteps: [...side.stairSteps],
-    singleDecreaseCount: side.singleDecreaseCount,
-    holdGroups: [...side.holdGroups],
-  };
-  let extra = sideNeckStitches(next, shallow) - Math.max(0, keep);
-  if (shallow) {
-    while (extra > 0 && next.holdGroups.length > 0) {
-      const last = next.holdGroups.length - 1;
-      const group = next.holdGroups[last] ?? 0;
-      const drop = Math.min(group, extra);
-      next.holdGroups[last] = group - drop;
-      if ((next.holdGroups[last] ?? 0) <= 0) next.holdGroups.pop();
-      extra -= drop;
-    }
-    return next;
-  }
-  while (extra > 0 && next.singleDecreaseCount > 0) {
-    next.singleDecreaseCount -= 1;
-    extra -= 1;
-  }
-  while (extra > 0 && next.stairSteps.length > 0) {
-    const last = next.stairSteps.length - 1;
-    const step = next.stairSteps[last] ?? 0;
-    const drop = Math.min(step, extra);
-    const left = step - drop;
-    if (left >= 2) next.stairSteps[last] = left;
-    else next.stairSteps.pop();
-    extra -= drop;
-  }
-  return next;
-}
-
-type OneEdgeNeckAction = { kind: "bindOff" | "decrease" | "hold"; amount: number };
-
-/**
- * One center edge for a set-in center-seam half.
- * The opening plus one side of the full-garment plan equals the half neck budget,
- * so a deeper front neck cannot spend shoulder stitches.
- */
-function centerSeamOneEdgeNeckByRow(
-  workRows: number,
-  neckBudget: number,
-  spec: { fullNecklineStitches: number; matchBackPlan: boolean },
-  neckDepthRows: number,
-): OneEdgeNeckAction[] {
-  const rows = Array.from({ length: Math.max(0, workRows) }, () => ({
-    kind: "bindOff" as const,
-    amount: 0,
-  }));
-  if (workRows <= 0 || neckBudget <= 0) return rows;
-
-  const full = Math.max(0, Math.round(spec.fullNecklineStitches));
-  const plan: RoundNecklinePlanResult = spec.matchBackPlan
-    ? calculateBackRoundNecklinePlan({ necklineStitches: full, necklineDepthRows: neckDepthRows })
-    : calculateRoundNecklinePlan({ necklineStitches: full, necklineDepthRows: neckDepthRows });
-  const shallow = plan.strategy === "shallow-round";
-  const heavier = sideNeckStitches(plan.right, shallow) >= sideNeckStitches(plan.left, shallow)
-    ? plan.right
-    : plan.left;
-  let side = heavier;
-  let sideTotal = sideNeckStitches(side, shallow);
-  let opening = neckBudget - sideTotal;
-  if (opening < 1) {
-    const sideKeep = Math.max(0, neckBudget - 1);
-    side = trimSideToBudget(side, shallow, sideKeep);
-    sideTotal = sideNeckStitches(side, shallow);
-    opening = neckBudget - sideTotal;
-  }
-  if (opening > neckBudget) opening = neckBudget;
-
-  const actions: OneEdgeNeckAction[] = [];
-  if (shallow) {
-    for (const group of side.holdGroups) {
-      if (group > 0) actions.push({ kind: "hold", amount: group });
-    }
-  } else {
-    for (const step of side.stairSteps) {
-      if (step > 0) actions.push({ kind: "bindOff", amount: step });
-    }
-    for (let index = 0; index < side.singleDecreaseCount; index += 1) {
-      actions.push({ kind: "decrease", amount: 1 });
-    }
-  }
-
-  const slots: number[] = [];
-  for (let index = 2; index < workRows; index += 2) slots.push(index);
-  if (actions.length > slots.length) {
-    const kept = actions.slice(0, Math.max(0, slots.length - 1));
-    const folded = actions.slice(kept.length).reduce((sum, action) => sum + action.amount, 0);
-    actions.length = 0;
-    actions.push(...kept);
-    if (folded > 0) actions.push({ kind: "bindOff", amount: folded });
-  }
-  const placed = Math.min(actions.length, slots.length);
-  let unplaced = actions.slice(placed).reduce((sum, action) => sum + action.amount, 0);
-  if (unplaced > 0) opening += unplaced;
-
-  rows[0] = { kind: shallow ? "hold" : "bindOff", amount: opening };
-  for (let index = 0; index < placed; index += 1) {
-    const slot = slots[index]!;
-    rows[slot] = actions[index]!;
-  }
-  return rows;
-}
-
 /**
  * Round-neck cardigan half front: one panel (no center divide). All {@link stitchesAfterArmhole}
  * stitches start on the active side; CF neck shaping is right-inner only; shoulder bind-offs are
@@ -468,15 +338,11 @@ export function buildCardiganHalfFrontTimeline(
     return [];
   }
 
-  const workRows =
-    options?.cardiganMatchesPulloverShoulderLine === true ? neckDepthRows : neckDepthRows - 1;
+  const workRows = neckDepthRows - 1;
   if (workRows < 0) {
     return [];
   }
 
-  const oneEdgeNeck = options?.centerSeamOneEdgeNeck
-    ? centerSeamOneEdgeNeckByRow(workRows, N, options.centerSeamOneEdgeNeck, neckDepthRows)
-    : null;
   const neckPlanResult = calculateRoundNecklinePlan({
     necklineStitches: N,
     necklineDepthRows: neckDepthRows,
@@ -488,9 +354,10 @@ export function buildCardiganHalfFrontTimeline(
     right: neckPlanResult.right,
     totalCheck: neckPlanResult.totalCheck,
   };
-  const cfInitialBindOff = oneEdgeNeck
-    ? 0
-    : Math.max(0, Math.floor(inputs.cardiganCfInitialBindOff ?? neckPlan.centerBindOff));
+  const cfInitialBindOff = Math.max(
+    0,
+    Math.floor(inputs.cardiganCfInitialBindOff ?? neckPlan.centerBindOff),
+  );
   const leftStair = neckPlan.left.stairSteps;
   const rightStair = neckPlan.right.stairSteps;
   const stairRowCount = Math.max(leftStair.length, rightStair.length);
@@ -548,10 +415,6 @@ export function buildCardiganHalfFrontTimeline(
   const rows: RowEntry[] = [];
   const plannedInnerRPerRow: number[] = [];
   for (let i = 0; i < workRows; i++) {
-    if (oneEdgeNeck) {
-      plannedInnerRPerRow.push(Math.max(0, oneEdgeNeck[i]?.amount ?? 0));
-      continue;
-    }
     const planned = cardiganCfInnerNeckRow(
       i,
       neckPlan,
@@ -575,46 +438,25 @@ export function buildCardiganHalfFrontTimeline(
     let shoulderBoR = 0;
     let innerNetR = 0;
 
-    const inner = oneEdgeNeck
-      ? null
-      : cardiganCfInnerNeckRow(
-          i,
-          neckPlan,
-          stairRowCount,
-          neckInnerRowSpan,
-          cfInitialBindOff,
-          shallowHold,
-        );
-    if (oneEdgeNeck) {
-      const planned = oneEdgeNeck[i] ?? { kind: "bindOff" as const, amount: 0 };
-      let amount = planned.amount;
-      let kind = planned.kind;
-      if (kind === "decrease" && amount >= rightCount && rightCount > 0) {
-        kind = "bindOff";
-        amount = rightCount;
-      }
-      amount = Math.min(amount, rightCount);
-      if (amount > 0) {
-        events.push({ kind, side: "right", edge: "inner", amount });
-        innerNetR = amount;
-      }
-    } else if (inner) {
-      events.push(...inner.events);
-      innerNetR = inner.innerNetR;
-    }
+    const inner = cardiganCfInnerNeckRow(
+      i,
+      neckPlan,
+      stairRowCount,
+      neckInnerRowSpan,
+      cfInitialBindOff,
+      shallowHold,
+    );
+    events.push(...inner.events);
+    innerNetR = inner.innerNetR;
     if (innerNetR > 0) {
-      if (oneEdgeNeck) {
-        rightInnerEdge += innerNetR;
-      } else {
-        const stairIndex = cfInitialBindOff > 0 ? i - 1 : i;
-        if (stairIndex >= 0 && stairIndex < stairRowCount) {
-          const rb = (neckPlan.right.stairSteps[stairIndex] ?? 0) + (neckPlan.left.stairSteps[stairIndex] ?? 0);
-          if (rb > 0) {
-            rightInnerEdge += rb;
-          }
-        } else {
-          rightInnerEdge += innerNetR;
+      const stairIndex = cfInitialBindOff > 0 ? i - 1 : i;
+      if (stairIndex >= 0 && stairIndex < stairRowCount) {
+        const rb = (neckPlan.right.stairSteps[stairIndex] ?? 0) + (neckPlan.left.stairSteps[stairIndex] ?? 0);
+        if (rb > 0) {
+          rightInnerEdge += rb;
         }
+      } else {
+        rightInnerEdge += innerNetR;
       }
       rightCount -= innerNetR;
     }
@@ -625,15 +467,6 @@ export function buildCardiganHalfFrontTimeline(
     const maxShoulderBoR = Math.max(0, rightCount - protectedRightStitches);
     shoulderBoR = Math.min(capShoulderR, maxShoulderBoR);
     shoulderRemR -= shoulderBoR;
-    const spilledRight = absorbUnplacedShoulderOnLastRow(
-      options?.finishShoulderOnLastRow === true,
-      i === workRows - 1,
-      shoulderBoR,
-      shoulderRemR,
-      rightCount,
-    );
-    shoulderBoR = spilledRight.shoulderBo;
-    shoulderRemR = spilledRight.shoulderRem;
     carryShoulderR =
       shoulderBoR < wantShoulderR && shoulderBoR === rightCount && rightCount < capShoulderR
         ? wantShoulderR - shoulderBoR
@@ -724,59 +557,7 @@ export type BuildTimelineOptions = {
    * shoulder stitches stay straight until the final bind-off row appended by the drop-shoulder chart builder.
    */
   straightShoulders?: boolean;
-  /**
-   * Full-width Drop Shoulder shallow round neck with straight shoulders.
-   * Neck-edge groups become bind-offs (2 or more stitches) or fully fashioned
-   * decreases (1 stitch) on the existing odd rows. Setup and center stay holds.
-   * Edge groups are aligned to the needle-bed shoulder sections. Default off so
-   * sleeveless, set-in, cardigan, and sloped-shoulder timelines stay on holds.
-   */
-  straightShoulderShallowNeckEdge?: boolean;
-  /**
-   * Full-width Drop Shoulder deep round neck with straight shoulders, when the
-   * neckline starts on the armhole-marker row. Neck-edge bind-offs and decreases
-   * move to the odd rows. Stitch groups stay the deep-round plan. Default off.
-   */
-  straightShoulderDeepNeckEdge?: boolean;
-  /**
-   * Place any shoulder stitches that did not fit an earlier action row on the last in-budget row.
-   * Keeps the shoulder from gaining a row past the armhole.
-   */
-  finishShoulderOnLastRow?: boolean;
-  /**
-   * Cardigan half fronts have no separate center-divide row. Set-in sleeves need the same
-   * last RC as a pullover timeline with the same neck depth, so the shoulder line matches the back.
-   */
-  cardiganMatchesPulloverShoulderLine?: boolean;
-  /**
-   * Set-in center-seam half. The neck budget `N` already includes the seam stitch.
-   * Shape that budget on the one center edge, using one side of the full-garment plan.
-   * Neck depth changes the groups, not the neck or shoulder stitch totals.
-   */
-  centerSeamOneEdgeNeck?: {
-    fullNecklineStitches: number;
-    /** Back halves use the back's always-shallow plan. Front halves follow the depth. */
-    matchBackPlan: boolean;
-  };
 };
-
-/**
- * Scheduled shoulder stitches that the row caps could not place are worked on the last
- * in-budget row. Stitches beyond the shoulder total are left alone.
- */
-export function absorbUnplacedShoulderOnLastRow(
-  enabled: boolean,
-  isLastRow: boolean,
-  shoulderBo: number,
-  shoulderRem: number,
-  liveCount: number,
-): { shoulderBo: number; shoulderRem: number } {
-  if (!enabled || !isLastRow) return { shoulderBo, shoulderRem };
-  const room = Math.max(0, liveCount - shoulderBo);
-  const spill = Math.min(Math.max(0, shoulderRem), room);
-  if (spill <= 0) return { shoulderBo, shoulderRem };
-  return { shoulderBo: shoulderBo + spill, shoulderRem: shoulderRem - spill };
-}
 
 /**
  * Unified neckline + shoulder scheduler: one row budget ({@link ShapingTimelineInputs.neckDepthRows}),
@@ -833,7 +614,7 @@ export function buildTimeline(inputs: ShapingTimelineInputs, options?: BuildTime
           necklineDepthRows: neckDepthRows,
         })
       : null;
-  let neckPlan: RoundNecklineShapingResult =
+  const neckPlan: RoundNecklineShapingResult =
     inputs.neckProfile === "back"
       ? calculateDocumentedShallowRoundNecklineShaping({
           necklineStitches: N,
@@ -849,23 +630,6 @@ export function buildTimeline(inputs: ShapingTimelineInputs, options?: BuildTime
   const centerBindOffAmount = neckPlan.centerBindOff;
   const shallowHold =
     inputs.neckProfile === "back" || frontRoundPlan!.strategy === "shallow-round";
-  const straightShoulderShallowNeckEdge =
-    options?.straightShoulderShallowNeckEdge === true && shallowHold;
-  const straightShoulderDeepNeckEdge =
-    options?.straightShoulderDeepNeckEdge === true && !shallowHold;
-  if (straightShoulderShallowNeckEdge) {
-    const aligned = alignShallowHoldGroupsToShoulderSections(
-      B,
-      centerBindOffAmount,
-      neckPlan.left.holdGroups,
-      neckPlan.right.holdGroups,
-    );
-    neckPlan = {
-      ...neckPlan,
-      left: { ...neckPlan.left, holdGroups: aligned.leftGroups },
-      right: { ...neckPlan.right, holdGroups: aligned.rightGroups },
-    };
-  }
 
   const leftStair = neckPlan.left.stairSteps;
   const rightStair = neckPlan.right.stairSteps;
@@ -875,17 +639,10 @@ export function buildTimeline(inputs: ShapingTimelineInputs, options?: BuildTime
   const C = centerBindOffAmount;
   const shoulderBandTotal = B - N;
   const neckOpeningRemainingAfterBo = N - C;
-  let leftStart =
+  const leftStart =
     Math.floor(shoulderBandTotal / 2) + Math.floor(neckOpeningRemainingAfterBo / 2);
-  let rightStart =
+  const rightStart =
     Math.ceil(shoulderBandTotal / 2) + Math.ceil(neckOpeningRemainingAfterBo / 2);
-  if (straightShoulderShallowNeckEdge) {
-    const layout = computeShallowBackNeckNeedleLayout(B, centerBindOffAmount);
-    if (layout.stitchCounts.leftShoulder > 0 && layout.stitchCounts.rightShoulder > 0) {
-      leftStart = layout.stitchCounts.leftShoulder;
-      rightStart = layout.stitchCounts.rightShoulder;
-    }
-  }
 
   const shoulderBindoffRowsIn = Math.max(1, Math.floor(shoulderBindoffRowsRaw));
   const leftShoulderTotal = Math.floor(shoulderBandTotal / 2);
@@ -955,8 +712,6 @@ export function buildTimeline(inputs: ShapingTimelineInputs, options?: BuildTime
       stairRowCount,
       neckInnerRowSpan,
       shallowHold,
-      straightShoulderShallowNeckEdge,
-      straightShoulderDeepNeckEdge,
     );
     plannedInnerLPerRow.push(Math.max(0, planned.innerNetL));
     plannedInnerRPerRow.push(Math.max(0, planned.innerNetR));
@@ -1019,8 +774,6 @@ export function buildTimeline(inputs: ShapingTimelineInputs, options?: BuildTime
       stairRowCount,
       neckInnerRowSpan,
       shallowHold,
-      straightShoulderShallowNeckEdge,
-      straightShoulderDeepNeckEdge,
     );
     events.push(...inner.events);
     innerNetL = inner.innerNetL;
@@ -1046,24 +799,6 @@ export function buildTimeline(inputs: ShapingTimelineInputs, options?: BuildTime
     shoulderBoR = Math.min(capShoulderR, maxShoulderBoR);
     shoulderRemL -= shoulderBoL;
     shoulderRemR -= shoulderBoR;
-    const spilledLeft = absorbUnplacedShoulderOnLastRow(
-      options?.finishShoulderOnLastRow === true,
-      i === workRows - 1,
-      shoulderBoL,
-      shoulderRemL,
-      leftCount,
-    );
-    const spilledRight = absorbUnplacedShoulderOnLastRow(
-      options?.finishShoulderOnLastRow === true,
-      i === workRows - 1,
-      shoulderBoR,
-      shoulderRemR,
-      rightCount,
-    );
-    shoulderBoL = spilledLeft.shoulderBo;
-    shoulderRemL = spilledLeft.shoulderRem;
-    shoulderBoR = spilledRight.shoulderBo;
-    shoulderRemR = spilledRight.shoulderRem;
     carryShoulderL =
       shoulderBoL < wantShoulderL && shoulderBoL === leftCount && leftCount < capShoulderL
         ? wantShoulderL - shoulderBoL

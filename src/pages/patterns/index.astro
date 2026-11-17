@@ -28,16 +28,17 @@ import {
 // This page is the public pattern catalog — pick a builder to start.
 // Membership CTA is informational only; sweater builders enforce their own gates.
 
-const hideChristmasStockingInCatalog = isChristmasStockingProductionBlocked(Astro.url.hostname, {
-  isViteDev: import.meta.env.DEV,
-  publicSiteEnv: import.meta.env.PUBLIC_SITE_ENV,
-});
 const hideDropShoulderInCatalog = isDropShoulderProductionBlocked(Astro.url.hostname, {
   isViteDev: import.meta.env.DEV,
   publicSiteEnv: import.meta.env.PUBLIC_SITE_ENV,
 });
 
 const showSidewaysAsComingSoon = isSidewaysCardiganProductionBlocked(Astro.url.hostname, {
+  isViteDev: import.meta.env.DEV,
+  publicSiteEnv: import.meta.env.PUBLIC_SITE_ENV,
+});
+
+const hideChristmasStockingInCatalog = isChristmasStockingProductionBlocked(Astro.url.hostname, {
   isViteDev: import.meta.env.DEV,
   publicSiteEnv: import.meta.env.PUBLIC_SITE_ENV,
 });
@@ -102,7 +103,7 @@ const christmasStockingPattern = {
 
 const sidewaysPattern = {
   title: 'Sideways Knit Sweater',
-  // Public landing page on DEV. Production still hides this live card.
+  // Public landing page. Cardigan and pullover are styles in this one builder.
   href: '/patterns/sideways-cardigan',
   image: '/images/patterns/sideways.png',
   copy: 'Custom cardigan or pullover knitted sideways, with flexible sizing that works especially well for larger sizes and limited needle-bed widths.',
@@ -156,6 +157,11 @@ const comingSoonPatterns = [
     title: 'Set-In Sleeve Sweater',
     image: '/images/patterns/set-in.webp',
     copy: 'A classic sweater system designed for custom fit, sleeve shaping, and polished finishing.',
+  },
+  {
+    title: 'Triangle Scarf',
+    image: '/images/patterns/triangle-scarf.png',
+    copy: 'A point-to-point triangle scarf shaped from your gauge, depth, and length.',
   },
 ];
 ---

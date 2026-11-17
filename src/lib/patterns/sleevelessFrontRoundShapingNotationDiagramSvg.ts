@@ -8,11 +8,11 @@
  * {@link sleevelessFrontBodySidePoints}. Notation is a presentation layer on
  * that garment, not a second silhouette system.
  *
- * Labels come from the front neck/shoulder timeline and the shared armhole events.
+ * Labels come from the front neck/shoulder timeline and `pulloverArmholeEvents`.
  * Chart-cell parsing is not used.
  */
 
-import { resolveArmholeDiagramShaping } from "./setInSleeve/setInSleeveDiagramArmhole";
+import { pulloverArmholeEvents } from "./frontArmholeNecklineComposition";
 import {
   armholeBindOffDecreaseFromEachSide,
   formatBindOffNotation,
@@ -56,13 +56,6 @@ import {
   collectCompleteShoulderShapingPoints,
   shoulderShapingNotationLinesFromTimeline,
 } from "./shoulderShapingNotation";
-import {
-  armholeTopBaseline,
-  notationElbowLeader,
-  placeUpwardStackClearOfCeiling,
-  rcBaselineGap,
-  separateBaseline,
-} from "./shapingNotationCrowdLayout";
 
 const VB_W = 400;
 const VB_H = 480;
@@ -237,8 +230,7 @@ export function pulloverRoundFrontShoulderPoints(
   const timeline = frontTimeline(result);
   if (timeline.length === 0) return [];
   const budget = shoulderStitchesPerSideForDiagram(result.debug);
-  const shoulderChart = result.setInArmholePlan?.ok ? result.frontNeckShoulderShapingChart : undefined;
-  const points = collectCompleteShoulderShapingPoints(timeline, "right", shoulderChart, {
+  const points = collectCompleteShoulderShapingPoints(timeline, "right", undefined, {
     shoulderStitchesBudget: budget,
   });
   const shoulderStart = result.debug.shoulderStartRow;
@@ -254,8 +246,7 @@ export function pulloverRoundFrontShoulderNotationLines(
   const timeline = frontTimeline(result);
   if (timeline.length === 0) return [];
   const budget = shoulderStitchesPerSideForDiagram(result.debug);
-  const shoulderChart = result.setInArmholePlan?.ok ? result.frontNeckShoulderShapingChart : undefined;
-  const lines = shoulderShapingNotationLinesFromTimeline(timeline, "right", shoulderChart, {
+  const lines = shoulderShapingNotationLinesFromTimeline(timeline, "right", undefined, {
     shoulderStitchesBudget: budget,
   });
   if (lines.length > 0) return lines;
@@ -268,17 +259,15 @@ export function pulloverRoundFrontArmholeDecreasePoints(
   const d = result.debug;
   const armholeStart = Math.max(0, Math.floor(garmentRcAtArmholeStart(d) ?? d.armholeStartRow ?? 0));
   const eachSide = d.armholeStitchesEachSide;
-  const sleevelessSplit =
+  const { bindOffSts, decreaseSts } =
     eachSide !== undefined
       ? armholeBindOffDecreaseFromEachSide(eachSide)
       : { bindOffSts: 0, decreaseSts: 0 };
-  const armholeShaping = resolveArmholeDiagramShaping({
-    plan: result.setInArmholePlan,
-    armholeStart,
-    sleevelessBindOffSts: sleevelessSplit.bindOffSts,
-    sleevelessDecreaseSts: sleevelessSplit.decreaseSts,
-  });
-  return armholeShaping.events
+  return pulloverArmholeEvents({
+    firstArmholeGarmentRc: armholeStart,
+    bindOffSts,
+    decreaseSts,
+  })
     .filter((ev) => ev.kind === "decrease" && ev.side === "right")
     .map((ev) => ({
       row: Math.max(0, ev.garmentRc - armholeStart),
@@ -410,26 +399,16 @@ function buildLabels(
   const shoulderLocal =
     shoulderShapingBeginLocalRCForDiagram(d) ??
     displayRcAfterArmholeReset(model.shoulder.startGarmentRc, armholeStart);
-  const notation = buildFrontJapaneseNotationReplacements(result, patternData);
-  // The drawn ledge uses the summed bind-off. Each bo token is one edge action.
-  const setInArmholeLines = result.setInArmholePlan?.ok
-    ? [notation["jp-armhole-bo"] ?? "", ...(notation["jp-armhole-shaping"] ?? "").split("\n")]
-        .map((line) => line.trim())
-        .filter((line) => line.length > 0)
-    : null;
   return {
     castOn: formatCastOnNotation(model.widths.hemStitches),
-    armholeBo:
-      setInArmholeLines?.[0] ?? formatBindOffNotation(model.armhole.bindOffStsEachSide),
-    armholeShaping: setInArmholeLines
-      ? setInArmholeLines.slice(1).join("\n")
-      : joinNotationLines(
-          compressStitchDecreasePointsToNotationLines(pulloverRoundFrontArmholeDecreasePoints(result)),
-        ),
+    armholeBo: formatBindOffNotation(model.armhole.bindOffStsEachSide),
+    armholeShaping: joinNotationLines(
+      compressStitchDecreasePointsToNotationLines(pulloverRoundFrontArmholeDecreasePoints(result)),
+    ),
     neckBo: pulloverRoundFrontCenterNeckNotation(result, neckline),
     neckShaping: joinNotationLines(pulloverRoundFrontNeckNotationLines(result)),
     shoulderShaping: joinNotationLines(pulloverRoundFrontShoulderNotationLines(result)),
-    bodyShaping: notation["jp-body-shaping"] ?? "",
+    bodyShaping: buildFrontJapaneseNotationReplacements(result, patternData)["jp-body-shaping"] ?? "",
     rcCastOn: formatRcNotation(0),
     rcHem: formatRcNotation(model.rows.hemRows),
     rcArmholeBo: formatRcNotation(armholeStart),
@@ -798,16 +777,10 @@ export function buildSleevelessFrontRoundShapingNotationDiagramSvg(
       : Math.abs(frame.neckStartY - frame.shoulderY) < 1.5
         ? RC_RESET_GAP
         : 0;
-  const neckRcY = separateBaseline(
-    frame.neckStartY + neckStartOffset,
-    [resetY, frame.armholeStartY, frame.shoulderY],
-    rcBaselineGap(FS_RC),
-    { min: 16, max: VB_H - 16 },
-  );
   parts.push(
     rcText(
       gutterX,
-      neckRcY,
+      frame.neckStartY + neckStartOffset,
       labels.rcNeckStart,
       "neck-start-rc",
       ` data-rc="${escapeXml(labels.rcNeckStart)}" data-garment-rc="${fmtNum(neckStartGarmentRc)}"`,
@@ -877,16 +850,8 @@ export function buildSleevelessFrontRoundShapingNotationDiagramSvg(
     })),
   ].filter((entry) => entry.line.length > 0);
   const armholeBoY = frame.armholeStartY - 14;
-  const armholePlaced = placeUpwardStackClearOfCeiling({
-    count: armholeStack.length,
-    startY: armholeBoY,
-    gap: ARMHOLE_NOTATION_GAP,
-    topBaseline: armholeTopBaseline(frame.shoulderY, FS_NOTATION),
-    belowY: frame.armholeStartY + ARMHOLE_NOTATION_GAP,
-  });
-  const armholeYs = armholePlaced.ys;
-  const armholeUpYs = armholeYs.filter((y, index) => index === 0 || y <= armholeBoY + 0.5);
-  const armholeOutlineX = armholeUpYs.reduce(
+  const armholeYs = armholeStack.map((_, i) => armholeBoY - i * ARMHOLE_NOTATION_GAP);
+  const armholeOutlineX = armholeYs.reduce(
     (maxX, y) => Math.max(maxX, rightArmholeOutlineXAtY(frame, y)),
     frame.afterRight,
   );
@@ -904,24 +869,13 @@ export function buildSleevelessFrontRoundShapingNotationDiagramSvg(
       `<text data-role="${entry.role}" data-notation="${escapeXml(entry.notation)}" data-label-zone="armhole" data-stack-order="${i}" x="${fmtNum(armholeLabelX)}" y="${fmtNum(y)}" text-anchor="start" fill="${MUTED}" ${textFont(FS_NOTATION)}>${escapeXml(entry.line)}</text>`,
     );
   }
-  if (armholePlaced.firstOverflow >= 0) {
-    parts.push(
-      notationElbowLeader({
-        role: "armhole-label-leader",
-        edgeX: frame.afterRight,
-        edgeY: frame.lastArmholeY,
-        labelX: armholeLabelX,
-        labelY: armholeYs[armholePlaced.firstOverflow]!,
-      }),
-    );
-  }
 
   const neckShapingLines = labels.neckShaping.split("\n").filter(Boolean);
   const neckLabelX = frame.cx;
   const neckGuideY = frame.neckStartY;
+  const neckInsideTop = frame.neckCornerY + Math.max(4, Math.round(FS_NOTATION * 0.25));
   const neckCount = neckShapingLines.length;
   const neckShapingStep = NECK_NOTATION_GAP;
-  const neckInsideTop = frame.neckCornerY + Math.max(4, Math.round(FS_NOTATION * 0.25));
   const upwardFirstY = neckGuideY - neckCount * neckShapingStep;
   // A shallow scoop cannot hold the stack. Continue it downward through the
   // upper body instead of crushing the lines together or into the shoulder labels.

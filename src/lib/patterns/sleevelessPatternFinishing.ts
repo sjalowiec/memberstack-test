@@ -5,8 +5,6 @@ import {
 } from "./legoBlocks/neckbandPickup";
 import { approximatePickupStitchesFromRows } from "./machineKnittingPickupRatio";
 import { hasAuthoritativeDropShoulderConstruction } from "./patternConstructionIdentity";
-import { hasAuthoritativeSetInSleeveConstruction } from "./setInSleeveConstructionIdentity";
-import { readCenterSeams } from "./centerSeamConstruction";
 import {
   isSleevelessCardiganGarmentStyle,
   isSleevelessVNeckChoice,
@@ -17,7 +15,6 @@ export type SleevelessCardiganFrontEdgeFinishingMode = "pickup" | "verticalBand"
 
 export type SleevelessFinishingStepId =
   | "blockPieces"
-  | "joinCenterSeams"
   | "joinShoulders"
   | "finishArmholes"
   | "finishFrontEdges"
@@ -28,7 +25,6 @@ export type SleevelessFinishingStepId =
 
 export const SLEEVELESS_FINISHING_STEP_TITLES: Record<SleevelessFinishingStepId, string> = {
   blockPieces: "Block Pieces (Optional)",
-  joinCenterSeams: "Join Center Seams",
   joinShoulders: "Join Shoulders",
   finishArmholes: "Finish Armholes",
   finishFrontEdges: "Finish Front Edges",
@@ -62,18 +58,7 @@ export type SleevelessFinishingStepOptions = {
   isCardigan: boolean;
   /** Drop shoulder has no shaped armhole finishing step. */
   isDropShoulder?: boolean;
-  /** Set-in sleeve replaces the sleeveless armhole finish with setting in the sleeve. */
-  isSetInSleeve?: boolean;
-  /** Set-in only. Pullover joins center front and center back. Cardigan joins center back. */
-  centerSeams?: "pullover" | "cardigan";
 };
-
-function isSetInSleeveFinishingPattern(patternData: unknown): boolean {
-  if (!patternData || typeof patternData !== "object") return false;
-  const style = (patternData as { style?: unknown }).style;
-  if (!style || typeof style !== "object") return false;
-  return hasAuthoritativeSetInSleeveConstruction(style as Record<string, unknown>);
-}
 
 function isDropShoulderFinishingPattern(patternData: unknown): boolean {
   if (!patternData || typeof patternData !== "object") return false;
@@ -84,24 +69,13 @@ function isDropShoulderFinishingPattern(patternData: unknown): boolean {
 
 /** Ordered finishing steps; core assembly order matches pattern instructions. */
 export function buildSleevelessFinishingStepIds(opts: SleevelessFinishingStepOptions): SleevelessFinishingStepId[] {
-  const core: SleevelessFinishingStepId[] = [];
-  if (opts.isSetInSleeve && opts.centerSeams) core.push("joinCenterSeams");
-  core.push("joinShoulders");
-  if (!opts.isDropShoulder && !opts.isSetInSleeve) core.push("finishArmholes");
+  const core: SleevelessFinishingStepId[] = ["joinShoulders"];
+  if (!opts.isDropShoulder) core.push("finishArmholes");
   if (opts.isCardigan) core.push("finishFrontEdges");
   core.push("finishNeckline");
-  if (opts.isDropShoulder || opts.isSetInSleeve) core.push("attachSleeves");
+  if (opts.isDropShoulder) core.push("attachSleeves");
   core.push("joinSideSeams");
   return ["blockPieces", ...core, "finalPressing"];
-}
-
-/** Set-in sleeves are sewn in flat, then the side and sleeve seams are closed together. */
-export function sleevelessFinishingStepTitle(
-  id: SleevelessFinishingStepId,
-  opts: { isSetInSleeve?: boolean } = {},
-): string {
-  if (opts.isSetInSleeve && id === "joinSideSeams") return "Join Side and Sleeve Seams";
-  return SLEEVELESS_FINISHING_STEP_TITLES[id];
 }
 
 export function numberedSleevelessFinishingSteps(
@@ -110,7 +84,7 @@ export function numberedSleevelessFinishingSteps(
   return buildSleevelessFinishingStepIds(opts).map((id, index) => ({
     stepNumber: index + 1,
     id,
-    title: sleevelessFinishingStepTitle(id, opts),
+    title: SLEEVELESS_FINISHING_STEP_TITLES[id],
   }));
 }
 
@@ -162,16 +136,13 @@ export function sleevelessFinishingFromPattern(
 ): {
   isCardigan: boolean;
   isDropShoulder: boolean;
-  isSetInSleeve: boolean;
   cardiganFrontEdgeFinishingMode: SleevelessCardiganFrontEdgeFinishingMode | undefined;
   frontEdgePickupSts: number | undefined;
   neckbandPickup: NeckbandPickupInstructionViewModel | null;
-  centerSeams: "pullover" | "cardigan" | undefined;
   steps: ReturnType<typeof numberedSleevelessFinishingSteps>;
 } {
   const isCardigan = isSleevelessCardiganPattern(patternData);
-  const isSetInSleeve = isSetInSleeveFinishingPattern(patternData);
-  const isDropShoulder = !isSetInSleeve && isDropShoulderFinishingPattern(patternData);
+  const isDropShoulder = isDropShoulderFinishingPattern(patternData);
   const cardiganFrontEdgeFinishingMode = sleevelessCardiganFrontEdgeFinishingMode(patternData);
   const frontEdgePickupSts =
     isCardigan && cardiganFrontEdgeFinishingMode === "pickup"
@@ -182,20 +153,12 @@ export function sleevelessFinishingFromPattern(
     debug,
     isCardigan ? "cardigan" : "pullover",
   );
-  const style =
-    patternData && typeof patternData === "object"
-      ? (patternData as { style?: unknown }).style
-      : undefined;
-  const centerSeams =
-    isSetInSleeve && readCenterSeams(style) ? (isCardigan ? "cardigan" : "pullover") : undefined;
   return {
     isCardigan,
     isDropShoulder,
-    isSetInSleeve,
     cardiganFrontEdgeFinishingMode,
     frontEdgePickupSts,
     neckbandPickup,
-    centerSeams,
-    steps: numberedSleevelessFinishingSteps({ isCardigan, isDropShoulder, isSetInSleeve, centerSeams }),
+    steps: numberedSleevelessFinishingSteps({ isCardigan, isDropShoulder }),
   };
 }

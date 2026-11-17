@@ -20,11 +20,6 @@ import {
   hasAuthoritativeSidewaysCardiganConstruction,
   isActiveSidewaysCardiganConstruction,
 } from "./sidewaysCardiganConstructionIdentity";
-import {
-  SET_IN_SLEEVE_CONSTRUCTION,
-  hasAuthoritativeSetInSleeveConstruction,
-  isActiveSetInSleeveConstruction,
-} from "./setInSleeveConstructionIdentity";
 import type { SleevelessPatternRecord } from "./patternStorage";
 import { getCurrentPattern } from "./patternStorage";
 
@@ -32,40 +27,34 @@ import { getCurrentPattern } from "./patternStorage";
 export type PatternSystemId =
   | "sleeveless"
   | "drop-shoulder"
-  | "set-in-sleeve"
   | "sideways-cardigan"
   | "blanket"
   | "hat"
   | "raglan"
   | "socks"
-  | "christmas-stocking"
-  | "triangle-scarf";
+  | "christmas-stocking";
 
 export const PATTERN_SYSTEM_IDS: readonly PatternSystemId[] = [
   "sleeveless",
   "drop-shoulder",
-  "set-in-sleeve",
   "sideways-cardigan",
   "blanket",
   "hat",
   "raglan",
   "socks",
   "christmas-stocking",
-  "triangle-scarf",
 ];
 
 /** User-facing pattern system names for copy and toasts. */
 export const PATTERN_SYSTEM_DISPLAY_NAMES: Record<PatternSystemId, string> = {
   sleeveless: "Sleeveless",
   "drop-shoulder": "Drop Shoulder",
-  "set-in-sleeve": "Set-In Sleeve",
   "sideways-cardigan": "Sideways V-Neck",
   blanket: "Blanket",
   hat: "Hat",
   raglan: "Raglan",
   socks: "Socks",
   "christmas-stocking": "Christmas Stocking",
-  "triangle-scarf": "Weekend Triangle Scarf",
 };
 
 export function patternSystemDisplayName(systemId: PatternSystemId): string {
@@ -93,11 +82,6 @@ function isChristmasStockingPatternBlob(pattern: unknown): boolean {
   return o.patternType === "christmas-stocking" || o.patternSystem === "christmas-stocking";
 }
 
-function isTriangleScarfPatternBlob(pattern: unknown): boolean {
-  const o = section(pattern);
-  return o.patternType === "triangle-scarf" || o.patternSystem === "triangle-scarf";
-}
-
 /** True when a saved Custom Pattern project is a Hat Pattern. */
 export function isHatCustomPatternProject(
   project: { pattern?: unknown } | null | undefined,
@@ -119,19 +103,11 @@ export function isChristmasStockingCustomPatternProject(
   return isChristmasStockingPatternBlob(project?.pattern);
 }
 
-/** True when a saved Custom Pattern project is a Weekend Triangle Scarf. */
-export function isTriangleScarfCustomPatternProject(
-  project: { pattern?: unknown } | null | undefined,
-): boolean {
-  return isTriangleScarfPatternBlob(project?.pattern);
-}
-
 /** Resolve pattern system from saved project metadata. */
 export function resolvePatternSystemFromProject(
   project: Pick<CustomPatternProject, "pattern" | "customOverrides">,
 ): PatternSystemId {
   if (isHatPatternBlob(project.pattern)) return "hat";
-  if (isTriangleScarfPatternBlob(project.pattern)) return "triangle-scarf";
   if (isChristmasStockingPatternBlob(project.pattern)) return "christmas-stocking";
   if (isSockPatternBlob(project.pattern)) return "socks";
   if (
@@ -141,14 +117,6 @@ export function resolvePatternSystemFromProject(
     )
   ) {
     return "sideways-cardigan";
-  }
-  if (
-    hasAuthoritativeSetInSleeveConstruction(
-      section(project.pattern?.style),
-      section(project.customOverrides),
-    )
-  ) {
-    return "set-in-sleeve";
   }
   if (
     hasAuthoritativeDropShoulderConstruction(
@@ -167,14 +135,10 @@ export function resolvePatternSystemFromPatternRecord(
   customOverrides?: Record<string, unknown>,
 ): PatternSystemId {
   if (isHatPatternBlob(pattern)) return "hat";
-  if (isTriangleScarfPatternBlob(pattern)) return "triangle-scarf";
   if (isChristmasStockingPatternBlob(pattern)) return "christmas-stocking";
   if (isSockPatternBlob(pattern)) return "socks";
   if (hasAuthoritativeSidewaysCardiganConstruction(section(pattern.style), customOverrides)) {
     return "sideways-cardigan";
-  }
-  if (hasAuthoritativeSetInSleeveConstruction(section(pattern.style), customOverrides)) {
-    return "set-in-sleeve";
   }
   if (hasAuthoritativeDropShoulderConstruction(section(pattern.style), customOverrides)) {
     return "drop-shoulder";
@@ -203,17 +167,11 @@ function resolvePatternSystemFromPageUrlAndDom(doc?: Document): PatternSystemId 
   if (/\/patterns\/drop-shoulder(?:\/|$)/.test(pathname)) {
     return "drop-shoulder";
   }
-  if (/\/patterns\/set-in-sleeve(?:\/|$)/.test(pathname)) {
-    return "set-in-sleeve";
-  }
   if (/\/patterns\/sideways-cardigan(?:\/|$)/.test(pathname)) {
     return "sideways-cardigan";
   }
   if (/\/patterns\/hat(?:\/|$)/.test(pathname)) {
     return "hat";
-  }
-  if (/\/patterns\/triangle-scarf(?:\/|$)/.test(pathname)) {
-    return "triangle-scarf";
   }
   if (/\/patterns\/christmas-stocking(?:\/|$)/.test(pathname)) {
     return "christmas-stocking";
@@ -236,9 +194,6 @@ function resolvePatternSystemFromPageUrlAndDom(doc?: Document): PatternSystemId 
       ?.trim();
     if (expressConstruction === DROP_SHOULDER_CONSTRUCTION) {
       return "drop-shoulder";
-    }
-    if (expressConstruction === SET_IN_SLEEVE_CONSTRUCTION) {
-      return "set-in-sleeve";
     }
     if (expressConstruction === SIDEWAYS_CARDIGAN_CONSTRUCTION) {
       return "sideways-cardigan";
@@ -267,9 +222,6 @@ export function resolvePatternSystemFromPage(doc?: Document): PatternSystemId {
   if (isActiveSidewaysCardiganConstruction()) {
     return "sideways-cardigan";
   }
-  if (isActiveSetInSleeveConstruction()) {
-    return "set-in-sleeve";
-  }
   if (isActiveDropShoulderConstruction()) {
     return "drop-shoulder";
   }
@@ -290,7 +242,6 @@ export function resolvePatternSystemFromWorkingSession(): PatternSystemId {
     try {
       const fromDraft = resolvePatternSystemFromPatternRecord(getCurrentPattern());
       if (fromDraft === "sideways-cardigan") return "sideways-cardigan";
-      if (fromDraft === "set-in-sleeve") return "set-in-sleeve";
       if (fromDraft === "drop-shoulder") return "drop-shoulder";
     } catch {
       /* ignore */
@@ -301,9 +252,6 @@ export function resolvePatternSystemFromWorkingSession(): PatternSystemId {
   }
   if (isActiveSidewaysCardiganConstruction()) {
     return "sideways-cardigan";
-  }
-  if (isActiveSetInSleeveConstruction()) {
-    return "set-in-sleeve";
   }
   if (isActiveDropShoulderConstruction()) {
     return "drop-shoulder";
@@ -327,9 +275,6 @@ export function resolvePatternSystemFromStylePayload(
   if (hasAuthoritativeSidewaysCardiganConstruction(style, customOverrides)) {
     return "sideways-cardigan";
   }
-  if (hasAuthoritativeSetInSleeveConstruction(style, customOverrides)) {
-    return "set-in-sleeve";
-  }
   if (hasAuthoritativeDropShoulderConstruction(style, customOverrides)) {
     return "drop-shoulder";
   }
@@ -341,5 +286,4 @@ export {
   CONSTRUCTION_AUTHORED_KEY,
   CONSTRUCTION_FAMILY_OVERRIDE_KEY,
   SIDEWAYS_CARDIGAN_CONSTRUCTION,
-  SET_IN_SLEEVE_CONSTRUCTION,
 };

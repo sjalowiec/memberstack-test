@@ -24,14 +24,9 @@ import {
 import { cardiganFrontInitialNeckBindOffStitches, cardiganFrontNeckOpeningStitches } from "./roundNeckNotation";
 import { neckDecreaseStitchesPerSideFromOpening } from "./legoBlocks/vNeckline";
 import {
-  calculateBackRoundNecklinePlan,
   calculateRoundNecklinePlan,
   isShallowHoldRoundPlan,
 } from "./legoBlocks/roundNeckline";
-import {
-  shallowNeckShortRowShoulderTimeline,
-  shortRowShoulderGroups,
-} from "./shallowNeckShortRowShoulder";
 import {
   evenShapingGarmentRowNumbers,
   evenShapingSchedule,
@@ -47,8 +42,6 @@ export type DropShoulderFrontNeckChartInputs = {
   shoulderStsEach: number;
   frontNeckDepthRows: number;
   frontNecklineStartRC: number;
-  /** Garment RC of the armhole marker. Used to select the deep round neck that starts on that row. */
-  armholeMarkerRc?: number;
   totalRows: number;
   bustBodySts: number;
   /**
@@ -450,8 +443,6 @@ export type DropShoulderBackNeckTimelineInputs = {
   totalRows: number;
   bustBodySts: number;
   rowsPerInch: number;
-  /** Shallow back neckline with short-row shoulders. Straight shoulders stay the default. */
-  shortRowShoulders?: boolean;
 };
 
 /** True when live back neckline map inputs are sufficient (straight shoulders OK). */
@@ -494,22 +485,6 @@ export function buildDropShoulderBackNeckShapingTimeline(
     return null;
   }
 
-  if (inputs.shortRowShoulders) {
-    const plan = calculateBackRoundNecklinePlan({
-      necklineStitches: backNeckSts,
-      necklineDepthRows: backNeckDepthRows,
-    });
-    const groups = shortRowShoulderGroups(shoulderStsEach, backNeckDepthRows, rowsPerInch);
-    const timeline = shallowNeckShortRowShoulderTimeline({
-      plan,
-      bodyWidthStitches: bustBodySts,
-      shoulderGroups: groups,
-      depthRows: backNeckDepthRows,
-      necklineStartRc: backNecklineStartRC,
-    });
-    return timeline && timeline.length > 0 ? timeline : null;
-  }
-
   const shoulderBindoffRows = Math.max(1, Math.round(rowsPerInch));
   const patternNumbers: NeckShoulderShapingPatternNumbers = {
     firstShapingRow: backNecklineStartRC,
@@ -523,7 +498,6 @@ export function buildDropShoulderBackNeckShapingTimeline(
 
   let timeline = buildNeckShoulderTimelineAndChartRows(patternNumbers, {
     straightShoulders: true,
-    straightShoulderShallowNeckEdge: true,
   }).timeline;
   if (timeline.length === 0) return null;
 
@@ -545,7 +519,6 @@ export function buildDropShoulderFrontNeckShapingChart(
     shoulderStsEach,
     frontNeckDepthRows,
     frontNecklineStartRC,
-    armholeMarkerRc,
     totalRows,
     bustBodySts,
     frontPieceStitches,
@@ -558,23 +531,7 @@ export function buildDropShoulderFrontNeckShapingChart(
 
   const isCardiganHalfFront = isCardigan;
   const shoulderBindoffRows = Math.max(1, Math.round(rowsPerInch));
-  const pulloverRoundPlan =
-    !isCardigan && !isVNeck
-      ? calculateRoundNecklinePlan({
-          necklineStitches: neckSts,
-          necklineDepthRows: frontNeckDepthRows,
-        })
-      : null;
-  const pulloverShallowStraightNeck = pulloverRoundPlan?.strategy === "shallow-round";
-  const pulloverDeepAtArmhole =
-    pulloverRoundPlan?.strategy === "deep-round" &&
-    typeof armholeMarkerRc === "number" &&
-    frontNecklineStartRC === armholeMarkerRc;
-  const timelineOpts = {
-    straightShoulders: true as const,
-    ...(pulloverShallowStraightNeck ? { straightShoulderShallowNeckEdge: true as const } : {}),
-    ...(pulloverDeepAtArmhole ? { straightShoulderDeepNeckEdge: true as const } : {}),
-  };
+  const timelineOpts = { straightShoulders: true as const };
 
   const necklineOpeningStsForFrontPiece = isCardiganHalfFront
     ? Math.max(1, Math.round(neckSts / 2))
@@ -711,20 +668,14 @@ export function dropShoulderFrontChartActiveSideRcStart(
 export function dropShoulderFrontNeckChartTableOptions(
   activeSideRcStart: number,
   chart?: NeckShoulderShapingChart,
-  armholeMarkerWithNecklineRc?: number,
 ): NeckShoulderChartRenderOptions {
   const isCardiganFront = isSleevelessCardiganFrontNeckShoulderChart(chart);
-  const markerRc =
-    typeof armholeMarkerWithNecklineRc === "number" && Number.isFinite(armholeMarkerWithNecklineRc)
-      ? Math.max(0, Math.floor(armholeMarkerWithNecklineRc))
-      : undefined;
   return {
     activeSideOnly: true,
     activeSideRcStart,
     includeCenterNecklineSetupRow: true,
     hideCenterNecklineSetupRow: false,
     shouldersShaped: false,
-    ...(markerRc !== undefined ? { armholeMarkerWithNecklineRc: markerRc } : {}),
     ...(isCardiganFront
       ? { tableHeading: "Front Neckline Shaping Chart", isCardiganFront: true }
       : necklineShapingTwoSideTabPresentation()),

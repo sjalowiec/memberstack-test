@@ -33,7 +33,7 @@ import {
   RIBBER_BOOTCAMP_COURSE_SLUG,
 } from "../../config/legacyCourseEntitlements";
 import { MEMBERSHIPS } from "../../config/memberships";
-import { canAccessCourse, hasVerifiedHomeStudyCourseAccess } from "../courseAccess";
+import { canAccessCourse } from "../courseAccess";
 import {
   courseStandalonePurchaseReady,
   MEMBER_COURSE_INCLUDED_COPY,
@@ -65,7 +65,6 @@ const readyCourses = [
     buyLabel: "Buy for $49.99",
     legacyPlanId: LEGACY_RIBBER_BOOTCAMP_COURSE_PLAN_ID,
     paidPlanId: PAID_RIBBER_BOOTCAMP_COURSE_PLAN_ID,
-    homeStudyCourseId: 66,
     extraPlanIds: [],
   },
   {
@@ -73,7 +72,6 @@ const readyCourses = [
     buyLabel: "Buy for $49.99",
     legacyPlanId: LEGACY_TH160_COURSE_PLAN_ID,
     paidPlanId: PAID_TH160_COURSE_PLAN_ID,
-    homeStudyCourseId: 86,
     extraPlanIds: [],
   },
   {
@@ -81,7 +79,6 @@ const readyCourses = [
     buyLabel: "Buy for $49.99",
     legacyPlanId: LEGACY_SK840_COURSE_PLAN_ID,
     paidPlanId: PAID_SK840_COURSE_PLAN_ID,
-    homeStudyCourseId: 111,
     extraPlanIds: [],
   },
   {
@@ -89,7 +86,6 @@ const readyCourses = [
     buyLabel: "Buy for $65",
     legacyPlanId: LEGACY_BROTHER_930_940_COURSE_PLAN_ID,
     paidPlanId: PAID_BROTHER_930_940_COURSE_PLAN_ID,
-    homeStudyCourseId: 103,
     extraPlanIds: [],
   },
   {
@@ -97,7 +93,6 @@ const readyCourses = [
     buyLabel: "Buy for $49.99",
     legacyPlanId: LEGACY_BEGINNER_WORKSHOP_COURSE_PLAN_ID,
     paidPlanId: PAID_BEGINNER_WORKSHOP_COURSE_PLAN_ID,
-    homeStudyCourseId: 33,
     extraPlanIds: [],
   },
   {
@@ -105,7 +100,6 @@ const readyCourses = [
     buyLabel: "Buy for $49.99",
     legacyPlanId: LEGACY_BROTHER_260_COURSE_PLAN_ID,
     paidPlanId: PAID_BROTHER_260_COURSE_PLAN_ID,
-    homeStudyCourseId: 87,
     extraPlanIds: [],
   },
   {
@@ -113,7 +107,6 @@ const readyCourses = [
     buyLabel: "Buy for $49.99",
     legacyPlanId: LK150_PATTERNING_COURSE_PLAN_ID,
     paidPlanId: PAID_LK150_PATTERNING_COURSE_PLAN_ID,
-    homeStudyCourseId: 34,
     extraPlanIds: [LEGACY_KIN_LK150_PATTERNING_PLAN_ID],
   },
   {
@@ -121,7 +114,6 @@ const readyCourses = [
     buyLabel: "Buy for $49.99",
     legacyPlanId: LK150_QUICK_START_COURSE_PLAN_ID,
     paidPlanId: PAID_LK150_QUICK_START_COURSE_PLAN_ID,
-    homeStudyCourseId: 50,
     extraPlanIds: [],
   },
   {
@@ -129,7 +121,6 @@ const readyCourses = [
     buyLabel: "Buy for $49.99",
     legacyPlanId: LK150_FUN_COURSE_PLAN_ID,
     paidPlanId: PAID_LK150_FUN_COURSE_PLAN_ID,
-    homeStudyCourseId: 51,
     extraPlanIds: [LEGACY_KIN_LK150_FUN_PLAN_ID],
   },
 ] as const;
@@ -167,7 +158,7 @@ describe("member keep-access offer", () => {
     }
   });
 
-  it("hides the member buy button for paid plans, legacy plans, and verified home study owners", () => {
+  it("hides the member buy button for paid plans and legacy plans", () => {
     for (const course of readyCourses) {
       for (const planId of [course.paidPlanId, course.legacyPlanId, ...course.extraPlanIds]) {
         const owner = payloadWithPlan(planId);
@@ -215,16 +206,6 @@ describe("member keep-access offer", () => {
           courseSlug: course.slug,
         }),
       ).toEqual({ kind: "owned" });
-      const homeStudy = resolveMemberCourseKeepAccess({
-        memberOrPayload: member,
-        courseSlug: course.slug,
-        verifiedHomeStudyCourseIds: [course.homeStudyCourseId],
-      });
-      if (hasVerifiedHomeStudyCourseAccess(course.slug, [course.homeStudyCourseId])) {
-        expect(homeStudy).toEqual({ kind: "owned" });
-      } else {
-        expect(homeStudy).toEqual({ kind: "included", buyLabel: course.buyLabel });
-      }
     }
   });
 

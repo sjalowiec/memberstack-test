@@ -33,8 +33,9 @@ type ActiveSideActionSource = {
   finalSourceRelativeRow: number;
   actions: ActiveSideScheduledAction[];
   /**
-   * When true, checklist RCs are the timeline rows. Neck and shoulder actions that share
-   * a timeline row stay on that row. The odd/even carriage pad is not applied.
+   * When true, checklist RCs follow the timeline/written deep-round schedule
+   * (center BO at local 000, neck-edge actions at 002, 004, …) without Neck-odd padding.
+   * Cardigan, V-neck, shallow-front, and back-neck keep the legacy parity path.
    */
   alignDisplayRcToTimeline: boolean;
 };
@@ -53,34 +54,14 @@ export type ActiveSideInstructionTableRow = {
    * `stitchesRemaining` still tracks the active-shoulder count so downstream rows and bind-off math are unaffected.
    */
   stitchesRemainingDisplay?: string;
-  /**
-   * Extra sentence for a second shaping action on a row the timeline already used.
-   * Kept off {@link action} so stitch-count wording stays a single verb phrase.
-   */
-  passNote?: string;
   /** Presentation-only: insert the armhole row-counter reset in a Case 4 (neckline-first) checklist. */
   rowCounterReset?: boolean;
   rowCounterResetGarmentRc?: number;
 };
 
-/** Written with a neckline action when that action is on the armhole-marker row. */
-export const ARMHOLE_MARKER_BESIDE_NECKLINE_SENTENCE =
-  "Place a marker at each end of this row to mark the base of the armhole.";
-
 /** Back neckline checklist: prepend center divide/setup row at the timeline center-bind-off RC. */
 export type ActiveShoulderChecklistOptions = {
   includeCenterNecklineSetupRow?: boolean;
-  /**
-   * Garment RC of a drop-shoulder armhole marker that falls inside this checklist.
-   * The first-shoulder row at that RC states the marker with its neckline action.
-   */
-  armholeMarkerWithNecklineRc?: number;
-  /**
-   * Center-seam left pieces place the center edge on the right. The timeline still records
-   * that edge as the inner edge; only the carriage label is mirrored so a neck bind-off
-   * starts with the carriage on the right.
-   */
-  invertCarriageParity?: boolean;
 };
 
 /** Edge label for the center neckline divide/setup row (not a worked shaping pass). */
@@ -119,13 +100,6 @@ function timelineHasCenterDivideRow(timeline: readonly RowEntry[]): boolean {
   );
 }
 
-function outerEdgeAmount(entry: RowEntry, side: "left" | "right"): number {
-  return entry.events.reduce((sum, event) => {
-    if (event.side === side && event.edge === "outer") return sum + event.amount;
-    return sum;
-  }, 0);
-}
-
 /** @deprecated Use {@link timelineHasCenterDivideRow}. */
 function timelineHasCenterBindOffRow(timeline: readonly RowEntry[]): boolean {
   return timelineHasCenterDivideRow(timeline);
@@ -148,8 +122,8 @@ function centerNecklineDivideInfo(chart: NeckShoulderShapingChart): CenterNeckli
     return {
       garmentRc: center.row,
       centerBindOff,
-      stitchesLeftAfter: Math.max(0, Math.floor(center.stitchesL + outerEdgeAmount(center, "left"))),
-      stitchesRightAfter: Math.max(0, Math.floor(center.stitchesR + outerEdgeAmount(center, "right"))),
+      stitchesLeftAfter: Math.max(0, Math.floor(center.stitchesL)),
+      stitchesRightAfter: Math.max(0, Math.floor(center.stitchesR)),
     };
   }
 
@@ -310,8 +284,9 @@ export function armholeLocalRcActiveShoulderChecklistStart(
     if (divideInfo) {
       return Math.max(0, Math.floor(divideInfo.garmentRc) - fh);
     }
-    // Relative row 0 is the center divide, whether or not that setup line is printed.
-    return Math.max(0, Math.floor(center.row) - fh);
+    const second = sorted[1];
+    const startGarment = second !== undefined ? second.row : center.row + 1;
+    return Math.max(0, Math.floor(startGarment) - fh);
   }
 
   const rows = [...chart.rows].sort((a, b) => a.row - b.row);
@@ -321,9 +296,7 @@ export function armholeLocalRcActiveShoulderChecklistStart(
   if (divideInfo && centerBo) {
     return Math.max(0, Math.floor(divideInfo.garmentRc) - fh);
   }
-  const second = rows[1];
-  const deepFromCenter = centerBo && second !== undefined && second.row >= first.row + 2;
-  const sourceBaseRow = deepFromCenter || !centerBo ? first.row : first.row + 1;
+  const sourceBaseRow = centerBo ? first.row + 1 : first.row;
   return Math.max(0, Math.floor(sourceBaseRow) - fh);
 }
 
@@ -338,37 +311,6 @@ function edgeForActiveSideCarriagePosition(position: "Right" | "Left"): ActiveSi
 /** Legacy carriage parity: Armhole/Shoulder on even RC, Neck on odd RC. */
 function requiredParityForActiveSideEdge(edge: ActiveSideEdge): 0 | 1 {
   return edge === "Neck" ? 1 : 0;
-}
-
-function carriageStartsAtOuterEdge(rc: number, side: "left" | "right"): boolean {
-  const position =
-    side === "left" ? carriagePositionForSecondShoulderRc(rc) : carriagePositionForActiveSideRc(rc);
-  return side === "right" ? position === "Right" : position === "Left";
-}
-
-/**
- * One timeline row that shapes both the neck edge and the shoulder edge is one carriage pass.
- * The carriage has to start at the shoulder edge so the bind-off or decrease begins the row.
- * The neck edge is shaped when the carriage arrives. A row whose carriage already sits at the
- * neck cannot start a shoulder bind-off.
- */
-export function simultaneousShapingPassNote(args: {
-  localRc: number;
-  side: "left" | "right";
-  outerKind: "bindOff" | "decrease" | "hold" | null;
-  innerKind: "bindOff" | "decrease" | "hold" | null;
-  role: "outer" | "inner";
-}): string | null {
-  if (!args.outerKind || !args.innerKind) return null;
-  const atOuter = carriageStartsAtOuterEdge(args.localRc, args.side);
-  if (atOuter) {
-    return args.role === "outer"
-      ? "Start of this row, at the shoulder edge."
-      : "Same row. Shape the neck edge when the carriage reaches it.";
-  }
-  return args.role === "inner"
-    ? "The carriage is at the neck edge on this row."
-    : "Same row as the neckline shaping. The carriage is at the neck edge, so this shoulder bind-off cannot start the pass.";
 }
 
 /** Deep round pullover: center stitches are bound off (not held). */
@@ -493,14 +435,13 @@ function buildActiveSideActionsFromTimeline(
   const center = hasCenterDivide ? first : null;
   const shapingEntries = hasCenterDivide ? sorted.slice(1) : sorted;
   /**
-   * Align checklist RCs to timeline rows when shaping can fall on consecutive rows.
-   * Set-in cardigan fronts share that timeline with the armhole, so legacy odd/even
-   * padding must not move an armhole bind-off onto a later row.
+   * Align checklist RCs to timeline/written row numbers when shaping may fall on consecutive
+   * rows (V-neck evenShapingSchedule, or deep round center bind-off schedules).
+   * Legacy odd/even carriage padding must not apply — it infinite-pads every-row Neck decreases.
    */
   const alignDisplayRcToTimeline =
     vNeckFront ||
-    (cardiganFront && chart?.finishShoulderInsideRowBudget === true) ||
-    (hasCenterDivide && !cardiganFront);
+    (hasCenterDivide && !cardiganFront && timelineHasDeepRoundCenterBindOff(timeline));
 
   const relativeOriginRow =
     hasCenterDivide && center
@@ -511,19 +452,6 @@ function buildActiveSideActionsFromTimeline(
 
   const actions: ActiveSideScheduledAction[] = [];
   let finalSourceRelativeRow = 0;
-  if (center) {
-    for (const event of center.events) {
-      const action = activeSideActionFromTimelineEvent(
-        center,
-        event,
-        relativeOriginRow,
-        alignDisplayRcToTimeline,
-        side,
-        lastArmholeGarmentRcForChecklist(chart, timeline),
-      );
-      if (action && action.edge !== "Neck") actions.push(action);
-    }
-  }
   for (const entry of shapingEntries) {
     const rel = alignDisplayRcToTimeline
       ? Math.max(0, Math.floor(entry.row - relativeOriginRow))
@@ -542,10 +470,7 @@ function buildActiveSideActionsFromTimeline(
     }
   }
   const remainder = finalShoulderRemainderStitches(timeline, side);
-  const keepRemainderOnLastRow = chart?.finishShoulderInsideRowBudget === true;
-  // Stitches the timeline still has in work at the last row are bound off on the next
-  // source row. This is the shoulder completion, not a carriage-parity shift.
-  if (remainder > 0 && !keepRemainderOnLastRow) {
+  if (remainder > 0) {
     actions.push({
       sourceRelativeRow: finalSourceRelativeRow + 1,
       edge: "Shoulder",
@@ -557,12 +482,7 @@ function buildActiveSideActionsFromTimeline(
 
   const initialStitches =
     hasCenterDivide && center
-      ? Math.max(
-          0,
-          Math.floor(
-            (side === "left" ? center.stitchesL : center.stitchesR) + outerEdgeAmount(center, side),
-          ),
-        )
+      ? Math.max(0, Math.floor(side === "left" ? center.stitchesL : center.stitchesR))
       : Math.max(
           0,
           Math.floor(
@@ -691,9 +611,7 @@ function buildSideInstructionTableRows(
   );
   const toDisplay = (rel: number) =>
     displayChecklistRc(rel, rcBase, originGarmentRc, firstArmholeGarmentRc, rowCounterPolicy);
-  const invertCarriage = side === "left" || options?.invertCarriageParity === true;
-  const noteSide: "left" | "right" =
-    options?.invertCarriageParity === true ? (side === "right" ? "left" : "right") : side;
+  const invertCarriage = side === "left";
   const carriageFor = (rc: number) =>
     invertCarriage ? carriagePositionForSecondShoulderRc(rc) : carriagePositionForActiveSideRc(rc);
   const insertArmholeReset =
@@ -757,15 +675,7 @@ function buildSideInstructionTableRows(
     const dr = a.sourceRelativeRow - b.sourceRelativeRow;
     if (dr !== 0) return dr;
     if (a.edge === b.edge) return 0;
-    if (!source.alignDisplayRcToTimeline) {
-      return a.edge === "Neck" ? -1 : 1;
-    }
-    const startsAtOuter = carriageStartsAtOuterEdge(toDisplay(a.sourceRelativeRow), side);
-    const aOuter = a.edge !== "Neck";
-    const bOuter = b.edge !== "Neck";
-    if (aOuter === bOuter) return 0;
-    if (startsAtOuter) return aOuter ? -1 : 1;
-    return aOuter ? 1 : -1;
+    return a.edge === "Neck" ? -1 : 1;
   });
 
   for (const action of actions) {
@@ -774,68 +684,32 @@ function buildSideInstructionTableRows(
         checklistIdx += 1;
         continue;
       }
-      if (stitchesRemaining <= 0) break;
       pushArmholeResetIfNeeded(checklistIdx, stitchesRemaining);
       addActiveSideKnitEvenRow(out, toDisplay(checklistIdx), stitchesRemaining, invertCarriage);
       checklistIdx += 1;
     }
-    if (stitchesRemaining <= 0) break;
     let displayRc = toDisplay(checklistIdx);
     if (source.alignDisplayRcToTimeline) {
       displayRc = toDisplay(action.sourceRelativeRow);
     } else {
       while (displayRc % 2 !== requiredParityForActiveSideEdge(action.edge)) {
-        if (stitchesRemaining <= 0) break;
         pushArmholeResetIfNeeded(checklistIdx, stitchesRemaining);
         addActiveSideKnitEvenRow(out, displayRc, stitchesRemaining, invertCarriage);
         checklistIdx += 1;
         displayRc = toDisplay(checklistIdx);
       }
     }
-    if (stitchesRemaining <= 0) break;
     pushArmholeResetIfNeeded(
       source.alignDisplayRcToTimeline ? action.sourceRelativeRow : checklistIdx,
       stitchesRemaining,
     );
-    const beforeAction = stitchesRemaining;
-    const worked =
-      action.kind === "decrease" &&
-      action.amount >= beforeAction &&
-      beforeAction > 0 &&
-      beforeAction <= 2
-        ? { ...action, kind: "bindOff" as const, amount: beforeAction }
-        : action;
-    stitchesRemaining = Math.max(0, beforeAction - worked.amount);
-    const sameRowPartner = source.actions.find(
-      (other) =>
-        other !== action &&
-        other.sourceRelativeRow === action.sourceRelativeRow &&
-        other.edge !== action.edge &&
-        (other.edge === "Neck" || action.edge === "Neck"),
-    );
-    const passNote =
-      source.alignDisplayRcToTimeline && sameRowPartner
-        ? simultaneousShapingPassNote({
-            localRc: displayRc,
-            side: noteSide,
-            outerKind: (worked.edge === "Neck" ? sameRowPartner.kind : worked.kind) as
-              | "bindOff"
-              | "decrease"
-              | "hold",
-            innerKind: (worked.edge === "Neck" ? worked.kind : sameRowPartner.kind) as
-              | "bindOff"
-              | "decrease"
-              | "hold",
-            role: worked.edge === "Neck" ? "inner" : "outer",
-          })
-        : null;
+    stitchesRemaining = Math.max(0, stitchesRemaining - action.amount);
     out.push({
       rc: displayRc,
       carriagePosition: carriageFor(displayRc),
-      action: activeSideActionText(worked),
-      edge: worked.edge,
+      action: activeSideActionText(action),
+      edge: action.edge,
       stitchesRemaining,
-      ...(passNote ? { passNote } : {}),
     });
     checklistIdx = source.alignDisplayRcToTimeline
       ? Math.max(checklistIdx, action.sourceRelativeRow + 1)
@@ -847,17 +721,12 @@ function buildSideInstructionTableRows(
       checklistIdx += 1;
       continue;
     }
-    if (stitchesRemaining <= 0) break;
     pushArmholeResetIfNeeded(checklistIdx, stitchesRemaining);
     addActiveSideKnitEvenRow(out, toDisplay(checklistIdx), stitchesRemaining, invertCarriage);
     checklistIdx += 1;
   }
 
-  if (
-    stitchesRemaining > 0 &&
-    chart.finishShoulderInsideRowBudget !== true &&
-    !source.alignDisplayRcToTimeline
-  ) {
+  if (stitchesRemaining > 0) {
     let displayRc = toDisplay(checklistIdx);
     const leftoverEdge: ActiveSideEdge = "Shoulder";
     while (displayRc % 2 !== requiredParityForActiveSideEdge(leftoverEdge)) {
@@ -879,29 +748,7 @@ function buildSideInstructionTableRows(
     });
   }
 
-  return side === "right"
-    ? annotateArmholeMarkerBesideNeckline(out, options?.armholeMarkerWithNecklineRc)
-    : out;
-}
-
-function annotateArmholeMarkerBesideNeckline(
-  rows: readonly ActiveSideInstructionTableRow[],
-  markerRc: number | undefined,
-): ActiveSideInstructionTableRow[] {
-  if (typeof markerRc !== "number" || !Number.isFinite(markerRc)) return [...rows];
-  const rc = Math.max(0, Math.floor(markerRc));
-  const neckIndex = rows.findIndex((row) => row.rc === rc && row.edge === "Neck");
-  const index =
-    neckIndex >= 0 ? neckIndex : rows.findIndex((row) => row.rc === rc && row.rcEnd === undefined);
-  if (index < 0) return [...rows];
-  const row = rows[index]!;
-  if (row.action.startsWith(ARMHOLE_MARKER_BESIDE_NECKLINE_SENTENCE)) return [...rows];
-  const next = [...rows];
-  next[index] = {
-    ...row,
-    action: `${ARMHOLE_MARKER_BESIDE_NECKLINE_SENTENCE} ${row.action}`,
-  };
-  return next;
+  return out;
 }
 
 export function buildActiveSideInstructionTableRows(
@@ -998,10 +845,6 @@ export function buildSecondShoulderInstructionTableRows(
     };
     if (isCenterNecklineSetupChecklistRow(r)) {
       mirrored.action = formatSecondShoulderCenterSetupChecklistAction(r.stitchesRemaining);
-    }
-    const markerPrefix = `${ARMHOLE_MARKER_BESIDE_NECKLINE_SENTENCE} `;
-    if (mirrored.action.startsWith(markerPrefix)) {
-      mirrored.action = mirrored.action.slice(markerPrefix.length);
     }
     return mirrored;
   });

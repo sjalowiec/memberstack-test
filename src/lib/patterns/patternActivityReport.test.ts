@@ -219,6 +219,18 @@ describe("patternActivityReport", () => {
     expect(page).toContain("patternActivityErrorMessage");
     expect(page).toContain("patternActivityReadyMessage");
     expect(page).toContain("void loadActivity()");
+    expect(page).toContain('pageParams.set("offset", String(offset))');
+    expect(page).toContain("People who built");
+    expect(page).toContain("Patterns generated");
+    expect(page).toContain("Hat — guest identities");
+    expect(page).toContain("Hat — signed-in people");
+    expect(page).toContain("not a count of paying members");
+    expect(page).toContain("data-pa-pattern-rows");
+    expect(page).toContain("data-pa-row=\"hat-guest\"");
+    expect(page).toContain("Production — live site");
+    expect(page).toContain("DEV — kin-dev");
+    expect(page).not.toContain("Anonymous visitors");
+    expect(page).not.toContain("data-pa-people-list");
     expect(page).not.toContain("Choose Show activity to load events.");
     expect(page).toContain('value="month" selected>Current month');
     expect(page).toContain("All stored events");
@@ -230,7 +242,8 @@ describe("patternActivityReport", () => {
     expect(page).not.toContain("data-pa-exclude-sue");
     expect(page).toContain('selected("[data-pa-date]") || "month"');
     expect(page).toContain("watsonPatternActivityDateRange");
-    expect(page).toContain("buildWatsonPatternActivityReport");
+    expect(page).toContain("buildPatternBuildReport");
+    expect(page).toContain("excludeSuePatternActivity");
     expect(page).not.toMatch(/\.checked\s*=(?!=)/);
   });
 

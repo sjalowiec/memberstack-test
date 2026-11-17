@@ -6,8 +6,7 @@
  * Reads a finalized {@link SleevelessBackPatternResult}. No pattern math, no SVG.
  */
 
-import type { FrontArmholeEvent } from "./frontArmholeNecklineComposition";
-import { resolveArmholeDiagramShaping } from "./setInSleeve/setInSleeveDiagramArmhole";
+import { pulloverArmholeEvents, type FrontArmholeEvent } from "./frontArmholeNecklineComposition";
 import {
   resolveSleevelessDiagramBodyShapeKind,
   shouldGenerateSleevelessAlineStsRows,
@@ -299,16 +298,12 @@ export function buildSleevelessBackStsRowsDiagramModel(
   const eachSide = d.armholeStitchesEachSide;
   if (!isFiniteNumber(eachSide) || eachSide <= 0) return null;
   const stitchesEachSide = Math.round(eachSide);
-  const sleevelessSplit = armholeBindOffDecreaseFromEachSide(stitchesEachSide);
-  const armholeShaping = resolveArmholeDiagramShaping({
-    plan: result.setInArmholePlan,
-    armholeStart,
-    sleevelessBindOffSts: sleevelessSplit.bindOffSts,
-    sleevelessDecreaseSts: sleevelessSplit.decreaseSts,
+  const { bindOffSts, decreaseSts } = armholeBindOffDecreaseFromEachSide(stitchesEachSide);
+  const events = pulloverArmholeEvents({
+    firstArmholeGarmentRc: armholeStart,
+    bindOffSts,
+    decreaseSts,
   });
-  const bindOffSts = armholeShaping.bindOffSts;
-  const decreaseSts = armholeShaping.decreaseSts;
-  const events = armholeShaping.events;
   const lastDecrease = events
     .filter((ev) => ev.kind === "decrease")
     .reduce((max, ev) => Math.max(max, ev.garmentRc), armholeStart);

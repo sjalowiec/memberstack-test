@@ -20,7 +20,10 @@ import {
   isLegacyPaidThroughCurrentlyValid,
   needsLegacyPaidThroughForAccess,
   rememberedLegacyPaidThroughYmdForMember,
+  rememberedServerConfirmedPaidBillingInterval,
+  rememberedServerConfirmedPaidRenewsLabel,
   type MemberAccessOptions,
+  type PaidBillingInterval,
 } from "../memberAccess";
 import { memberIdFromMemberstackPayload, memberRecordFromMemberstackPayload } from "../patterns/memberstackMember";
 import {
@@ -82,7 +85,7 @@ export type AccountMembershipPanelView = {
   billingInterval: AccountMembershipBillingInterval | null;
   /** "Monthly" / "Annual" for the /membership status panel; null when unknown. */
   billingLabel: string | null;
-  /** Formatted local date for Renews, or null when the field should be hidden. */
+  /** Formatted Stripe next billing date, or null when that row should be hidden. */
   renewsLabel: string | null;
   /**
    * Legacy-only Watson date row. "Paid through" plus the formatted expiration.
@@ -142,7 +145,10 @@ const AUTO_RENEW_NOTE: Record<AccountMembershipBillingInterval, string> = {
   annual: "Membership renews automatically each year.",
 };
 
-const MANAGE_BILLING_DESCRIPTION_ACTIVE =
+/** Date-row label for a legacy-only member's Watson expiration. */
+export const ACCOUNT_PAID_THROUGH_LABEL = "Paid through";
+
+export const MANAGE_BILLING_DESCRIPTION_ACTIVE =
   "Update your payment method, view invoices, or manage your subscription.";
 
 const MANAGE_BILLING_DESCRIPTION_CANCELING =
@@ -355,7 +361,6 @@ export function renewsLabelFromActivePaidConnection(
 export const ACCOUNT_MEMBERSHIP_UNCONFIRMED_PLAN_LABEL =
   "Membership status unavailable";
 export const ACCOUNT_MEMBERSHIP_UNCONFIRMED_STATUS_LABEL = "Could not confirm";
-export const ACCOUNT_PAID_THROUGH_LABEL = "Paid through";
 
 function emptyPanelFields(): Pick<
   AccountMembershipPanelView,
@@ -417,6 +422,72 @@ function expiredLegacyMembershipPanelView(
   };
 }
 
+/**
+ * `undefined` when Admin has not confirmed a paid plan.
+ * `null` when it has, and the billing interval is unknown.
+ */
+function resolvedServerConfirmedPaidBillingInterval(
+  memberOrPayload: unknown,
+  accessOptions?: MemberAccessOptions,
+): PaidBillingInterval | null | undefined {
+  if (accessOptions && "serverConfirmedPaidAccess" in accessOptions) {
+    if (accessOptions.serverConfirmedPaidAccess !== true) return undefined;
+    const interval = accessOptions.serverConfirmedPaidBillingInterval;
+    return interval === "monthly" || interval === "annual" ? interval : null;
+  }
+  return rememberedServerConfirmedPaidBillingInterval(
+    memberIdFromMemberstackPayload(memberOrPayload),
+  );
+}
+
+/**
+ * Stripe next billing label for a server-confirmed paid plan.
+ * `undefined` when Admin has not confirmed a paid plan.
+ * `null` when it has, and Stripe did not provide a next billing date.
+ */
+function resolvedServerConfirmedPaidRenewsLabel(
+  memberOrPayload: unknown,
+  accessOptions?: MemberAccessOptions,
+): string | null | undefined {
+  if (accessOptions && "serverConfirmedPaidAccess" in accessOptions) {
+    if (accessOptions.serverConfirmedPaidAccess !== true) return undefined;
+    const label = accessOptions.serverConfirmedPaidRenewsLabel;
+    return typeof label === "string" && label.trim() ? label.trim() : null;
+  }
+  return rememberedServerConfirmedPaidRenewsLabel(
+    memberIdFromMemberstackPayload(memberOrPayload),
+  );
+}
+
+function serverConfirmedPaidMembershipPanelView(
+  billingInterval: PaidBillingInterval | null,
+  renewsLabel: string | null,
+): AccountMembershipPanelView {
+  return {
+    kind: "member",
+    planLabel: PAID_PLAN_FALLBACK_LABEL,
+    planDisplayLabel: billingInterval
+      ? PAID_PLAN_LABEL[billingInterval]
+      : PAID_PLAN_FALLBACK_LABEL,
+    statusLabel: "Active",
+    billingInterval,
+    billingLabel: billingInterval ? BILLING_LABEL[billingInterval] : null,
+    renewsLabel,
+    membershipDateLabel: null,
+    membershipDateValue: null,
+    isCanceling: false,
+    activeUntilMessage: null,
+    autoRenewNote: billingInterval ? AUTO_RENEW_NOTE[billingInterval] : null,
+    manageBillingDescription: MANAGE_BILLING_DESCRIPTION_ACTIVE,
+    annualSwitchWarning: null,
+    visibleActions: ["manageBilling"],
+  };
+}
+
+/**
+ * Keep an identified Active or Canceling panel when a later browser paint would
+ * replace it with the unconfirmed labels. The detail response is authoritative.
+ */
 export function shouldPreserveConfirmedActivePanel(
   current: { kind: string | null; statusLabel: string },
   nextStatusLabel: string,
@@ -466,8 +537,6 @@ export function resolveAccountMembershipPanelView(
       billingInterval,
       billingLabel,
       renewsLabel,
-      membershipDateLabel: null,
-      membershipDateValue: null,
       isCanceling,
       activeUntilMessage,
       autoRenewNote:
@@ -479,11 +548,25 @@ export function resolveAccountMembershipPanelView(
         switchToAnnual && cancelAtLabel
           ? annualSwitchOverlapWarning(cancelAtLabel)
           : null,
+      membershipDateLabel: null,
+      membershipDateValue: null,
       visibleActions: accountMembershipPanelActions("member", {
         canceling: isCanceling,
         switchToAnnual,
       }),
     };
+  }
+
+  // Browser payload omitted the paid connection. Admin already confirmed it.
+  const serverPaidInterval = resolvedServerConfirmedPaidBillingInterval(
+    memberOrPayload,
+    accessOptions,
+  );
+  if (serverPaidInterval !== undefined) {
+    return serverConfirmedPaidMembershipPanelView(
+      serverPaidInterval,
+      resolvedServerConfirmedPaidRenewsLabel(memberOrPayload, accessOptions) ?? null,
+    );
   }
 
   // Recoverable paid Stripe subscription (past_due / requires_payment):
@@ -503,13 +586,13 @@ export function resolveAccountMembershipPanelView(
       billingInterval: portalInterval,
       billingLabel: portalInterval ? BILLING_LABEL[portalInterval] : null,
       renewsLabel: null,
-      membershipDateLabel: null,
-      membershipDateValue: null,
       isCanceling: false,
       activeUntilMessage: null,
       autoRenewNote: null,
       manageBillingDescription: MANAGE_BILLING_DESCRIPTION_PAST_DUE,
       annualSwitchWarning: null,
+      membershipDateLabel: null,
+      membershipDateValue: null,
       visibleActions: ["manageBilling"],
     };
   }
