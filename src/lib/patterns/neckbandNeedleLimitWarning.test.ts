@@ -4,6 +4,18 @@ import {
   neckbandNeedleLimitWarning,
   positiveWholeNeedleCount,
 } from "./legoBlocks/neckbandPickup";
+import { withSetInSleeveConstructionAuthored } from "./setInSleeveConstructionIdentity";
+import {
+  calculateSetInSleeveSweater,
+  type SetInSleeveSweaterSuccess,
+} from "./setInSleeve/setInSleeveSweaterMath";
+import {
+  generateSetInSleeveInstructions,
+  setInSleeveInstructionSection,
+} from "./setInSleeve/setInSleeveInstructions";
+import { generateSetInSleevePattern } from "./setInSleevePatternOutput";
+import { computeDefaultMeasurementsFromChartRow } from "./sleevelessExpressSizeChartClient";
+import type { ChartRow } from "./sleevelessExpressSizeChartTypes";
 import { sleevelessFinishingFromPattern } from "./sleevelessPatternFinishing";
 import {
   buildSleevelessFinishingPrintListHtml,
@@ -17,6 +29,21 @@ const finishingDeps = {
   neckFinishingVideoKey: "onePieceBand",
   neckFinishingButtonLabel: "One-piece neckband",
   neckFinishingLeadHtml: "",
+};
+
+const MISSES: ChartRow = {
+  bust_or_chest: 40,
+  waist: 32,
+  hip: 42,
+  garment_back_length: 24.5,
+  armhole_depth: 7.75,
+  shoulder_width: 13.75,
+  neck_opening: 7.5,
+  front_neck_depth: 5,
+  back_neck_depth: 1,
+  upper_arm: 12,
+  wrist: 6,
+  sleeve_length: 17,
 };
 
 function gauge(availableNeedles: number) {
@@ -70,6 +97,28 @@ function dropShoulderPattern(availableNeedles: number) {
   };
 }
 
+function setInPattern(availableNeedles: number) {
+  return {
+    fit: {
+      sizingChart: "misses",
+      easeChoice: "standard",
+      selectedMeasurements: computeDefaultMeasurementsFromChartRow(MISSES, "standard", {
+        bodyShape: "straight",
+      }),
+    },
+    style: withSetInSleeveConstructionAuthored(
+      {
+        recipientCategory: "misses",
+        garmentStyle: "pullover",
+        neckline: "round",
+        bodyShape: "straight",
+      },
+      "long",
+    ),
+    yarnGaugeMachine: gauge(availableNeedles),
+  };
+}
+
 function renderedFinishing(
   pattern: Record<string, unknown>,
   generate: (patternData: Record<string, unknown>) => {
@@ -82,6 +131,7 @@ function renderedFinishing(
   const view = {
     isCardigan: finishing.isCardigan,
     isDropShoulder: finishing.isDropShoulder,
+    isSetInSleeve: finishing.isSetInSleeve,
     neckbandPickup: pickup,
     deps: finishingDeps,
   };
@@ -90,6 +140,19 @@ function renderedFinishing(
     html: buildSleevelessFinishingStepsHtml(view),
     print: buildSleevelessFinishingPrintListHtml(view),
   };
+}
+
+function sweater(availableNeedles: number): SetInSleeveSweaterSuccess {
+  const result = calculateSetInSleeveSweater({
+    chartAudience: "misses",
+    chartRow: MISSES,
+    stitchesPerInch: 5,
+    rowsPerInch: 7,
+    availableNeedles,
+  });
+  expect(result.ok, result.ok ? "" : result.message).toBe(true);
+  if (!result.ok) throw new Error(result.message);
+  return result;
 }
 
 describe("neckband needle-limit warning", () => {
@@ -104,10 +167,11 @@ describe("neckband needle-limit warning", () => {
     expect(neckbandNeedleLimitWarning(80, null)).toBeNull();
   });
 
-  it("shows the warning on screen and in print for Sleeveless and Drop Shoulder", () => {
+  it("shows the warning on screen and in print for Sleeveless, Drop Shoulder, and Set-In Sleeve", () => {
     const builders = [
       { name: "sleeveless", pattern: sleevelessPattern, generate: generateSleevelessBackPattern },
       { name: "drop-shoulder", pattern: dropShoulderPattern, generate: generateDropShoulderPattern },
+      { name: "set-in-sleeve", pattern: setInPattern, generate: generateSetInSleevePattern },
     ] as const;
 
     for (const builder of builders) {
@@ -167,5 +231,58 @@ describe("neckband needle-limit warning", () => {
     );
     expect(above.print).toContain("print-warnings");
     expect(above.html.match(/sg-pattern-soft-warning/g)).toHaveLength(1);
+  });
+
+  it("reads the Set-In Sleeve needle count from the merged machine field", () => {
+    const probe = renderedFinishing(setInPattern(400), generateSetInSleevePattern);
+    const need = probe.pickup.pickupStitches;
+    const { availableNeedles: _omit, ...gaugeOnly } = gauge(400);
+    const pattern = {
+      ...setInPattern(400),
+      yarnGaugeMachine: gaugeOnly,
+      machine: { availableNeedles: String(need - 1) },
+    };
+    const above = renderedFinishing(pattern, generateSetInSleevePattern);
+    expect(above.pickup.pickupStitches).toBe(need);
+    expect(above.pickup.primaryText).toBe(probe.pickup.primaryText);
+    expect(above.html).toContain(
+      `Your neckband needs approximately ${need} stitches, but your machine has ${need - 1} needles. Before you start knitting, adjust the neckline depth and check the updated count, or plan to knit the neckband in two pieces.`,
+    );
+    expect(above.print).toContain("print-warnings");
+  });
+
+  it("adds the same sentence to the Set-In Sleeve written instructions without changing the neckline", () => {
+    const probe = sweater(400);
+    const doc = generateSetInSleeveInstructions(probe);
+    const pickupLine = setInSleeveInstructionSection(doc, "finishing")
+      .split("\n")
+      .find((line) => line.startsWith("Pick up approximately "));
+    expect(pickupLine).toBeTruthy();
+    const need = Number(pickupLine?.match(/\d+/)?.[0]);
+    expect(need).toBeGreaterThan(1);
+
+    const below = sweater(need + 1);
+    const exact = sweater(need);
+    const above = sweater(need - 1);
+    const message = `Your neckband needs approximately ${need} stitches, but your machine has ${need - 1} needles. Before you start knitting, adjust the neckline depth and check the updated count, or plan to knit the neckband in two pieces.`;
+
+    expect(below.body.neckline.openingStitches).toBe(probe.body.neckline.openingStitches);
+    expect(exact.body.stitchesAtUnderarm).toBe(probe.body.stitchesAtUnderarm);
+    expect(above.body.neckline.front.centerBindOff).toBe(probe.body.neckline.front.centerBindOff);
+    expect(above.sleeve.upperArmStitches).toBe(probe.sleeve.upperArmStitches);
+
+    const finishing = (value: SetInSleeveSweaterSuccess) =>
+      setInSleeveInstructionSection(generateSetInSleeveInstructions(value), "finishing");
+    const belowText = finishing(below);
+    const exactText = finishing(exact);
+    const aboveText = finishing(above);
+
+    expect(belowText).toContain(pickupLine!);
+    expect(exactText).toContain(pickupLine!);
+    expect(aboveText).toContain(pickupLine!);
+    expect(belowText).not.toContain("Your neckband needs approximately");
+    expect(exactText).not.toContain("Your neckband needs approximately");
+    expect(aboveText.split(message).length - 1).toBe(1);
+    expect(aboveText.indexOf(message)).toBeGreaterThan(aboveText.indexOf(pickupLine!));
   });
 });
