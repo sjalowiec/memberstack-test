@@ -3,13 +3,14 @@
  * Finished slotted-mitten pattern.
  * Online and print use the same instruction HTML.
  * Account save, edit, copy, and My Notes use the shared pattern project tools.
- * Public catalog access stays undecided, so this page is not membership-gated.
+ * Membership-gated (same SleevelessPatternMemberGate as Socks).
  */
 import Layout from "../../../layouts/Layout.astro";
 import PatternPrintFooter from "../../../components/common/PatternPrintFooter.astro";
 import PatternPrintPersonalization from "../../../components/common/PatternPrintPersonalization.astro";
 import SavedPatternHeader from "../../../components/patterns/SavedPatternHeader.astro";
 import SavedPatternStickyNav from "../../../components/patterns/SavedPatternStickyNav.astro";
+import SleevelessPatternMemberGate from "../../../components/patterns/SleevelessPatternMemberGate.astro";
 import { MITTEN_BUILDER_HREF } from "../../../lib/patterns/mitten/mittenDraft";
 import { mittenLearningVideoRows } from "../../../lib/patterns/mitten/mittenInstructions";
 import { MITTEN_SUMMARY_EDIT_HREF } from "../../../lib/patterns/customPatternProjectNavigation";
@@ -42,6 +43,7 @@ try {
   patternWorkspace={true}
 >
   <PatternPrintFooter footerBottomLeftExtra=" · KnitItNow.com/patterns/mittens" />
+  <SleevelessPatternMemberGate>
   <main class="wizard-page sleeveless-pattern-page pattern-app-shell mitten-pattern-page" data-testid="mitten-pattern-page" data-mitten-pattern data-pattern-print-skip-modal>
     <div class="wizard-container">
       <p class="no-print"><a href={MITTEN_BUILDER_HREF}>Back to Builder</a></p>
@@ -86,6 +88,7 @@ try {
       </div>
     </div>
   </main>
+  </SleevelessPatternMemberGate>
 </Layout>
 
 <script id="mitten-pattern-videos" type="application/json" set:html={mittenPatternVideosJson} />
