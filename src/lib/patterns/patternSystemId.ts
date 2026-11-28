@@ -32,7 +32,8 @@ export type PatternSystemId =
   | "hat"
   | "raglan"
   | "socks"
-  | "christmas-stocking";
+  | "christmas-stocking"
+  | "mittens";
 
 export const PATTERN_SYSTEM_IDS: readonly PatternSystemId[] = [
   "sleeveless",
@@ -43,6 +44,7 @@ export const PATTERN_SYSTEM_IDS: readonly PatternSystemId[] = [
   "raglan",
   "socks",
   "christmas-stocking",
+  "mittens",
 ];
 
 /** User-facing pattern system names for copy and toasts. */
@@ -55,6 +57,7 @@ export const PATTERN_SYSTEM_DISPLAY_NAMES: Record<PatternSystemId, string> = {
   raglan: "Raglan",
   socks: "Socks",
   "christmas-stocking": "Christmas Stocking",
+  mittens: "Mittens",
 };
 
 export function patternSystemDisplayName(systemId: PatternSystemId): string {
@@ -82,6 +85,11 @@ function isChristmasStockingPatternBlob(pattern: unknown): boolean {
   return o.patternType === "christmas-stocking" || o.patternSystem === "christmas-stocking";
 }
 
+function isMittenPatternBlob(pattern: unknown): boolean {
+  const o = section(pattern);
+  return o.patternType === "mittens" || o.patternSystem === "mittens";
+}
+
 /** True when a saved Custom Pattern project is a Hat Pattern. */
 export function isHatCustomPatternProject(
   project: { pattern?: unknown } | null | undefined,
@@ -103,11 +111,19 @@ export function isChristmasStockingCustomPatternProject(
   return isChristmasStockingPatternBlob(project?.pattern);
 }
 
+/** True when a saved Custom Pattern project is a mitten. */
+export function isMittenCustomPatternProject(
+  project: { pattern?: unknown } | null | undefined,
+): boolean {
+  return isMittenPatternBlob(project?.pattern);
+}
+
 /** Resolve pattern system from saved project metadata. */
 export function resolvePatternSystemFromProject(
   project: Pick<CustomPatternProject, "pattern" | "customOverrides">,
 ): PatternSystemId {
   if (isHatPatternBlob(project.pattern)) return "hat";
+  if (isMittenPatternBlob(project.pattern)) return "mittens";
   if (isChristmasStockingPatternBlob(project.pattern)) return "christmas-stocking";
   if (isSockPatternBlob(project.pattern)) return "socks";
   if (
@@ -135,6 +151,7 @@ export function resolvePatternSystemFromPatternRecord(
   customOverrides?: Record<string, unknown>,
 ): PatternSystemId {
   if (isHatPatternBlob(pattern)) return "hat";
+  if (isMittenPatternBlob(pattern)) return "mittens";
   if (isChristmasStockingPatternBlob(pattern)) return "christmas-stocking";
   if (isSockPatternBlob(pattern)) return "socks";
   if (hasAuthoritativeSidewaysCardiganConstruction(section(pattern.style), customOverrides)) {
@@ -175,6 +192,9 @@ function resolvePatternSystemFromPageUrlAndDom(doc?: Document): PatternSystemId 
   }
   if (/\/patterns\/christmas-stocking(?:\/|$)/.test(pathname)) {
     return "christmas-stocking";
+  }
+  if (/\/patterns\/mittens(?:\/|$)/.test(pathname)) {
+    return "mittens";
   }
   if (/\/patterns\/socks(?:\/|$)/.test(pathname)) {
     return "socks";

@@ -3,6 +3,8 @@
  * Call after loading a project from Blob storage so stale Express keys cannot overwrite another pattern.
  */
 import { hydrateHatSavedProject, isHatCustomPatternProject } from "./hat/hatSavedProject";
+import { hydrateMittenSavedProject } from "./mitten/mittenSavedProject";
+import { isMittenCustomPatternProject } from "./patternSystemId";
 import { hydrateSockSavedProject, isSockCustomPatternProject } from "./sock/sockSavedProject";
 import {
   hydrateSockSavedProject as hydrateChristmasStockingSavedProject,
@@ -121,6 +123,10 @@ export function hydrateSavedCustomPatternProjectSession(
 ): void {
   if (isHatCustomPatternProject(project)) {
     hydrateHatSavedProject(project);
+    return;
+  }
+  if (isMittenCustomPatternProject(project)) {
+    hydrateMittenSavedProject(project);
     return;
   }
   if (isChristmasStockingCustomPatternProject(project)) {

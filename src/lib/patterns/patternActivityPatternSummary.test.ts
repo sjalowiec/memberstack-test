@@ -40,6 +40,7 @@ describe("pattern activity pattern summary", () => {
         }),
         event({ eventType: "pattern_updated", userId: "mem_sleeve", patternSystem: "sleeveless" }),
         event({ eventType: "pattern_printed", userId: "mem_side", patternSystem: "sideways-cardigan" }),
+        event({ eventType: "pattern_opened", userId: "mem_mitten", patternSystem: "mittens" }),
         event({ eventType: "pattern_generated", userId: "mem_rag", patternSystem: "raglan" }),
         event({
           eventType: "pattern_generated",

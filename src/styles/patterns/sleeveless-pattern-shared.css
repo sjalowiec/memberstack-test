@@ -325,6 +325,35 @@
     color: #374151;
   }
 
+  .stitch-marker-symbol {
+    display: inline-block;
+    margin-right: 0.35em;
+    line-height: 0;
+    vertical-align: -0.05em;
+  }
+
+  .stitch-marker-symbol svg,
+  .print-line .stitch-marker-symbol svg {
+    display: inline-block;
+    width: 0.8em;
+    height: 0.8em;
+    vertical-align: -0.12em;
+  }
+
+  @media print {
+    .stitch-marker-symbol {
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    .stitch-marker-symbol svg,
+    .print-line .stitch-marker-symbol svg {
+      width: 0.8em !important;
+      height: 0.8em !important;
+      max-width: 0.8em !important;
+    }
+  }
+
   .sleeveless-pattern-line .needle-range,
   .print-line .needle-range {
     font-weight: 700;
@@ -948,6 +977,23 @@
   #pattern-content .pattern-subsection .pattern-section__content {
     padding: 0.65rem 0.75rem 0.85rem;
     background: color-mix(in srgb, var(--kbm-green, #52682d) 2.5%, var(--page-bg, #fff));
+  }
+
+  #pattern-content .mitten-thumb-step .sleeveless-pattern-steps {
+    margin: 0.15rem 0 0.2rem;
+    padding-left: 1.2rem;
+    list-style: disc;
+  }
+
+  #pattern-content .mitten-thumb-step .sleeveless-pattern-steps li {
+    margin: 0.28rem 0 0;
+    font-size: 0.95rem;
+    line-height: 1.55;
+    color: #374151;
+  }
+
+  #pattern-content .mitten-thumb-step .sleeveless-pattern-note {
+    margin: 0.7rem 0 0;
   }
 
   @supports not (background: color-mix(in srgb, white, black)) {
@@ -2597,6 +2643,11 @@
     #pattern-content .sleeveless-piece-split {
       break-inside: auto !important;
       page-break-inside: auto !important;
+    }
+
+    #pattern-content .pattern-section.mitten-thumb-step {
+      break-inside: avoid !important;
+      page-break-inside: avoid !important;
     }
 
     #pattern-content .pattern-section {

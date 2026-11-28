@@ -60,14 +60,22 @@ function isSockPatternBlob(pattern) {
   return o.patternType === "socks" || o.patternType === "sock" || o.patternSystem === "socks";
 }
 
+function isMittenPatternBlob(pattern) {
+  const o = asRecord(pattern);
+  return o.patternType === "mittens" || o.patternSystem === "mittens";
+}
+
 /**
  * @param {{ pattern?: unknown, customOverrides?: unknown }} project
- * @returns {"sleeveless" | "drop-shoulder" | "sideways-cardigan" | "hat" | "socks" | "christmas-stocking"}
+ * @returns {"sleeveless" | "drop-shoulder" | "sideways-cardigan" | "hat" | "socks" | "christmas-stocking" | "mittens"}
  */
 export function resolvePatternSystemFromProject(project) {
   const pattern = asRecord(project?.pattern);
   if (isHatPatternBlob(pattern)) {
     return "hat";
+  }
+  if (isMittenPatternBlob(pattern)) {
+    return "mittens";
   }
   if (isChristmasStockingPatternBlob(pattern)) {
     return "christmas-stocking";
@@ -96,6 +104,7 @@ export const PATTERN_SYSTEM_DISPLAY_NAMES = {
   raglan: "Raglan",
   socks: "Socks",
   "christmas-stocking": "Christmas Stocking",
+  mittens: "Mittens",
 };
 
 /** @param {string} systemId */

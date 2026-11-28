@@ -74,6 +74,8 @@ export function applySavedPatternUnavailableMessage(root: ParentNode = document)
       "[data-christmas-stocking-edit-empty-message]",
       "[data-hat-pattern-empty-message]",
       "[data-hat-summary-empty-message]",
+      "[data-mitten-pattern-empty-message]",
+      "[data-mitten-summary-empty-message]",
       "[data-sleeveless-pattern-boot-msg]",
       "[data-sideways-calc-missing]",
     ].join(","),

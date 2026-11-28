@@ -154,6 +154,7 @@ export function renderPatternDisplayRowsHtml(
   const parts: string[] = [];
   let openSectionSlugSource: string | null = null;
   let openSectionDisplayHeading: string | null = null;
+  let openSectionClassName = "";
   let openSectionParts: string[] = [];
 
   function flushOpenSection() {
@@ -163,16 +164,18 @@ export function renderPatternDisplayRowsHtml(
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/(^-|-$)/g, "");
     const headingHtml = openSectionDisplayHeading ?? openSectionSlugSource;
+    const extraClass = openSectionClassName ? ` ${openSectionClassName}` : "";
     parts.push(
       wrapPatternSectionHtml(
         `sg-${pieceSectionId}-${sectionSlug || "section"}`,
         headingHtml,
         openSectionParts.join(""),
-        { defaultCollapsed: false, sectionClassName: "pattern-subsection" },
+        { defaultCollapsed: false, sectionClassName: `pattern-subsection${extraClass}` },
       ),
     );
     openSectionSlugSource = null;
     openSectionDisplayHeading = null;
+    openSectionClassName = "";
     openSectionParts = [];
   }
 
@@ -191,6 +194,8 @@ export function renderPatternDisplayRowsHtml(
       const trustedTitleHtml =
         typeof row.titleHtml === "string" && row.titleHtml.trim() ? row.titleHtml : null;
       openSectionDisplayHeading = trustedTitleHtml ?? openSectionSlugSource;
+      const extraClass = typeof row.sectionClassName === "string" ? row.sectionClassName.trim() : "";
+      openSectionClassName = /^[a-z0-9-]+$/.test(extraClass) ? extraClass : "";
       continue;
     }
     if (row.kind !== "block") continue;

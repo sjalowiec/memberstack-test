@@ -546,7 +546,7 @@ export type SleevelessBackPatternDebug = {
 export type SleevelessPatternDisplayRow =
   | { kind: "piece"; title: string }
   /** `title` is plain text (slug/id + plain-text lines); `titleHtml` is optional trusted heading markup (e.g. a glossary link). */
-  | { kind: "section"; title: string; titleHtml?: string }
+  | { kind: "section"; title: string; titleHtml?: string; sectionClassName?: string }
   /** Filled client-side with chart table (see pattern tab). */
   | { kind: "neckShoulderChartTableMount" }
   /**
