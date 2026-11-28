@@ -1,0 +1,27 @@
+---
+/**
+ * Read-only starting size for Summary/Edit.
+ * Category is omitted when a pattern has no separate sizing category.
+ */
+interface Props {
+  category?: string;
+  size?: string;
+}
+
+const { category = "", size = "" } = Astro.props;
+const showCategory = category.trim().length > 0;
+---
+
+<div class="sl-edit-field" data-pattern-sizing-reference>
+  <p class="sl-edit-sizing-line" data-pattern-sizing-category-line hidden={!showCategory}>
+    <span class="sl-edit-sublabel">Sizing category</span>
+    <span data-pattern-sizing-category>{category}</span>
+  </p>
+  <p class="sl-edit-sizing-line">
+    <span class="sl-edit-sublabel">Standard size</span>
+    <span data-pattern-sizing-size>{size}</span>
+  </p>
+  <p class="sl-edit-ease" data-pattern-sizing-lock-note>
+    To start with a different standard size, create a new pattern.
+  </p>
+</div>

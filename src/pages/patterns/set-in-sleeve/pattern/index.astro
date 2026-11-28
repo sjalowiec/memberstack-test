@@ -10,6 +10,7 @@ import PatternProjectDetails from "../../../../components/patterns/PatternProjec
 import PatternPhoneWorkspaceNotice from "../../../../components/patterns/PatternPhoneWorkspaceNotice.astro";
 import EditWorkspaceGaugeFields from "../../../../components/patterns/EditWorkspaceGaugeFields.astro";
 import PatternSummaryEditWorkspace from "../../../../components/patterns/PatternSummaryEditWorkspace.astro";
+import PatternSizingReference from "../../../../components/patterns/PatternSizingReference.astro";
 import SleevelessPatternPrintNotice from "../../../../components/patterns/SleevelessPatternPrintNotice.astro";
 import PatternEditingUnlockModal from "../../../../components/patterns/PatternEditingUnlockModal.astro";
 import PatternAutoSaveSuccessDialog from "../../../../components/patterns/PatternAutoSaveSuccessDialog.astro";
@@ -153,7 +154,7 @@ import "../../../../styles/patterns/pattern-errata-notice.css";
 
     <!--
       Edit Pattern workspace — ONE combined editing surface (full-width app shell).
-      Left column: quick edits (Front Style, Neckline, Gauge, Needles). Size stays in the pattern summary.
+      Left column: quick edits (sizing reference, Front Style, Neckline, Gauge, Needles).
       Right column: the reused Custom Build measurement editor SVG — visible immediately,
       no separate "Edit Measurements" click.
     -->
@@ -211,6 +212,8 @@ import "../../../../styles/patterns/pattern-errata-notice.css";
                   Quick edits
                   <PatternEditablePencilIcon />
                 </h3>
+
+                <PatternSizingReference />
 
                 <fieldset class="sl-edit-field sl-edit-fieldset">
                   <legend class="sl-edit-sublabel">Front style</legend>

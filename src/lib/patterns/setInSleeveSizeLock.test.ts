@@ -213,15 +213,18 @@ describe("Set-In Sleeve generated size lock", () => {
     expect(getCurrentPattern().fit.selectedMeasurements).toEqual({ bust: 34 });
   });
 
-  it("removes the Set-In Sleeve Quick Edits size control and leaves the other builders alone", () => {
+  it("shows the locked sizing reference and does not offer a size control", () => {
     expect(setInSleevePatternAstro).not.toContain("data-sl-edit-size");
     expect(setInSleevePatternAstro).not.toContain("sl-edit-size");
     expect(setInSleevePatternAstro).not.toContain(
       "Changing the size updates the pattern measurements automatically.",
     );
+    expect(setInSleevePatternAstro).toContain("PatternSizingReference");
     expect(setInSleevePatternAstro).toContain("Quick edits");
     expect(setInSleevePatternAstro).toContain('name="sl-edit-garment"');
-    expect(sleevelessPatternAstro).toContain("data-sl-edit-size");
-    expect(dropShoulderPatternAstro).toContain("data-sl-edit-size");
+    expect(sleevelessPatternAstro).not.toContain("data-sl-edit-size");
+    expect(sleevelessPatternAstro).toContain("PatternSizingReference");
+    expect(dropShoulderPatternAstro).not.toContain("data-sl-edit-size");
+    expect(dropShoulderPatternAstro).toContain("PatternSizingReference");
   });
 });

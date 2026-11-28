@@ -39,20 +39,27 @@ const showGauge = part === "gauge" || part === "all";
             Measurements
           </h3>
         )}
-        <div class="triangle-scarf-presets no-print">
-          <span class="triangle-scarf-presets__label">Quick sizes (point-to-point length × depth)</span>
-          {TRIANGLE_SCARF_SIZE_PRESETS.map((preset) => (
-            <button
-              type="button"
-              class="triangle-scarf-preset"
-              data-triangle-scarf-preset
-              data-length={preset.length}
-              data-depth={preset.depth}
-            >
-              {preset.label}
-            </button>
-          ))}
-        </div>
+        {part === "size" && (
+          <div class="triangle-scarf-presets no-print">
+            <span class="triangle-scarf-presets__label">Quick sizes (point-to-point length × depth)</span>
+            {TRIANGLE_SCARF_SIZE_PRESETS.map((preset) => (
+              <button
+                type="button"
+                class="triangle-scarf-preset"
+                data-triangle-scarf-preset
+                data-length={preset.length}
+                data-depth={preset.depth}
+              >
+                {preset.label}
+              </button>
+            ))}
+          </div>
+        )}
+        {part === "all" && (
+          <p class="sl-edit-ease" data-pattern-sizing-lock-note>
+            To start with a different standard size, create a new pattern.
+          </p>
+        )}
         <p class="triangle-scarf-note">
           Point-to-point length runs in the knitting direction. Scarf depth is measured perpendicular to the straight edge at the widest section.
         </p>

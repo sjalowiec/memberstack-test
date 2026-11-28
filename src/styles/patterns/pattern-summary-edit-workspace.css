@@ -312,6 +312,18 @@
   color: #9ca3af;
 }
 
+.sl-edit-workspace .sl-edit-sizing-line {
+  margin: 0 0 0.35rem;
+  font-size: 0.95rem;
+  line-height: 1.35;
+  color: #1f2937;
+}
+
+.sl-edit-workspace .sl-edit-sizing-line .sl-edit-sublabel {
+  display: block;
+  margin-bottom: 0.1rem;
+}
+
 .sl-edit-workspace .sl-edit-fieldset {
   min-width: 0;
 }

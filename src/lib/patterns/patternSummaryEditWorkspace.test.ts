@@ -172,7 +172,8 @@ describe("Hat Summary/Edit uses the shared Lego block", () => {
     expect(hatSummaryPage).toContain("PatternSummaryMeasurementChip");
     expect(hatSummaryPage).toContain("HAT_SUMMARY_MEASUREMENT_FIELDS");
     expect(hatSummaryPage).toContain("Pattern choices");
-    expect(hatSummaryPage).toContain("data-hat-edit-size");
+    expect(hatSummaryPage).toContain("PatternSizingReference");
+    expect(hatSummaryPage).not.toContain("data-hat-edit-size");
     expect(hatSummaryPage).toContain("data-hat-edit-fit");
     expect(hatSummaryPage).toContain("data-hat-edit-brim-type");
     expect(hatSummaryPage).toContain("data-hat-edit-crown");

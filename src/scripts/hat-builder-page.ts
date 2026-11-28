@@ -12,6 +12,7 @@ import {
   type HatDraftUnit,
 } from "../lib/patterns/hat/hatDraft";
 import { applyHatNewSessionFromUrl, startOverHatBuilderSession } from "../lib/patterns/hat/hatFreshStart";
+import { setBuilderSizeControlLocked } from "../lib/patterns/patternSizingReference";
 import {
   canonicalHatFitStyle,
   hatBrimDisplayLabel,
@@ -179,7 +180,7 @@ async function initHatBuilderPage(): Promise<void> {
   let acknowledgedGaugeKey: string | null = null;
 
   // --- Fresh start (`?new=1`), then authoritative saved-project hydrate, then local draft ---
-  applyHatNewSessionFromUrl();
+  const startedFresh = applyHatNewSessionFromUrl();
   const hydrateOutcome = await ensureUrlRequestedSavedPatternHydrated();
   if (hydrateOutcome === "load-failed") {
     applySavedPatternUnavailableMessage();
@@ -190,6 +191,7 @@ async function initHatBuilderPage(): Promise<void> {
   if (!readHatDraft()) {
     writeHatDraft(draft);
   }
+  setBuilderSizeControlLocked(hatSizeSelect, !startedFresh && Boolean(draft.sizeSel?.trim()));
   activeUnit = draft.unit === "cm" ? "cm" : "inches";
   persistHatUnitKey(activeUnit);
   syncUnitToggleUi(activeUnit);
@@ -782,6 +784,7 @@ async function initHatBuilderPage(): Promise<void> {
 
   el<HTMLButtonElement>("hat-builder-start-over")?.addEventListener("click", () => {
     draft = startOverHatBuilderSession({ unit: activeUnit, showTips: draft.showTips });
+    setBuilderSizeControlLocked(hatSizeSelect, false);
     gaugeSlots = {
       inches: { stitch: "", row: "" },
       cm: { stitch: "", row: "" },
