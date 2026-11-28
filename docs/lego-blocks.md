@@ -184,3 +184,19 @@ Reusable inline glossary tooltip used across tools, help panels, and page text.
 import GlossaryTooltip from "../../components/common/GlossaryTooltip.astro";
 
 <GlossaryTooltip id={843}>Proper Swatch</GlossaryTooltip>
+
+
+---------------------------------------------------
+
+READ-ONLY SIZING REFERENCE
+
+Standard:
+docs/pattern-system-standards.md — "Sizing category and standard size"
+
+Purpose:
+After a pattern is generated, Summary/Edit shows the original sizing category and standard size as text. It does not offer a way to change them. The sentence, where needed, is: "To start with a different standard size, create a new pattern."
+
+Use when:
+A pattern has a sizing category, a standard size, or both. Finished measurements and gauge stay editable. Do not add this control to the builder step where the knitter is still choosing the first size.
+
+Built as `src/components/patterns/PatternSizingReference.astro`. Summary/Edit pages paint the stored category and size into it. The builder still uses its own size step while the pattern is being created.

@@ -10,6 +10,7 @@ import PatternProjectDetails from "../../../../components/patterns/PatternProjec
 import PatternPhoneWorkspaceNotice from "../../../../components/patterns/PatternPhoneWorkspaceNotice.astro";
 import EditWorkspaceGaugeFields from "../../../../components/patterns/EditWorkspaceGaugeFields.astro";
 import PatternSummaryEditWorkspace from "../../../../components/patterns/PatternSummaryEditWorkspace.astro";
+import PatternSizingReference from "../../../../components/patterns/PatternSizingReference.astro";
 import SleevelessPatternPrintNotice from "../../../../components/patterns/SleevelessPatternPrintNotice.astro";
 import PatternEditingUnlockModal from "../../../../components/patterns/PatternEditingUnlockModal.astro";
 import PatternAutoSaveSuccessDialog from "../../../../components/patterns/PatternAutoSaveSuccessDialog.astro";
@@ -214,15 +215,7 @@ import "../../../../styles/patterns/pattern-errata-notice.css";
                   <PatternEditablePencilIcon />
                 </h3>
 
-                <div class="sl-edit-field">
-                  <label class="sl-edit-sublabel" for="sl-edit-size">Size</label>
-                  <select id="sl-edit-size" class="sl-edit-input sl-edit-select" data-sl-edit-size>
-                    <option value="">Loading sizes…</option>
-                  </select>
-                  <p class="sl-edit-ease">
-                    Changing the size updates the pattern measurements automatically.
-                  </p>
-                </div>
+                  <PatternSizingReference />
 
                 <fieldset class="sl-edit-field sl-edit-fieldset">
                   <legend class="sl-edit-sublabel">Front style</legend>

@@ -9,6 +9,7 @@ import { readSockActiveProjectId as readStockingActiveProjectId } from "./christ
 import { readHatActiveProjectId } from "./hat/hatSavedProject";
 import { pathnameFromHref } from "./savedPatternViewRoute";
 import { readSavedPatternProjectIdFromUrl } from "./savedPatternViewUrl";
+import { readMittenActiveProjectId } from "./mitten/mittenSavedProject";
 import { readSockActiveProjectId } from "./sock/sockSavedProject";
 
 export const MEMBER_NOTES_MAX_LENGTH = 8000;
@@ -23,6 +24,7 @@ export type SavedPatternMemberNotesActiveIds = {
   socks: string;
   stocking: string;
   sweater: string;
+  mittens: string;
 };
 
 export type MemberNotesLoadResult =
@@ -39,10 +41,11 @@ export type MemberNotesFeedback = {
   tone: "neutral" | "error" | "saved";
 };
 
-type NotesViewKind = "hat" | "socks" | "stocking" | "sweater";
+type NotesViewKind = "hat" | "socks" | "stocking" | "sweater" | "mittens";
 
 function notesViewKind(pathname: string): NotesViewKind | null {
   if (/^\/patterns\/hat\/pattern\/?$/.test(pathname)) return "hat";
+  if (/^\/patterns\/mittens\/pattern\/?$/.test(pathname)) return "mittens";
   if (/^\/patterns\/socks\/pattern\/?$/.test(pathname)) return "socks";
   if (/^\/patterns\/christmas-stocking\/pattern\/?$/.test(pathname)) return "stocking";
   if (
@@ -180,11 +183,13 @@ export function resolveSavedPatternMemberNotesTarget(
   const fallback =
     kind === "hat"
       ? activeIds.hat
-      : kind === "socks"
-        ? activeIds.socks
-        : kind === "stocking"
-          ? activeIds.stocking
-          : activeIds.sweater;
+      : kind === "mittens"
+        ? activeIds.mittens
+        : kind === "socks"
+          ? activeIds.socks
+          : kind === "stocking"
+            ? activeIds.stocking
+            : activeIds.sweater;
   const projectId = (fromUrl || fallback).trim();
   if (!projectId) return null;
   return { projectId, family: "sleeveless" };
@@ -199,6 +204,7 @@ export function readSavedPatternMemberNotesTarget(
     socks: readSockActiveProjectId(),
     stocking: readStockingActiveProjectId(),
     sweater: readActiveCustomPatternProjectId(),
+    mittens: readMittenActiveProjectId(),
   });
 }
 

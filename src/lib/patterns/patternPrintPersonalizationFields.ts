@@ -6,6 +6,7 @@
  * that sweater store — hats live in `kbm_hat_draft`.
  * The finished Socks Pattern page likewise must not read the sweater store —
  * socks live in `kbm_socks_draft`.
+ * The finished Mitten Pattern page uses `kbm_mitten_draft`.
  */
 
 import {
@@ -14,6 +15,7 @@ import {
 } from "./hat/hatPatternPrintTitle";
 import { resolveSockPatternPrintFields } from "./sock/sockPatternPrintTitle";
 import { resolveSockPatternPrintFields as resolveChristmasStockingPatternPrintFields } from "./christmasStocking/sockPatternPrintTitle";
+import { resolveMittenPatternPrintFields } from "./mitten/mittenPatternPrint";
 
 export type PatternPrintPersonalizationFields = HatPatternPrintFields;
 
@@ -35,6 +37,11 @@ export function isChristmasStockingPatternPrintPage(
   return Boolean(root?.querySelector("[data-christmas-stocking-pattern-page]"));
 }
 
+export function isMittenPatternPrintPage(
+  root: { querySelector: (selectors: string) => unknown } | null | undefined,
+): boolean {
+  return Boolean(root?.querySelector("[data-mitten-pattern]"));
+}
 /**
  * Pattern-type-aware print fields. Hat and Socks pages always use their own
  * draft title; sweater pages keep the sleeveless/drop-shoulder project name unchanged.
@@ -43,6 +50,7 @@ export function resolvePatternPrintPersonalizationFields(input: {
   isHatPatternPage: boolean;
   isSockPatternPage?: boolean;
   isChristmasStockingPatternPage?: boolean;
+  isMittenPatternPage?: boolean;
   sleevelessFields: PatternPrintPersonalizationFields;
 }): PatternPrintPersonalizationFields {
   if (input.isHatPatternPage) {
@@ -53,6 +61,9 @@ export function resolvePatternPrintPersonalizationFields(input: {
   }
   if (input.isSockPatternPage) {
     return resolveSockPatternPrintFields();
+  }
+  if (input.isMittenPatternPage) {
+    return resolveMittenPatternPrintFields();
   }
   return {
     title: input.sleevelessFields.title,

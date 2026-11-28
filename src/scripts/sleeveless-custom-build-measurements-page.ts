@@ -265,11 +265,12 @@ function readDropShoulderWorkspaceQuickEditSummaryFromDom(
 
 function readEditWorkspaceQuickEditSizingFromDom(): DropShoulderQuickEditSizing | null {
   if (typeof document === "undefined") return null;
-  const sizeSelect = document.querySelector<HTMLSelectElement>("[data-sl-edit-size]");
-  const selectedSize = sizeSelect?.value.trim() ?? "";
   const pattern = getCurrentPattern();
   const expressValues = readExpressValues();
   const fit = pattern.fit ?? {};
+  const sizeSelect = document.querySelector<HTMLSelectElement>("[data-sl-edit-size]");
+  const storedSize = typeof fit.selectedSize === "string" ? fit.selectedSize.trim() : "";
+  const selectedSize = sizeSelect?.value.trim() || storedSize;
   const fitPreference = resolveFitPreference(expressValues, fit);
   if (!selectedSize) return null;
   const audience =
