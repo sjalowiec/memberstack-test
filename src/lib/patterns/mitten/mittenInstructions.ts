@@ -69,6 +69,11 @@ export const MITTEN_CUFF_OPTIONS_VIDEO_CONTENT_ID = 5009;
 /** “Mitten Top: Short-Row Shaping”. Shown at the start of fingertip shaping. */
 export const MITTEN_TOP_VIDEO_CONTENT_ID = 5008;
 
+/** “Mitten Gore Thumb”. Gored pickup only, shown as “Knitting the Gored Thumb”. */
+export const MITTEN_GORED_THUMB_VIDEO_CONTENT_ID = 586;
+
+export const MITTEN_GORED_THUMB_VIDEO_TITLE = "Knitting the Gored Thumb";
+
 export type MittenSlotEdge = "right" | "left";
 
 export type MittenInstructionSide = {
@@ -258,14 +263,18 @@ function vimeoIdText(value: unknown): string | null {
 }
 
 /**
- * Catalog rows for the cuff and fingertip lessons.
+ * Catalog rows for the cuff, fingertip, and gored-thumb lessons.
  * The pattern stores KIN content ids. Player ids come from the catalog row.
  * A missing or unpublished row is omitted, so another video is never substituted.
  */
 export function mittenLearningVideoRows(catalog: readonly unknown[]): PublicVideoRow[] {
   const rows = catalog as PublicVideoRow[];
   const out: PublicVideoRow[] = [];
-  for (const contentId of [MITTEN_CUFF_OPTIONS_VIDEO_CONTENT_ID, MITTEN_TOP_VIDEO_CONTENT_ID]) {
+  for (const contentId of [
+    MITTEN_CUFF_OPTIONS_VIDEO_CONTENT_ID,
+    MITTEN_TOP_VIDEO_CONTENT_ID,
+    MITTEN_GORED_THUMB_VIDEO_CONTENT_ID,
+  ]) {
     const row = findPublicVideoByContentId(rows, contentId);
     if (!row || !catalogVideoIsPublic(row)) continue;
     const vimeoId = vimeoIdNumber(row);
@@ -298,9 +307,11 @@ function mittenVideoButton(
   contentId: number,
   hook: string,
   videoCatalog?: readonly PublicVideoRow[],
+  label?: string,
 ): string {
   const video = resolveMittenVideo(contentId, videoCatalog);
   if (!video) return "";
+  const title = label?.trim() || video.title;
   const hash = video.privacyHash
     ? ` data-vimeo-hash="${escapeHtml(video.privacyHash)}"`
     : "";
@@ -308,14 +319,14 @@ function mittenVideoButton(
     `<div class="pattern-help-link no-print">` +
     `<button type="button" class="video-button kbm-kin-catalog-video pattern-help-link__button"` +
     ` data-vimeo-id="${escapeHtml(video.id)}"` +
-    ` data-video-title="${escapeHtml(video.title)}"` +
+    ` data-video-title="${escapeHtml(title)}"` +
     ` data-content-id="${contentId}"` +
     `${hash}` +
     ` data-video-autoplay="false"` +
     ` data-vimeo-defer` +
     ` ${hook}` +
     ` aria-haspopup="dialog">` +
-    `<i class="fa-solid fa-play" aria-hidden="true"></i> Watch: ${escapeHtml(video.title)}</button></div>`
+    `<i class="fa-solid fa-play" aria-hidden="true"></i> Watch: ${escapeHtml(title)}</button></div>`
   );
 }
 
@@ -572,6 +583,12 @@ function goredThumbRows(
     "data-mitten-gathered-thumb-video",
     videoCatalog,
   );
+  const goreVideo = mittenVideoButton(
+    MITTEN_GORED_THUMB_VIDEO_CONTENT_ID,
+    "data-mitten-gored-thumb-video",
+    videoCatalog,
+    MITTEN_GORED_THUMB_VIDEO_TITLE,
+  );
   const closeLines = [
     blockMarker("thumb-close"),
     stepList([
@@ -588,6 +605,7 @@ function goredThumbRows(
         instructionBlock({
           lines: [
             blockMarker("thumb"),
+            ...(goreVideo ? [goreVideo] : []),
             stepList([
               `With the wrong side facing, rehang ${gore.firstEdgeStitches} stitches between the markers on the left needles, positioning the marker nearest the cuff at machine zero.`,
               `Fold the mitten, push the cuff away and rehang ${gore.otherEdgeStitches} stitches from the opposite edge on the right needles.`,

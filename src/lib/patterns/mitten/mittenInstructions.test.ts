@@ -21,6 +21,8 @@ import {
   MITTEN_FINGERLESS_MITTS_TIP_PARAGRAPHS,
   MITTEN_FINGERLESS_MITTS_TIP_TITLE,
   MITTEN_CUFF_OPTIONS_VIDEO_CONTENT_ID,
+  MITTEN_GORED_THUMB_VIDEO_CONTENT_ID,
+  MITTEN_GORED_THUMB_VIDEO_TITLE,
   MITTEN_INSTRUCTION_SIDES,
   MITTEN_SECOND_MITTEN_INTRO,
   MITTEN_TOP_VIDEO_CONTENT_ID,
@@ -796,6 +798,8 @@ describe("mitten cuff and fingertip learning videos", () => {
     const html = buildMittenPatternHtml(womanSmallPreviewCalc());
     expect(html).not.toContain('data-content-id="5008"');
     expect(html).not.toContain('data-content-id="5009"');
+    expect(html).not.toContain('data-content-id="586"');
+    expect(html).not.toContain(MITTEN_GORED_THUMB_VIDEO_TITLE);
     expect(html).toContain('data-content-id="950"');
     expect(html).toContain('data-content-id="587"');
   });
@@ -831,8 +835,11 @@ describe("mitten cuff and fingertip learning videos", () => {
     const source = readFileSync(resolve("src/lib/patterns/mitten/mittenInstructions.ts"), "utf8");
     expect(source).toContain("MITTEN_CUFF_OPTIONS_VIDEO_CONTENT_ID = 5009");
     expect(source).toContain("MITTEN_TOP_VIDEO_CONTENT_ID = 5008");
+    expect(source).toContain("MITTEN_GORED_THUMB_VIDEO_CONTENT_ID = 586");
+    expect(source).toContain(`MITTEN_GORED_THUMB_VIDEO_TITLE = "${MITTEN_GORED_THUMB_VIDEO_TITLE}"`);
     expect(source).not.toContain("9009");
     expect(source).not.toContain("4242");
+    expect(source).not.toContain("151859000");
     expect(source).not.toContain("player.vimeo.com");
 
     const page = readFileSync(resolve("src/pages/patterns/mittens/pattern.astro"), "utf8");
@@ -844,5 +851,104 @@ describe("mitten cuff and fingertip learning videos", () => {
     expect(modal).toContain('getAttribute("data-vimeo-hash")');
     const printCss = readFileSync(resolve("src/styles/print.css"), "utf8");
     expect(printCss).toContain(".video-button");
+  });
+});
+
+const GORED_THUMB_PICKUP =
+  "With the wrong side facing, rehang 8 stitches between the markers on the left needles, positioning the marker nearest the cuff at machine zero.";
+
+describe("gored thumb learning video", () => {
+  function goredCalc() {
+    const gored = calculateMittenPattern({
+      ...womanSmallPreviewInput(),
+      thumbCircumferenceInches: 2,
+      thumbLengthInches: 2,
+      thumbStyle: "gored",
+    });
+    expect(gored.ok).toBe(true);
+    if (!gored.ok) throw new Error(gored.message);
+    return gored.calc;
+  }
+
+  it("places video 586 at the start of gored thumb pickup and keeps it off the slotted pattern", () => {
+    const html = buildMittenPatternHtml(goredCalc());
+    const slotted = buildMittenPatternHtml(womanSmallPreviewCalc());
+    expect(slotted).not.toContain('data-content-id="586"');
+    expect(slotted).not.toContain(MITTEN_GORED_THUMB_VIDEO_TITLE);
+
+    for (const sideId of ["right-edge", "left-edge"] as const) {
+      const sideHtml = panel(html, sideId);
+      const pickupStart = sideHtml.indexOf(`id="${mittenPatternSectionId(sideId, "rehang-the-thumb")}"`);
+      const shapingStart = sideHtml.indexOf(`id="${mittenPatternSectionId(sideId, "shape-the-thumb-gore")}"`);
+      const pickup = sideHtml.slice(pickupStart, shapingStart);
+      const thumb = block(sideHtml, "thumb");
+      const videoAt = thumb.indexOf('data-content-id="586"');
+      const stepAt = thumb.indexOf(GORED_THUMB_PICKUP);
+      expect(pickupStart).toBeGreaterThanOrEqual(0);
+      expect(shapingStart).toBeGreaterThan(pickupStart);
+      expect(videoAt).toBeGreaterThanOrEqual(0);
+      expect(stepAt).toBeGreaterThan(videoAt);
+      expect(pickup).toContain('data-vimeo-id="151859000"');
+      expect(pickup).toContain(`Watch: ${MITTEN_GORED_THUMB_VIDEO_TITLE}`);
+      expect(pickup).toContain('data-video-title="Knitting the Gored Thumb"');
+      expect(pickup).not.toContain("Watch: Mitten Gore Thumb");
+      expect(pickup).toContain("video-button");
+      expect(pickup).toContain("kbm-kin-catalog-video");
+      expect(pickup).toContain("no-print");
+      expect(pickup).toContain("data-vimeo-defer");
+      expect(pickup).toContain("data-mitten-gored-thumb-video");
+      expect(pickup).not.toMatch(/<iframe\b/i);
+      expect(pickup).toContain(GORED_THUMB_PICKUP);
+      expect(pickup).toContain("Fold the mitten, push the cuff away and rehang 8 stitches from the opposite edge on the right needles.");
+      expect(pickup).toContain("Double up on the center needle to prevent a hole. (16 needles total)");
+      expect(sideHtml.slice(shapingStart)).toContain("Put all needles into hold and set the carriage to HOLD.");
+      expect(sideHtml.slice(shapingStart)).not.toContain('data-content-id="586"');
+    }
+  });
+
+  it("plays the catalog row for video 586 under the pattern title", () => {
+    const calc = goredCalc();
+    const html = buildMittenPatternHtml(calc, "in", [
+      {
+        content_id: MITTEN_GORED_THUMB_VIDEO_CONTENT_ID,
+        title: "Mitten Gore Thumb",
+        status: "published",
+        vimeo_id: 424242,
+        vimeo_hash: "gorehash",
+      },
+    ]);
+    expect(html).toContain('data-content-id="586"');
+    expect(html).toContain('data-vimeo-id="424242"');
+    expect(html).not.toContain('data-vimeo-id="151859000"');
+    expect(html).toContain('data-vimeo-hash="gorehash"');
+    expect(html).toContain(`Watch: ${MITTEN_GORED_THUMB_VIDEO_TITLE}`);
+    expect(html).not.toContain("Watch: Mitten Gore Thumb");
+    expect(html).toContain(GORED_THUMB_PICKUP);
+    expect(block(panel(html, "right-edge"), "thumb-gore")).toContain(
+      "Return 4 center needles to working position. (6 needles in hold on each side)",
+    );
+    expect(block(panel(html, "right-edge"), "thumb-knit")).toContain("Knit 20 rows.");
+
+    expect(
+      mittenLearningVideoRows([
+        {
+          content_id: 586,
+          title: "Mitten Gore Thumb",
+          status: "published",
+          vimeo_id: 424242,
+        },
+      ]),
+    ).toEqual([
+      expect.objectContaining({
+        content_id: 586,
+        title: "Mitten Gore Thumb",
+        vimeo_id: 424242,
+      }),
+    ]);
+    expect(
+      mittenLearningVideoRows([
+        { content_id: 586, title: "Mitten Gore Thumb", status: "draft", vimeo_id: 1 },
+      ]),
+    ).toEqual([]);
   });
 });
