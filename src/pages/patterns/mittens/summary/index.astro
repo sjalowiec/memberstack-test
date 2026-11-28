@@ -5,12 +5,12 @@
  */
 import Layout from "../../../../layouts/Layout.astro";
 import PatternProjectDetails from "../../../../components/patterns/PatternProjectDetails.astro";
+import PatternSizingReference from "../../../../components/patterns/PatternSizingReference.astro";
 import PatternSummaryDiagramStage from "../../../../components/patterns/PatternSummaryDiagramStage.astro";
 import PatternSummaryEditWorkspace from "../../../../components/patterns/PatternSummaryEditWorkspace.astro";
 import PatternSummaryMeasurementChip from "../../../../components/patterns/PatternSummaryMeasurementChip.astro";
 import { MITTEN_BUILDER_HREF } from "../../../../lib/patterns/mitten/mittenDraft";
 import { MITTEN_SUMMARY_MEASUREMENT_FIELDS } from "../../../../lib/patterns/mitten/mittenSummaryFields";
-import { MITTEN_SIZING_CHART } from "../../../../lib/patterns/mitten/mittenSizingChart";
 
 import "../../../../styles/wizard.css";
 import "../../../../styles/patterns/sleeveless-pattern-shared.css";
@@ -20,7 +20,7 @@ import "../../../../styles/patterns/pattern-editable-pencil.css";
 
 <Layout
   title="Edit Mitten Pattern | Knit it Now"
-  description="Review and change your mitten size, thumb, gauge, and measurements."
+  description="Review your mitten size, and change the thumb, gauge, and measurements."
   bodyClass="pattern-print-global-footer"
   patternWorkspace={true}
 >
@@ -71,13 +71,7 @@ import "../../../../styles/patterns/pattern-editable-pencil.css";
 
               <section class="sl-edit-section" aria-labelledby="mitten-edit-choices-heading">
                 <h3 class="sl-edit-section__title" id="mitten-edit-choices-heading">Pattern choices</h3>
-                <div class="sl-edit-field">
-                  <label class="sl-edit-sublabel" for="mitten-size">Size</label>
-                  <select id="mitten-size" class="sl-edit-input sl-edit-select" data-testid="mitten-size">
-                    <option value="">Custom measurements</option>
-                    {MITTEN_SIZING_CHART.map((row) => <option value={row.size}>{row.label}</option>)}
-                  </select>
-                </div>
+                <PatternSizingReference />
                 <div class="sl-edit-field">
                   <label class="sl-edit-sublabel" for="mitten-thumb-style">Thumb construction</label>
                   <select id="mitten-thumb-style" class="sl-edit-input sl-edit-select" data-testid="mitten-thumb-style">

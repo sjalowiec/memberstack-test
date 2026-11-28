@@ -17,6 +17,7 @@ import {
   type MittenDraft,
 } from "../lib/patterns/mitten/mittenDraft";
 import { mittenSizingRow, type MittenSizingRow } from "../lib/patterns/mitten/mittenSizingChart";
+import { setBuilderSizeControlLocked } from "../lib/patterns/patternSizingReference";
 import {
   HAT_GAUGE_CM_TO_IN_FACTOR,
   HAT_GAUGE_IN_TO_CM_FACTOR,
@@ -314,6 +315,8 @@ export function initMittenBuilderPage(): void {
   }
 
   const params = new URLSearchParams(window.location.search);
+  const startedFresh =
+    params.get("example") !== "woman-small" && !readMittenDraft()?.sizeId?.trim();
   if (params.get("example") === "woman-small") {
     const example = womanSmallExampleDraft();
     writeMittenDraft(example);
@@ -321,8 +324,12 @@ export function initMittenBuilderPage(): void {
   } else {
     load(readMittenDraft());
   }
+  setBuilderSizeControlLocked(sizeSelect, !startedFresh && Boolean(sizeSelect.value.trim()));
 
-  sizeSelect.addEventListener("change", () => onChange(true));
+  sizeSelect.addEventListener("change", () => {
+    if (sizeSelect.disabled) return;
+    onChange(true);
+  });
   stitchInput.addEventListener("input", () => onChange(false));
   rowInput.addEventListener("input", () => onChange(false));
 
@@ -359,6 +366,7 @@ export function initMittenBuilderPage(): void {
     localStorage.removeItem(MITTEN_DRAFT_STORAGE_KEY);
     displayUnit = "inches";
     load(null);
+    setBuilderSizeControlLocked(sizeSelect, false);
     showFeedback("");
   });
 

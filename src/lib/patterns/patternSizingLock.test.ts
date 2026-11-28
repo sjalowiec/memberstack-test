@@ -38,7 +38,7 @@ describe("sizing category and standard size stay locked after generation", () =>
     expect(drawer).not.toContain('sizeSelect.addEventListener("change"');
   });
 
-  it("shows read-only sizing for hat, socks, and stocking, and does not refill the chart", () => {
+  it("shows read-only sizing for hat, socks, stocking, and mittens, and does not refill the chart", () => {
     expect(source("src/pages/patterns/hat/summary/index.astro")).toContain("PatternSizingReference");
     expect(source("src/pages/patterns/hat/summary/index.astro")).not.toContain("data-hat-edit-size");
     const hat = source("src/scripts/hat-pattern-summary-page.ts");
@@ -60,6 +60,15 @@ describe("sizing category and standard size stay locked after generation", () =>
     expect(stockingWorkspace).toContain("const sockSizingJson");
     expect(stockingWorkspace).toContain('id="christmas-stocking-sizing-chart"');
     expect(source("src/scripts/christmas-stocking-edit-page.ts")).not.toContain("applySizeChartDefaults");
+
+    const mittenSummary = source("src/pages/patterns/mittens/summary/index.astro");
+    expect(mittenSummary).toContain("PatternSizingReference");
+    expect(mittenSummary).not.toContain('id="mitten-size"');
+    expect(mittenSummary).not.toContain("Custom measurements");
+    const mittenSummaryScript = source("src/scripts/mitten-pattern-page.ts");
+    expect(mittenSummaryScript).toContain("paintPatternSizingReference");
+    expect(mittenSummaryScript).toContain("sizeId: draft.sizeId");
+    expect(mittenSummaryScript).not.toContain("draftForBuilderSize");
   });
 
   it("hides triangle scarf quick sizes on Summary/Edit and keeps them while creating", () => {
@@ -87,6 +96,7 @@ describe("sizing category and standard size stay locked after generation", () =>
       "src/scripts/hat-builder-page.ts",
       "src/scripts/socks-builder-page.ts",
       "src/scripts/christmas-stocking-builder-page.ts",
+      "src/scripts/mitten-builder-page.ts",
     ]) {
       const builder = source(path);
       expect(builder).toContain("setBuilderSizeControlLocked");

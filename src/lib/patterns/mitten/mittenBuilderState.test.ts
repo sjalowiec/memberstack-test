@@ -102,6 +102,8 @@ describe("mitten builder pages", () => {
   it("reviews measurements with the shared summary workspace", () => {
     expect(summary).toContain("PatternSummaryEditWorkspace");
     expect(summary).toContain("PatternSummaryMeasurementChip");
+    expect(summary).toContain("PatternSizingReference");
+    expect(summary).not.toContain('id="mitten-size"');
     expect(summary).toContain("mitten-thumb-style");
     expect(summary).toContain("mitten-stitch-gauge");
     expect(summary).toContain("Starts at two-thirds of the hand length.");
