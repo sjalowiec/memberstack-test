@@ -45,20 +45,20 @@ describe("sizing category and standard size stay locked after generation", () =>
     expect(hat).toContain("lockedSize");
     expect(hat).not.toContain('sizeSelect.value = "custom"');
 
-    expect(source("src/components/patterns/SocksPatternEditWorkspace.astro")).toContain(
-      "PatternSizingReference",
-    );
-    expect(source("src/components/patterns/SocksPatternEditWorkspace.astro")).not.toContain(
-      "data-socks-edit-size",
-    );
+    const socksWorkspace = source("src/components/patterns/SocksPatternEditWorkspace.astro");
+    expect(socksWorkspace).toContain("PatternSizingReference");
+    expect(socksWorkspace).not.toContain("data-socks-edit-size");
+    expect(socksWorkspace).toContain("const sockSizingJson");
+    expect(socksWorkspace).toContain('id="socks-sizing-chart"');
     expect(source("src/scripts/socks-edit-page.ts")).not.toContain("applySizeChartDefaults");
 
-    expect(source("src/components/patterns/ChristmasStockingPatternEditWorkspace.astro")).toContain(
-      "PatternSizingReference",
+    const stockingWorkspace = source(
+      "src/components/patterns/ChristmasStockingPatternEditWorkspace.astro",
     );
-    expect(source("src/components/patterns/ChristmasStockingPatternEditWorkspace.astro")).not.toContain(
-      "data-christmas-stocking-edit-size",
-    );
+    expect(stockingWorkspace).toContain("PatternSizingReference");
+    expect(stockingWorkspace).not.toContain("data-christmas-stocking-edit-size");
+    expect(stockingWorkspace).toContain("const sockSizingJson");
+    expect(stockingWorkspace).toContain('id="christmas-stocking-sizing-chart"');
     expect(source("src/scripts/christmas-stocking-edit-page.ts")).not.toContain("applySizeChartDefaults");
   });
 
