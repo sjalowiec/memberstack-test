@@ -105,8 +105,11 @@ describe("mitten shaping notation", () => {
     expect(svg).toMatch(/data-rc-label="fingertip-stop"[^>]*data-row-counter="44"/);
     expect(svg).not.toContain('data-rc-label="hand-1-end"');
     expect(svg).not.toContain("bo");
-    const thumbY = Number(svg.match(/data-mitten-outline="thumb" transform="translate\([^ ]+ ([^ )]+)/)?.[1]);
+    const upperCx = Number(svg.match(/data-thumb-marker="upper-right" cx="([^"]+)"/)?.[1]);
     const upperCy = Number(svg.match(/data-thumb-marker="upper-right"[^>]*cy="([^"]+)"/)?.[1]);
-    expect(thumbY).toBeCloseTo(upperCy, 5);
+    const lowerCy = Number(svg.match(/data-thumb-marker="lower-right"[^>]*cy="([^"]+)"/)?.[1]);
+    const thumbPath = svg.match(/data-mitten-outline="thumb">\s*<path d="([^"]+)"/)?.[1] ?? "";
+    expect(thumbPath.startsWith(`M ${upperCx} ${upperCy}`)).toBe(true);
+    expect(thumbPath.endsWith(`${upperCx} ${lowerCy}`)).toBe(true);
   });
 });

@@ -16,7 +16,6 @@ import { goredMarkerYs, mittenPatternSketchFrame, mittenStitchMarkerMarkup } fro
 import { buildMittenShapingNotation } from "./mittenShapingNotation";
 import { goredMarkerPlacement, type MittenCalc } from "./mittenMath";
 
-const THUMB_ANGLE = 22;
 const NOTATION_FS = 15;
 
 function escapeXml(value: string): string {
@@ -88,12 +87,9 @@ export function buildMittenShapingNotationSvg(calc: MittenCalc, slotEdge: Mitten
   const shapedX = frame.slotRight ? frame.handRight + 18 : frame.handLeft - 18;
   const shapedAnchor = frame.slotRight ? "start" : "end";
   const handMid = (frame.handLeft + frame.handRight) / 2;
-  const cap = Math.min(frame.thumbW / 2, frame.thumbLen * 0.42);
-  const straight = Math.max(0, frame.thumbLen - cap);
-  const thumbOutline =
-    `M ${f(-frame.thumbW / 2)} 0 L ${f(-frame.thumbW / 2)} ${f(-straight)} ` +
-    `A ${f(frame.thumbW / 2)} ${f(cap)} 0 0 1 ${f(frame.thumbW / 2)} ${f(-straight)} ` +
-    `L ${f(frame.thumbW / 2)} 0`;
+  const thumbOuterX = frame.slotRight
+    ? Math.max(frame.thumbTipX, frame.baseX + frame.thumbW / 2, frame.handRight)
+    : Math.min(frame.thumbTipX, frame.baseX - frame.thumbW / 2, frame.handLeft);
   const body =
     `M ${f(frame.cuffLeft)} ${f(frame.yBottom)} L ${f(frame.cuffRight)} ${f(frame.yBottom)} ` +
     `L ${f(frame.cuffRight)} ${f(frame.yCuffTop)} L ${f(frame.handRight)} ${f(frame.yCuffTop)} ` +
@@ -157,14 +153,14 @@ export function buildMittenShapingNotationSvg(calc: MittenCalc, slotEdge: Mitten
       kind: "fingertip-stop",
     },
   ];
-  const thumbOutlineX = frame.baseX;
+  const thumbBaseOuterX = frame.baseX + frame.sign * frame.thumbW / 2;
   const thumbLandmarks: ShapingNotationRcLeaderLandmark[] = calc.gore
     ? [
         {
           id: "thumb-end",
           text: formatShapingNotationRcLabel(calc.thumbRows),
-          actionY: frame.baseY - frame.thumbLen,
-          outlineX: thumbOutlineX,
+          actionY: frame.thumbTipY,
+          outlineX: frame.thumbTipX,
           priority: 1,
           rowCounter: calc.thumbRows,
           kind: "thumb-end",
@@ -175,7 +171,7 @@ export function buildMittenShapingNotationSvg(calc: MittenCalc, slotEdge: Mitten
           id: "thumb-start",
           text: formatShapingNotationRcLabel(0),
           actionY: frame.baseY,
-          outlineX: thumbOutlineX,
+          outlineX: thumbBaseOuterX,
           priority: 0,
           rowCounter: 0,
           kind: "thumb-start",
@@ -183,8 +179,8 @@ export function buildMittenShapingNotationSvg(calc: MittenCalc, slotEdge: Mitten
         {
           id: "thumb-end",
           text: formatShapingNotationRcLabel(calc.thumbRows),
-          actionY: frame.baseY - frame.thumbLen,
-          outlineX: thumbOutlineX,
+          actionY: frame.thumbTipY,
+          outlineX: frame.thumbTipX,
           priority: 1,
           rowCounter: calc.thumbRows,
           kind: "thumb-end",
@@ -198,9 +194,7 @@ export function buildMittenShapingNotationSvg(calc: MittenCalc, slotEdge: Mitten
   ].filter(Boolean);
   const thumbLines = calc.gore ? goreLines : [notation.thumbStsLabel, notation.thumbRows];
   const thumbAnchor: "start" | "end" = frame.sign > 0 ? "start" : "end";
-  const angleRad = (THUMB_ANGLE * Math.PI) / 180;
-  const thumbOuter =
-    frame.baseX + frame.sign * (Math.sin(angleRad) * frame.thumbLen + (frame.thumbW / 2) * Math.cos(angleRad));
+  const thumbOuter = thumbOuterX;
   const sideMin = Math.min(frame.handLeft, frame.cuffLeft, thumbOuter) - 96;
   const sideMax = Math.max(frame.handRight, frame.cuffRight, thumbOuter) + 120;
   const bounds = {
@@ -264,7 +258,7 @@ export function buildMittenShapingNotationSvg(calc: MittenCalc, slotEdge: Mitten
     shapedAnchor === "start" ? shapedX + widest : shapedX,
     handMid + textWidth(notation.castOn) / 2,
   );
-  const minY = Math.min(frame.yTip - NOTATION_FS, frame.baseY - frame.thumbLen, ...handPlaced.map((mark) => mark.labelY - NOTATION_FS), ...thumbPlaced.map((mark) => mark.labelY - NOTATION_FS)) - 8;
+  const minY = Math.min(frame.yTip - NOTATION_FS, frame.thumbTipY, ...handPlaced.map((mark) => mark.labelY - NOTATION_FS), ...thumbPlaced.map((mark) => mark.labelY - NOTATION_FS)) - 8;
   const maxY = Math.max(frame.yBottom + 28, thumbNoteY + stackSpan + NOTATION_FS, ...handPlaced.map((mark) => mark.labelY + NOTATION_FS), ...thumbPlaced.map((mark) => mark.labelY + 8)) + 12;
   const boxX = minX - 10;
   const boxW = maxX - minX + 20;
@@ -273,9 +267,10 @@ export function buildMittenShapingNotationSvg(calc: MittenCalc, slotEdge: Mitten
   <title>Mitten shaping notation, ${slotEdge}-edge thumb</title>
   <rect x="${f(boxX)}" y="${f(minY)}" width="${f(boxW)}" height="${f(maxY - minY)}" fill="#fff"/>
   <path data-mitten-outline="hand" d="${body}" fill="none" stroke="${DS_STROKE}" stroke-width="2" stroke-linejoin="round"/>
-  <g data-mitten-outline="thumb" transform="translate(${f(frame.baseX)} ${f(frame.baseY)}) rotate(${f(frame.sign * THUMB_ANGLE)})">
-    <path d="${thumbOutline}" fill="none" stroke="${DS_STROKE}" stroke-width="2" stroke-linejoin="round"/>
+  <g data-mitten-outline="thumb">
+    <path d="${frame.thumbOutline}" fill="${frame.handSlot ? "#fff" : "none"}" stroke="${DS_STROKE}" stroke-width="2" stroke-linejoin="round"/>
   </g>
+  ${frame.handSlot ? `<ellipse data-opening="hand" cx="${f(handMid)}" cy="${f(frame.ySlot)}" rx="${f(frame.handW * 0.42)}" ry="11" fill="none" stroke="${DS_STROKE}" stroke-width="1.75"/>` : ""}
   ${mittenStitchMarkerMarkup(calc, frame)}
   ${text(handMid, frame.yBottom + 22, notation.castOn, "middle", "cast-on")}
   ${text(handMid, (frame.yCuffTop + frame.yBottom) / 2, notation.cuffRows, "middle", "cuff-rows")}

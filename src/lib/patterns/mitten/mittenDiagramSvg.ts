@@ -3,6 +3,9 @@
  * Half-circumference is used only to draw the flat view.
  * Stitches & Rows labels use the shared sweater label block and the drop-shoulder
  * dimension lines. Thumb length is web to tip. Gore length is not drawn onto the thumb.
+ *
+ * A gored thumb joins the hand at the upper and lower stitch markers.
+ * A slotted thumb sits on the hand, with its base on the horizontal slot.
  */
 
 import type { MittenSlotEdge } from "./mittenInstructions";
@@ -40,11 +43,13 @@ const HAND_PX = 150;
  */
 const PATTERN_HAND_PX = 200;
 const PATTERN_PAD = 18;
-/** Illustrative gaps. Not garment measurements. */
+/** Illustrative gaps. Not garment measurements. Summary/Edit keeps the separated thumb. */
 const THUMB_GAP = 16;
 const THUMB_ANGLE = 22;
 const HAND_OVAL_RY = 11;
 const THUMB_OVAL_RY = 8;
+/** Gored thumb axis, degrees above the horizontal. The same angle is used at every size. */
+const GORED_THUMB_ANGLE = 34;
 
 export type MittenDiagramMeasurements = {
   cuffWidthIn: number;
@@ -376,6 +381,20 @@ export type MittenPatternSketchFrame = {
   sign: number;
   angle: number;
   slotRight: boolean;
+  /** Open thumb outline in world coordinates. */
+  thumbOutline: string;
+  thumbTipX: number;
+  thumbTipY: number;
+  /** Unit vector from the web, or the slotted base, toward the tip. */
+  thumbAxisX: number;
+  thumbAxisY: number;
+  /** Unit vector for the length dimension, on the side away from the hand labels. */
+  thumbOutX: number;
+  thumbOutY: number;
+  /** How far the length dimension starts from the thumb centerline. */
+  thumbLengthClear: number;
+  /** Horizontal slot across the hand. A gored thumb uses the marker span instead. */
+  handSlot: boolean;
 };
 
 /**
@@ -416,6 +435,120 @@ export function goredMarkerYs(
   };
 }
 
+type ThumbDrawing = {
+  outline: string;
+  baseX: number;
+  baseY: number;
+  tipX: number;
+  tipY: number;
+  axisX: number;
+  axisY: number;
+  outX: number;
+  outY: number;
+  lengthClear: number;
+  angle: number;
+  handSlot: boolean;
+};
+
+/**
+ * Slotted thumb drawn on the hand. The open base is horizontal and sits on the slot.
+ * The outer side stays a few pixels inside the hand edge so the strokes do not stack.
+ */
+function slottedThumbDrawing(
+  handLeft: number,
+  handRight: number,
+  ySlot: number,
+  sign: number,
+  thumbW: number,
+  thumbLen: number,
+): ThumbDrawing {
+  const handMid = (handLeft + handRight) / 2;
+  const edge = sign > 0 ? handRight : handLeft;
+  const far = sign > 0 ? handLeft : handRight;
+  const inset = 12;
+  let outerX = edge - sign * inset;
+  let innerX = outerX - sign * thumbW;
+  const crossesHand = sign > 0 ? innerX < far + 6 : innerX > far - 6;
+  if (crossesHand) {
+    outerX = handMid + sign * (thumbW / 2);
+    innerX = handMid - sign * (thumbW / 2);
+  }
+  const baseX = (outerX + innerX) / 2;
+  const left = Math.min(innerX, outerX);
+  const right = Math.max(innerX, outerX);
+  const cap = Math.min(thumbW / 2, thumbLen * 0.42);
+  const straight = Math.max(0, thumbLen - cap);
+  const neckY = ySlot - straight;
+  const outline =
+    `M ${f(left)} ${f(ySlot)} L ${f(left)} ${f(neckY)} ` +
+    `A ${f(thumbW / 2)} ${f(cap)} 0 0 1 ${f(right)} ${f(neckY)} ` +
+    `L ${f(right)} ${f(ySlot)}`;
+  return {
+    outline,
+    baseX,
+    baseY: ySlot,
+    tipX: baseX,
+    tipY: ySlot - thumbLen,
+    axisX: 0,
+    axisY: -1,
+    outX: sign,
+    outY: 0,
+    lengthClear: Math.abs(edge - (sign > 0 ? right : left)) + 18,
+    angle: 0,
+    handSlot: true,
+  };
+}
+
+/**
+ * Gored thumb whose outline starts on the upper marker and ends on the lower marker.
+ * The tip is one thumb-length from the web along the shared axis.
+ */
+function goredThumbDrawing(
+  edgeX: number,
+  upperY: number,
+  lowerY: number,
+  sign: number,
+  thumbW: number,
+  thumbLen: number,
+): ThumbDrawing {
+  const angleRad = (GORED_THUMB_ANGLE * Math.PI) / 180;
+  const axisX = sign * Math.cos(angleRad);
+  const axisY = -Math.sin(angleRad);
+  const outX = sign * Math.sin(angleRad);
+  const outY = Math.cos(angleRad);
+  const upperX = edgeX;
+  const tipX = edgeX + axisX * thumbLen;
+  const tipY = upperY + axisY * thumbLen;
+  const span = Math.abs(lowerY - upperY);
+  const spread = Math.max(8, Math.min(thumbW * 0.42, Math.max(span * 0.48, thumbLen * 0.18)));
+  const neck = Math.max(0, thumbLen - spread);
+  const c1aX = edgeX + axisX * neck;
+  const c1aY = upperY + axisY * neck;
+  const c1bX = tipX - outX * spread;
+  const c1bY = tipY - outY * spread;
+  const c2aX = tipX + outX * spread;
+  const c2aY = tipY + outY * spread;
+  const c2bX = edgeX + axisX * neck * 0.72;
+  const c2bY = lowerY + axisY * neck * 0.72;
+  const outline =
+    `M ${f(upperX)} ${f(upperY)} C ${f(c1aX)} ${f(c1aY)} ${f(c1bX)} ${f(c1bY)} ${f(tipX)} ${f(tipY)} ` +
+    `C ${f(c2aX)} ${f(c2aY)} ${f(c2bX)} ${f(c2bY)} ${f(edgeX)} ${f(lowerY)}`;
+  return {
+    outline,
+    baseX: edgeX,
+    baseY: upperY,
+    tipX,
+    tipY,
+    axisX,
+    axisY,
+    outX,
+    outY,
+    lengthClear: spread + 18,
+    angle: sign * GORED_THUMB_ANGLE,
+    handSlot: false,
+  };
+}
+
 /**
  * Finished-pattern mitten, scaled like the drop-shoulder body and placed near the
  * labels. Summary/Edit uses its own frame so the measurement lanes stay put.
@@ -428,7 +561,6 @@ export function mittenPatternSketchFrame(
   const scale = PATTERN_HAND_PX / m.handDisplayIn;
   const slotRight = slotEdge === "right";
   const sign = slotRight ? 1 : -1;
-  const angle = sign * THUMB_ANGLE;
   const handW = m.handDisplayIn * scale;
   const cuffW = m.cuffDisplayIn * scale;
   const tipH = m.fingertipDepthIn * scale;
@@ -439,10 +571,10 @@ export function mittenPatternSketchFrame(
   const cuffH = m.cuffLengthIn * scale;
   const thumbW = m.thumbDisplayIn * scale;
   const thumbLen = m.thumbLengthIn * scale;
-  const angleRad = (THUMB_ANGLE * Math.PI) / 180;
-  const thumbReach = Math.sin(angleRad) * thumbLen + (thumbW / 2) * Math.cos(angleRad);
+  const goredRad = (GORED_THUMB_ANGLE * Math.PI) / 180;
+  const thumbReach = heights.webAtSlot ? Math.cos(goredRad) * thumbLen + thumbW * 0.35 : 0;
   const lengthSide = PATTERN_PAD + 104;
-  const thumbSide = PATTERN_PAD + THUMB_GAP + thumbW / 2 + thumbReach + 48;
+  const thumbSide = PATTERN_PAD + thumbReach + 120;
   const handLeft = slotRight ? lengthSide : thumbSide;
   const handRight = handLeft + handW;
   const yTip = PATTERN_PAD + 4;
@@ -450,8 +582,17 @@ export function mittenPatternSketchFrame(
   const ySlot = yDomeBase + straightH + setupH;
   const yCuffTop = ySlot + hand1H;
   const yBottom = yCuffTop + cuffH;
-  const baseX = (slotRight ? handRight : handLeft) + sign * (THUMB_GAP + thumbW / 2);
-  const baseY = heights.webAtSlot ? ySlot : ySlot + Math.min(18, thumbW * 0.28);
+  const edgeX = slotRight ? handRight : handLeft;
+  const markerSpan = heights.webAtSlot
+    ? goredMarkerYs(calc, {
+        ySlot,
+        yCuffTop,
+        hand1H,
+      } as MittenPatternSketchFrame)
+    : null;
+  const drawing = markerSpan
+    ? goredThumbDrawing(edgeX, markerSpan.upperY, markerSpan.lowerY, sign, thumbW, thumbLen)
+    : slottedThumbDrawing(handLeft, handRight, ySlot, sign, thumbW, thumbLen);
   const cuffLeft = handLeft + (handW - cuffW) / 2;
   return {
     handLeft,
@@ -474,11 +615,20 @@ export function mittenPatternSketchFrame(
     hand2H: straightH + setupH + tipH,
     thumbW,
     thumbLen,
-    baseX,
-    baseY,
+    baseX: drawing.baseX,
+    baseY: drawing.baseY,
     sign,
-    angle,
+    angle: drawing.angle,
     slotRight,
+    thumbOutline: drawing.outline,
+    thumbTipX: drawing.tipX,
+    thumbTipY: drawing.tipY,
+    thumbAxisX: drawing.axisX,
+    thumbAxisY: drawing.axisY,
+    thumbOutX: drawing.outX,
+    thumbOutY: drawing.outY,
+    thumbLengthClear: drawing.lengthClear,
+    handSlot: drawing.handSlot,
   };
 }
 
@@ -770,18 +920,8 @@ export function buildMittenDiagramSvg(
     thumbLen,
     baseX,
     baseY,
-    sign,
-    angle,
     slotRight,
   } = frame;
-  const cap = Math.min(thumbW / 2, thumbLen * 0.42);
-  const straight = Math.max(0, thumbLen - cap);
-  const thumbOutline =
-    `M ${f(-thumbW / 2)} 0 L ${f(-thumbW / 2)} ${f(-straight)} ` +
-    `A ${f(thumbW / 2)} ${f(cap)} 0 0 1 ${f(thumbW / 2)} ${f(-straight)} ` +
-    `L ${f(thumbW / 2)} 0`;
-
-  const angleRad = (THUMB_ANGLE * Math.PI) / 180;
   const rowsPerInch = calc.rowGaugePerInch;
   const fingertipRows = calc.fingertip.shortRowDepthRows;
   const place = goredMarkerPlacement(calc);
@@ -807,8 +947,11 @@ export function buildMittenDiagramSvg(
   const castOnLineY = yBottom + 22;
   const castOnAnchor = labelAnchor((cuffLeft + cuffRight) / 2, castOnLineY, 0, 0, 1);
   const castOn = horizontalDimension(cuffLeft, cuffRight, castOnLineY, castOnAnchor.y, castOnLabel, "cast-on");
-  const handLineY = yDomeBase + Math.max(36, (ySlot - yDomeBase) * 0.42);
-  const handAnchor = labelAnchor(handMid, handLineY, 0, 0, -1);
+  const slottedBandTop = ySlot + HAND_OVAL_RY + 36;
+  const slottedBandBottom = yCuffTop - 58;
+  const handBelowSlot = frame.handSlot && slottedBandBottom > slottedBandTop;
+  const handLineY = handBelowSlot ? slottedBandTop : yDomeBase + Math.max(36, (ySlot - yDomeBase) * 0.42);
+  const handAnchor = labelAnchor(handMid, handLineY, 0, 0, handBelowSlot ? 1 : -1);
   const handWidth = horizontalDimension(handLeft, handRight, handLineY, handAnchor.y, handLabel, "hand-width");
   const edge = slotRight ? handLeft : handRight;
   const outward = slotRight ? -1 : 1;
@@ -875,32 +1018,62 @@ export function buildMittenDiagramSvg(
     [...castOn.boxes, ...handWidth.boxes],
   );
 
-  const dirX = sign * Math.sin(angleRad);
-  const dirY = -Math.cos(angleRad);
-  const outX = sign * Math.cos(angleRad);
-  const outY = Math.sin(angleRad);
-  const widthCenterX = baseX + dirX * thumbLen * 0.42;
-  const widthCenterY = baseY + dirY * thumbLen * 0.42;
+  const axisX = frame.thumbAxisX;
+  const axisY = frame.thumbAxisY;
+  const outX = frame.thumbOutX;
+  const outY = frame.thumbOutY;
+  const spanMidX = baseX;
+  const spanMidY = frame.handSlot ? baseY : (baseY + (markerYs?.lowerY ?? baseY)) / 2;
+  const widthAlong = frame.handSlot ? 0.42 : 0.34;
+  const widthCenterX = spanMidX + axisX * thumbLen * widthAlong;
+  const widthCenterY = spanMidY + axisY * thumbLen * widthAlong;
   const half = thumbW / 2;
   const widthA = { x: widthCenterX - outX * half, y: widthCenterY - outY * half };
   const widthB = { x: widthCenterX + outX * half, y: widthCenterY + outY * half };
-  const widthAlongX = outX < 0 ? -outX : outX;
-  const widthAlongY = outX < 0 ? -outY : outY;
-  const widthRotation = (Math.atan2(widthAlongY, widthAlongX) * 180) / Math.PI;
-  const widthAnchor = labelAnchor((widthA.x + widthB.x) / 2, (widthA.y + widthB.y) / 2, widthRotation, dirX, dirY);
-  const thumbTipX = baseX + dirX * thumbLen;
-  const tipY = baseY + dirY * thumbLen;
-  const thumbWidthInk = labelInk(thumbWidthLabel, widthAnchor.x, widthAnchor.y, widthRotation);
-  const thumbBlocked = [...vertical.boxes, ...handWidth.boxes, ...castOn.boxes, thumbWidthInk];
-  const lengthRotation = -90 + sign * THUMB_ANGLE;
+  const widthDx = widthB.x - widthA.x;
+  const widthDy = widthB.y - widthA.y;
+  let widthRotation = (Math.atan2(widthDy, widthDx) * 180) / Math.PI;
+  if (widthRotation > 90) widthRotation -= 180;
+  if (widthRotation < -90) widthRotation += 180;
+  const thumbTipX = frame.thumbTipX;
+  const tipY = frame.thumbTipY;
+  const thumbBody: InkBox = {
+    x: Math.min(baseX, thumbTipX, frame.handSlot ? baseX - half : baseX) - 8,
+    y: Math.min(tipY, baseY) - 28,
+    w: Math.max(baseX, thumbTipX, frame.handSlot ? baseX + half : baseX) - Math.min(baseX, thumbTipX, frame.handSlot ? baseX - half : baseX) + 16,
+    h: Math.max(baseY, markerYs?.lowerY ?? baseY) - Math.min(tipY, baseY) + 20,
+  };
+  let widthAnchor = labelAnchor(widthCenterX, widthCenterY, widthRotation, axisX, axisY);
+  let thumbWidthInk = labelInk(thumbWidthLabel, widthAnchor.x, widthAnchor.y, widthRotation);
+  if (!frame.handSlot) {
+    for (let attempt = 0; attempt < 12; attempt += 1) {
+      const extra = attempt * 16;
+      widthAnchor = labelAnchor(widthCenterX, widthCenterY, widthRotation, axisX, axisY);
+      widthAnchor = { x: widthAnchor.x + axisX * extra, y: widthAnchor.y + axisY * extra };
+      thumbWidthInk = labelInk(thumbWidthLabel, widthAnchor.x, widthAnchor.y, widthRotation);
+      const widthHits = [thumbBody, ...handWidth.boxes, ...vertical.boxes, ...castOn.boxes].some((other) =>
+        boxesOverlap(thumbWidthInk, other, 6),
+      );
+      if (!widthHits) break;
+    }
+  }
+  const widthLineBox: InkBox = {
+    x: Math.min(widthA.x, widthB.x) - 6,
+    y: Math.min(widthA.y, widthB.y) - 6,
+    w: Math.abs(widthB.x - widthA.x) + 12,
+    h: Math.abs(widthB.y - widthA.y) + 12,
+  };
+  const thumbBlocked = [...vertical.boxes, ...handWidth.boxes, ...castOn.boxes, thumbWidthInk, widthLineBox];
+  const lengthRotation = (Math.atan2(axisY, axisX) * 180) / Math.PI;
+  const lengthStart = frame.handSlot ? half + frame.thumbLengthClear : frame.thumbLengthClear;
   let lengthBase = { x: baseX, y: baseY };
   let lengthTip = { x: thumbTipX, y: tipY };
   let lengthAnchor = { x: baseX, y: baseY };
   let thumbLengthInk = labelInk(thumbLengthLabel, baseX, baseY, lengthRotation);
   for (let attempt = 0; attempt < 12; attempt += 1) {
-    const lengthOffset = half + 18 + attempt * 16;
+    const lengthOffset = lengthStart + attempt * 16;
     lengthBase = { x: baseX + outX * lengthOffset, y: baseY + outY * lengthOffset };
-    lengthTip = { x: lengthBase.x + dirX * thumbLen, y: lengthBase.y + dirY * thumbLen };
+    lengthTip = { x: lengthBase.x + axisX * thumbLen, y: lengthBase.y + axisY * thumbLen };
     lengthAnchor = labelAnchor(
       (lengthBase.x + lengthTip.x) / 2,
       (lengthBase.y + lengthTip.y) / 2,
@@ -920,13 +1093,14 @@ export function buildMittenDiagramSvg(
     );
     if (!hits) break;
   }
+  const thumbBottom = Math.max(baseY, markerYs?.lowerY ?? baseY);
   const ink: InkBox[] = [
     { x: Math.min(cuffLeft, handLeft), y: yTip, w: Math.max(cuffRight, handRight) - Math.min(cuffLeft, handLeft), h: yBottom - yTip },
     {
       x: Math.min(baseX, thumbTipX) - thumbW,
       y: Math.min(tipY, baseY) - 8,
       w: Math.abs(thumbTipX - baseX) + thumbW * 2,
-      h: Math.abs(baseY - tipY) + thumbW,
+      h: thumbBottom - Math.min(tipY, baseY) + thumbW,
     },
     ...castOn.boxes,
     ...handWidth.boxes,
@@ -943,11 +1117,16 @@ export function buildMittenDiagramSvg(
     `A ${f(handW / 2)} ${f(tipH)} 0 0 0 ${f(handLeft)} ${f(yDomeBase)} ` +
     `L ${f(handLeft)} ${f(yCuffTop)} L ${f(cuffLeft)} ${f(yCuffTop)} Z`;
   const construction = calc.thumbStyle === "gored" ? "Gored mitten" : "Slotted mitten";
+  const widthCapsVertical = Math.abs(widthDy) > Math.abs(widthDx);
+  const lengthCapsVertical = Math.abs(lengthTip.y - lengthBase.y) >= Math.abs(lengthTip.x - lengthBase.x);
+  const handOpening = frame.handSlot
+    ? `<ellipse data-opening="hand" cx="${f(handMid)}" cy="${f(ySlot)}" rx="${f(handW * 0.42)}" ry="${HAND_OVAL_RY}" fill="none" stroke="${STROKE}" stroke-width="1.75"/>`
+    : "";
   const thumbWidthDim =
     `<g data-dimension="thumb-width">` +
     `<line x1="${fmtNum(widthA.x)}" y1="${fmtNum(widthA.y)}" x2="${fmtNum(widthB.x)}" y2="${fmtNum(widthB.y)}" stroke="${DS_ARROW}" stroke-width="1.4" fill="none"/>` +
-    endCap(widthA.x, widthA.y, false) +
-    endCap(widthB.x, widthB.y, false) +
+    endCap(widthA.x, widthA.y, widthCapsVertical) +
+    endCap(widthB.x, widthB.y, widthCapsVertical) +
     stsRowsLabel(
       thumbWidthLabel,
       widthAnchor.x,
@@ -960,8 +1139,8 @@ export function buildMittenDiagramSvg(
   const thumbLengthDim =
     `<g data-dimension="thumb-length">` +
     `<line x1="${fmtNum(lengthBase.x)}" y1="${fmtNum(lengthBase.y)}" x2="${fmtNum(lengthTip.x)}" y2="${fmtNum(lengthTip.y)}" stroke="${DS_ARROW}" stroke-width="1.4" fill="none"/>` +
-    endCap(lengthBase.x, lengthBase.y, true) +
-    endCap(lengthTip.x, lengthTip.y, true) +
+    endCap(lengthBase.x, lengthBase.y, lengthCapsVertical) +
+    endCap(lengthTip.x, lengthTip.y, lengthCapsVertical) +
     stsRowsLabel(
       thumbLengthLabel,
       lengthAnchor.x,
@@ -972,17 +1151,17 @@ export function buildMittenDiagramSvg(
     ) +
     `</g>`;
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${f(view.minX)} ${f(view.minY)} ${f(view.w)} ${f(view.h)}" width="100%" height="auto" preserveAspectRatio="xMidYMid meet" role="img" data-diagram="mitten-sketch" data-slot-edge="${slotEdge}" data-diagram-unit="${unit}" data-hand-mid-x="${f(handMid)}" data-thumb-base-x="${f(baseX)}" data-hand-width-px="${f(handW)}" data-cuff-width-px="${f(cuffW)}" data-cuff-length-px="${f(cuffH)}" data-hand1-px="${f(hand1H)}" data-hand2-px="${f(hand2H)}" data-total-height-px="${f(yBottom - yTip)}" data-fingertip-depth-px="${f(tipH)}" data-fingertip-depth-rows="${fingertipRows}" data-dome-top="${f(yTip)}" data-y-bottom="${f(yBottom)}" data-thumb-width-px="${f(thumbW)}" data-thumb-length-px="${f(thumbLen)}">
+  const thumbFill = frame.handSlot ? "#fff" : "none";
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${f(view.minX)} ${f(view.minY)} ${f(view.w)} ${f(view.h)}" width="100%" height="auto" preserveAspectRatio="xMidYMid meet" role="img" data-diagram="mitten-sketch" data-slot-edge="${slotEdge}" data-diagram-unit="${unit}" data-hand-mid-x="${f(handMid)}" data-thumb-base-x="${f(baseX)}" data-thumb-tip-x="${f(thumbTipX)}" data-thumb-tip-y="${f(tipY)}" data-hand-width-px="${f(handW)}" data-cuff-width-px="${f(cuffW)}" data-cuff-length-px="${f(cuffH)}" data-hand1-px="${f(hand1H)}" data-hand2-px="${f(hand2H)}" data-total-height-px="${f(yBottom - yTip)}" data-fingertip-depth-px="${f(tipH)}" data-fingertip-depth-rows="${fingertipRows}" data-dome-top="${f(yTip)}" data-y-bottom="${f(yBottom)}" data-thumb-width-px="${f(thumbW)}" data-thumb-length-px="${f(thumbLen)}">
   <title>${construction}, ${slotEdge}-edge thumb</title>
   <rect x="${f(view.minX)}" y="${f(view.minY)}" width="${f(view.w)}" height="${f(view.h)}" fill="#fff"/>
   <path data-mitten-outline="hand" d="${body}" fill="none" stroke="${STROKE}" stroke-width="2" stroke-linejoin="round"/>
-  <ellipse data-opening="hand" cx="${f(handMid)}" cy="${f(ySlot)}" rx="${f(handW * 0.42)}" ry="${HAND_OVAL_RY}" fill="none" stroke="${STROKE}" stroke-width="1.75"/>
+  <g data-mitten-outline="thumb">
+    <path ${frame.handSlot ? `data-opening="thumb" ` : ""}d="${frame.thumbOutline}" fill="${thumbFill}" stroke="${STROKE}" stroke-width="2" stroke-linejoin="round"/>
+  </g>
+  ${handOpening}
   ${handWidth.markup}
   ${castOn.markup}
-  <g data-mitten-outline="thumb" transform="translate(${f(baseX)} ${f(baseY)}) rotate(${f(angle)})">
-    <path d="${thumbOutline}" fill="none" stroke="${STROKE}" stroke-width="2" stroke-linejoin="round"/>
-  </g>
-  <ellipse data-opening="thumb" cx="${f(baseX)}" cy="${f(baseY)}" rx="${f(thumbW * 0.78)}" ry="${THUMB_OVAL_RY}" fill="none" stroke="${STROKE}" stroke-width="1.75"/>
   ${thumbWidthDim}
   ${thumbLengthDim}
   ${vertical.markup}

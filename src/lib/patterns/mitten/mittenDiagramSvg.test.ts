@@ -313,15 +313,46 @@ describe("slotted mitten diagrams", () => {
       expect(lower!.y).toBeGreaterThan(upper!.y);
       expect(lower!.y).toBeLessThan(frame.yCuffTop);
       const svg = buildMittenDiagramSvg(gored.calc, edge);
-      const thumbY = Number(svg.match(/data-mitten-outline="thumb" transform="translate\([^ ]+ ([^ )]+)/)?.[1]);
+      const upperCx = Number(
+        svg.match(new RegExp(`data-thumb-marker="upper-${edge}" cx="([^"]+)"`))?.[1],
+      );
       const upperCy = Number(
         svg.match(new RegExp(`data-thumb-marker="upper-${edge}"[^>]*cy="([^"]+)"`))?.[1],
       );
-      expect(thumbY).toBeCloseTo(upperCy, 5);
+      const lowerCx = Number(
+        svg.match(new RegExp(`data-thumb-marker="lower-${edge}" cx="([^"]+)"`))?.[1],
+      );
+      const lowerCy = Number(
+        svg.match(new RegExp(`data-thumb-marker="lower-${edge}"[^>]*cy="([^"]+)"`))?.[1],
+      );
+      const thumbPath = svg.match(/data-mitten-outline="thumb">\s*<path d="([^"]+)"/)?.[1] ?? "";
+      expect(thumbPath.startsWith(`M ${upperCx} ${upperCy}`)).toBe(true);
+      expect(thumbPath.endsWith(`${lowerCx} ${lowerCy}`)).toBe(true);
+      expect(Number(svg.match(/data-thumb-tip-y="([^"]+)"/)?.[1])).toBeLessThan(upperCy);
     }
     const slotted = mittenPatternSketchFrame(womanSmallPreviewCalc(), "right");
     const goredFrame = mittenPatternSketchFrame(gored.calc, "right");
     expect(goredFrame.yBottom - goredFrame.yTip).toBeCloseTo(slotted.yBottom - slotted.yTip, 5);
+  });
+
+  it("sets the slotted thumb on the hand at the slot", () => {
+    for (const edge of ["right", "left"] as const) {
+      const calc = womanSmallPreviewCalc();
+      const frame = mittenPatternSketchFrame(calc, edge);
+      expect(frame.baseY).toBeCloseTo(frame.ySlot, 5);
+      expect(frame.baseX).toBeGreaterThan(frame.handLeft);
+      expect(frame.baseX).toBeLessThan(frame.handRight);
+      expect(frame.thumbTipY).toBeCloseTo(frame.ySlot - frame.thumbLen, 5);
+      const svg = buildMittenDiagramSvg(calc, edge);
+      expect(svg).toContain('data-opening="hand"');
+      expect(svg).toContain('data-opening="thumb"');
+      const openingY = svg.match(/data-opening="hand"[^>]*cy="([^"]+)"/)?.[1] ?? "";
+      expect(Number(openingY)).toBeCloseTo(frame.ySlot, 5);
+      const thumbPath = svg.match(/data-opening="thumb" d="([^"]+)"/)?.[1] ?? "";
+      expect(thumbPath).toContain(` ${openingY}`);
+      const markerY = Number(svg.match(new RegExp(`data-thumb-marker="slot-${edge}"[^>]*cy="([^"]+)"`))?.[1]);
+      expect(markerY).toBeCloseTo(frame.ySlot, 5);
+    }
   });
 });
 
