@@ -487,10 +487,36 @@ describe("gored thumb instructions", () => {
     expect(block(panelHtml, "thumb-gore")).toContain(
       "Return 3 center needles to working position. (9 needles in hold on each side)",
     );
+    expect(block(panelHtml, "thumb-gore")).toContain(
+      "Opposite the carriage, return 2 needles to working position.",
+    );
+    expect(block(panelHtml, "thumb-gore")).toContain(
+      "If fewer than 2 needles remain, return only the remaining needles.",
+    );
     expect(block(panelHtml, "thumb-knit")).toContain("Knit 24 rows.");
     expect(block(panelHtml, "thumb-knit")).toContain("RC: 024");
     expect(block(panelHtml, "thumb-close")).toContain(
       "Break the yarn, thread the tail through the remaining stitches and gather.",
+    );
+  });
+
+  it("returns 1 needle at a time when the 2-needle gore is too shallow", () => {
+    const fine = calculateMittenPattern({
+      ...womanSmallPreviewInput(),
+      stitchGaugePerInch: 5,
+      rowGaugePerInch: 12,
+      thumbStyle: "gored",
+    });
+    if (!fine.ok) throw new Error(fine.message);
+    const panelHtml = panel(buildMittenPatternHtml(fine.calc), "right-edge");
+    const gore = block(panelHtml, "thumb-gore");
+    expect(gore).toContain("Opposite the carriage, return 1 needle to working position.");
+    expect(gore).toContain("Repeat, alternating sides, until all needles are working.");
+    expect(gore).not.toContain("return 2 needles");
+    expect(gore).not.toContain("fewer than 2");
+    expect(block(panelHtml, "thumb")).toContain("positioning the marker nearest the cuff at machine zero.");
+    expect(panel(buildMittenPatternHtml(fine.calc), "left-edge")).toContain(
+      "Opposite the carriage, return 1 needle to working position.",
     );
   });
 });

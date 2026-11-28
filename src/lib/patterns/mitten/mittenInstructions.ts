@@ -571,11 +571,16 @@ function goredThumbRows(
       : `Return ${gore.startWorkingNeedles} center ${needleWord(gore.startWorkingNeedles)} to working position. (${gore.heldEachSide} ${needleWord(gore.heldEachSide)} in hold on each side)`,
   ];
   if (gore.heldEachSide > 0) {
+    const returnGroup = gore.returnNeedles;
+    const repeat =
+      returnGroup === 1
+        ? "Repeat, alternating sides, until all needles are working."
+        : `Repeat, alternating sides, until all needles are working. If fewer than ${returnGroup} needles remain, return only the remaining needles.`;
     shape.push(
       "Knit across and wrap the first held needle.",
-      "Opposite the carriage, return 2 needles to working position.",
+      `Opposite the carriage, return ${returnGroup} ${needleWord(returnGroup)} to working position.`,
       "Knit across and wrap the first held needle, if one remains.",
-      "Repeat, alternating sides, until all needles are working. If fewer than 2 needles remain, return only the remaining needles.",
+      repeat,
     );
   }
   const video = mittenVideoButton(
