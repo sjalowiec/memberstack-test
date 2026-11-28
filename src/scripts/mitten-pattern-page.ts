@@ -14,7 +14,8 @@ import {
   resolveMittenPatternPrintFields,
 } from "../lib/patterns/mitten/mittenPatternPrint";
 import { buildMittenDiagramSvg, mittenDiagramFigureHtml } from "../lib/patterns/mitten/mittenDiagramSvg";
-import { draftForBuilderSize } from "../lib/patterns/mitten/mittenBuilderState";
+import { paintPatternSizingReference } from "../lib/patterns/patternSizingReference";
+import { mittenSizingRow } from "../lib/patterns/mitten/mittenSizingChart";
 import {
   HAT_GAUGE_CM_TO_IN_FACTOR,
   HAT_GAUGE_IN_TO_CM_FACTOR,
@@ -166,7 +167,8 @@ export async function initMittenSummaryPage(): Promise<void> {
     applying = true;
     setField("mitten-pattern-name", draft.patternProject?.title ?? "");
     setField("mitten-edit-notes", draft.patternProject?.notes ?? "");
-    setField("mitten-size", draft.sizeId);
+    const sizeLabel = mittenSizingRow(draft.sizeId)?.label ?? draft.sizeId;
+    paintPatternSizingReference(workspace, { size: sizeLabel });
     setField("mitten-thumb-style", draft.thumbStyle === "gored" ? "gored" : "slotted");
     for (const [id, key] of Object.entries(MEASUREMENT_INPUTS)) {
       const stored = draft[key];
@@ -196,7 +198,7 @@ export async function initMittenSummaryPage(): Promise<void> {
     const notes = fieldValue("mitten-edit-notes");
     const next: MittenDraft = {
       ...draft,
-      sizeId: fieldValue("mitten-size"),
+      sizeId: draft.sizeId,
       cuffCircumference: storeMeasurement(fieldValue("mitten-cuff-circ")),
       cuffLength: storeMeasurement(fieldValue("mitten-cuff-length")),
       handCircumference: storeMeasurement(fieldValue("mitten-hand-circ")),
@@ -252,25 +254,7 @@ export async function initMittenSummaryPage(): Promise<void> {
   paint();
 
   workspace.addEventListener("input", commitForm);
-  workspace.addEventListener("change", (event) => {
-    const target = event.target;
-    if (target instanceof HTMLSelectElement && target.id === "mitten-size") {
-      const next = draftForBuilderSize({
-        sizeId: target.value,
-        previous: target.value && target.value === draft.sizeId ? draft : { ...draft, sizeId: "" },
-        stitchGaugePer4: storeGauge(fieldValue("mitten-stitch-gauge")),
-        rowGaugePer4: storeGauge(fieldValue("mitten-row-gauge")),
-        thumbStyle: fieldValue("mitten-thumb-style") === "gored" ? "gored" : "slotted",
-      });
-      if (next) {
-        next.patternProject = readDraftFromForm().patternProject;
-        next.displayUnit = displayUnit;
-        draft = next;
-        writeMittenDraft(draft);
-        paint();
-        return;
-      }
-    }
+  workspace.addEventListener("change", () => {
     commitForm();
   });
 
