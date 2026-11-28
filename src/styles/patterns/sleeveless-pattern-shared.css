@@ -979,6 +979,23 @@
     background: color-mix(in srgb, var(--kbm-green, #52682d) 2.5%, var(--page-bg, #fff));
   }
 
+  #pattern-content .mitten-thumb-step .sleeveless-pattern-steps {
+    margin: 0.15rem 0 0.2rem;
+    padding-left: 1.2rem;
+    list-style: disc;
+  }
+
+  #pattern-content .mitten-thumb-step .sleeveless-pattern-steps li {
+    margin: 0.28rem 0 0;
+    font-size: 0.95rem;
+    line-height: 1.55;
+    color: #374151;
+  }
+
+  #pattern-content .mitten-thumb-step .sleeveless-pattern-note {
+    margin: 0.7rem 0 0;
+  }
+
   @supports not (background: color-mix(in srgb, white, black)) {
     #pattern-content .pattern-section__content {
       background: rgba(82, 104, 45, 0.035);
@@ -2650,6 +2667,11 @@
     #pattern-content .sleeveless-piece-split {
       break-inside: auto !important;
       page-break-inside: auto !important;
+    }
+
+    #pattern-content .pattern-section.mitten-thumb-step {
+      break-inside: avoid !important;
+      page-break-inside: avoid !important;
     }
 
     #pattern-content .pattern-section {

@@ -134,7 +134,7 @@ export function mittenPatternInpageNavItems(
     { label: "Cuff", slug: "cast-on-and-cuff" },
     { label: "Hand", slug: "hand-below-the-thumb" },
     { label: "Fingertips", slug: "fingertips" },
-    { label: "Thumb", slug: thumbStyle === "gored" ? "gored-thumb" : "rehang-and-knit-the-thumb" },
+    { label: "Thumb", slug: thumbStyle === "gored" ? "rehang-the-thumb" : "rehang-and-knit-the-thumb" },
     { label: "Finishing", slug: "seaming" },
   ];
   return sections.map((section) => ({
@@ -184,8 +184,29 @@ function instructionBlock(args: {
   };
 }
 
-function section(title: string, blocks: InstructionBlock[]): SleevelessPatternDisplayRow[] {
-  return [{ kind: "section", title }, ...blocks];
+function section(
+  title: string,
+  blocks: InstructionBlock[],
+  sectionClassName?: string,
+): SleevelessPatternDisplayRow[] {
+  return [
+    {
+      kind: "section",
+      title,
+      ...(sectionClassName ? { sectionClassName } : {}),
+    },
+    ...blocks,
+  ];
+}
+
+function stepList(items: readonly string[]): string {
+  return `<ul class="sleeveless-pattern-steps">${items
+    .map((item) => `<li>${escapeHtml(item)}</li>`)
+    .join("")}</ul>`;
+}
+
+function techniqueNote(text: string): string {
+  return `<div class="sleeveless-pattern-note"><p class="sleeveless-pattern-line"><strong>Note:</strong> ${escapeHtml(text)}</p></div>`;
 }
 
 function kitchenerStitchLink(): string {
@@ -525,45 +546,92 @@ function straightRows(calc: MittenCalc, gore: GoreThumbPlan | null): SleevelessP
   ]);
 }
 
+const GORED_THUMB_STEP_CLASS = "mitten-thumb-step";
+
 function goredThumbRows(
   calc: MittenCalc,
   gore: GoreThumbPlan,
   videoCatalog?: readonly PublicVideoRow[],
 ): SleevelessPatternDisplayRow[] {
-  const lines = [
-    blockMarker("thumb"),
-    "With the wrong side facing, rehang the first edge between the markers on the left needles. Position the marker nearest the cuff at machine zero. Rehang " +
-      `${gore.firstEdgeStitches} stitches from this edge.`,
-    `Fold the mitten, push the cuff away, and rehang the other edge on the right needles. Rehang ${gore.otherEdgeStitches} stitches from this edge. Double up on the center needle to prevent a hole. This does not add another needle. (${gore.pickupNeedles} needles)`,
-    `The ${gore.pickupNeedles} stitches rehung from both edges are the thumb circumference times the stitch gauge, plus 2 seam stitches. Spread them between the markers. Do not pick up one stitch for every row.`,
+  const shape = [
     "Put all needles into hold and set the carriage to HOLD.",
+    gore.heldEachSide === 0
+      ? `Return ${gore.startWorkingNeedles} center ${needleWord(gore.startWorkingNeedles)} to working position. All ${gore.pickupNeedles} needles are working.`
+      : `Return ${gore.startWorkingNeedles} center ${needleWord(gore.startWorkingNeedles)} to working position. (${gore.heldEachSide} ${needleWord(gore.heldEachSide)} in hold on each side)`,
   ];
-  if (gore.heldEachSide === 0) {
-    lines.push(
-      `Return ${gore.startWorkingNeedles} center ${needleWord(gore.startWorkingNeedles)} to working position. All ${gore.pickupNeedles} needles are working.`,
-    );
-  } else {
-    lines.push(
-      `Return ${gore.startWorkingNeedles} center needles to working position. Arrange the starting group in the center. ${gore.heldEachSide} needles stay in hold on each side.`,
+  if (gore.heldEachSide > 0) {
+    shape.push(
       "Knit across and wrap the first held needle.",
-      "Opposite the carriage, return 2 needles to working position. Knit across and wrap the first held needle at that edge if one remains. Repeat, alternating sides, until all needles are working. When fewer than 2 needles remain in hold at that edge, return only those needles.",
+      "Opposite the carriage, return 2 needles to working position.",
+      "Knit across and wrap the first held needle, if one remains.",
+      "Repeat, alternating sides, until all needles are working. If fewer than 2 needles remain, return only the remaining needles.",
     );
   }
-  lines.push(
-    `Cancel HOLD and knit ${calc.thumbRows} rows. This is the thumb length from the web to the tip. The gore is below the web, so these rows do not include the gore short rows.`,
-    rcLine(calc.thumbRows),
-    "Before the final closing row, transfer every other stitch to its neighbor and knit one row.",
-    "Break the yarn, thread the tail through the remaining stitches, gather the tip, and use the tail to seam.",
-  );
   const video = mittenVideoButton(
     MITTEN_GATHERED_THUMB_VIDEO_CONTENT_ID,
     "data-mitten-gathered-thumb-video",
     videoCatalog,
   );
-  if (video) lines.push(video);
-  return section("Gored thumb", [
-    instructionBlock({ lines, stitchCount: gore.pickupNeedles }),
-  ]);
+  const closeLines = [
+    blockMarker("thumb-close"),
+    stepList([
+      "Transfer every other stitch to its neighboring needle.",
+      "Knit 1 row.",
+      "Break the yarn, thread the tail through the remaining stitches and gather.",
+    ]),
+  ];
+  if (video) closeLines.push(video);
+  return [
+    ...section(
+      "Rehang the thumb",
+      [
+        instructionBlock({
+          lines: [
+            blockMarker("thumb"),
+            stepList([
+              `With the wrong side facing, rehang ${gore.firstEdgeStitches} stitches between the markers on the left needles, positioning the marker nearest the cuff at machine zero.`,
+              `Fold the mitten, push the cuff away and rehang ${gore.otherEdgeStitches} stitches from the opposite edge on the right needles.`,
+              `Double up on the center needle to prevent a hole. (${gore.pickupNeedles} needles total)`,
+            ]),
+            techniqueNote(
+              "Distribute the stitches evenly between the markers. Do not pick up one stitch for every row.",
+            ),
+          ],
+          stitchCount: gore.pickupNeedles,
+        }),
+      ],
+      GORED_THUMB_STEP_CLASS,
+    ),
+    ...section(
+      "Shape the thumb gore",
+      [
+        instructionBlock({
+          lines: [blockMarker("thumb-gore"), stepList(shape)],
+          stitchCount: gore.pickupNeedles,
+        }),
+      ],
+      GORED_THUMB_STEP_CLASS,
+    ),
+    ...section(
+      "Knit the thumb",
+      [
+        instructionBlock({
+          lines: [
+            blockMarker("thumb-knit"),
+            stepList(["Cancel HOLD.", `Knit ${calc.thumbRows} rows.`]),
+            rcLine(calc.thumbRows),
+          ],
+          stitchCount: gore.pickupNeedles,
+        }),
+      ],
+      GORED_THUMB_STEP_CLASS,
+    ),
+    ...section(
+      "Close the thumb",
+      [instructionBlock({ lines: closeLines, stitchCount: gore.pickupNeedles })],
+      GORED_THUMB_STEP_CLASS,
+    ),
+  ];
 }
 
 function slottedThumbRows(
