@@ -19,6 +19,7 @@ describe("sizing category and standard size stay locked after generation", () =>
     for (const path of [
       "src/pages/patterns/sleeveless/pattern/index.astro",
       "src/pages/patterns/drop-shoulder/pattern/index.astro",
+      "src/pages/patterns/set-in-sleeve/pattern/index.astro",
       "src/pages/patterns/sideways-cardigan/summary/index.astro",
     ]) {
       const page = source(path);

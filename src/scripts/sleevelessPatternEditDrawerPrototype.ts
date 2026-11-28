@@ -505,7 +505,7 @@ function initSleevelessPatternEditDrawer(): void {
     if (!sizingReference) return;
     const size = currentSize.trim();
     paintPatternSizingReference(sizingReference, {
-      category: AUDIENCE_DISPLAY_LABELS[audience] ?? "Women",
+      category: audienceDisplayLabel(audience),
       size: size ? `Size ${size}` : "",
     });
   }
@@ -1058,6 +1058,38 @@ function initSleevelessPatternEditDrawer(): void {
       resolveDisplayUnit: () => editDisplayUnit,
       unitChangeToggleId: EDIT_WORKSPACE_UNIT_TOGGLE_ID,
     });
+  }
+
+  async function handleSetInSleeveQuickEditSleeveLengthChanged(): Promise<void> {
+    if (!isSetInSleeveWorkspaceMeasurementSummaryPage()) return;
+    const choice = normalizeDropShoulderSleeveLengthChoice(radioValue("sl-edit-sleeve-length"));
+    persistSetInSleeveEditSleeveLengthChoice(choice);
+    const currentFlags = readEffectiveDropShoulderUserEditedSleeveFields(getCurrentPattern().fit);
+    let next = {
+      overrides: loadMeasurementOverrides(),
+      userEdited: { ...currentFlags, sleeveLength: false as const },
+    };
+    const audience = resolveAudience();
+    const size = storedExpressSelectedSize();
+    if (audience && size) {
+      await loadExpressSweaterCharts();
+      const row = findExpressChartRow(audience, size);
+      if (row) {
+        next = setInSleeveSleeveStateAfterLengthPreset({
+          overrides: loadMeasurementOverrides(),
+          userEdited: currentFlags,
+          chartRow: row,
+          fitPreference: readStoredFitPreference(),
+          chartAudience: audience,
+          bodyShape: readCurrentBodyShape(),
+        });
+      }
+    }
+    writeDropShoulderUserEditedSleeveFields(next.userEdited);
+    writeDropShoulderEditUserEditedSleeveFlagsToFit(next.userEdited);
+    persistMeasurementOverrides(next.overrides);
+    await rehydratePatternWorkspaceMeasurementDiagram();
+    window.kbmInvalidateSleevelessPatternRender?.();
   }
 
   async function handleDropShoulderQuickEditSleeveLengthChanged(): Promise<void> {

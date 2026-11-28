@@ -691,6 +691,7 @@ function initExpressPage() {
   /** Category and standard size stay put once this pattern already has a size. */
   function generatedPatternSizingIsLocked(): boolean {
     if (!nonEmptyTrimmed(values.selectedSize)) return false;
+    if (setInSleeveGeneratedSizeIsLocked()) return true;
     if (isEditingSavedCustomPatternProject()) return true;
     return editChoicesReopen;
   }
@@ -702,7 +703,7 @@ function initExpressPage() {
 
   /** Size list/select is interactive on step 1 after a Who choice, until the pattern exists. */
   function canInteractWithSizeStep(): boolean {
-    if (generatedPatternSizingIsLocked() || setInSleeveGeneratedSizeIsLocked()) return false;
+    if (generatedPatternSizingIsLocked()) return false;
     return keepWhoSizeClusterExpanded();
   }
 
@@ -755,9 +756,31 @@ function initExpressPage() {
     host.append(note);
   }
 
+  function showGeneratedSizingLockNote(root: HTMLElement): void {
+    const host =
+      root.querySelector("[data-express-size-select-wrap]") ??
+      root.querySelector('[data-express-step="1"]');
+    const existing = root.querySelector<HTMLElement>("[data-pattern-sizing-lock-note]");
+    if (!generatedPatternSizingIsLocked()) {
+      existing?.remove();
+      return;
+    }
+    root.querySelectorAll<HTMLElement>('[data-choice][data-field="who"]').forEach((btn) => {
+      const value = (btn.getAttribute("data-value") ?? "").trim().toLowerCase();
+      const current = (values.who ?? "").trim().toLowerCase();
+      if (value && value !== current) btn.setAttribute("aria-disabled", "true");
+    });
+    if (existing || !(host instanceof HTMLElement)) return;
+    const note = document.createElement("p");
+    note.className = "field-help";
+    note.dataset.patternSizingLockNote = "";
+    note.textContent = PATTERN_SIZING_LOCK_NOTE;
+    host.append(note);
+  }
+
   /** Clears size only — uses same {@link maxReachableFromChoices} / accordion unlock rules as {@link selectExpressSize}. */
   function clearExpressSelectedSize(): void {
-    if (generatedPatternSizingIsLocked() || setInSleeveGeneratedSizeIsLocked()) return;
+    if (generatedPatternSizingIsLocked()) return;
     if (!nonEmptyTrimmed(values.selectedSize)) return;
     delete values.selectedSize;
     clearAllLockedFeedback();
@@ -805,9 +828,12 @@ function initExpressPage() {
     if (!field || value == null) return;
 
     if (field === "who") {
-      if (generatedPatternSizingIsLocked() || setInSleeveGeneratedSizeIsLocked()) {
+      if (generatedPatternSizingIsLocked()) {
         const lock = readSetInSleeveGeneratedSizeLockFromDraft();
-        const currentWho = expressWhoForSetInSleeveChart(lock.chartAudience) || values.who || "";
+        const currentWho =
+          (setInSleeveGeneratedSizeIsLocked()
+            ? expressWhoForSetInSleeveChart(lock.chartAudience)
+            : "") || values.who || "";
         if (value.trim().toLowerCase() !== currentWho.trim().toLowerCase()) {
           refreshExpressWhoSizePanel();
           return;
