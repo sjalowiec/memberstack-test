@@ -9,6 +9,10 @@ import {
   calculateThumbCounts,
   gaugePerInchFromPer4Inches,
   goredMarkerPlacement,
+  goredThumbCenterPasses,
+  goredThumbDepthInches,
+  goredThumbReturns,
+  goredThumbThicknessInches,
   measurementsFromSizingRow,
   mittenPhysicalLengths,
   planGoredThumb,
@@ -277,5 +281,87 @@ describe("gored thumb math", () => {
       { needles: 1, wrap: false },
     ]);
     expect(gore?.returns.at(-1)?.wrap).toBe(false);
+    expect(gore?.returnNeedles).toBe(2);
+  });
+
+  it("keeps the 2-needle return for Woman Small at 7 stitches and 10 rows", () => {
+    const gore = planGoredThumb({
+      ...womanSmallPreviewInput(),
+      thumbStyle: "gored",
+    });
+    expect(gore?.returnNeedles).toBe(2);
+    expect(gore?.heldEachSide).toBe(9);
+    expect(gore?.returns).toEqual(goredThumbReturns(9, 2));
+    expect(goredThumbCenterPasses(9, 2)).toBe(11);
+    expect(goredThumbDepthInches(9, 2, 10)).toBeCloseTo(1.1, 5);
+    expect(goredThumbDepthInches(9, 2, 10)).toBeGreaterThan(goredThumbThicknessInches(2.75));
+  });
+
+  it("returns 1 needle at a time when the 2-needle gore is shallower than the thumb", () => {
+    const gore = planGoredThumb({
+      ...womanSmallPreviewInput(),
+      stitchGaugePerInch: 5,
+      rowGaugePerInch: 12,
+      thumbStyle: "gored",
+    });
+    expect(gore?.returnNeedles).toBe(1);
+    expect(gore?.pickupNeedles).toBe(16);
+    expect(gore?.heldEachSide).toBe(6);
+    expect(gore?.markerRows).toBe(roundHalfUp((2.75 / 2) * 12));
+    expect(gore?.returns.every((pass) => pass.needles === 1)).toBe(true);
+    expect(goredThumbDepthInches(6, 2, 12)).toBeLessThan(goredThumbThicknessInches(2.75));
+    expect(goredThumbDepthInches(6, 1, 12)).toBeGreaterThan(goredThumbThicknessInches(2.75));
+    const left = gore?.returns.filter((_, index) => index % 2 === 0).map((pass) => pass.needles);
+    const right = gore?.returns.filter((_, index) => index % 2 === 1).map((pass) => pass.needles);
+    expect(left).toEqual(right);
+  });
+
+  it("clears the thumb thickness for every standard size and gauge that can be knitted", () => {
+    const stitchGauges = [5, 7, 9];
+    const rowGauges = [6, 8, 10, 12];
+    const failures: string[] = [];
+    for (const size of MITTEN_SIZING_CHART) {
+      for (const stitchGaugePerInch of stitchGauges) {
+        for (const rowGaugePerInch of rowGauges) {
+          const label = `${size.label} ${stitchGaugePerInch}x${rowGaugePerInch}`;
+          const slotted = calculateMittenPattern({
+            ...measurementsFromSizingRow(size),
+            stitchGaugePerInch,
+            rowGaugePerInch,
+          });
+          const gored = calculateMittenPattern({
+            ...measurementsFromSizingRow(size),
+            stitchGaugePerInch,
+            rowGaugePerInch,
+            thumbStyle: "gored",
+          });
+          if (!gored.ok || !slotted.ok) {
+            failures.push(`${label}: ${gored.ok ? slotted.ok ? "" : "slotted" : gored.message}`);
+            continue;
+          }
+          expect(gored.calc.handEndRc, label).toBe(slotted.calc.handEndRc);
+          expect(gored.calc.fingertip, label).toEqual(slotted.calc.fingertip);
+          expect(gored.calc.thumbRows, label).toBe(slotted.calc.thumbRows);
+          const gore = gored.calc.gore;
+          expect(gore, label).toBeTruthy();
+          if (!gore) continue;
+          expect(gore.markerRows, label).toBe(roundHalfUp((size.thumbCircumferenceInches / 2) * rowGaugePerInch));
+          const thickness = goredThumbThicknessInches(size.thumbCircumferenceInches);
+          const chosenDepth = goredThumbDepthInches(gore.heldEachSide, gore.returnNeedles, rowGaugePerInch);
+          const twoNeedleDepth = goredThumbDepthInches(gore.heldEachSide, 2, rowGaugePerInch);
+          expect(chosenDepth, label).toBeGreaterThanOrEqual(thickness - 1e-9);
+          if (gore.returnNeedles === 2) {
+            expect(twoNeedleDepth, label).toBeGreaterThanOrEqual(thickness - 1e-9);
+            expect(gore.returns, label).toEqual(goredThumbReturns(gore.heldEachSide, 2));
+          } else {
+            expect(twoNeedleDepth, label).toBeLessThan(thickness);
+            expect(gore.returns.every((pass) => pass.needles === 1), label).toBe(true);
+          }
+        }
+      }
+    }
+    expect(failures).toEqual([
+      "Child 2–4 9x6: Hand length above the thumb is shorter than the fingertip shaping. Lengthen that section.",
+    ]);
   });
 });

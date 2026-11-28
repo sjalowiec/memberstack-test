@@ -74,6 +74,15 @@ describe("mitten shaping notation", () => {
     if (!gored.ok) throw new Error(gored.message);
     const svg = buildMittenShapingNotationSvg(gored.calc, "right");
     expect(svg).toContain("+2s-1r-6x");
+    const fineRows = calculateMittenPattern({
+      ...womanSmallPreviewInput(),
+      stitchGaugePerInch: 5,
+      rowGaugePerInch: 12,
+      thumbStyle: "gored",
+    });
+    if (!fineRows.ok) throw new Error(fineRows.message);
+    expect(buildMittenShapingNotation(fineRows.calc).goreShortRows.join(" ")).toContain("+1s-1r-");
+    expect(buildMittenShapingNotationSvg(fineRows.calc, "right")).toContain("+1s-1r-");
     expect(svg).toContain("Into hold:");
     expect(svg).toContain("Return to work:");
     expect(svg).not.toContain("Return to work: +2s-1r-6x");

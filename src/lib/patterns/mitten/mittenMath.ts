@@ -63,6 +63,12 @@ export type GoreThumbPlan = {
   markerRows: number;
   startWorkingNeedles: number;
   heldEachSide: number;
+  /**
+   * Needles brought back on each shaping pass.
+   * 2 when that schedule is at least as deep as the thumb is thick.
+   * 1 when 2 leaves the center of the gore shallower than the thumb thickness.
+   */
+  returnNeedles: 1 | 2;
   returns: GoreReturn[];
 };
 
@@ -114,11 +120,13 @@ export function goredStartWorkingNeedles(pickupNeedles: number): number {
 }
 
 /**
- * Bring held needles back opposite the carriage, 2 at a time.
- * The last group on a side is smaller when fewer than 2 remain.
+ * Bring held needles back opposite the carriage, a fixed group at a time.
+ * The last group on a side is smaller when fewer than that group remain.
  * A return does not wrap once that side has no held needle left.
+ * The group defaults to 2. Pass 1 when the 2-needle gore is too shallow.
  */
-export function goredThumbReturns(heldEachSide: number): GoreReturn[] {
+export function goredThumbReturns(heldEachSide: number, needlesPerReturn = 2): GoreReturn[] {
+  const group = Math.max(1, Math.round(needlesPerReturn));
   let left = heldEachSide;
   let right = heldEachSide;
   let side: "left" | "right" = "left";
@@ -129,7 +137,7 @@ export function goredThumbReturns(heldEachSide: number): GoreReturn[] {
       side = side === "left" ? "right" : "left";
       continue;
     }
-    const needles = Math.min(2, available);
+    const needles = Math.min(group, available);
     if (side === "left") left -= needles;
     else right -= needles;
     const remainingThisSide = side === "left" ? left : right;
@@ -137,6 +145,46 @@ export function goredThumbReturns(heldEachSide: number): GoreReturn[] {
     side = side === "left" ? "right" : "left";
   }
   return returns;
+}
+
+/**
+ * Carriage passes in the gore, including the first pass across the center needles.
+ * Each pass knits one row on every needle then in work. A side with nothing held
+ * has no short-row passes.
+ */
+export function goredThumbCenterPasses(heldEachSide: number, needlesPerReturn = 2): number {
+  if (!(heldEachSide > 0)) return 0;
+  return 1 + goredThumbReturns(heldEachSide, needlesPerReturn).length;
+}
+
+/** Knitted depth at the center of the gore, in inches. */
+export function goredThumbDepthInches(
+  heldEachSide: number,
+  needlesPerReturn: number,
+  rowGaugePerInch: number,
+): number {
+  if (!(rowGaugePerInch > 0)) return 0;
+  return goredThumbCenterPasses(heldEachSide, needlesPerReturn) / rowGaugePerInch;
+}
+
+/** Diameter of a round thumb. The gore should reach at least this far from the hand. */
+export function goredThumbThicknessInches(thumbCircumferenceInches: number): number {
+  if (!(thumbCircumferenceInches > 0)) return 0;
+  return thumbCircumferenceInches / Math.PI;
+}
+
+/**
+ * 2 needles per pass when that depth clears the thumb thickness.
+ * 1 needle per pass when it does not. Groups larger than 2 are not used.
+ */
+export function goredThumbReturnNeedles(
+  heldEachSide: number,
+  thumbCircumferenceInches: number,
+  rowGaugePerInch: number,
+): 1 | 2 {
+  if (!(heldEachSide > 0) || !(rowGaugePerInch > 0)) return 2;
+  const twoNeedleDepth = goredThumbDepthInches(heldEachSide, 2, rowGaugePerInch);
+  return twoNeedleDepth < goredThumbThicknessInches(thumbCircumferenceInches) ? 1 : 2;
 }
 
 /**
@@ -213,6 +261,11 @@ export function planGoredThumb(args: {
   const startWorkingNeedles = goredStartWorkingNeedles(pickupNeedles);
   const heldEachSide = (pickupNeedles - startWorkingNeedles) / 2;
   if (!Number.isInteger(heldEachSide) || heldEachSide < 0) return null;
+  const returnNeedles = goredThumbReturnNeedles(
+    heldEachSide,
+    thumbCircumferenceInches,
+    rowGaugePerInch,
+  );
   return {
     targetKnittedThumbStitches,
     thumbRows,
@@ -222,7 +275,8 @@ export function planGoredThumb(args: {
     markerRows,
     startWorkingNeedles,
     heldEachSide,
-    returns: goredThumbReturns(heldEachSide),
+    returnNeedles,
+    returns: goredThumbReturns(heldEachSide, returnNeedles),
   };
 }
 
