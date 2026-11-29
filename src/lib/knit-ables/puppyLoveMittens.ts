@@ -1,4 +1,5 @@
 import { PATTERNS_LANDING_BECOME_MEMBER_HREF } from "../patterns/patternsLandingCta";
+import { getStitchCatalogItems } from "../stitch-data";
 import { KNIT_ABLE_AFFILIATE_REL } from "./links";
 
 export const PUPPY_LOVE_MITTENS_PATH = "/knit-ables/puppy-love-mittens";
@@ -49,8 +50,31 @@ export const PUPPY_LOVE_MITTENS_OWN_HEADING = "Make It Your Own";
 
 export const PUPPY_LOVE_MITTENS_MACHINE_HEADING = "How would you knit it by machine?";
 
-export const PUPPY_LOVE_MITTENS_MACHINE_INTRO =
-  "I’d knit the mittens in a solid color, then add a puppy to the back of each hand with duplicate stitch. Before you start, count the stitches across the puppy chart and make sure the design fits between the mitten edges.";
+export const PUPPY_STITCH_TITLE = "Puppy";
+export const PUPPY_STITCH_REPEAT = "24x27";
+
+const puppyStitch = getStitchCatalogItems().find(
+  (item) =>
+    item.title === PUPPY_STITCH_TITLE &&
+    item.stitchMultiple.replace(/\s+/g, "") === PUPPY_STITCH_REPEAT,
+);
+if (!puppyStitch?.swatchSrc) {
+  throw new Error("Puppy stitch library entry is missing.");
+}
+
+export const PUPPY_LOVE_MITTENS_STITCH = puppyStitch;
+export const PUPPY_LOVE_MITTENS_STITCH_HREF = `/stitch/${puppyStitch.id}`;
+export const PUPPY_LOVE_MITTENS_STITCH_THUMB = puppyStitch.swatchSrc;
+
+export const PUPPY_LOVE_MITTENS_OWN_BEFORE =
+  "Follow the puppy chart and instructions in the ";
+export const PUPPY_LOVE_MITTENS_OWN_PATTERN_LABEL = "original Knit Picks pattern";
+export const PUPPY_LOVE_MITTENS_OWN_MIDDLE = ", or try our ";
+export const PUPPY_LOVE_MITTENS_OWN_STITCH_LABEL = "Puppy stitch pattern";
+export const PUPPY_LOVE_MITTENS_OWN_AFTER =
+  ". Our puppy is 24 stitches wide and 27 rows tall. Before you start, check that the design fits across the back of your mitten.";
+
+export const PUPPY_LOVE_MITTENS_MACHINE_INTRO = `${PUPPY_LOVE_MITTENS_OWN_BEFORE}${PUPPY_LOVE_MITTENS_OWN_PATTERN_LABEL}${PUPPY_LOVE_MITTENS_OWN_MIDDLE}${PUPPY_LOVE_MITTENS_OWN_STITCH_LABEL}${PUPPY_LOVE_MITTENS_OWN_AFTER}`;
 
 export const PUPPY_LOVE_MITTENS_MACHINE_FOLLOW =
   "Use the Knit It Now Mitten Pattern Builder to get stitch and row counts for your size and gauge. If you’re knitting for a baby, check the finished measurements in the Knit Picks pattern against the sizes available in the builder before you start.";

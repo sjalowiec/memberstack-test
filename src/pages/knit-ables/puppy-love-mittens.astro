@@ -28,13 +28,19 @@ import {
   PUPPY_LOVE_MITTENS_INTRO,
   PUPPY_LOVE_MITTENS_MACHINE_FOLLOW,
   PUPPY_LOVE_MITTENS_MACHINE_HEADING,
-  PUPPY_LOVE_MITTENS_MACHINE_INTRO,
   PUPPY_LOVE_MITTENS_MACHINE_LEAD,
+  PUPPY_LOVE_MITTENS_OWN_AFTER,
+  PUPPY_LOVE_MITTENS_OWN_BEFORE,
   PUPPY_LOVE_MITTENS_OWN_HEADING,
+  PUPPY_LOVE_MITTENS_OWN_MIDDLE,
+  PUPPY_LOVE_MITTENS_OWN_PATTERN_LABEL,
+  PUPPY_LOVE_MITTENS_OWN_STITCH_LABEL,
   PUPPY_LOVE_MITTENS_PATH,
   PUPPY_LOVE_MITTENS_PATTERN_COPY,
   PUPPY_LOVE_MITTENS_PATTERN_LINK_LABEL,
   PUPPY_LOVE_MITTENS_PATTERN_URL,
+  PUPPY_LOVE_MITTENS_STITCH_HREF,
+  PUPPY_LOVE_MITTENS_STITCH_THUMB,
   PUPPY_LOVE_MITTENS_TAGLINE,
   PUPPY_LOVE_MITTENS_TITLE,
   PUPPY_LOVE_MITTENS_YARN,
@@ -186,7 +192,34 @@ const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate 
 
           <section aria-labelledby="knit-able-motif-heading">
             <h2 id="knit-able-motif-heading">{PUPPY_LOVE_MITTENS_OWN_HEADING}</h2>
-            <p>{PUPPY_LOVE_MITTENS_MACHINE_INTRO}</p>
+            <div class="knit-able-own">
+              <a class="knit-able-own__thumb" href={PUPPY_LOVE_MITTENS_STITCH_HREF}>
+                <img
+                  src={PUPPY_LOVE_MITTENS_STITCH_THUMB}
+                  alt="Puppy stitch chart, 24 stitches wide and 27 rows tall"
+                  width="572"
+                  height="572"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </a>
+              <p>
+                {PUPPY_LOVE_MITTENS_OWN_BEFORE}
+                <a
+                  class="knit-able-text-link"
+                  href={PUPPY_LOVE_MITTENS_PATTERN_URL}
+                  target="_blank"
+                  rel={PUPPY_LOVE_MITTENS_AFFILIATE_REL}
+                >
+                  {PUPPY_LOVE_MITTENS_OWN_PATTERN_LABEL}
+                </a>
+                {PUPPY_LOVE_MITTENS_OWN_MIDDLE}
+                <a class="knit-able-text-link" href={PUPPY_LOVE_MITTENS_STITCH_HREF}>
+                  {PUPPY_LOVE_MITTENS_OWN_STITCH_LABEL}
+                </a>
+                {PUPPY_LOVE_MITTENS_OWN_AFTER}
+              </p>
+            </div>
           </section>
         </article>
         {favoriteContentId ? <FavoritesRuntime contentType="knit-able" /> : null}
@@ -314,6 +347,50 @@ const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate 
     flex-wrap: wrap;
     align-items: center;
     gap: 0.85rem 1.15rem;
+  }
+
+  .knit-able-own {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.85rem;
+  }
+
+  .knit-able-own__thumb {
+    display: block;
+    flex: 0 0 auto;
+    width: 8.75rem;
+    padding: 0.45rem;
+    border-radius: 12px;
+    background: rgba(253, 252, 249, 0.45);
+    box-shadow: 0 2px 12px rgba(28, 36, 18, 0.035);
+    line-height: 0;
+    text-decoration: none;
+  }
+
+  .knit-able-own__thumb:hover {
+    background: rgba(82, 104, 45, 0.045);
+  }
+
+  .knit-able-own__thumb:focus-visible {
+    outline: 2px solid var(--kbm-green, #52682d);
+    outline-offset: 4px;
+  }
+
+  .knit-able-own__thumb img {
+    display: block;
+    width: 100%;
+    height: 140px;
+    object-fit: contain;
+    border-radius: 8px;
+    background: #f7f8f5;
+  }
+
+  @media (min-width: 768px) {
+    .knit-able-own {
+      flex-direction: row;
+      gap: 1.15rem;
+    }
   }
 
   @media (min-width: 768px) {

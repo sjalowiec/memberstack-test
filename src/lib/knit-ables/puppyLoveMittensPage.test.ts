@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
+import { getFilesForPattern, getPatternById } from "../stitch-data";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { KNIT_ABLE_AFFILIATE_REL } from "./links";
@@ -23,6 +24,9 @@ import {
   PUPPY_LOVE_MITTENS_MACHINE_HEADING,
   PUPPY_LOVE_MITTENS_MACHINE_INTRO,
   PUPPY_LOVE_MITTENS_MACHINE_LEAD,
+  PUPPY_LOVE_MITTENS_OWN_STITCH_LABEL,
+  PUPPY_LOVE_MITTENS_STITCH_HREF,
+  PUPPY_LOVE_MITTENS_STITCH_THUMB,
   PUPPY_LOVE_MITTENS_OWN_HEADING,
   PUPPY_LOVE_MITTENS_PATH,
   PUPPY_LOVE_MITTENS_PATTERN_COPY,
@@ -124,9 +128,17 @@ describe("Puppy Love Mittens Knit-able page", () => {
       `${PUPPY_LOVE_MITTENS_PATTERN_COPY} ${PUPPY_LOVE_MITTENS_MACHINE_LEAD}`,
     );
     expect(PUPPY_LOVE_MITTENS_MACHINE_HEADING).toBe("How would you knit it by machine?");
-    expect(PUPPY_LOVE_MITTENS_MACHINE_INTRO).toContain("duplicate stitch");
+    expect(PUPPY_LOVE_MITTENS_MACHINE_INTRO).toBe(
+      "Follow the puppy chart and instructions in the original Knit Picks pattern, or try our Puppy stitch pattern. Our puppy is 24 stitches wide and 27 rows tall. Before you start, check that the design fits across the back of your mitten.",
+    );
     expect(PUPPY_LOVE_MITTENS_OWN_HEADING).toBe("Make It Your Own");
-    expect(pageSource).toContain("PUPPY_LOVE_MITTENS_MACHINE_INTRO");
+    expect(PUPPY_LOVE_MITTENS_OWN_STITCH_LABEL).toBe("Puppy stitch pattern");
+    expect(PUPPY_LOVE_MITTENS_STITCH_HREF).toBe("/stitch/1317");
+    expect(PUPPY_LOVE_MITTENS_STITCH_THUMB).toBe("/stitch-patterns/swatches/11/puppy.png");
+    expect(pageSource).toContain("href={PUPPY_LOVE_MITTENS_STITCH_HREF}");
+    expect(pageSource).toContain("src={PUPPY_LOVE_MITTENS_STITCH_THUMB}");
+    expect(pageSource).toContain("object-fit: contain");
+    expect(pageSource).toContain("href={PUPPY_LOVE_MITTENS_PATTERN_URL}");
     expect(PUPPY_LOVE_MITTENS_MACHINE_FOLLOW).toContain(PUPPY_LOVE_MITTENS_BUILDER_LINK_LABEL);
     expect(PUPPY_LOVE_MITTENS_BUILDER_LINK_LABEL).toBe("Mitten Pattern Builder");
     expect(PUPPY_LOVE_MITTENS_BUILDER_HREF).toBe("/patterns/mittens/");
@@ -158,5 +170,18 @@ describe("Puppy Love Mittens Knit-able page", () => {
     expect(pageSource).toContain('target="_blank"');
     expect(pageSource).toContain("rel={PUPPY_LOVE_MITTENS_AFFILIATE_REL}");
     expect(pageSource).toContain("KnitAbleYarnCard");
+  });
+
+  it("registers the Puppy stitch with its chart and member downloads", () => {
+    const pattern = getPatternById(1317);
+    expect(pattern?.title).toBe("Puppy");
+    expect(pattern?.stitchMultiple).toBe("24x27");
+    expect(pattern?.punchcard).toBe(true);
+    expect(pattern?.techniqueId).toBe(11);
+    const filenames = getFilesForPattern(1317).map((file) => file.filename);
+    expect(filenames).toEqual(["puppy.stp", "puppy_punchcard.pdf"]);
+    expect(existsSync(resolve("public/stitch-patterns/swatches/11/puppy.png"))).toBe(true);
+    expect(existsSync(resolve("public/stitch-patterns/swatches/11/puppy.stp"))).toBe(true);
+    expect(existsSync(resolve("public/stitch-patterns/swatches/11/puppy_punchcard.pdf"))).toBe(true);
   });
 });
