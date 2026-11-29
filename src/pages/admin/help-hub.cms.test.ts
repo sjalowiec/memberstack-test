@@ -83,6 +83,14 @@ describe("Help Hub admin CMS", () => {
     expect(formClientSource).toContain("You have unsaved changes. Leave this page without saving?");
     expect(editSource).toContain("help-hub-edit__form");
     expect(editSource).toContain("help-hub-edit__workspace");
+    expect(editSource).toContain('data-mode="edit"');
+    expect(editSource).toContain('id="helpHubModePreview"');
+    expect(editSource).toContain("Visitor");
+    expect(editSource).toContain("Member");
+    expect(editSource).toContain("Open full page");
+    expect(editSource).not.toContain("minmax(340px, 420px)");
+    expect(editSource).not.toContain("max-height: calc(100vh - 12.5rem)");
+    expect(formClientSource).toContain("restoreEditorScroll");
     expect(editSource).toContain('id="helpHubLivePreview"');
     expect(editSource).toContain('id="publishHelpHubBtn"');
     expect(editSource).toContain("Publishing settings");
