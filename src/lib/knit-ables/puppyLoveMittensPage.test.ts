@@ -1,7 +1,10 @@
 import { existsSync, readFileSync } from "node:fs";
-import { getFilesForPattern, getPatternById } from "../stitch-data";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import glossaryData from "../../data/glossary.json";
+import videosPublic from "../../data/videos-public.json";
+import { resolveGlossaryCatalogVideos } from "../glossary/glossaryCatalogVideos";
+import { getFilesForPattern, getPatternById } from "../stitch-data";
 import { KNIT_ABLE_AFFILIATE_REL } from "./links";
 import { KNIT_ABLES_CARDS } from "./knitAblesLanding";
 import { KNIT_ABLE_INITIAL_PUBLISH_DATES } from "./schedule";
@@ -15,6 +18,8 @@ import {
   PUPPY_LOVE_MITTENS_CTA,
   PUPPY_LOVE_MITTENS_CTA_LABEL,
   PUPPY_LOVE_MITTENS_DESCRIPTION,
+  PUPPY_LOVE_MITTENS_DUPLICATE_STITCH_GLOSSARY_ID,
+  PUPPY_LOVE_MITTENS_DUPLICATE_STITCH_HREF,
   PUPPY_LOVE_MITTENS_EYEBROW,
   PUPPY_LOVE_MITTENS_IMAGES,
   PUPPY_LOVE_MITTENS_INSPIRED_COPY,
@@ -24,6 +29,8 @@ import {
   PUPPY_LOVE_MITTENS_MACHINE_HEADING,
   PUPPY_LOVE_MITTENS_MACHINE_INTRO,
   PUPPY_LOVE_MITTENS_MACHINE_LEAD,
+  PUPPY_LOVE_MITTENS_OWN_GLOSSARY_LABEL,
+  PUPPY_LOVE_MITTENS_OWN_SECOND,
   PUPPY_LOVE_MITTENS_OWN_STITCH_LABEL,
   PUPPY_LOVE_MITTENS_STITCH_HREF,
   PUPPY_LOVE_MITTENS_STITCH_THUMB,
@@ -129,10 +136,37 @@ describe("Puppy Love Mittens Knit-able page", () => {
     );
     expect(PUPPY_LOVE_MITTENS_MACHINE_HEADING).toBe("How would you knit it by machine?");
     expect(PUPPY_LOVE_MITTENS_MACHINE_INTRO).toBe(
-      "Follow the puppy chart and instructions in the original Knit Picks pattern, or try our Puppy stitch pattern. Our puppy is 24 stitches wide and 27 rows tall. Before you start, check that the design fits across the back of your mitten.",
+      "Follow the puppy chart and instructions in the original Knit Picks pattern, or try our Puppy stitch pattern. Our puppy is 24 stitches wide and 27 rows tall.",
+    );
+    expect(PUPPY_LOVE_MITTENS_OWN_SECOND).toBe(
+      "I’d knit the mittens in a solid color, then add the puppy to the back of each mitten with duplicate stitch. Before you start, count the stitches across the back of your mitten to make sure the puppy you choose will fit.",
     );
     expect(PUPPY_LOVE_MITTENS_OWN_HEADING).toBe("Make It Your Own");
     expect(PUPPY_LOVE_MITTENS_OWN_STITCH_LABEL).toBe("Puppy stitch pattern");
+    expect(PUPPY_LOVE_MITTENS_OWN_GLOSSARY_LABEL).toBe("duplicate stitch");
+    expect(PUPPY_LOVE_MITTENS_DUPLICATE_STITCH_GLOSSARY_ID).toBe(1795984552361);
+    expect(PUPPY_LOVE_MITTENS_DUPLICATE_STITCH_HREF).toBe("/glossary/duplicate-stitch/");
+    expect(pageSource).toContain('class="glossary-link"');
+    expect(pageSource).toContain("href={PUPPY_LOVE_MITTENS_DUPLICATE_STITCH_HREF}");
+    expect(pageSource).toContain("GlossaryTermModal");
+    const glossaryEntry = (glossaryData as Array<Record<string, unknown>>).find(
+      (row) => row.glossaryId === PUPPY_LOVE_MITTENS_DUPLICATE_STITCH_GLOSSARY_ID,
+    );
+    expect(glossaryEntry?.english).toBe("Duplicate Stitch");
+    expect(glossaryEntry?.active).toBe(true);
+    expect(glossaryEntry?.videoIds).toEqual(["425"]);
+    expect(glossaryEntry?.vimeoIds).toEqual([]);
+    const catalogVideo = (
+      videosPublic as Array<{ content_id?: number; access_level?: string; vimeo_id?: number }>
+    ).find((row) => row.content_id === 425);
+    expect(catalogVideo?.access_level).toBe("member");
+    expect(
+      resolveGlossaryCatalogVideos(glossaryEntry ?? {}, videosPublic as never).map((row) => ({
+        contentId: row.contentId,
+        access: row.access,
+        useModal: row.useModal,
+      })),
+    ).toEqual([{ contentId: "425", access: "member", useModal: false }]);
     expect(PUPPY_LOVE_MITTENS_STITCH_HREF).toBe("/stitch/1317");
     expect(PUPPY_LOVE_MITTENS_STITCH_THUMB).toBe("/stitch-patterns/swatches/11/puppy.png");
     expect(pageSource).toContain("href={PUPPY_LOVE_MITTENS_STITCH_HREF}");

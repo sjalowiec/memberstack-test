@@ -2,6 +2,7 @@
 // Request-time schedule. A build-time date check would stay cached until the next deploy.
 export const prerender = false;
 
+import GlossaryTermModal from "../../components/glossary/GlossaryTermModal.astro";
 import Layout from "../../layouts/Layout.astro";
 import FavoritesRuntime from "../../components/favorites/FavoritesRuntime.astro";
 import KnitAblePageHeader from "../../components/knit-ables/KnitAblePageHeader.astro";
@@ -29,11 +30,15 @@ import {
   PUPPY_LOVE_MITTENS_MACHINE_FOLLOW,
   PUPPY_LOVE_MITTENS_MACHINE_HEADING,
   PUPPY_LOVE_MITTENS_MACHINE_LEAD,
+  PUPPY_LOVE_MITTENS_DUPLICATE_STITCH_HREF,
   PUPPY_LOVE_MITTENS_OWN_AFTER,
   PUPPY_LOVE_MITTENS_OWN_BEFORE,
+  PUPPY_LOVE_MITTENS_OWN_GLOSSARY_LABEL,
   PUPPY_LOVE_MITTENS_OWN_HEADING,
   PUPPY_LOVE_MITTENS_OWN_MIDDLE,
   PUPPY_LOVE_MITTENS_OWN_PATTERN_LABEL,
+  PUPPY_LOVE_MITTENS_OWN_SECOND_AFTER,
+  PUPPY_LOVE_MITTENS_OWN_SECOND_BEFORE,
   PUPPY_LOVE_MITTENS_OWN_STITCH_LABEL,
   PUPPY_LOVE_MITTENS_PATH,
   PUPPY_LOVE_MITTENS_PATTERN_COPY,
@@ -203,24 +208,34 @@ const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate 
                   decoding="async"
                 />
               </a>
-              <p>
-                {PUPPY_LOVE_MITTENS_OWN_BEFORE}
-                <a
-                  class="knit-able-text-link"
-                  href={PUPPY_LOVE_MITTENS_PATTERN_URL}
-                  target="_blank"
-                  rel={PUPPY_LOVE_MITTENS_AFFILIATE_REL}
-                >
-                  {PUPPY_LOVE_MITTENS_OWN_PATTERN_LABEL}
-                </a>
-                {PUPPY_LOVE_MITTENS_OWN_MIDDLE}
-                <a class="knit-able-text-link" href={PUPPY_LOVE_MITTENS_STITCH_HREF}>
-                  {PUPPY_LOVE_MITTENS_OWN_STITCH_LABEL}
-                </a>
-                {PUPPY_LOVE_MITTENS_OWN_AFTER}
-              </p>
+              <div class="knit-able-own__copy">
+                <p>
+                  {PUPPY_LOVE_MITTENS_OWN_BEFORE}
+                  <a
+                    class="knit-able-text-link"
+                    href={PUPPY_LOVE_MITTENS_PATTERN_URL}
+                    target="_blank"
+                    rel={PUPPY_LOVE_MITTENS_AFFILIATE_REL}
+                  >
+                    {PUPPY_LOVE_MITTENS_OWN_PATTERN_LABEL}
+                  </a>
+                  {PUPPY_LOVE_MITTENS_OWN_MIDDLE}
+                  <a class="knit-able-text-link" href={PUPPY_LOVE_MITTENS_STITCH_HREF}>
+                    {PUPPY_LOVE_MITTENS_OWN_STITCH_LABEL}
+                  </a>
+                  {PUPPY_LOVE_MITTENS_OWN_AFTER}
+                </p>
+                <p>
+                  {PUPPY_LOVE_MITTENS_OWN_SECOND_BEFORE}
+                  <a class="glossary-link" href={PUPPY_LOVE_MITTENS_DUPLICATE_STITCH_HREF}>
+                    {PUPPY_LOVE_MITTENS_OWN_GLOSSARY_LABEL}
+                  </a>
+                  {PUPPY_LOVE_MITTENS_OWN_SECOND_AFTER}
+                </p>
+              </div>
             </div>
           </section>
+          <GlossaryTermModal />
         </article>
         {favoriteContentId ? <FavoritesRuntime contentType="knit-able" /> : null}
       </div>
@@ -384,6 +399,18 @@ const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate 
     object-fit: contain;
     border-radius: 8px;
     background: #f7f8f5;
+  }
+
+  .knit-able-own__copy {
+    min-width: 0;
+  }
+
+  .knit-able-own__copy p {
+    margin: 0;
+  }
+
+  .knit-able-own__copy p + p {
+    margin-top: 0.75rem;
   }
 
   @media (min-width: 768px) {
