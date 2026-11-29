@@ -2,12 +2,9 @@
 import WatsonPageShell from "../../components/watson/WatsonPageShell.astro";
 import {
   WHATS_NEW_BOARD_COLUMNS,
-  WHATS_NEW_BUTTON_TEXT_MAX_LENGTH,
   WHATS_NEW_CATEGORIES,
   WHATS_NEW_CATEGORY_LABELS,
   WHATS_NEW_DEFAULT_BUTTON_TEXT,
-  WHATS_NEW_POPUP_AUDIENCES,
-  WHATS_NEW_URL_MAX_LENGTH,
 } from "../../lib/whatsNew/types";
 import {
   WHATS_NEW_COLUMN_ACCENTS,
@@ -22,19 +19,8 @@ import {
 } from "../../lib/whatsNew/public";
 import {
   ensureWhatsNewAnnouncementSchema,
-  getWhatsNewBillboardSettings,
-  getWhatsNewPopupAnnouncement,
   listAllWhatsNewCards,
-  listWhatsNewAnnouncementActivityCounts,
-  type WhatsNewAnnouncementActivityCounts,
 } from "../../lib/whatsNew/store";
-import { announcementButtonLabel } from "../../lib/whatsNew/announcement";
-import {
-  formatLosAngelesDateTime,
-  isPopupAnnouncementActive,
-  POPUP_ANNOUNCEMENT_AUDIENCE_LABELS,
-} from "../../lib/whatsNew/popupAnnouncement";
-import { resolveSearchActivityEnvironment } from "../../lib/searchActivity";
 import { cardDescriptionPlainText } from "../../lib/whatsNew/sanitizeBillboardHtml";
 import { resolveWhatsNewToolIcon } from "../../lib/whatsNew/toolIcon";
 
@@ -47,7 +33,6 @@ Astro.response.headers.set("Cache-Control", "no-store");
 let loadError: string | null = null;
 let activeCards: Awaited<ReturnType<typeof listAllWhatsNewCards>> = [];
 let archivedCards: Awaited<ReturnType<typeof listAllWhatsNewCards>> = [];
-let billboard: Awaited<ReturnType<typeof getWhatsNewBillboardSettings>> = null;
 
 try {
   await ensureWhatsNewAnnouncementSchema();
@@ -61,75 +46,9 @@ try {
       : "Unable to load What's New. Apply the schema SQL first.";
 }
 
-if (!loadError) {
-  try {
-    billboard = await getWhatsNewBillboardSettings();
-  } catch {
-    billboard = null;
-  }
-}
-
-let popupAnnouncement: Awaited<ReturnType<typeof getWhatsNewPopupAnnouncement>> = null;
-let popupLoadError: string | null = null;
-if (!loadError) {
-  try {
-    popupAnnouncement = await getWhatsNewPopupAnnouncement();
-  } catch (error) {
-    popupLoadError =
-      error instanceof Error ? error.message : "Unable to load the pop-up announcement.";
-  }
-}
-
-const liveBillboard =
-  popupAnnouncement && isPopupAnnouncementActive(popupAnnouncement) ? popupAnnouncement : null;
-const liveBillboardCardId = liveBillboard?.sourceCardId ?? "";
-
-const popupEntriesJson = JSON.stringify(
-  [...activeCards, ...archivedCards].map((card) => ({
-    id: card.id,
-    title: card.title,
-    description: card.description,
-    status: card.status,
-    archived: card.archived,
-  })),
-).replace(/</g, "\\u003c");
-
-const popupTitle = popupAnnouncement?.title.trim()
-  ? popupAnnouncement.title.trim()
-  : "No announcement selected.";
-const popupAudienceLabel = popupAnnouncement
-  ? POPUP_ANNOUNCEMENT_AUDIENCE_LABELS[popupAnnouncement.audience]
-  : "—";
-const popupExpirationLabel = popupAnnouncement?.expiresAt
-  ? formatLosAngelesDateTime(popupAnnouncement.expiresAt)
-  : popupAnnouncement
-    ? "No expiration"
-    : "—";
-const popupButtonTextLabel = popupAnnouncement
-  ? announcementButtonLabel(popupAnnouncement.buttonText)
-  : "—";
-const popupButtonDestinationLabel = popupAnnouncement?.buttonDestinationUrl
-  ? popupAnnouncement.buttonDestinationUrl
-  : popupAnnouncement
-    ? "What's New entry"
-    : "—";
 const board = groupWhatsNewCardsByColumn(activeCards);
 const draftCount = activeCards.filter((card) => card.status === "draft").length;
 const today = new Date().toISOString().slice(0, 10);
-
-let activityCounts: Record<string, WhatsNewAnnouncementActivityCounts> = {};
-let activityCountsUnavailable = false;
-if (!loadError) {
-  try {
-    activityCounts = await listWhatsNewAnnouncementActivityCounts(
-      resolveSearchActivityEnvironment(),
-    );
-  } catch {
-    activityCountsUnavailable = true;
-  }
-}
-
-const popupActivity = popupAnnouncement ? activityCounts[popupAnnouncement.id] : undefined;
 
 function cardDataAttr(card: (typeof activeCards)[number]): string {
   return encodeURIComponent(
@@ -155,10 +74,10 @@ function cardDataAttr(card: (typeof activeCards)[number]): string {
 ---
 
 <WatsonPageShell
-  title="What's New | Watson"
-  description="Manage the public What's New board, the Pop-up Announcement, and the What's New Billboard."
-  heading="What's New"
-  intro="Add updates, organize the public board, and manage the Pop-up Announcement and the What's New Billboard."
+  title="What’s New | Watson"
+  description="Manage the public What’s New board."
+  heading="What’s New"
+  intro="Add updates and organize the public board. Billboards are edited on their own page."
 >
   <div data-whats-new-admin class="watson-wn" style={themeStyle}>
     <div class="watson-wn__toolbar">
@@ -178,382 +97,9 @@ function cardDataAttr(card: (typeof activeCards)[number]): string {
       ) : null
     }
 
-    <section class="watson__panel watson-wn__announce" data-wn-popup-panel aria-labelledby="wn-popup-heading">
-      <h2 id="wn-popup-heading" class="watson__panel-title">Pop-up Announcement</h2>
-      <p class="watson-wn__hint">
-        This is the billboard displayed over the website. It is separate from the What's New
-        Billboard, which is the banner on the What's New page. Choose an entry with Use as
-        billboard. Making one live does not change that What's New entry.
-      </p>
-      <p class="watson-wn__live-billboard" data-wn-live-billboard>
-        {
-          liveBillboard
-            ? `Live billboard: ${liveBillboard.title}`
-            : popupAnnouncement?.enabled
-              ? `No live billboard right now. "${popupAnnouncement.title}" is saved but not showing.`
-              : "No live billboard right now."
-        }
-      </p>
-      {
-        popupLoadError ? (
-          <p class="watson__status watson__status--error" role="alert">
-            {popupLoadError}
-          </p>
-        ) : null
-      }
-      <dl class="watson-wn__announce-summary">
-        <div>
-          <dt>Title</dt>
-          <dd>{popupTitle}</dd>
-        </div>
-        <div>
-          <dt>Status</dt>
-          <dd>
-            {liveBillboard ? "Live" : popupAnnouncement?.enabled ? "Not showing" : "Disabled"}
-          </dd>
-        </div>
-        <div>
-          <dt>Audience</dt>
-          <dd>{popupAudienceLabel}</dd>
-        </div>
-        <div>
-          <dt>Expiration (America/Los_Angeles)</dt>
-          <dd>{popupExpirationLabel}</dd>
-        </div>
-        <div>
-          <dt>Button text</dt>
-          <dd>{popupButtonTextLabel}</dd>
-        </div>
-        <div>
-          <dt>Button destination</dt>
-          <dd>{popupButtonDestinationLabel}</dd>
-        </div>
-      </dl>
-      {
-        popupActivity ? (
-          <p class="watson-wn__quiet">
-            {popupActivity.displayed} displays · {popupActivity.readMore} Read more
-          </p>
-        ) : null
-      }
-      <div class="watson-wn__actions">
-        <button type="button" class="watson__button" data-wn-popup-edit>Edit</button>
-        <button type="button" class="watson__button watson__button--secondary" data-wn-popup-preview>
-          Preview
-        </button>
-      </div>
-      <label class="watson-wn__field watson-wn__field--full">
-        <span>Choose a What's New entry</span>
-        <input
-          class="watson__search-input"
-          type="search"
-          data-wn-popup-search
-          placeholder="Search by title"
-          autocomplete="off"
-        />
-      </label>
-      <ul class="watson-wn__announce-results" data-wn-popup-results hidden></ul>
-      <script id="wn-popup-entries" type="application/json" is:inline set:html={popupEntriesJson}></script>
-      <form class="watson-wn__form" data-wn-popup-form hidden>
-        <input type="hidden" name="announcementId" value={popupAnnouncement?.id ?? ""} />
-        <input type="hidden" name="sourceCardId" value={popupAnnouncement?.sourceCardId ?? ""} />
-        <input type="hidden" name="enabled" value={popupAnnouncement?.enabled ? "true" : "false"} />
-        <div class="watson-wn__grid">
-          <label class="watson-wn__field watson-wn__field--full">
-            <span>Title</span>
-            <input
-              class="watson__search-input"
-              name="title"
-              type="text"
-              maxlength="160"
-              value={popupAnnouncement?.title ?? ""}
-            />
-          </label>
-          <div class="watson-wn__field watson-wn__field--full">
-            <span id="wn-popup-message-label">Message</span>
-            <div class="watson-wn__rte watson-wn__rte--compact" data-wn-popup-rte>
-              <div
-                class="watson-wn__rte-toolbar"
-                data-wn-rte-toolbar
-                role="toolbar"
-                aria-label="Pop-up message formatting"
-              >
-                <button type="button" class="watson-wn__rte-btn" data-wn-rte-cmd="bold" title="Bold">
-                  <strong>B</strong>
-                </button>
-                <button type="button" class="watson-wn__rte-btn" data-wn-rte-cmd="italic" title="Italic">
-                  <em>I</em>
-                </button>
-                <button type="button" class="watson-wn__rte-btn" data-wn-rte-cmd="ul" title="Bulleted list">
-                  List
-                </button>
-                <button type="button" class="watson-wn__rte-btn" data-wn-rte-cmd="ol" title="Numbered list">
-                  1. List
-                </button>
-                <button type="button" class="watson-wn__rte-btn" data-wn-rte-cmd="clear" title="Clear formatting">
-                  Clear
-                </button>
-              </div>
-              <div
-                class="watson-wn__rte-editor"
-                data-wn-rte-editor
-                contenteditable="true"
-                role="textbox"
-                aria-multiline="true"
-                aria-labelledby="wn-popup-message-label"
-              ></div>
-              <textarea
-                class="watson-wn__rte-input"
-                data-wn-rte-input
-                name="introduction"
-                hidden
-                tabindex="-1"
-                aria-hidden="true">{popupAnnouncement?.introductionHtml ?? ""}</textarea>
-            </div>
-          </div>
-          <label class="watson-wn__field">
-            <span>Audience</span>
-            <select class="watson__search-input" name="audience">
-              {
-                WHATS_NEW_POPUP_AUDIENCES.map((audience) => (
-                  <option value={audience} selected={audience === (popupAnnouncement?.audience ?? "everyone")}>
-                    {POPUP_ANNOUNCEMENT_AUDIENCE_LABELS[audience]}
-                  </option>
-                ))
-              }
-            </select>
-          </label>
-          <label class="watson-wn__field">
-            <span>Expiration (America/Los_Angeles)</span>
-            <input
-              class="watson__search-input"
-              name="expiresAtLocal"
-              type="datetime-local"
-              value={popupAnnouncement?.expiresAtLocal ?? ""}
-            />
-          </label>
-          <label class="watson-wn__field">
-            <span>Button text (optional)</span>
-            <input
-              class="watson__search-input"
-              name="buttonText"
-              type="text"
-              maxlength={WHATS_NEW_BUTTON_TEXT_MAX_LENGTH}
-              placeholder="Read more"
-              value={popupAnnouncement?.buttonText ?? ""}
-            />
-          </label>
-          <label class="watson-wn__field">
-            <span>Button destination URL (optional)</span>
-            <input
-              class="watson__search-input"
-              name="buttonDestinationUrl"
-              type="text"
-              maxlength={WHATS_NEW_URL_MAX_LENGTH}
-              placeholder="/testimonials or https://..."
-              value={popupAnnouncement?.buttonDestinationUrl ?? ""}
-            />
-          </label>
-        </div>
-        <p class="watson-wn__hint">
-          Leave the expiration blank to keep the pop-up up until you disable it. It stops when that
-          Pacific time is reached. Leave the button text blank to use Read more. Leave the button destination blank
-          to keep the button linked to the What's New entry. The label and the URL are independent,
-          so you can change either one. Preview and the public pop-up use the saved label and
-          destination. Save stores this copy and keeps it enabled or disabled. Choose Make this the
-          live billboard to show it. Disable hides it. Preview does not publish it and does not
-          change who has already closed it.
-        </p>
-        <p class="watson-wn__billboard-note" data-wn-popup-publish-note hidden></p>
-        <div class="watson-wn__actions">
-          <button type="submit" class="watson__button watson__button--secondary">Save</button>
-          <button type="button" class="watson__button" data-wn-popup-enable>
-            Make this the live billboard
-          </button>
-          <button type="button" class="watson__button watson__button--secondary" data-wn-popup-disable>
-            Disable
-          </button>
-          <p class="watson__status" data-wn-popup-status role="status" hidden></p>
-        </div>
-      </form>
-    </section>
-
-    <details class="watson__panel watson-wn__billboard" data-wn-billboard-panel>
-      <summary class="watson-wn__billboard-summary">
-        <span class="watson-wn__billboard-summary-heading">
-          <span class="watson__panel-title watson-wn__billboard-summary-title">
-            What's New Billboard
-          </span>
-          <span
-            class={`watson-wn__billboard-status watson-wn__billboard-status--${billboard?.enabled ? "on" : "off"}`}
-          >
-            {billboard?.enabled ? "Enabled" : "Disabled"}
-          </span>
-        </span>
-        <span class="watson-wn__billboard-summary-meta">
-          {
-            billboard?.headline ? (
-              <span class="watson-wn__billboard-summary-headline">{billboard.headline}</span>
-            ) : null
-          }
-          {
-            billboard?.updatedAt ? (
-              <span class="watson-wn__billboard-summary-updated">
-                Last updated {formatQuietPublishDate(billboard.updatedAt.slice(0, 10))}
-              </span>
-            ) : null
-          }
-        </span>
-        <span class="watson-wn__billboard-edit-cue">Edit billboard</span>
-      </summary>
-      <div class="watson-wn__billboard-body">
-      <p class="watson-wn__hint">
-        Optional top message for /whats-new. Video and button are optional. Dates use America/Los_Angeles
-        calendar days. Leave disabled to hide the billboard.
-      </p>
-      {
-        billboard === null && !loadError ? (
-          <p class="watson__status watson__status--error" role="status">
-            Billboard fields are not available yet. Apply scripts/sql/watson-whats-new-billboard.sql,
-            then refresh.
-          </p>
-        ) : null
-      }
-      <form class="watson-wn__form" data-wn-video-form>
-        <div class="watson-wn__grid">
-          <label class="watson-wn__field watson-wn__field--full">
-            <span>Headline</span>
-            <input
-              class="watson__search-input"
-              name="headline"
-              type="text"
-              maxlength="160"
-              value={billboard?.headline ?? ""}
-            />
-          </label>
-          <div class="watson-wn__field watson-wn__field--full">
-            <span id="wn-billboard-message-label">Short message</span>
-            <div class="watson-wn__rte" data-wn-rte>
-              <div
-                class="watson-wn__rte-toolbar"
-                data-wn-rte-toolbar
-                role="toolbar"
-                aria-label="Message formatting"
-              >
-                <button type="button" class="watson-wn__rte-btn" data-wn-rte-cmd="bold" title="Bold">
-                  <strong>B</strong>
-                </button>
-                <button type="button" class="watson-wn__rte-btn" data-wn-rte-cmd="italic" title="Italic">
-                  <em>I</em>
-                </button>
-                <button type="button" class="watson-wn__rte-btn" data-wn-rte-cmd="paragraph" title="Paragraph">
-                  ?
-                </button>
-                <button type="button" class="watson-wn__rte-btn" data-wn-rte-cmd="ul" title="Bulleted list">
-                  ? List
-                </button>
-                <button type="button" class="watson-wn__rte-btn" data-wn-rte-cmd="ol" title="Numbered list">
-                  1. List
-                </button>
-                <button type="button" class="watson-wn__rte-btn" data-wn-rte-cmd="link" title="Add or edit link">
-                  Link
-                </button>
-                <button
-                  type="button"
-                  class="watson-wn__rte-btn"
-                  data-wn-rte-cmd="clear"
-                  title="Remove formatting"
-                >
-                  Clear
-                </button>
-              </div>
-              <div
-                class="watson-wn__rte-editor"
-                data-wn-rte-editor
-                contenteditable="true"
-                role="textbox"
-                aria-multiline="true"
-                aria-labelledby="wn-billboard-message-label"
-              ></div>
-              <textarea
-                class="watson-wn__rte-input"
-                data-wn-rte-input
-                name="message"
-                maxlength="5000"
-                hidden
-                tabindex="-1"
-                aria-hidden="true">{billboard?.message ?? ""}</textarea>
-            </div>
-          </div>
-          <label class="watson-wn__field watson-wn__field--full">
-            <span>Vimeo URL (optional)</span>
-            <input
-              class="watson__search-input"
-              name="videoUrl"
-              type="url"
-              maxlength="500"
-              placeholder="https://vimeo.com/123456789"
-              value={billboard?.originalVideoUrl ?? ""}
-            />
-          </label>
-          <label class="watson-wn__field">
-            <span>Button text (optional)</span>
-            <input
-              class="watson__search-input"
-              name="buttonText"
-              type="text"
-              maxlength="60"
-              value={billboard?.buttonText ?? ""}
-            />
-          </label>
-          <label class="watson-wn__field">
-            <span>Button destination URL (optional)</span>
-            <input
-              class="watson__search-input"
-              name="buttonDestinationUrl"
-              type="text"
-              maxlength="500"
-              placeholder="/tools or https://..."
-              value={billboard?.buttonDestinationUrl ?? ""}
-            />
-          </label>
-          <label class="watson-wn__field">
-            <span>Start date (optional)</span>
-            <input
-              class="watson__search-input"
-              name="startDate"
-              type="date"
-              value={billboard?.startDate ?? ""}
-            />
-          </label>
-          <label class="watson-wn__field">
-            <span>End date (optional)</span>
-            <input
-              class="watson__search-input"
-              name="endDate"
-              type="date"
-              value={billboard?.endDate ?? ""}
-            />
-          </label>
-        </div>
-        <div class="watson-wn__actions watson-wn__actions--billboard">
-          <label class="watson-wn__check">
-            <input type="checkbox" name="enabled" checked={billboard?.enabled === true} />
-            <span>Enabled on public page</span>
-          </label>
-          {
-            billboard?.updatedAt ? (
-              <p class="watson-wn__updated">
-                Last updated: {formatQuietPublishDate(billboard.updatedAt.slice(0, 10))}
-              </p>
-            ) : null
-          }
-          <button type="submit" class="watson__button">Save billboard</button>
-          <p class="watson__status" data-wn-video-status tabindex="-1" hidden></p>
-        </div>
-      </form>
-      </div>
-    </details>
+    <p class="watson-wn__hint">
+      <a href="/watson/billboards">Billboards</a> has the site billboard and the What's New page billboard.
+    </p>
 
     <section class="watson__panel" aria-labelledby="wn-form-heading" data-wn-form-panel hidden>
       <h2 id="wn-form-heading" class="watson__panel-title" data-wn-form-title>Add Update</h2>
@@ -699,14 +245,6 @@ function cardDataAttr(card: (typeof activeCards)[number]): string {
         Showing published and draft cards. Drafts stay hidden on the public page.
         {draftCount === 1 ? " 1 draft on this board." : ` ${draftCount} drafts on this board.`}
       </p>
-      {
-        activityCountsUnavailable ? (
-          <p class="watson-wn__hint">
-            Pop-up display and Read more counts are not available yet. Apply
-            scripts/sql/watson-whats-new-announcements.sql, then refresh.
-          </p>
-        ) : null
-      }
 
       <div class="watson-wn__board">
         {
@@ -746,9 +284,6 @@ function cardDataAttr(card: (typeof activeCards)[number]): string {
                           {card.featured ? (
                             <span class="watson-wn__badge watson-wn__badge--featured">featured</span>
                           ) : null}
-                          {liveBillboardCardId === card.id ? (
-                            <span class="watson-wn__badge watson-wn__badge--popup">Live billboard</span>
-                          ) : null}
                         </div>
                         <div class="watson-wn__card-head">
                           {toolIcon ? (
@@ -777,13 +312,6 @@ function cardDataAttr(card: (typeof activeCards)[number]): string {
                             data-wn-edit={cardDataAttr(card)}
                           >
                             Edit
-                          </button>
-                          <button
-                            type="button"
-                            class="watson__button watson__button--secondary"
-                            data-wn-use-billboard={card.id}
-                          >
-                            Use as billboard
                           </button>
                           <label class="watson-wn__move">
                             <span class="visually-hidden">Move to</span>
@@ -866,9 +394,6 @@ function cardDataAttr(card: (typeof activeCards)[number]): string {
                   >
                     {whatsNewStatusLabel(card.status)}
                   </span>
-                  {liveBillboardCardId === card.id ? (
-                    <span class="watson-wn__badge watson-wn__badge--popup">Live billboard</span>
-                  ) : null}
                 </div>
                 <strong>{card.title}</strong>
                 <p class="watson-wn__card-desc">{cardDescriptionPlainText(card.description)}</p>
@@ -879,13 +404,6 @@ function cardDataAttr(card: (typeof activeCards)[number]): string {
                     data-wn-edit={cardDataAttr(card)}
                   >
                     Edit
-                  </button>
-                  <button
-                    type="button"
-                    class="watson__button watson__button--secondary"
-                    data-wn-use-billboard={card.id}
-                  >
-                    Use as billboard
                   </button>
                   <button
                     type="button"
@@ -915,13 +433,9 @@ function cardDataAttr(card: (typeof activeCards)[number]): string {
 </WatsonPageShell>
 
 <script>
-  import { initWatsonBillboardRichText } from "../../scripts/watsonBillboardRichText";
   import { initWatsonCardRichText } from "../../scripts/watsonCardRichText";
-  import { initWatsonPopupAnnouncement } from "../../scripts/watsonPopupAnnouncement";
   import { initWatsonWhatsNew } from "../../scripts/watsonWhatsNew";
-  initWatsonBillboardRichText(document);
   initWatsonCardRichText(document);
-  initWatsonPopupAnnouncement(document);
   initWatsonWhatsNew(document);
 </script>
 
