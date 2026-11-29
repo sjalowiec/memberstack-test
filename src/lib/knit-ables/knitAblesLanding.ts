@@ -1,4 +1,10 @@
 import {
+  PUPPY_LOVE_MITTENS_CARD_COPY,
+  PUPPY_LOVE_MITTENS_IMAGES,
+  PUPPY_LOVE_MITTENS_PATH,
+  PUPPY_LOVE_MITTENS_TITLE,
+} from "./puppyLoveMittens";
+import {
   CAP_SLEEVE_TANK_CARD_COPY,
   CAP_SLEEVE_TANK_IMAGES,
   CAP_SLEEVE_TANK_PATH,
@@ -72,6 +78,12 @@ export type KnitAbleLandingCard = {
 };
 
 export const KNIT_ABLES_CARDS: readonly KnitAbleLandingCard[] = [
+  {
+    href: PUPPY_LOVE_MITTENS_PATH,
+    title: PUPPY_LOVE_MITTENS_TITLE,
+    description: PUPPY_LOVE_MITTENS_CARD_COPY,
+    image: PUPPY_LOVE_MITTENS_IMAGES.hero,
+  },
   {
     href: CHRISTMAS_STOCKINGS_YOUR_WAY_PATH,
     title: CHRISTMAS_STOCKINGS_YOUR_WAY_TITLE,
