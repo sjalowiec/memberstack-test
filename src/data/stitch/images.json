@@ -7108,5 +7108,14 @@
    "order": 4,
    "mainImage": false,
    "active": true
+ },
+ {
+   "id": 1925,
+   "patternId": 1317,
+   "filename": "puppy.png",
+   "filetype": "png",
+   "order": 1,
+   "mainImage": true,
+   "active": true
  }
 ]

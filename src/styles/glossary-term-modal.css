@@ -92,6 +92,17 @@
   height: auto;
 }
 
+/* Duplicate Stitch only. 70% of the 679px desktop photo, and 70% of the column on a phone. */
+.glossaryModal .glossaryModal__body .glossary-entry-image:has(img[src="/images/glossary/duplicate-stitch.webp"]) {
+  width: 100%;
+}
+
+.glossaryModal .glossaryModal__body img[src="/images/glossary/duplicate-stitch.webp"] {
+  width: min(70%, 475px);
+  height: auto;
+  margin-inline: auto;
+}
+
 .glossaryModal .glossaryModal__body .back-link {
   display: none;
 }

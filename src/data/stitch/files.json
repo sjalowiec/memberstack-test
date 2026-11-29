@@ -6928,5 +6928,23 @@
    "active": true,
    "order": 5,
    "label": "LK150 Cheat Sheet"
+ },
+ {
+   "id": 2103,
+   "patternId": 1317,
+   "filename": "puppy.stp",
+   "filetype": "stp",
+   "active": true,
+   "order": 2,
+   "label": "DesignaKnit STP file"
+ },
+ {
+   "id": 2104,
+   "patternId": 1317,
+   "filename": "puppy_punchcard.pdf",
+   "filetype": "pdf",
+   "active": true,
+   "order": 2,
+   "label": "Punchcard Template"
  }
 ]
