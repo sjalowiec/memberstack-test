@@ -22,11 +22,8 @@ export const MITTEN_INSPIRATION_CARD_TITLE = "Inspiration";
 export const MITTEN_INSPIRATION_HEADING = "Mitten Inspiration";
 export const MITTEN_INSPIRATION_COPY =
   "Browse my Pinterest board for ideas for colors, cuffs, and finishing touches.";
-export const MITTEN_INSPIRATION_PINTEREST_ID = "161566705365773615";
-export const MITTEN_INSPIRATION_EMBED_SRC =
-  `https://assets.pinterest.com/ext/embed.html?id=${MITTEN_INSPIRATION_PINTEREST_ID}`;
 export const MITTEN_INSPIRATION_PINTEREST_URL =
-  `https://www.pinterest.com/pin/${MITTEN_INSPIRATION_PINTEREST_ID}/`;
+  "https://www.pinterest.com/knititnow/machine-knit-mittens/";
 export const MITTEN_INSPIRATION_VIEW_LABEL = "View on Pinterest";
 export const MITTEN_INSPIRATION_IMAGE_SRC = "/images/patterns/mittens/red-snowflake-mittens.png";
 export const MITTEN_INSPIRATION_DIALOG_ID = "mitten-inspiration-dialog";

@@ -2,8 +2,8 @@
 import {
   MITTEN_INSPIRATION_COPY,
   MITTEN_INSPIRATION_DIALOG_ID,
-  MITTEN_INSPIRATION_EMBED_SRC,
   MITTEN_INSPIRATION_HEADING,
+  MITTEN_INSPIRATION_IMAGE_SRC,
   MITTEN_INSPIRATION_PINTEREST_URL,
   MITTEN_INSPIRATION_VIEW_LABEL,
 } from "../../lib/patterns/mittenPatternLanding";
@@ -29,14 +29,14 @@ import {
     </header>
     <p>{MITTEN_INSPIRATION_COPY}</p>
     <div class="mitten-inspiration-dialog__embed">
-      <iframe
-        src={MITTEN_INSPIRATION_EMBED_SRC}
-        title="Mitten inspiration on Pinterest"
-        width="345"
-        height="350"
-        loading="lazy"
-        style="max-width: 100%; border: 0;"
-      ></iframe>
+      <a href={MITTEN_INSPIRATION_PINTEREST_URL} target="_blank" rel="noopener noreferrer">
+        <img
+          src={MITTEN_INSPIRATION_IMAGE_SRC}
+          alt="Red snowflake mittens"
+          width="1024"
+          height="983"
+        />
+      </a>
     </div>
     <p class="mitten-inspiration-dialog__view">
       <a href={MITTEN_INSPIRATION_PINTEREST_URL} target="_blank" rel="noopener noreferrer">
@@ -187,10 +187,21 @@ import {
     max-width: 100%;
   }
 
-  .mitten-inspiration-dialog__embed iframe {
+  .mitten-inspiration-dialog__embed a {
+    display: block;
+  }
+
+  .mitten-inspiration-dialog__embed a[target="_blank"]::after {
+    content: none;
+    display: none;
+  }
+
+  .mitten-inspiration-dialog__embed img {
     display: block;
     width: 100%;
     height: 350px;
+    object-fit: contain;
+    background: transparent;
   }
 
   .mitten-inspiration-dialog__view {

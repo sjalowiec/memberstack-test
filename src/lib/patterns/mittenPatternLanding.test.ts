@@ -5,7 +5,6 @@ import { MITTEN_BUILDER_HREF } from "./mitten/mittenDraft";
 import {
   MITTEN_INSPIRATION_CARD_TITLE,
   MITTEN_INSPIRATION_COPY,
-  MITTEN_INSPIRATION_EMBED_SRC,
   MITTEN_INSPIRATION_HEADING,
   MITTEN_INSPIRATION_IMAGE_SRC,
   MITTEN_INSPIRATION_PINTEREST_URL,
@@ -115,21 +114,19 @@ describe("Mitten Pattern Builder landing page", () => {
     expect(inspiration).toContain("<dialog");
     expect(inspiration).toContain("{MITTEN_INSPIRATION_HEADING}");
     expect(inspiration).toContain("{MITTEN_INSPIRATION_COPY}");
-    expect(inspiration).toContain(`src={MITTEN_INSPIRATION_EMBED_SRC}`);
-    expect(MITTEN_INSPIRATION_EMBED_SRC).toBe(
-      "https://assets.pinterest.com/ext/embed.html?id=161566705365773615",
-    );
+    expect(inspiration).toContain("src={MITTEN_INSPIRATION_IMAGE_SRC}");
+    expect(inspiration).not.toContain("assets.pinterest.com/ext/embed.html");
     expect(MITTEN_INSPIRATION_PINTEREST_URL).toBe(
-      "https://www.pinterest.com/pin/161566705365773615/",
+      "https://www.pinterest.com/knititnow/machine-knit-mittens/",
     );
     expect(MITTEN_INSPIRATION_VIEW_LABEL).toBe("View on Pinterest");
     expect(inspiration).toContain("href={MITTEN_INSPIRATION_PINTEREST_URL}");
     expect(inspiration).toContain("{MITTEN_INSPIRATION_VIEW_LABEL}");
     expect(inspiration).toContain("dialog.showModal()");
     expect(inspiration).toContain('event.target === dialog');
-    expect(inspiration).toContain('width="345"');
-    expect(inspiration).toContain('height="350"');
-    expect(inspiration).toContain('style="max-width: 100%; border: 0;"');
+    expect(inspiration).toContain("width: 345px");
+    expect(inspiration).toContain("height: 350px");
+    expect(inspiration).toContain("object-fit: contain");
     expect(landingPage).not.toContain('slot="below"');
   });
 
