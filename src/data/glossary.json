@@ -6092,5 +6092,19 @@
     "metaDescription": "Learn how a short-row decrease places stitches into hold in groups every other row to shape machine-knitted fabric without binding off stitches.",
     "active": true,
     "vimeoIds": []
+  },
+  {
+    "glossaryId": 1795984552361,
+    "english": "Duplicate Stitch",
+    "example": "Use duplicate stitch to add a small heart to a plain mitten after knitting.",
+    "helpinfo": "Duplicate stitch, also called Swiss darning, is a way to embroider over existing knit stitches. With a yarn needle, follow the shape of each knit stitch to cover it with another strand of yarn.<br><br>Use it to add a little color, decorate a finished piece, or reinforce a worn spot. Try a few stitches on a swatch to get the hang of it.",
+    "image": "/images/glossary/duplicate-stitch.webp",
+    "image_alt": "A yarn needle and green yarn worked over a stitch on cream knitting.",
+    "image_description": "Green yarn follows the shape of a knit stitch to add color to the finished fabric.",
+    "metaTitle": "Duplicate Stitch | Machine Knitting Glossary | Knit It Now",
+    "metaDescription": "Learn what duplicate stitch, also called Swiss darning, is and how it can add color, decorate finished knitting, or reinforce a worn spot.",
+    "active": true,
+    "vimeoIds": [],
+    "videoIds": ["425"]
   }
 ]

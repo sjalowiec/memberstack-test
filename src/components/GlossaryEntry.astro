@@ -293,7 +293,7 @@ const showRelatedTools = relatedTools.length > 0;
     display: contents;
   }
 
-  .glossary-related-videos {
+  :global(.glossary-related-videos) {
     margin: 1.1rem auto 0;
     max-width: 680px;
     padding: 0.85rem 0.95rem;
@@ -302,7 +302,7 @@ const showRelatedTools = relatedTools.length > 0;
     border: 1px solid rgba(17, 24, 39, 0.08);
   }
 
-  .glossary-related-videos__title {
+  :global(.glossary-related-videos__title) {
     margin: 0 0 0.55rem;
     font-size: 0.78rem;
     font-weight: 800;
@@ -311,7 +311,7 @@ const showRelatedTools = relatedTools.length > 0;
     color: #52682d;
   }
 
-  .glossary-related-videos__list {
+  :global(.glossary-related-videos__list) {
     list-style: none;
     margin: 0;
     padding: 0;
@@ -320,12 +320,12 @@ const showRelatedTools = relatedTools.length > 0;
     gap: 0.45rem;
   }
 
-  .glossary-related-videos__item {
+  :global(.glossary-related-videos__item) {
     margin: 0;
     padding: 0;
   }
 
-  .glossary-related-videos__btn {
+  :global(.glossary-related-videos__btn) {
     display: inline-flex;
     align-items: center;
     justify-content: flex-start;
@@ -344,19 +344,19 @@ const showRelatedTools = relatedTools.length > 0;
     transition: background-color 0.15s ease, border-color 0.15s ease;
   }
 
-  .glossary-related-videos__btn:hover,
-  .glossary-related-videos__btn:focus-visible {
+  :global(.glossary-related-videos__btn:hover),
+  :global(.glossary-related-videos__btn:focus-visible) {
     background: rgba(82, 104, 45, 0.14);
     border-color: rgba(82, 104, 45, 0.55);
     outline: none;
   }
 
-  .glossary-related-videos__btn:focus-visible {
+  :global(.glossary-related-videos__btn:focus-visible) {
     outline: 2px solid rgba(82, 104, 45, 0.45);
     outline-offset: 2px;
   }
 
-  .glossary-related-videos__link {
+  :global(.glossary-related-videos__link) {
     display: inline-flex;
     flex-wrap: wrap;
     align-items: center;
@@ -374,34 +374,34 @@ const showRelatedTools = relatedTools.length > 0;
     transition: background-color 0.15s ease, border-color 0.15s ease;
   }
 
-  .glossary-related-videos__link:hover,
-  .glossary-related-videos__link:focus-visible {
+  :global(.glossary-related-videos__link:hover),
+  :global(.glossary-related-videos__link:focus-visible) {
     background: rgba(82, 104, 45, 0.08);
     border-color: rgba(82, 104, 45, 0.28);
     outline: none;
   }
 
-  .glossary-related-videos__link:focus-visible {
+  :global(.glossary-related-videos__link:focus-visible) {
     outline: 2px solid rgba(82, 104, 45, 0.45);
     outline-offset: 2px;
   }
 
-  .glossary-related-videos__link--member {
+  :global(.glossary-related-videos__link--member) {
     border-style: dashed;
   }
 
-  .glossary-related-videos__lock {
+  :global(.glossary-related-videos__lock) {
     flex-shrink: 0;
     font-size: 1rem;
     line-height: 1;
   }
 
-  .glossary-related-videos__label {
+  :global(.glossary-related-videos__label) {
     flex: 1 1 auto;
     min-width: 0;
   }
 
-  .glossary-related-videos__badge {
+  :global(.glossary-related-videos__badge) {
     flex: 0 0 auto;
     font-size: 0.72rem;
     font-weight: 700;
