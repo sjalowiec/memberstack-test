@@ -100,11 +100,15 @@ describe("Mitten Pattern Builder landing page", () => {
       "Browse my Pinterest board for ideas for colors, cuffs, and finishing touches.",
     );
     expect(inspirationCard).toContain("{MITTEN_INSPIRATION_CARD_TITLE}");
+    expect(inspirationCard).toContain("{MITTEN_INSPIRATION_COPY}");
+    expect(inspirationCard).toContain("See more mittens →");
+    expect(inspirationCard).not.toContain("<a");
     expect(inspirationCard).toContain('type="button"');
     expect(inspirationCard).toContain('aria-haspopup="dialog"');
     expect(inspirationCard).toContain("aria-controls={MITTEN_INSPIRATION_DIALOG_ID}");
     expect(inspirationCard).toContain("src={MITTEN_INSPIRATION_IMAGE_SRC}");
-    expect(inspirationCard).toContain("height: 60px");
+    expect(inspirationCard).toContain("width: 30%");
+    expect(inspirationCard).toContain("height: auto");
     expect(inspirationCard).toContain("object-fit: contain");
     expect(inspirationCard).toContain("background: transparent");
     expect(existsSync(resolve(`public${MITTEN_INSPIRATION_IMAGE_SRC}`))).toBe(true);
@@ -127,6 +131,18 @@ describe("Mitten Pattern Builder landing page", () => {
     expect(inspiration).toContain('height="350"');
     expect(inspiration).toContain('style="max-width: 100%; border: 0;"');
     expect(landingPage).not.toContain('slot="below"');
+  });
+
+  it("opens the same inspiration dialog from the builder and keeps the member route", () => {
+    expect(builderPage).toContain("MittenInspiration");
+    expect(builderPage).toContain("See more mittens →");
+    expect(builderPage).toContain("data-mitten-inspiration-open");
+    expect(builderPage).toContain("aria-controls={MITTEN_INSPIRATION_DIALOG_ID}");
+    expect(builderPage.indexOf("See more mittens →")).toBeLessThan(
+      builderPage.indexOf('data-express-step="1"'),
+    );
+    expect(builderPage).not.toContain("SleevelessPatternMemberGate");
+    expect(MITTEN_PATTERN_BUILDER_LANDING.cta.memberHref).toBe("/patterns/mittens/builder");
   });
 
   it("leaves the Coming Soon catalog card unchanged", () => {

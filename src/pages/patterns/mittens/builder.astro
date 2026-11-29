@@ -6,10 +6,12 @@
  */
 import Layout from "../../../layouts/Layout.astro";
 import PatternPhoneWorkspaceNotice from "../../../components/patterns/PatternPhoneWorkspaceNotice.astro";
+import MittenInspiration from "../../../components/patterns/MittenInspiration.astro";
 import GaugeInput from "../../../components/wizards/GaugeInput.astro";
 import UnitToggle from "../../../components/wizards/UnitToggle.astro";
 import { MITTEN_BUILDER_STEPS } from "../../../lib/patterns/mitten/mittenBuilderState";
 import { MITTEN_SIZING_CHART } from "../../../lib/patterns/mitten/mittenSizingChart";
+import { MITTEN_INSPIRATION_DIALOG_ID } from "../../../lib/patterns/mittenPatternLanding";
 
 import "../../../styles/sleeveless-express-builder-cards.css";
 import "../../../styles/sleeveless-express-wizard-layout.css";
@@ -116,6 +118,16 @@ const expressNavSteps = MITTEN_BUILDER_STEPS;
               Choose a size and a thumb, then enter your gauge. Measurements from the chart
               can be changed on the next page.
             </p>
+            <button
+              type="button"
+              class="mitten-builder-inspiration"
+              data-mitten-inspiration-open
+              data-testid="mitten-builder-inspiration"
+              aria-haspopup="dialog"
+              aria-controls={MITTEN_INSPIRATION_DIALOG_ID}
+            >
+              See more mittens →
+            </button>
           </header>
 
           <div class="express-panel">
@@ -368,6 +380,7 @@ const expressNavSteps = MITTEN_BUILDER_STEPS;
       </div>
     </div>
   </main>
+  <MittenInspiration />
 </Layout>
 
 <script>
@@ -376,6 +389,27 @@ const expressNavSteps = MITTEN_BUILDER_STEPS;
 </script>
 
 <style>
+  .mitten-express-builder-page .mitten-builder-inspiration {
+    display: inline-flex;
+    margin: 0.85rem 0 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--kbm-green, #52682d);
+    font: inherit;
+    font-size: 0.95rem;
+    font-weight: 600;
+    line-height: 1.4;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+  }
+
+  .mitten-express-builder-page .mitten-builder-inspiration:focus-visible {
+    outline: 2px solid var(--kbm-green, #52682d);
+    outline-offset: 2px;
+  }
+
   .mitten-express-builder-page .mitten-builder-hero-image {
     width: 360px;
     max-width: 100%;
