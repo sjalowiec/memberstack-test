@@ -251,6 +251,31 @@ describe("prepareHelpHubTipPage member resources", () => {
     expect(
       prepareHelpHubTipPage(
         {
+          slug: "do-i-need-designaknit",
+          status: "draft",
+          question: "Do I Need DesignaKnit?",
+          relatedToolEyebrow: "Free course",
+          relatedToolTitle: "DesignaKnit Demystified",
+          relatedToolNote: "A short look at what the software can do.",
+          relatedToolLabel: "Explore the course",
+          relatedToolUrl: "https://learndesignaknit.com/courses/designaknit-quick-start/",
+        },
+        lessons,
+        videosPublic,
+      ).relatedTool,
+    ).toEqual({
+      eyebrow: "Free course",
+      title: "DesignaKnit Demystified",
+      note: "A short look at what the software can do.",
+      label: "Explore the course",
+      href: "https://learndesignaknit.com/courses/designaknit-quick-start/",
+      memberOnly: false,
+      modal: null,
+    });
+
+    expect(
+      prepareHelpHubTipPage(
+        {
           slug: "how-do-i-finish-the-front-edges-of-my-cardigan",
           relatedToolEyebrow: "Band Pickup Calculator",
           relatedToolTitle: "How Many Stitches Do You Need?",
