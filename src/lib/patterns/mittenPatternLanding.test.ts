@@ -132,10 +132,12 @@ describe("Mitten Pattern Builder landing page", () => {
 
   it("opens the same inspiration dialog from the builder and keeps the member route", () => {
     expect(builderPage).toContain("MittenInspiration");
-    expect(builderPage).toContain("See more mittens →");
+    expect(builderPage).toContain("Get inspired for your next pair");
+    expect(builderPage).toContain("fa-solid fa-lightbulb");
+    expect(builderPage).not.toContain("See more mittens");
     expect(builderPage).toContain("data-mitten-inspiration-open");
     expect(builderPage).toContain("aria-controls={MITTEN_INSPIRATION_DIALOG_ID}");
-    expect(builderPage.indexOf("See more mittens →")).toBeLessThan(
+    expect(builderPage.indexOf("Get inspired for your next pair")).toBeLessThan(
       builderPage.indexOf('data-express-step="1"'),
     );
     expect(builderPage).not.toContain("SleevelessPatternMemberGate");

@@ -126,7 +126,8 @@ const expressNavSteps = MITTEN_BUILDER_STEPS;
               aria-haspopup="dialog"
               aria-controls={MITTEN_INSPIRATION_DIALOG_ID}
             >
-              See more mittens →
+              <i class="fa-solid fa-lightbulb" aria-hidden="true"></i>
+              <span>Get inspired for your next pair</span>
             </button>
           </header>
 
@@ -391,6 +392,8 @@ const expressNavSteps = MITTEN_BUILDER_STEPS;
 <style>
   .mitten-express-builder-page .mitten-builder-inspiration {
     display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
     margin: 0.85rem 0 0;
     padding: 0;
     border: 0;
@@ -400,9 +403,19 @@ const expressNavSteps = MITTEN_BUILDER_STEPS;
     font-size: 0.95rem;
     font-weight: 600;
     line-height: 1.4;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .mitten-express-builder-page .mitten-builder-inspiration span {
     text-decoration: underline;
     text-underline-offset: 2px;
-    cursor: pointer;
+  }
+
+  .mitten-express-builder-page .mitten-builder-inspiration i {
+    flex-shrink: 0;
+    font-size: 0.85rem;
+    line-height: 1;
   }
 
   .mitten-express-builder-page .mitten-builder-inspiration:focus-visible {
