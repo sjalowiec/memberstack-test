@@ -1,0 +1,113 @@
+---
+import {
+  MITTEN_INSPIRATION_CARD_TITLE,
+  MITTEN_INSPIRATION_COPY,
+  MITTEN_INSPIRATION_DIALOG_ID,
+  MITTEN_INSPIRATION_IMAGE_SRC,
+} from "../../lib/patterns/mittenPatternLanding";
+---
+
+<li class="mitten-inspiration-card-item">
+  <button
+    type="button"
+    class="mitten-inspiration-card"
+    data-mitten-inspiration-open
+    aria-haspopup="dialog"
+    aria-controls={MITTEN_INSPIRATION_DIALOG_ID}
+  >
+    <span class="mitten-inspiration-card__copy">
+      <span class="mitten-inspiration-card__title">{MITTEN_INSPIRATION_CARD_TITLE}</span>
+      <span class="mitten-inspiration-card__text">{MITTEN_INSPIRATION_COPY}</span>
+      <span class="mitten-inspiration-card__more">See more mittens →</span>
+    </span>
+    <img
+      src={MITTEN_INSPIRATION_IMAGE_SRC}
+      alt=""
+      width="1024"
+      height="983"
+      decoding="async"
+    />
+  </button>
+</li>
+
+<style>
+  .mitten-inspiration-card-item {
+    display: flex;
+    margin: 0;
+    padding: 0;
+    min-width: 0;
+    list-style: none;
+  }
+
+  .mitten-inspiration-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    width: 100%;
+    margin: 0;
+    padding: 0.9rem 1rem;
+    border: 1px solid #d6dbc9;
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: 0 2px 8px rgba(82, 104, 45, 0.06);
+    color: #333;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .mitten-inspiration-card:hover {
+    border-color: #b7c49a;
+  }
+
+  .mitten-inspiration-card:focus-visible {
+    outline: 2px solid var(--kbm-green, #52682d);
+    outline-offset: 2px;
+  }
+
+  .mitten-inspiration-card__copy {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .mitten-inspiration-card__title,
+  .mitten-inspiration-card__text {
+    display: block;
+  }
+
+  .mitten-inspiration-card__title {
+    font-size: 1.02rem;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  .mitten-inspiration-card__text {
+    margin-top: 0.35rem;
+    font-size: 0.95rem;
+    font-weight: 400;
+    line-height: 1.45;
+    color: #4d5a48;
+  }
+
+  .mitten-inspiration-card__more {
+    display: block;
+    margin-top: 0.45rem;
+    color: var(--kbm-green, #52682d);
+    font-size: 0.95rem;
+    font-weight: 600;
+    line-height: 1.4;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  .mitten-inspiration-card img {
+    display: block;
+    flex: 0 0 30%;
+    width: 30%;
+    height: auto;
+    object-fit: contain;
+    object-position: center;
+    background: transparent;
+  }
+</style>

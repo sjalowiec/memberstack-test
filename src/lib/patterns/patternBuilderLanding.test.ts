@@ -128,9 +128,8 @@ describe("pattern builder landing content model", () => {
     expect(pageComponent).toContain("hasPatternBuilderLandingKnitAble(content.knitAble)");
     expect(pageComponent).toContain("hasPatternBuilderLandingMembership(content.cta)");
     expect(pageComponent).toContain("{why ? <PatternBuilderLandingWhy section={why} /> : null}");
-    expect(pageComponent).toContain(
-      "{choices ? <PatternBuilderLandingChoices section={choices} /> : null}",
-    );
+    expect(pageComponent).toContain("<PatternBuilderLandingChoices section={choices}>");
+    expect(pageComponent).toContain('<slot name="choices-extra" slot="extra" />');
     expect(pageComponent).toContain(
       "{howItWorks ? <PatternBuilderLandingHowItWorks section={howItWorks} /> : null}",
     );
