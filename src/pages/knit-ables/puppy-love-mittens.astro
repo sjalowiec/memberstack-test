@@ -1,0 +1,458 @@
+---
+// Request-time schedule. A build-time date check would stay cached until the next deploy.
+export const prerender = false;
+
+import GlossaryTermModal from "../../components/glossary/GlossaryTermModal.astro";
+import Layout from "../../layouts/Layout.astro";
+import FavoritesRuntime from "../../components/favorites/FavoritesRuntime.astro";
+import KnitAblePageHeader from "../../components/knit-ables/KnitAblePageHeader.astro";
+import KnitAblePreviewBanner from "../../components/knit-ables/KnitAblePreviewBanner.astro";
+import KnitAbleUnavailable from "../../components/knit-ables/KnitAbleUnavailable.astro";
+import KnitAbleYarnCard from "../../components/knit-ables/KnitAbleYarnCard.astro";
+import SiteNotFound from "../../components/SiteNotFound.astro";
+import {
+  applyKnitAbleCacheHeaders,
+  loadKnitAblePageAccess,
+} from "../../lib/knit-ables/pageAccess";
+import { knitAbleSlugFromPath } from "../../lib/knit-ables/schedule";
+import {
+  PUPPY_LOVE_MITTENS_AFFILIATE_DISCLOSURE,
+  PUPPY_LOVE_MITTENS_AFFILIATE_REL,
+  PUPPY_LOVE_MITTENS_BUILDER_HREF,
+  PUPPY_LOVE_MITTENS_BUILDER_LINK_LABEL,
+  PUPPY_LOVE_MITTENS_CANONICAL_URL,
+  PUPPY_LOVE_MITTENS_CTA,
+  PUPPY_LOVE_MITTENS_DESCRIPTION,
+  PUPPY_LOVE_MITTENS_EYEBROW,
+  PUPPY_LOVE_MITTENS_IMAGES,
+  PUPPY_LOVE_MITTENS_INSPIRED_HEADING,
+  PUPPY_LOVE_MITTENS_INTRO,
+  PUPPY_LOVE_MITTENS_MACHINE_FOLLOW,
+  PUPPY_LOVE_MITTENS_MACHINE_HEADING,
+  PUPPY_LOVE_MITTENS_MACHINE_LEAD,
+  PUPPY_LOVE_MITTENS_DUPLICATE_STITCH_HREF,
+  PUPPY_LOVE_MITTENS_OWN_AFTER,
+  PUPPY_LOVE_MITTENS_OWN_BEFORE,
+  PUPPY_LOVE_MITTENS_OWN_GLOSSARY_LABEL,
+  PUPPY_LOVE_MITTENS_OWN_HEADING,
+  PUPPY_LOVE_MITTENS_OWN_MIDDLE,
+  PUPPY_LOVE_MITTENS_OWN_PATTERN_LABEL,
+  PUPPY_LOVE_MITTENS_OWN_SECOND_AFTER,
+  PUPPY_LOVE_MITTENS_OWN_SECOND_BEFORE,
+  PUPPY_LOVE_MITTENS_OWN_STITCH_LABEL,
+  PUPPY_LOVE_MITTENS_PATH,
+  PUPPY_LOVE_MITTENS_PATTERN_COPY,
+  PUPPY_LOVE_MITTENS_PATTERN_LINK_LABEL,
+  PUPPY_LOVE_MITTENS_PATTERN_URL,
+  PUPPY_LOVE_MITTENS_STITCH_HREF,
+  PUPPY_LOVE_MITTENS_STITCH_THUMB,
+  PUPPY_LOVE_MITTENS_TAGLINE,
+  PUPPY_LOVE_MITTENS_TITLE,
+  PUPPY_LOVE_MITTENS_YARN,
+  PUPPY_LOVE_MITTENS_YARN_HEADING,
+} from "../../lib/knit-ables/puppyLoveMittens";
+
+const heroImage = PUPPY_LOVE_MITTENS_IMAGES.hero;
+const favoriteContentId = knitAbleSlugFromPath(PUPPY_LOVE_MITTENS_PATH) ?? "";
+const builderLinkAt = PUPPY_LOVE_MITTENS_MACHINE_FOLLOW.indexOf(
+  PUPPY_LOVE_MITTENS_BUILDER_LINK_LABEL,
+);
+const machineFollowBefore = PUPPY_LOVE_MITTENS_MACHINE_FOLLOW.slice(0, builderLinkAt);
+const machineFollowAfter = PUPPY_LOVE_MITTENS_MACHINE_FOLLOW.slice(
+  builderLinkAt + PUPPY_LOVE_MITTENS_BUILDER_LINK_LABEL.length,
+);
+const knitAbleAccess = await loadKnitAblePageAccess({
+  path: PUPPY_LOVE_MITTENS_PATH,
+  url: Astro.url,
+  cookies: Astro.cookies,
+});
+applyKnitAbleCacheHeaders(Astro.response.headers);
+if (!knitAbleAccess.visible) {
+  Astro.response.status = knitAbleAccess.httpStatus;
+}
+const knitAblePreview = knitAbleAccess.visible && knitAbleAccess.preview;
+const knitAbleStatus = knitAbleAccess.visible ? knitAbleAccess.status : "unpublished";
+const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate : null;
+---
+
+{
+  knitAbleAccess.visible ? (
+    <Layout
+      title={`${PUPPY_LOVE_MITTENS_TITLE} | Knit it Now`}
+      description={PUPPY_LOVE_MITTENS_DESCRIPTION}
+      bodyClass="page--tight-header"
+    >
+      <Fragment slot="head">
+        <link rel="canonical" href={PUPPY_LOVE_MITTENS_CANONICAL_URL} />
+        {knitAblePreview ? <meta name="robots" content="noindex" /> : null}
+      </Fragment>
+      {knitAblePreview ? (
+        <KnitAblePreviewBanner status={knitAbleStatus} publishDate={knitAblePublishDate} />
+      ) : null}
+
+      <div class="page-wrap knit-able-page">
+        <article>
+          <section class="knit-able-hero" aria-labelledby="knit-able-hero-heading">
+            <div class="knit-able-hero__intro">
+              <KnitAblePageHeader
+                title={PUPPY_LOVE_MITTENS_TITLE}
+                headingId="knit-able-hero-heading"
+                favoriteContentId={favoriteContentId}
+                eyebrow={PUPPY_LOVE_MITTENS_EYEBROW}
+                showLogo={false}
+              />
+              <p class="knit-able-lead">{PUPPY_LOVE_MITTENS_TAGLINE}</p>
+              <p>{PUPPY_LOVE_MITTENS_INTRO}</p>
+            </div>
+            <figure class="knit-able-hero__figure">
+              <img
+                src={heroImage.src}
+                alt={heroImage.alt}
+                width={heroImage.width}
+                height={heroImage.height}
+                loading="eager"
+                decoding="async"
+              />
+            </figure>
+            <div class="knit-able-hero__offers">
+              <p class="knit-able-affiliate" role="note">
+                {PUPPY_LOVE_MITTENS_AFFILIATE_DISCLOSURE}
+              </p>
+              <div class="knit-able-pattern">
+                <h2 id="knit-able-pattern-heading">{PUPPY_LOVE_MITTENS_INSPIRED_HEADING}</h2>
+                <p>{PUPPY_LOVE_MITTENS_PATTERN_COPY}</p>
+                <p>
+                  <a
+                    class="knit-able-text-link"
+                    href={PUPPY_LOVE_MITTENS_PATTERN_URL}
+                    target="_blank"
+                    rel={PUPPY_LOVE_MITTENS_AFFILIATE_REL}
+                  >
+                    {PUPPY_LOVE_MITTENS_PATTERN_LINK_LABEL}
+                  </a>
+                </p>
+              </div>
+              <section class="knit-able-yarn" aria-labelledby="knit-able-yarn-heading">
+                <h2 id="knit-able-yarn-heading">{PUPPY_LOVE_MITTENS_YARN_HEADING}</h2>
+                <KnitAbleYarnCard
+                  heading={PUPPY_LOVE_MITTENS_YARN.heading}
+                  buttonLabel={PUPPY_LOVE_MITTENS_YARN.buttonLabel}
+                  href={PUPPY_LOVE_MITTENS_YARN.href}
+                  rel={PUPPY_LOVE_MITTENS_AFFILIATE_REL}
+                >
+                  {PUPPY_LOVE_MITTENS_YARN.paragraphs.map((paragraph) => (
+                    <p>{paragraph}</p>
+                  ))}
+                </KnitAbleYarnCard>
+              </section>
+            </div>
+          </section>
+
+          <section aria-labelledby="knit-able-builder-heading" data-puppy-love-builder>
+            <h2 id="knit-able-builder-heading">{PUPPY_LOVE_MITTENS_MACHINE_HEADING}</h2>
+            <p>{PUPPY_LOVE_MITTENS_MACHINE_LEAD}</p>
+            <p>
+              {machineFollowBefore}
+              <a class="knit-able-text-link" href={PUPPY_LOVE_MITTENS_BUILDER_HREF}>
+                {PUPPY_LOVE_MITTENS_BUILDER_LINK_LABEL}
+              </a>
+              {machineFollowAfter}
+            </p>
+            <div
+              class="knit-able-builder-cta"
+              data-pattern-builder-landing
+              data-cta-mode="pending"
+            >
+              <p
+                class="knit-able-builder-cta__loading"
+                data-pattern-builder-landing-cta-loading
+                role="status"
+              >
+                {PUPPY_LOVE_MITTENS_CTA.checkingLabel}
+              </p>
+              <div data-pattern-builder-landing-cta-member hidden>
+                <a class="kbm-btn kbm-btn-accent" href={PUPPY_LOVE_MITTENS_CTA.memberHref}>
+                  {PUPPY_LOVE_MITTENS_CTA.memberLabel}
+                </a>
+              </div>
+              <div
+                class="knit-able-builder-cta__prospect"
+                data-pattern-builder-landing-cta-prospect
+                hidden
+              >
+                <a class="kbm-btn kbm-btn-accent" href={PUPPY_LOVE_MITTENS_CTA.prospectHref}>
+                  {PUPPY_LOVE_MITTENS_CTA.prospectLabel}
+                </a>
+                <a
+                  class="knit-able-text-link"
+                  href="#"
+                  data-ms-modal="login"
+                  data-ms-redirect="current-url"
+                >
+                  {PUPPY_LOVE_MITTENS_CTA.signInLabel}
+                </a>
+              </div>
+            </div>
+          </section>
+
+          <section aria-labelledby="knit-able-motif-heading">
+            <h2 id="knit-able-motif-heading">{PUPPY_LOVE_MITTENS_OWN_HEADING}</h2>
+            <div class="knit-able-own">
+              <a class="knit-able-own__thumb" href={PUPPY_LOVE_MITTENS_STITCH_HREF}>
+                <img
+                  src={PUPPY_LOVE_MITTENS_STITCH_THUMB}
+                  alt="Puppy stitch chart, 24 stitches wide and 27 rows tall"
+                  width="572"
+                  height="572"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </a>
+              <div class="knit-able-own__copy">
+                <p>
+                  {PUPPY_LOVE_MITTENS_OWN_BEFORE}
+                  <a
+                    class="knit-able-text-link"
+                    href={PUPPY_LOVE_MITTENS_PATTERN_URL}
+                    target="_blank"
+                    rel={PUPPY_LOVE_MITTENS_AFFILIATE_REL}
+                  >
+                    {PUPPY_LOVE_MITTENS_OWN_PATTERN_LABEL}
+                  </a>
+                  {PUPPY_LOVE_MITTENS_OWN_MIDDLE}
+                  <a class="knit-able-text-link" href={PUPPY_LOVE_MITTENS_STITCH_HREF}>
+                    {PUPPY_LOVE_MITTENS_OWN_STITCH_LABEL}
+                  </a>
+                  {PUPPY_LOVE_MITTENS_OWN_AFTER}
+                </p>
+                <p>
+                  {PUPPY_LOVE_MITTENS_OWN_SECOND_BEFORE}
+                  <a class="glossary-link" href={PUPPY_LOVE_MITTENS_DUPLICATE_STITCH_HREF}>
+                    {PUPPY_LOVE_MITTENS_OWN_GLOSSARY_LABEL}
+                  </a>
+                  {PUPPY_LOVE_MITTENS_OWN_SECOND_AFTER}
+                </p>
+              </div>
+            </div>
+          </section>
+          <GlossaryTermModal />
+        </article>
+        {favoriteContentId ? <FavoritesRuntime contentType="knit-able" /> : null}
+      </div>
+    </Layout>
+  ) : knitAbleAccess.httpStatus === 404 ? (
+    <SiteNotFound />
+  ) : (
+    <KnitAbleUnavailable />
+  )
+}
+
+<style>
+  .knit-able-page.page-wrap {
+    padding-top: 12px;
+    padding-bottom: 2.5rem;
+    color: #333;
+    font-size: 1.05rem;
+    line-height: 1.65;
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
+  .knit-able-page p {
+    margin: 0 0 0.9rem;
+  }
+
+  .knit-able-page article {
+    display: flex;
+    flex-direction: column;
+    gap: 1.15rem;
+  }
+
+  .knit-able-hero {
+    display: flex;
+    flex-direction: column;
+    gap: 1.15rem;
+    align-items: flex-start;
+    min-width: 0;
+  }
+
+  .knit-able-hero__intro,
+  .knit-able-hero__offers {
+    min-width: 0;
+    max-width: 40rem;
+  }
+
+  .knit-able-hero__intro p:last-child {
+    margin-bottom: 0;
+  }
+
+  .knit-able-lead {
+    margin: 0 0 0.55rem;
+    color: #3f4b35;
+    font-weight: 600;
+  }
+
+  .knit-able-hero__figure {
+    margin: 0;
+    width: 100%;
+    max-width: 20rem;
+    min-width: 0;
+  }
+
+  .knit-able-hero__figure img {
+    display: block;
+    width: 100%;
+    height: auto;
+    object-fit: contain;
+    border-radius: 12px;
+    background: #f7f8f5;
+  }
+
+  .knit-able-hero__offers {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+
+  .knit-able-pattern p:last-child {
+    margin-bottom: 0;
+  }
+
+  .knit-able-page h2 {
+    margin: 0 0 0.7rem;
+  }
+
+  .knit-able-text-link {
+    color: var(--kbm-green, #52682d);
+    font-weight: 600;
+    text-underline-offset: 2px;
+  }
+
+  .knit-able-yarn {
+    min-width: 0;
+    margin-top: 0.35rem;
+  }
+
+  .knit-able-affiliate {
+    margin: 0 0 0.35rem;
+    font-size: 0.92rem;
+    line-height: 1.5;
+    color: #5a6350;
+  }
+
+  .knit-able-builder-cta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+
+  .knit-able-builder-cta [hidden] {
+    display: none !important;
+  }
+
+  .knit-able-builder-cta__loading {
+    margin: 0;
+    color: #5a6350;
+    font-size: 0.95rem;
+  }
+
+  .knit-able-builder-cta__prospect {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.85rem 1.15rem;
+  }
+
+  .knit-able-own {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.85rem;
+  }
+
+  .knit-able-own__thumb {
+    display: block;
+    flex: 0 0 auto;
+    width: 8.75rem;
+    padding: 0.45rem;
+    border-radius: 12px;
+    background: rgba(253, 252, 249, 0.45);
+    box-shadow: 0 2px 12px rgba(28, 36, 18, 0.035);
+    line-height: 0;
+    text-decoration: none;
+  }
+
+  .knit-able-own__thumb:hover {
+    background: rgba(82, 104, 45, 0.045);
+  }
+
+  .knit-able-own__thumb:focus-visible {
+    outline: 2px solid var(--kbm-green, #52682d);
+    outline-offset: 4px;
+  }
+
+  .knit-able-own__thumb img {
+    display: block;
+    width: 100%;
+    height: 140px;
+    object-fit: contain;
+    border-radius: 8px;
+    background: #f7f8f5;
+  }
+
+  .knit-able-own__copy {
+    min-width: 0;
+  }
+
+  .knit-able-own__copy p {
+    margin: 0;
+  }
+
+  .knit-able-own__copy p + p {
+    margin-top: 0.75rem;
+  }
+
+  @media (min-width: 768px) {
+    .knit-able-own {
+      flex-direction: row;
+      gap: 1.15rem;
+    }
+  }
+
+  @media (min-width: 768px) {
+    .knit-able-hero {
+      display: grid;
+      grid-template-columns: 20rem minmax(0, 1fr);
+      grid-template-areas:
+        "photo intro"
+        "photo offers";
+      column-gap: 1.75rem;
+      row-gap: 0.85rem;
+      align-items: start;
+    }
+
+    .knit-able-hero__figure {
+      grid-area: photo;
+      width: 20rem;
+      max-width: none;
+    }
+
+    .knit-able-hero__intro {
+      grid-area: intro;
+      max-width: 38rem;
+    }
+
+    .knit-able-hero__offers {
+      grid-area: offers;
+      max-width: 36rem;
+    }
+  }
+</style>
+
+<script>
+  import { initPatternBuilderLandingCta } from "../../lib/patterns/patternBuilderLandingCta";
+
+  const root = document.querySelector("[data-puppy-love-builder] [data-pattern-builder-landing]");
+  if (root instanceof HTMLElement) void initPatternBuilderLandingCta(root);
+</script>

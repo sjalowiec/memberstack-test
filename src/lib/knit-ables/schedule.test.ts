@@ -63,10 +63,12 @@ describe("Knit-able Pacific publish dates", () => {
     expect(KNIT_ABLE_INITIAL_PUBLISH_DATES["nifty-gifty-stocking"]).toBe("2026-11-05");
     expect(KNIT_ABLE_INITIAL_PUBLISH_DATES["coco-loco-tank"]).toBeUndefined();
     expect(KNIT_ABLE_INITIAL_PUBLISH_DATES["rhythmic-colour-top"]).toBeUndefined();
+    expect(KNIT_ABLE_INITIAL_PUBLISH_DATES["puppy-love-mittens"]).toBeUndefined();
     expect(KNIT_ABLE_INITIAL_PUBLISH_DATES["christmas-stockings-your-way"]).toBeUndefined();
 
     const rows = buildKnitAbleAdminRows(KNIT_ABLE_INITIAL_PUBLISH_DATES, SEP_29_NOON_PACIFIC);
     expect(rows.map((row) => [row.slug, row.status])).toEqual([
+      ["puppy-love-mittens", "unpublished"],
       ["christmas-stockings-your-way", "unpublished"],
       ["nifty-gifty-stocking", "scheduled"],
       ["rhythmic-colour-top", "unpublished"],
@@ -188,9 +190,11 @@ describe("Knit-able Pacific publish dates", () => {
     expect(knitAbleScheduleSeedSql()).not.toContain("rhythmic-colour-top");
     expect(sql).toContain("('nifty-gifty-stocking', DATE '2026-11-05')");
     expect(sql).toContain("('vest-in-show', DATE '2026-10-22')");
+    expect(knitAbleScheduleSeedSql()).not.toContain("puppy-love-mittens");
     expect(knitAbleScheduleSeedSql()).not.toContain("christmas-stockings-your-way");
     expect(sql).not.toContain("coco-loco-tank");
     expect(sql).not.toContain("rhythmic-colour-top");
+    expect(sql).not.toContain("puppy-love-mittens");
     expect(sql).not.toContain("christmas-stockings-your-way");
     expect(sql).toContain("Do not apply this on production until the scheduler release is approved");
   });

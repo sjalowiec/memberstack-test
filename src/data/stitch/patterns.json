@@ -2709,5 +2709,15 @@
    "lk150": true,
    "notes": "",
    "dateAdded": "2025-03-07 0:00:00"
+ },
+ {
+   "id": 1317,
+   "title": "Puppy",
+   "techniqueId": 11,
+   "stitchMultiple": "24x27",
+   "punchcard": true,
+   "lk150": false,
+   "notes": "",
+   "dateAdded": "2026-11-29 0:00:00"
  }
 ]
