@@ -1,0 +1,151 @@
+---
+interface Props {
+  kind: "live" | "draft";
+  surface: "site" | "page";
+}
+
+const { kind, surface } = Astro.props;
+const label = kind === "live" ? "Live billboard" : "Draft preview";
+---
+
+<div
+  class="watson-billboards__stage-wrap"
+  data-preview-stage
+  data-preview-kind={kind}
+  data-preview-surface={surface}
+>
+  <div class="watson-billboards__stage-bar">
+    <div>
+      <p class:list={["watson-billboards__kind", `watson-billboards__kind--${kind}`]}>{label}</p>
+      {
+        kind === "draft" ? (
+          <p class="watson-billboards__draft-note">
+            Unsaved edits show here. This does not publish, and the live billboard stays as it is.
+          </p>
+        ) : (
+          <p class="watson-billboards__draft-note">This is what members see right now.</p>
+        )
+      }
+    </div>
+    <div class="watson-billboards__stage-controls">
+      <button type="button" data-preview-width="desktop" aria-pressed="true">Desktop</button>
+      <button type="button" data-preview-width="mobile" aria-pressed="false">Mobile</button>
+      {
+        kind === "draft" ? (
+          <button type="button" data-preview-full aria-pressed="false">
+            Full-width preview
+          </button>
+        ) : null
+      }
+    </div>
+  </div>
+  <div
+    class="watson-billboards__stage"
+    data-preview-frame
+    data-width="desktop"
+    data-kind={surface}
+  >
+    <slot />
+  </div>
+  <p class="watson-billboards__destination" data-preview-destination>
+    <slot name="destination" />
+  </p>
+</div>
+
+<style>
+  .watson-billboards__stage-wrap {
+    display: grid;
+    gap: 0.55rem;
+    min-width: 0;
+  }
+
+  .watson-billboards__stage-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.65rem 1rem;
+    align-items: flex-start;
+  }
+
+  .watson-billboards__kind {
+    margin: 0;
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .watson-billboards__kind--live {
+    color: #1f6b32;
+  }
+
+  .watson-billboards__kind--draft {
+    color: #8a5a10;
+  }
+
+  .watson-billboards__draft-note {
+    margin: 0.15rem 0 0;
+    color: #5b6470;
+    font-size: 0.88rem;
+  }
+
+  .watson-billboards__stage-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .watson-billboards__stage-controls button {
+    appearance: none;
+    border: 1px solid #c9d0c0;
+    background: #fff;
+    color: #243015;
+    font: inherit;
+    font-weight: 700;
+    border-radius: 999px;
+    min-height: 36px;
+    padding: 0.2rem 0.75rem;
+    cursor: pointer;
+  }
+
+  .watson-billboards__stage-controls button[aria-pressed="true"] {
+    background: #243015;
+    border-color: #243015;
+    color: #fff;
+  }
+
+  .watson-billboards__stage {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 8rem;
+    border-radius: 12px;
+    overflow: auto;
+  }
+
+  .watson-billboards__stage[data-width="mobile"] {
+    width: 390px;
+    max-width: 100%;
+  }
+
+  .watson-billboards__stage[data-kind="site"] {
+    display: flex;
+    justify-content: center;
+    padding: 1rem;
+    background: rgba(28, 36, 32, 0.55);
+  }
+
+  .watson-billboards__stage[data-kind="page"] {
+    padding: 0.35rem;
+    background: #f7f6f2;
+  }
+
+  .watson-billboards__destination {
+    margin: 0;
+    color: #243015;
+    font-size: 0.92rem;
+  }
+
+  .watson-billboards__destination :global(a) {
+    font-weight: 700;
+  }
+</style>

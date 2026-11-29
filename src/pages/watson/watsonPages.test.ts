@@ -58,6 +58,7 @@ describe("Watson member search pages", () => {
       '<a href="/watson/legacy-home-study-courses">Legacy Home Study</a>',
     );
     expect(shell).toContain('<a href="/watson/video-replies">Video Replies</a>');
+    expect(shell).toContain('href="/watson/billboards"');
     expect(shell).toContain('href="/watson/whats-new"');
     expect(shell).toContain('href="/watson/tip-of-the-week"');
     expect(shell).toContain('href="/watson/skill-builders"');

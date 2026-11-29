@@ -1,0 +1,736 @@
+---
+import WatsonPageShell from "../../components/watson/WatsonPageShell.astro";
+import WatsonBillboardPreviewStage from "../../components/watson/WatsonBillboardPreviewStage.astro";
+import WhatsNewAnnouncementFace from "../../components/whatsNew/WhatsNewAnnouncementFace.astro";
+import WhatsNewPageBillboard from "../../components/whatsNew/WhatsNewPageBillboard.astro";
+import { announcementButtonLabel } from "../../lib/whatsNew/announcement";
+import { getPublicBillboard } from "../../lib/whatsNew/billboard";
+import {
+  firstBillboardImageSrc,
+  pageBillboardStatusLabel,
+  pageSaveEffect,
+  siteBillboardStatusLabel,
+  siteEnableEffect,
+  siteSaveEffect,
+} from "../../lib/whatsNew/billboardAdmin";
+import { whatsNewThemeStyle } from "../../lib/whatsNew/palette";
+import { formatQuietPublishDate } from "../../lib/whatsNew/public";
+import {
+  formatLosAngelesDateTime,
+  isPopupAnnouncementActive,
+  POPUP_ANNOUNCEMENT_AUDIENCE_LABELS,
+  popupReadMoreHref,
+} from "../../lib/whatsNew/popupAnnouncement";
+import { sanitizeBillboardHtml } from "../../lib/whatsNew/sanitizeBillboardHtml";
+import {
+  ensureWhatsNewAnnouncementSchema,
+  getWhatsNewBillboardSettings,
+  getWhatsNewPopupAnnouncement,
+  listAllWhatsNewCards,
+  listWhatsNewAnnouncementActivityCounts,
+} from "../../lib/whatsNew/store";
+import {
+  WHATS_NEW_BUTTON_TEXT_MAX_LENGTH,
+  WHATS_NEW_POPUP_AUDIENCES,
+  WHATS_NEW_URL_MAX_LENGTH,
+} from "../../lib/whatsNew/types";
+import { resolveSearchActivityEnvironment } from "../../lib/searchActivity";
+
+export const prerender = false;
+
+Astro.response.headers.set("Cache-Control", "no-store");
+
+const themeStyle = whatsNewThemeStyle();
+
+let loadError: string | null = null;
+let cards: Awaited<ReturnType<typeof listAllWhatsNewCards>> = [];
+try {
+  await ensureWhatsNewAnnouncementSchema();
+  cards = await listAllWhatsNewCards();
+} catch (error) {
+  loadError = error instanceof Error ? error.message : "Unable to load billboards.";
+}
+
+let billboard: Awaited<ReturnType<typeof getWhatsNewBillboardSettings>> = null;
+let billboardError: string | null = null;
+if (!loadError) {
+  try {
+    billboard = await getWhatsNewBillboardSettings();
+  } catch (error) {
+    billboardError =
+      error instanceof Error
+        ? error.message
+        : "Billboard fields are not available yet. Apply scripts/sql/watson-whats-new-billboard.sql, then refresh.";
+  }
+}
+
+let popupAnnouncement: Awaited<ReturnType<typeof getWhatsNewPopupAnnouncement>> = null;
+let popupLoadError: string | null = null;
+if (!loadError) {
+  try {
+    popupAnnouncement = await getWhatsNewPopupAnnouncement();
+  } catch (error) {
+    popupLoadError =
+      error instanceof Error ? error.message : "Unable to load the pop-up announcement.";
+  }
+}
+
+const liveBillboard =
+  popupAnnouncement && isPopupAnnouncementActive(popupAnnouncement) ? popupAnnouncement : null;
+const publicPageBillboard = getPublicBillboard(billboard);
+const siteStatus = siteBillboardStatusLabel(popupAnnouncement);
+const pageStatus = pageBillboardStatusLabel(billboard);
+const siteTitle = popupAnnouncement?.title.trim() || "Site billboard";
+const pageHeadline = billboard?.headline.trim() || "What’s New page";
+const siteThumb = firstBillboardImageSrc(popupAnnouncement?.introductionHtml ?? "");
+const pageThumb = firstBillboardImageSrc(billboard?.message ?? "");
+const pageMessage = sanitizeBillboardHtml(billboard?.message ?? "");
+const siteSchedule = popupAnnouncement?.expiresAt
+  ? formatLosAngelesDateTime(popupAnnouncement.expiresAt)
+  : popupAnnouncement
+    ? "No expiration"
+    : "No dates";
+const pageSchedule = billboard
+  ? `${billboard.startDate ? `Starts ${formatQuietPublishDate(billboard.startDate)}` : "No start date"} · ${billboard.endDate ? `Ends ${formatQuietPublishDate(billboard.endDate)}` : "No end date"}`
+  : "No dates";
+const saveEffect = siteSaveEffect({
+  enabled: popupAnnouncement?.enabled === true,
+  live: Boolean(liveBillboard),
+});
+const enableEffect = siteEnableEffect(liveBillboard?.title ?? null);
+const pageEffect = pageSaveEffect({
+  enabledChecked: billboard?.enabled === true,
+  liveTitle: publicPageBillboard?.headline ?? null,
+});
+const eligibleText = liveBillboard
+  ? `Eligible to appear: ${liveBillboard.title}.`
+  : "No billboard is eligible to appear.";
+
+const popupEntriesJson = JSON.stringify(
+  cards.map((card) => ({
+    id: card.id,
+    title: card.title,
+    description: card.description,
+    status: card.status,
+    archived: card.archived,
+  })),
+).replace(/</g, "\\u003c");
+
+let popupActivity: { displayed: number; readMore: number } | undefined;
+if (!loadError && popupAnnouncement) {
+  try {
+    const counts = await listWhatsNewAnnouncementActivityCounts(resolveSearchActivityEnvironment());
+    popupActivity = counts[popupAnnouncement.id];
+  } catch {
+    popupActivity = undefined;
+  }
+}
+
+const draftSiteHref = popupReadMoreHref(
+  popupAnnouncement?.sourceCardId,
+  popupAnnouncement?.buttonDestinationUrl,
+);
+const draftSiteLabel = announcementButtonLabel(popupAnnouncement?.buttonText);
+---
+
+<WatsonPageShell
+  title="Billboards | Watson"
+  description="Edit the billboard members see across Knit It Now, and the billboard on the What’s New page."
+  heading="Billboards"
+  intro="See the billboard members see right now, edit a copy, and publish only when you mean to replace it."
+>
+  <div
+    data-billboards-admin
+    data-whats-new-admin
+    class="watson-billboards"
+    style={themeStyle}
+  >
+    {
+      loadError ? (
+        <p class="watson__status watson__status--error" role="alert">
+          {loadError}
+        </p>
+      ) : null
+    }
+
+    <section class="watson__panel" aria-labelledby="billboards-current-heading">
+      <div class="watson-billboards__current-layout">
+        <div>
+          <h2 id="billboards-current-heading" class="watson__panel-title">Current billboard</h2>
+          {
+            liveBillboard ? (
+              <WatsonBillboardPreviewStage kind="live" surface="site">
+                <WhatsNewAnnouncementFace
+                  idPrefix="live-site"
+                  title={liveBillboard.title}
+                  introductionHtml={liveBillboard.introductionHtml}
+                  buttonLabel={announcementButtonLabel(liveBillboard.buttonText)}
+                  href={liveBillboard.href}
+                  openInNewTab
+                  modal={false}
+                />
+                <Fragment slot="destination">
+                  Button goes to <a href={liveBillboard.href} target="_blank" rel="noopener noreferrer">{liveBillboard.href}</a>
+                </Fragment>
+              </WatsonBillboardPreviewStage>
+            ) : (
+              <p class="watson-billboards__empty">No live billboard right now.</p>
+            )
+          }
+          <p class="watson-billboards__eligible" data-billboard-eligible>
+            {eligibleText} The site shows one billboard at a time. It does not rotate.
+          </p>
+          {
+            publicPageBillboard ? (
+              <div class="watson-billboards__also-live watson-billboards__current-layout">
+                <WatsonBillboardPreviewStage kind="live" surface="page">
+                  <WhatsNewPageBillboard
+                    headline={publicPageBillboard.headline}
+                    messageHtml={publicPageBillboard.message}
+                    buttonText={publicPageBillboard.buttonText}
+                    buttonDestinationUrl={publicPageBillboard.buttonDestinationUrl}
+                    safeVimeoEmbedUrl={publicPageBillboard.safeVimeoEmbedUrl}
+                    headingId="live-page-billboard-heading"
+                    themeStyle={themeStyle}
+                    openInNewTab
+                  />
+                  <Fragment slot="destination">
+                    {
+                      publicPageBillboard.buttonText && publicPageBillboard.buttonDestinationUrl ? (
+                        <>
+                          Live on the What’s New page. Button goes to{" "}
+                          <a href={publicPageBillboard.buttonDestinationUrl} target="_blank" rel="noopener noreferrer">
+                            {publicPageBillboard.buttonDestinationUrl}
+                          </a>
+                        </>
+                      ) : (
+                        "Live on the What’s New page. No button."
+                      )
+                    }
+                  </Fragment>
+                </WatsonBillboardPreviewStage>
+                <button type="button" class="watson__button" data-edit-billboard="edit-page-billboard">
+                  Edit billboard
+                </button>
+              </div>
+            ) : null
+          }
+        </div>
+        <button type="button" class="watson__button" data-edit-billboard="edit-site-billboard">
+          Edit billboard
+        </button>
+      </div>
+    </section>
+
+    <section class="watson__panel" aria-labelledby="billboards-list-heading">
+      <h2 id="billboards-list-heading" class="watson__panel-title">All billboards</h2>
+      <ul class="watson-billboards__list">
+        <li class="watson-billboards__row" data-billboard-row="site">
+          {
+            siteThumb ? (
+              <img class="watson-billboards__thumb" src={siteThumb} alt="" />
+            ) : (
+              <span class="watson-billboards__thumb watson-billboards__thumb--empty">No image</span>
+            )
+          }
+          <div>
+            <p class="watson-billboards__row-title" data-billboard-title>{siteTitle}</p>
+            <p class="watson-billboards__row-meta">
+              <span data-billboard-status>{siteStatus}</span>
+              <span data-billboard-schedule>{siteSchedule}</span>
+            </p>
+          </div>
+          <button type="button" class="watson__button watson__button--secondary" data-edit-billboard="edit-site-billboard">
+            Edit
+          </button>
+        </li>
+        <li class="watson-billboards__row" data-billboard-row="page">
+          {
+            pageThumb ? (
+              <img class="watson-billboards__thumb" src={pageThumb} alt="" />
+            ) : (
+              <span class="watson-billboards__thumb watson-billboards__thumb--empty">No image</span>
+            )
+          }
+          <div>
+            <p class="watson-billboards__row-title" data-billboard-title>{pageHeadline}</p>
+            <p class="watson-billboards__row-meta">
+              <span data-billboard-status>{pageStatus}</span>
+              <span data-billboard-schedule>{pageSchedule}</span>
+            </p>
+          </div>
+          <button type="button" class="watson__button watson__button--secondary" data-edit-billboard="edit-page-billboard">
+            Edit
+          </button>
+        </li>
+      </ul>
+    </section>
+
+    <section
+      id="edit-site-billboard"
+      class="watson__panel watson-billboards__workspace"
+      data-wn-popup-panel
+      aria-labelledby="edit-site-heading"
+    >
+      <div class="watson-billboards__fields">
+        <h2 id="edit-site-heading" class="watson__panel-title">Site billboard</h2>
+        <p class="watson-wn__hint">
+          This is the billboard displayed over the website. It is separate from the What’s New page
+          billboard. Choose an entry to use as billboard. Making one live does not change that
+          What’s New entry.
+        </p>
+        {popupLoadError ? <p class="watson__status watson__status--error" role="alert">{popupLoadError}</p> : null}
+        {
+          popupActivity ? (
+            <p class="watson-wn__quiet">
+              {popupActivity.displayed} displays · {popupActivity.readMore} Read more
+            </p>
+          ) : null
+        }
+        <label class="watson-wn__field watson-wn__field--full">
+          <span>Choose a What’s New entry</span>
+          <input
+            class="watson__search-input"
+            type="search"
+            data-wn-popup-search
+            placeholder="Search by title"
+            autocomplete="off"
+          />
+        </label>
+        <ul class="watson-wn__announce-results" data-wn-popup-results hidden></ul>
+        <script id="wn-popup-entries" type="application/json" is:inline set:html={popupEntriesJson}></script>
+        <form class="watson-wn__form" data-wn-popup-form>
+          <input type="hidden" name="announcementId" value={popupAnnouncement?.id ?? ""} />
+          <input type="hidden" name="sourceCardId" value={popupAnnouncement?.sourceCardId ?? ""} />
+          <input type="hidden" name="enabled" value={popupAnnouncement?.enabled ? "true" : "false"} />
+          <div class="watson-wn__grid">
+            <label class="watson-wn__field watson-wn__field--full">
+              <span>Title</span>
+              <input class="watson__search-input" name="title" type="text" maxlength="160" value={popupAnnouncement?.title ?? ""} />
+            </label>
+            <div class="watson-wn__field watson-wn__field--full">
+              <span id="wn-popup-message-label">Message</span>
+              <div class="watson-wn__rte" data-wn-popup-rte>
+                <div class="watson-wn__rte-toolbar" data-wn-rte-toolbar role="toolbar" aria-label="Billboard message formatting">
+                  <button type="button" class="watson-wn__rte-btn" data-wn-rte-cmd="bold" title="Bold"><strong>B</strong></button>
+                  <button type="button" class="watson-wn__rte-btn" data-wn-rte-cmd="italic" title="Italic"><em>I</em></button>
+                  <button type="button" class="watson-wn__rte-btn" data-wn-rte-cmd="ul" title="Bulleted list">List</button>
+                  <button type="button" class="watson-wn__rte-btn" data-wn-rte-cmd="ol" title="Numbered list">1. List</button>
+                  <button type="button" class="watson-wn__rte-btn" data-wn-rte-cmd="clear" title="Clear formatting">Clear</button>
+                </div>
+                <div
+                  class="watson-wn__rte-editor"
+                  data-wn-rte-editor
+                  contenteditable="true"
+                  role="textbox"
+                  aria-multiline="true"
+                  aria-labelledby="wn-popup-message-label"
+                ></div>
+                <textarea class="watson-wn__rte-input" data-wn-rte-input name="introduction" hidden tabindex="-1" aria-hidden="true">{popupAnnouncement?.introductionHtml ?? ""}</textarea>
+              </div>
+            </div>
+            <label class="watson-wn__field">
+              <span>Audience</span>
+              <select class="watson__search-input" name="audience">
+                {
+                  WHATS_NEW_POPUP_AUDIENCES.map((audience) => (
+                    <option value={audience} selected={audience === (popupAnnouncement?.audience ?? "everyone")}>
+                      {POPUP_ANNOUNCEMENT_AUDIENCE_LABELS[audience]}
+                    </option>
+                  ))
+                }
+              </select>
+            </label>
+            <label class="watson-wn__field">
+              <span>Expiration (America/Los_Angeles)</span>
+              <input class="watson__search-input" name="expiresAtLocal" type="datetime-local" value={popupAnnouncement?.expiresAtLocal ?? ""} />
+            </label>
+            <label class="watson-wn__field">
+              <span>Button text (optional)</span>
+              <input class="watson__search-input" name="buttonText" type="text" maxlength={WHATS_NEW_BUTTON_TEXT_MAX_LENGTH} placeholder="Read more" value={popupAnnouncement?.buttonText ?? ""} />
+            </label>
+            <label class="watson-wn__field">
+              <span>Button destination URL (optional)</span>
+              <input class="watson__search-input" name="buttonDestinationUrl" type="text" maxlength={WHATS_NEW_URL_MAX_LENGTH} placeholder="/testimonials or https://..." value={popupAnnouncement?.buttonDestinationUrl ?? ""} />
+            </label>
+          </div>
+          <p class="watson-wn__hint">
+            Leave the expiration blank to keep the pop-up up until you disable it. It stops when that
+            Pacific time is reached. Leave the button text blank to use Read more. Leave the button destination blank to keep the button linked to the What’s New entry. The label and the URL
+            are independent. The draft preview does not publish and does not change who has already
+            closed it.
+          </p>
+          <p class="watson-wn__billboard-note" data-wn-popup-publish-note hidden></p>
+          <p class="watson-wn__billboard-note">{saveEffect}</p>
+          <p class="watson-wn__billboard-note">{enableEffect}</p>
+          <p class="watson-wn__hint">Disable hides the billboard. Members will not see it.</p>
+          <div class="watson-wn__actions">
+            <button type="submit" class="watson__button watson__button--secondary">Save</button>
+            <button type="button" class="watson__button" data-wn-popup-enable>Make this the live billboard</button>
+            <button type="button" class="watson__button watson__button--secondary" data-wn-popup-disable>Disable</button>
+            <p class="watson__status" data-wn-popup-status role="status" hidden></p>
+          </div>
+        </form>
+      </div>
+      <WatsonBillboardPreviewStage kind="draft" surface="site">
+        <WhatsNewAnnouncementFace
+          idPrefix="draft-site"
+          title={popupAnnouncement?.title ?? ""}
+          introductionHtml={popupAnnouncement?.introductionHtml ?? ""}
+          buttonLabel={draftSiteLabel}
+          href={draftSiteHref}
+          openInNewTab
+          modal={false}
+        />
+        <Fragment slot="destination">
+          Button goes to <a href={draftSiteHref} target="_blank" rel="noopener noreferrer">{draftSiteHref}</a>
+        </Fragment>
+      </WatsonBillboardPreviewStage>
+    </section>
+
+    <section
+      id="edit-page-billboard"
+      class="watson__panel watson-billboards__workspace"
+      data-wn-billboard-panel
+      aria-labelledby="edit-page-heading"
+    >
+      <div class="watson-billboards__fields">
+        <h2 id="edit-page-heading" class="watson__panel-title">What’s New page</h2>
+        <p class="watson-wn__hint">
+          Optional top message for /whats-new. Video and button are optional. Dates use
+          America/Los_Angeles calendar days. Leave disabled to hide the billboard.
+        </p>
+        {
+          billboard === null && !loadError ? (
+            <p class="watson__status watson__status--error" role="status">
+              {billboardError ||
+                "Billboard fields are not available yet. Apply scripts/sql/watson-whats-new-billboard.sql, then refresh."}
+            </p>
+          ) : null
+        }
+        <form class="watson-wn__form" data-wn-video-form>
+          <div class="watson-wn__grid">
+            <label class="watson-wn__field watson-wn__field--full">
+              <span>Headline</span>
+              <input class="watson__search-input" name="headline" type="text" maxlength="160" value={billboard?.headline ?? ""} />
+            </label>
+            <div class="watson-wn__field watson-wn__field--full">
+              <span id="wn-billboard-message-label">Short message</span>
+              <div class="watson-wn__rte" data-wn-rte>
+                <div class="watson-wn__rte-toolbar" data-wn-rte-toolbar role="toolbar" aria-label="Message formatting">
+                  <button type="button" class="watson-wn__rte-btn" data-wn-rte-cmd="bold" title="Bold"><strong>B</strong></button>
+                  <button type="button" class="watson-wn__rte-btn" data-wn-rte-cmd="italic" title="Italic"><em>I</em></button>
+                  <button type="button" class="watson-wn__rte-btn" data-wn-rte-cmd="paragraph" title="Paragraph">Paragraph</button>
+                  <button type="button" class="watson-wn__rte-btn" data-wn-rte-cmd="ul" title="Bulleted list">List</button>
+                  <button type="button" class="watson-wn__rte-btn" data-wn-rte-cmd="ol" title="Numbered list">1. List</button>
+                  <button type="button" class="watson-wn__rte-btn" data-wn-rte-cmd="link" title="Add or edit link">Link</button>
+                  <button type="button" class="watson-wn__rte-btn" data-wn-rte-cmd="clear" title="Remove formatting">Clear</button>
+                </div>
+                <div
+                  class="watson-wn__rte-editor"
+                  data-wn-rte-editor
+                  contenteditable="true"
+                  role="textbox"
+                  aria-multiline="true"
+                  aria-labelledby="wn-billboard-message-label"
+                ></div>
+                <textarea class="watson-wn__rte-input" data-wn-rte-input name="message" maxlength="5000" hidden tabindex="-1" aria-hidden="true">{billboard?.message ?? ""}</textarea>
+              </div>
+            </div>
+            <label class="watson-wn__field watson-wn__field--full">
+              <span>Vimeo URL (optional)</span>
+              <input class="watson__search-input" name="videoUrl" type="url" maxlength="500" placeholder="https://vimeo.com/123456789" value={billboard?.originalVideoUrl ?? ""} />
+            </label>
+            <label class="watson-wn__field">
+              <span>Button text (optional)</span>
+              <input class="watson__search-input" name="buttonText" type="text" maxlength="60" value={billboard?.buttonText ?? ""} />
+            </label>
+            <label class="watson-wn__field">
+              <span>Button destination URL (optional)</span>
+              <input class="watson__search-input" name="buttonDestinationUrl" type="text" maxlength="500" placeholder="/tools or https://..." value={billboard?.buttonDestinationUrl ?? ""} />
+            </label>
+            <label class="watson-wn__field">
+              <span>Start date (optional)</span>
+              <input class="watson__search-input" name="startDate" type="date" value={billboard?.startDate ?? ""} />
+            </label>
+            <label class="watson-wn__field">
+              <span>End date (optional)</span>
+              <input class="watson__search-input" name="endDate" type="date" value={billboard?.endDate ?? ""} />
+            </label>
+          </div>
+          <div class="watson-wn__actions watson-wn__actions--billboard">
+            <label class="watson-wn__check">
+              <input type="checkbox" name="enabled" checked={billboard?.enabled === true} />
+              <span>Enabled on public page</span>
+            </label>
+            {
+              billboard?.updatedAt ? (
+                <p class="watson-wn__updated">
+                  Last updated: {formatQuietPublishDate(billboard.updatedAt.slice(0, 10))}
+                </p>
+              ) : null
+            }
+            <button type="submit" class="watson__button">Save billboard</button>
+            <p class="watson__status" data-wn-video-status tabindex="-1" hidden></p>
+          </div>
+          <p class="watson-wn__billboard-note" data-page-publish-effect data-live-title={publicPageBillboard?.headline ?? ""}>
+            {pageEffect}
+          </p>
+          <p class="watson-wn__hint">The draft preview does not save or publish.</p>
+        </form>
+      </div>
+      <WatsonBillboardPreviewStage kind="draft" surface="page">
+        <WhatsNewPageBillboard
+          headline={billboard?.headline || "Untitled billboard"}
+          messageHtml={pageMessage}
+          buttonText={billboard?.buttonText}
+          buttonDestinationUrl={billboard?.buttonDestinationUrl}
+          safeVimeoEmbedUrl={billboard?.safeVimeoEmbedUrl}
+          headingId="draft-page-billboard-heading"
+          themeStyle={themeStyle}
+          openInNewTab
+        />
+      </WatsonBillboardPreviewStage>
+    </section>
+  </div>
+</WatsonPageShell>
+
+<script>
+  import { initWatsonBillboardPreview } from "../../scripts/watsonBillboardPreview";
+  import { initWatsonBillboardRichText } from "../../scripts/watsonBillboardRichText";
+  import { initWatsonPopupAnnouncement } from "../../scripts/watsonPopupAnnouncement";
+  import { initWatsonWhatsNew } from "../../scripts/watsonWhatsNew";
+  initWatsonBillboardRichText(document);
+  initWatsonPopupAnnouncement(document);
+  initWatsonWhatsNew(document);
+  initWatsonBillboardPreview(document);
+</script>
+
+<style>
+  :global(.watson:has(.watson-billboards)) {
+    max-width: 1440px;
+  }
+
+  .watson-billboards__current-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.75rem 1rem;
+    align-items: start;
+  }
+
+  .watson-billboards__empty {
+    margin: 0.5rem 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #243015;
+  }
+
+  .watson-billboards__eligible {
+    margin: 0.75rem 0 0;
+    color: #3f3420;
+  }
+
+  .watson-billboards__also-live {
+    margin-top: 1rem;
+  }
+
+  .watson-billboards__list {
+    list-style: none;
+    margin: 0.75rem 0 0;
+    padding: 0;
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  .watson-billboards__row {
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr) auto;
+    gap: 0.85rem;
+    align-items: center;
+    padding: 0.75rem;
+    border: 1px solid #d6dbc9;
+    border-radius: 12px;
+    background: #fff;
+  }
+
+  .watson-billboards__thumb {
+    width: 64px;
+    height: 64px;
+    object-fit: cover;
+    border-radius: 8px;
+    background: #f4f1ea;
+  }
+
+  .watson-billboards__thumb--empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #5b6470;
+    font-size: 0.72rem;
+    text-align: center;
+    border: 1px dashed #d0d5c8;
+  }
+
+  .watson-billboards__row-title {
+    margin: 0;
+    font-weight: 700;
+    color: #243015;
+  }
+
+  .watson-billboards__row-meta {
+    margin: 0.2rem 0 0;
+    color: #5b6470;
+    font-size: 0.92rem;
+  }
+
+  .watson-billboards__row-meta span + span::before {
+    content: " · ";
+  }
+
+  .watson-billboards__workspace {
+    display: grid;
+    grid-template-columns: minmax(28rem, 40rem) minmax(0, 1fr);
+    gap: 1.25rem;
+    align-items: start;
+  }
+
+  .watson-billboards__workspace.is-preview-full {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .watson-billboards__fields {
+    min-width: 0;
+  }
+
+  .watson-wn__hint,
+  .watson-wn__quiet {
+    color: #5b6470;
+    font-size: 0.92rem;
+  }
+
+  .watson-wn__form {
+    margin-top: 0.75rem;
+  }
+
+  .watson-wn__grid {
+    display: grid;
+    gap: 0.85rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .watson-wn__field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+
+  .watson-wn__field--full {
+    grid-column: 1 / -1;
+  }
+
+  .watson-wn__field .watson__search-input {
+    flex: 0 0 auto;
+    width: 100%;
+  }
+
+  .watson-wn__actions,
+  .watson-wn__actions--billboard {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+    align-items: center;
+    margin-top: 0.85rem;
+  }
+
+  .watson-wn__updated {
+    margin: 0;
+    color: #5b6470;
+    font-size: 0.9rem;
+  }
+
+  .watson-wn__billboard-note {
+    margin: 0.75rem 0 0;
+    padding: 0.7rem 0.8rem;
+    background: #f6f1e4;
+    border: 1px solid #e2d3a8;
+    border-radius: 8px;
+    color: #3f3420;
+    font-size: 0.95rem;
+    line-height: 1.45;
+  }
+
+  .watson-wn__announce-results {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border: 1px solid #d6dbc9;
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  .watson-wn__rte {
+    border: 1px solid #c9d0c0;
+    border-radius: 8px;
+    background: #fff;
+    overflow: hidden;
+  }
+
+  .watson-wn__rte-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    padding: 0.4rem 0.45rem;
+    border-bottom: 1px solid #dfe5d4;
+    background: #f7f8f3;
+  }
+
+  .watson-wn__rte-btn {
+    appearance: none;
+    border: 1px solid #c9d0c0;
+    border-radius: 6px;
+    background: #fff;
+    color: #2c3a57;
+    font: inherit;
+    font-size: 0.85rem;
+    line-height: 1;
+    padding: 0.3rem 0.45rem;
+    cursor: pointer;
+  }
+
+  .watson-billboards__fields .watson-wn__rte-editor {
+    min-height: 14rem;
+    padding: 0.7rem 0.8rem;
+    font: inherit;
+    color: #2c3a57;
+    line-height: 1.5;
+  }
+
+  .watson-wn__rte-editor:focus {
+    outline: none;
+    box-shadow: inset 0 0 0 2px #c5d4b0;
+  }
+
+  .watson-wn__rte-editor :global(p) {
+    margin: 0 0 0.5rem;
+  }
+
+  .watson-wn__rte-editor :global(img) {
+    display: block;
+    max-width: 100%;
+    height: auto;
+  }
+
+  .watson-wn__check {
+    display: flex;
+    gap: 0.45rem;
+    align-items: center;
+  }
+
+  @media (max-width: 980px) {
+    .watson-billboards__current-layout,
+    .watson-billboards__workspace,
+    .watson-wn__grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>
