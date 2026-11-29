@@ -166,6 +166,13 @@ function needleWord(count: number): string {
   return count === 1 ? "needle" : "needles";
 }
 
+/** One extra stitch shares the center needle, so the stitch count is the needle count plus one. */
+function goredRehangInstruction(pickupNeedles: number): string {
+  const stitches = pickupNeedles + 1;
+  const stitchWord = stitches === 1 ? "stitch" : "stitches";
+  return `Rehang ${stitches} ${stitchWord} across ${pickupNeedles} ${needleWord(pickupNeedles)}, with 2 stitches on the center needle to prevent a hole.`;
+}
+
 function blockMarker(name: string): string {
   return `<div data-block="${name}" hidden></div>`;
 }
@@ -611,11 +618,7 @@ function goredThumbRows(
           lines: [
             blockMarker("thumb"),
             ...(goreVideo ? [goreVideo] : []),
-            stepList([
-              `With the wrong side facing, rehang ${gore.firstEdgeStitches} stitches between the markers on the left needles, positioning the marker nearest the cuff at machine zero.`,
-              `Fold the mitten, push the cuff away and rehang ${gore.otherEdgeStitches} stitches from the opposite edge on the right needles.`,
-              `Double up on the center needle to prevent a hole. (${gore.pickupNeedles} needles total)`,
-            ]),
+            stepList([goredRehangInstruction(gore.pickupNeedles)]),
             techniqueNote(
               "Distribute the stitches evenly between the markers. Do not pick up one stitch for every row.",
             ),
@@ -629,7 +632,11 @@ function goredThumbRows(
       "Shape the thumb gore",
       [
         instructionBlock({
-          lines: [blockMarker("thumb-gore"), stepList(shape)],
+          lines: [
+            blockMarker("thumb-gore"),
+            "Rethread the carriage with the main yarn.",
+            stepList(shape),
+          ],
           stitchCount: gore.pickupNeedles,
         }),
       ],
@@ -695,7 +702,7 @@ function seamRows(calc: MittenCalc): SleevelessPatternDisplayRow[] {
     ? `<ol class="sleeveless-pattern-line">
       <li>Seam from the cast-on edge through the cuff and the hand below the thumb to the lower thumb marker.</li>
       <li>The gore joins the edges between the markers as those stitches are rehung.</li>
-      <li>Use the thumb tail to seam the thumb.</li>
+      <li>Use the thumb tail to seam the thumb. If you see any small gaps where the thumb meets the hand seam, close them with a stitch or two.</li>
       <li>Seam from the upper thumb marker to the closed fingertips.</li>
     </ol>`
     : `<ol class="sleeveless-pattern-line">

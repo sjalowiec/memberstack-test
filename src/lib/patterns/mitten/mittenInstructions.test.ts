@@ -230,6 +230,9 @@ describe("slotted mitten instructions", () => {
 
   it("keeps the approved thumb rehang, seaming, and second-mitten wording", () => {
     const thumb = block(right, "thumb");
+    expect(html).not.toContain("Rethread the carriage with the main yarn.");
+    expect(html).not.toContain("with 2 stitches on the center needle to prevent a hole.");
+    expect(html).not.toContain("small gaps where the thumb meets the hand seam");
     expect(thumb).toContain(
       "Remove the ravel cord and rehang the waste yarn stitches with the wrong side facing. Leave one empty needle in the center, with 10 stitches on each side of it.",
     );
@@ -394,18 +397,24 @@ describe("gored thumb instructions", () => {
     expect(block(left, "thumb-gore")).toBe(rightGore);
     expect(block(left, "thumb-knit")).toBe(rightKnit);
     expect(block(left, "thumb-close")).toBe(rightClose);
+    expect(result.calc.gore?.pickupNeedles).toBe(16);
     expect(rightThumb).toContain(
-      "With the wrong side facing, rehang 8 stitches between the markers on the left needles, positioning the marker nearest the cuff at machine zero.",
+      "Rehang 17 stitches across 16 needles, with 2 stitches on the center needle to prevent a hole.",
     );
-    expect(rightThumb).toContain(
-      "Fold the mitten, push the cuff away and rehang 8 stitches from the opposite edge on the right needles.",
+    expect(leftThumb).toContain(
+      "Rehang 17 stitches across 16 needles, with 2 stitches on the center needle to prevent a hole.",
     );
-    expect(rightThumb).toContain("Double up on the center needle to prevent a hole. (16 needles total)");
+    expect(rightThumb).not.toContain("Double up on the center needle");
+    expect(rightThumb).not.toContain("left needles");
+    expect(rightThumb).not.toContain("right needles");
     expect(rightThumb).toContain(
       "<strong>Note:</strong> Distribute the stitches evenly between the markers. Do not pick up one stitch for every row.",
     );
     expect(rightThumb).toContain(">16 sts<");
     expect(rightThumb).not.toContain("plus 2 seam stitches");
+    expect(rightGore.indexOf("Rethread the carriage with the main yarn.")).toBeLessThan(
+      rightGore.indexOf("Put all needles into hold and set the carriage to HOLD."),
+    );
     expect(rightGore).toContain("Put all needles into hold and set the carriage to HOLD.");
     expect(rightGore).toContain("Return 4 center needles to working position. (6 needles in hold on each side)");
     expect(rightGore).toContain("Knit across and wrap the first held needle.");
@@ -447,7 +456,9 @@ describe("gored thumb instructions", () => {
         "Seam from the cast-on edge through the cuff and the hand below the thumb to the lower thumb marker.",
       );
       expect(seam).toContain("The gore joins the edges between the markers as those stitches are rehung.");
-      expect(seam).toContain("Use the thumb tail to seam the thumb.");
+      expect(seam).toContain(
+        "Use the thumb tail to seam the thumb. If you see any small gaps where the thumb meets the hand seam, close them with a stitch or two.",
+      );
       expect(seam).toContain("Seam from the upper thumb marker to the closed fingertips.");
       expect(seam.indexOf("the hand below the thumb")).toBeLessThan(seam.indexOf("The gore joins"));
       expect(seam.indexOf("The gore joins")).toBeLessThan(seam.indexOf("Use the thumb tail"));
@@ -477,13 +488,14 @@ describe("gored thumb instructions", () => {
     const chart = calculateMittenPattern({ ...womanSmallPreviewInput(), thumbStyle: "gored" });
     if (!chart.ok) throw new Error(chart.message);
     const panelHtml = panel(buildMittenPatternHtml(chart.calc), "right-edge");
+    expect(chart.calc.gore?.pickupNeedles).toBe(21);
     expect(block(panelHtml, "thumb")).toContain(
-      "rehang 11 stitches between the markers on the left needles, positioning the marker nearest the cuff at machine zero.",
+      "Rehang 22 stitches across 21 needles, with 2 stitches on the center needle to prevent a hole.",
     );
-    expect(block(panelHtml, "thumb")).toContain(
-      "rehang 10 stitches from the opposite edge on the right needles.",
+    expect(block(panelHtml, "thumb")).not.toContain("Rehang 17 stitches across 16 needles");
+    expect(block(panel(buildMittenPatternHtml(chart.calc), "left-edge"), "thumb")).toContain(
+      "Rehang 22 stitches across 21 needles, with 2 stitches on the center needle to prevent a hole.",
     );
-    expect(block(panelHtml, "thumb")).toContain("(21 needles total)");
     expect(block(panelHtml, "thumb-gore")).toContain(
       "Return 3 center needles to working position. (9 needles in hold on each side)",
     );
@@ -500,6 +512,31 @@ describe("gored thumb instructions", () => {
     );
   });
 
+  it("uses one more stitch than the calculated needle count", () => {
+    const sample = calculateMittenPattern({
+      ...womanSmallPreviewInput(),
+      stitchGaugePerInch: 4,
+      thumbStyle: "gored",
+    });
+    if (!sample.ok) throw new Error(sample.message);
+    expect(sample.calc.gore?.pickupNeedles).toBe(13);
+    const sentence =
+      "Rehang 14 stitches across 13 needles, with 2 stitches on the center needle to prevent a hole.";
+    for (const sideId of ["right-edge", "left-edge"] as const) {
+      const sideHtml = panel(buildMittenPatternHtml(sample.calc), sideId);
+      const thumb = block(sideHtml, "thumb");
+      const gore = block(sideHtml, "thumb-gore");
+      const seam = block(sideHtml, "seam");
+      expect(thumb).toContain(sentence);
+      expect(gore.indexOf("Rethread the carriage with the main yarn.")).toBeLessThan(
+        gore.indexOf("Put all needles into hold and set the carriage to HOLD."),
+      );
+      expect(seam).toContain(
+        "Use the thumb tail to seam the thumb. If you see any small gaps where the thumb meets the hand seam, close them with a stitch or two.",
+      );
+    }
+  });
+
   it("returns 1 needle at a time when the 2-needle gore is too shallow", () => {
     const fine = calculateMittenPattern({
       ...womanSmallPreviewInput(),
@@ -514,7 +551,10 @@ describe("gored thumb instructions", () => {
     expect(gore).toContain("Repeat, alternating sides, until all needles are working.");
     expect(gore).not.toContain("return 2 needles");
     expect(gore).not.toContain("fewer than 2");
-    expect(block(panelHtml, "thumb")).toContain("positioning the marker nearest the cuff at machine zero.");
+    expect(fine.calc.gore?.pickupNeedles).toBe(16);
+    expect(block(panelHtml, "thumb")).toContain(
+      "Rehang 17 stitches across 16 needles, with 2 stitches on the center needle to prevent a hole.",
+    );
     expect(panel(buildMittenPatternHtml(fine.calc), "left-edge")).toContain(
       "Opposite the carriage, return 1 needle to working position.",
     );
@@ -817,7 +857,9 @@ describe("mitten cuff and fingertip learning videos", () => {
     if (!gored.ok) return;
     const goredHtml = buildMittenPatternHtml(gored.calc, "in", CUFF_AND_TOP_VIDEOS);
     expectCuffAndTopVideos(goredHtml, gored.calc.cuffRows);
-    expect(goredHtml).toContain("With the wrong side facing, rehang 8 stitches between the markers");
+    expect(goredHtml).toContain(
+      "Rehang 17 stitches across 16 needles, with 2 stitches on the center needle to prevent a hole.",
+    );
   });
 
   it("omits the buttons when the catalog cannot play those KIN videos", () => {
@@ -881,7 +923,7 @@ describe("mitten cuff and fingertip learning videos", () => {
 });
 
 const GORED_THUMB_PICKUP =
-  "With the wrong side facing, rehang 8 stitches between the markers on the left needles, positioning the marker nearest the cuff at machine zero.";
+  "Rehang 17 stitches across 16 needles, with 2 stitches on the center needle to prevent a hole.";
 
 describe("gored thumb learning video", () => {
   function goredCalc() {
@@ -925,8 +967,8 @@ describe("gored thumb learning video", () => {
       expect(pickup).toContain("data-mitten-gored-thumb-video");
       expect(pickup).not.toMatch(/<iframe\b/i);
       expect(pickup).toContain(GORED_THUMB_PICKUP);
-      expect(pickup).toContain("Fold the mitten, push the cuff away and rehang 8 stitches from the opposite edge on the right needles.");
-      expect(pickup).toContain("Double up on the center needle to prevent a hole. (16 needles total)");
+      expect(pickup).not.toContain("Double up on the center needle");
+      expect(pickup).not.toContain("Fold the mitten, push the cuff away");
       expect(sideHtml.slice(shapingStart)).toContain("Put all needles into hold and set the carriage to HOLD.");
       expect(sideHtml.slice(shapingStart)).not.toContain('data-content-id="586"');
     }
