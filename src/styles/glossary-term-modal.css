@@ -99,7 +99,7 @@
 
 .glossaryModal .glossaryModal__body img[src="/images/glossary/duplicate-stitch.webp"] {
   width: 70%;
-  max-width: calc(679px * 0.7);
+  max-width: 475px;
   height: auto;
   margin-inline: auto;
 }
