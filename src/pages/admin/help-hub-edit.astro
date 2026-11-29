@@ -172,8 +172,8 @@ const chooserBoxes = [
         {isEditing ? "Edit Help Hub Entry" : "Create Help Hub Entry"}
       </h1>
       <p class="help-hub-admin__sub">
-        Write the public answer on the left. The preview uses the public Help Hub page and
-        updates as you type, before you save.
+        Write the public answer in Edit. Preview uses the public Help Hub page and
+        updates from what you have typed, before you save.
       </p>
       <p class="help-hub-edit__context" id="helpHubEditingContext">
         {splitEntryChooser
@@ -811,8 +811,8 @@ const chooserBoxes = [
                       value={ctaUrl}
                     />
                     <p class="help-hub-edit__hint">
-                      A site path such as /reference/repairs, or a full https://knititnow.com link.
-                      Opens in the same tab.
+                      A site path such as /designaknit, or a full https://knititnow.com or
+                      https://learndesignaknit.com link. Opens in the same tab.
                     </p>
                   </div>
                 </div>
@@ -1032,6 +1032,7 @@ const chooserBoxes = [
   <style>
     :global(body.help-hub-admin-body) {
       margin: 0;
+      overflow-anchor: none;
     }
 
     .help-hub-admin {
@@ -1318,11 +1319,20 @@ const chooserBoxes = [
 
     .help-hub-edit__workspace {
       display: block;
+      width: 100%;
     }
 
     .help-hub-edit__editor,
     .help-hub-edit__preview {
+      width: 100%;
       min-width: 0;
+      max-height: none;
+      overflow: visible;
+    }
+
+    .help-hub-edit__workspace[data-mode="edit"] .help-hub-edit__preview,
+    .help-hub-edit__workspace[data-mode="preview"] .help-hub-edit__editor {
+      display: none;
     }
 
     .help-hub-edit__preview {
@@ -1375,48 +1385,6 @@ const chooserBoxes = [
     .help-hub-edit__preview-placeholder[hidden],
     .help-hub-edit__thumb[hidden] {
       display: none;
-    }
-
-    @media (max-width: 1099px) {
-      .help-hub-edit__workspace[data-mode="edit"] .help-hub-edit__preview {
-        display: none;
-      }
-
-      .help-hub-edit__workspace[data-mode="preview"] .help-hub-edit__editor {
-        display: none;
-      }
-    }
-
-    @media (min-width: 1100px) {
-      .help-hub-edit__modes {
-        display: none;
-      }
-
-      .help-hub-edit__workspace {
-        display: grid;
-        grid-template-columns: minmax(340px, 420px) minmax(560px, 1fr);
-        gap: 1rem;
-        align-items: start;
-      }
-
-      .help-hub-edit__editor,
-      .help-hub-edit__preview {
-        max-height: calc(100vh - 12.5rem);
-        overflow: auto;
-        overscroll-behavior: contain;
-      }
-
-      .help-hub-edit__preview {
-        position: sticky;
-        top: 0.75rem;
-        display: flex;
-        flex-direction: column;
-      }
-
-      .help-hub-edit__preview-frame {
-        flex: 1 1 auto;
-        min-height: 640px;
-      }
     }
 
     .help-hub-dash__panel-title {
@@ -1585,12 +1553,12 @@ const chooserBoxes = [
     .help-hub-edit__input,
     .help-hub-edit__select,
     .help-hub-edit__textarea {
-      font-size: 0.92rem;
-      line-height: 1.45;
+      font-size: 1rem;
+      line-height: 1.55;
       color: #1e293b;
       border: 1px solid #e2e8f0;
       border-radius: 8px;
-      padding: 0.45rem 0.55rem;
+      padding: 0.7rem 0.8rem;
       background: #fff;
       box-sizing: border-box;
       width: 100%;
@@ -1599,7 +1567,7 @@ const chooserBoxes = [
 
     .help-hub-edit__textarea {
       resize: vertical;
-      min-height: 2.5rem;
+      min-height: 7.5rem;
     }
 
     .help-hub-edit__select {
@@ -1890,11 +1858,12 @@ const chooserBoxes = [
     }
 
     .help-hub-edit__rte-editor {
-      min-height: 9rem;
-      padding: 0.55rem 0.7rem;
+      min-height: 16rem;
+      padding: 0.85rem 0.95rem;
       font: inherit;
+      font-size: 1rem;
       color: #2c3a57;
-      line-height: 1.5;
+      line-height: 1.6;
     }
 
     .help-hub-edit__rte-editor:focus {
@@ -1920,14 +1889,14 @@ const chooserBoxes = [
       display: block;
       box-sizing: border-box;
       width: 100%;
-      min-height: 12rem;
+      min-height: 16rem;
       margin: 0;
-      padding: 0.55rem 0.7rem;
+      padding: 0.85rem 0.95rem;
       border: 0;
       resize: vertical;
       font-family: ui-monospace, Consolas, monospace;
-      font-size: 0.85rem;
-      line-height: 1.45;
+      font-size: 0.95rem;
+      line-height: 1.55;
       color: #2c3a57;
     }
 

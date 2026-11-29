@@ -552,6 +552,7 @@ export function initHelpHubAdminEditor(): boolean {
   const previewStatus = document.getElementById("helpHubPreviewStatus");
   const publishBtn = document.getElementById("publishHelpHubBtn");
   const workspace = document.querySelector<HTMLElement>(".help-hub-edit__workspace");
+  let editorScrollY = window.scrollY || document.documentElement.scrollTop || 0;
   let previewAudience: "member" | "visitor" = "visitor";
   let previewTimer = 0;
   let previewRequest = 0;
@@ -686,9 +687,7 @@ export function initHelpHubAdminEditor(): boolean {
   function focusEditorSection(section: string): void {
     const target = editorTargetForPreviewSection(section);
     if (!target) return;
-    if (workspace && window.matchMedia("(max-width: 1099px)").matches) {
-      setEditorMode("edit");
-    }
+    if (workspace?.dataset.mode === "preview") setEditorMode("edit");
     const group = form.querySelector(`[data-editor-group="${target.group}"]`);
     if (group instanceof HTMLDetailsElement) group.open = true;
     const field = document.getElementById(target.fieldId);
@@ -698,12 +697,54 @@ export function initHelpHubAdminEditor(): boolean {
     }, 0);
   }
 
-  function setEditorMode(mode: "edit" | "preview"): void {
+  function currentEditorMode(): "edit" | "preview" {
+    return workspace?.dataset.mode === "preview" ? "preview" : "edit";
+  }
+
+  function readPageScroll(): number {
+    return window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0;
+  }
+
+  function writePageScroll(top: number): void {
+    document.documentElement.style.overflowAnchor = "none";
+    window.scrollTo(0, top);
+    document.documentElement.scrollTop = top;
+    document.body.scrollTop = top;
+  }
+
+  function restoreEditorScroll(): void {
+    const top = editorScrollY;
+    const apply = () => writePageScroll(top);
+    apply();
+    window.requestAnimationFrame(() => {
+      apply();
+      window.requestAnimationFrame(apply);
+    });
+    // The tab click focuses the Edit control and the browser scrolls that
+    // control into view after this handler. Put the form back afterward.
+    window.setTimeout(apply, 0);
+    window.setTimeout(apply, 50);
+  }
+
+  function setEditorMode(mode: "edit" | "preview", options?: { restoreEditorScroll?: boolean }): void {
+    const current = currentEditorMode();
+    if (current === "edit" && mode !== "edit") {
+      editorScrollY = readPageScroll();
+      if (workspace) workspace.dataset.editorScroll = String(editorScrollY);
+    }
     if (workspace) workspace.dataset.mode = mode;
     document.getElementById("helpHubModeEdit")?.setAttribute("aria-selected", mode === "edit" ? "true" : "false");
     document
       .getElementById("helpHubModePreview")
       ?.setAttribute("aria-selected", mode === "preview" ? "true" : "false");
+    if (mode === "edit" && options?.restoreEditorScroll) {
+      const saved = Number(workspace?.dataset.editorScroll);
+      if (Number.isFinite(saved)) editorScrollY = saved;
+      restoreEditorScroll();
+    }
+    if (mode === "preview") {
+      document.querySelector(".help-hub-edit__modes")?.scrollIntoView({ block: "nearest", behavior: "auto" });
+    }
   }
 
   async function refreshLivePreview(): Promise<void> {
@@ -981,8 +1022,26 @@ export function initHelpHubAdminEditor(): boolean {
   if (previewFrame instanceof HTMLIFrameElement) {
     previewFrame.addEventListener("load", () => bindPreviewFrame(previewFrame));
   }
-  document.getElementById("helpHubModeEdit")?.addEventListener("click", () => setEditorMode("edit"));
-  document.getElementById("helpHubModePreview")?.addEventListener("click", () => setEditorMode("preview"));
+  const editTab = document.getElementById("helpHubModeEdit");
+  const previewTab = document.getElementById("helpHubModePreview");
+  if (editTab instanceof HTMLButtonElement && editTab.dataset.modeBound !== "1") {
+    editTab.dataset.modeBound = "1";
+    // Keep the mouse click from focusing the tab and dragging the page to it.
+    editTab.addEventListener("mousedown", (event) => event.preventDefault());
+    editTab.addEventListener("click", () => {
+      setEditorMode("edit", { restoreEditorScroll: true });
+    });
+  }
+  if (previewTab instanceof HTMLButtonElement && previewTab.dataset.modeBound !== "1") {
+    previewTab.dataset.modeBound = "1";
+    previewTab.addEventListener("mousedown", (event) => event.preventDefault());
+    previewTab.addEventListener("click", () => {
+      commitExplanationEdits();
+      syncTryStepsStore();
+      setEditorMode("preview");
+      void refreshLivePreview();
+    });
+  }
   document.querySelectorAll<HTMLButtonElement>("[data-preview-audience]").forEach((button) => {
     button.addEventListener("click", () => {
       const next = button.dataset.previewAudience === "member" ? "member" : "visitor";
@@ -990,6 +1049,8 @@ export function initHelpHubAdminEditor(): boolean {
       document.querySelectorAll<HTMLButtonElement>("[data-preview-audience]").forEach((other) => {
         other.setAttribute("aria-pressed", other === button ? "true" : "false");
       });
+      commitExplanationEdits();
+      syncTryStepsStore();
       void refreshLivePreview();
     });
   });
