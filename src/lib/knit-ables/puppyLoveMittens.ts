@@ -1,3 +1,4 @@
+import { glossarySlugForId } from "../glossary/glossaryTooltipHydrate";
 import { PATTERNS_LANDING_BECOME_MEMBER_HREF } from "../patterns/patternsLandingCta";
 import { getStitchCatalogItems } from "../stitch-data";
 import { KNIT_ABLE_AFFILIATE_REL } from "./links";
@@ -72,9 +73,27 @@ export const PUPPY_LOVE_MITTENS_OWN_PATTERN_LABEL = "original Knit Picks pattern
 export const PUPPY_LOVE_MITTENS_OWN_MIDDLE = ", or try our ";
 export const PUPPY_LOVE_MITTENS_OWN_STITCH_LABEL = "Puppy stitch pattern";
 export const PUPPY_LOVE_MITTENS_OWN_AFTER =
-  ". Our puppy is 24 stitches wide and 27 rows tall. Before you start, check that the design fits across the back of your mitten.";
+  ". Our puppy is 24 stitches wide and 27 rows tall.";
+
+/** Glossary entry “Duplicate Stitch”. Video 425 stays a member video on that entry. */
+export const PUPPY_LOVE_MITTENS_DUPLICATE_STITCH_GLOSSARY_ID = 1795984552361;
+
+const duplicateStitchSlug = glossarySlugForId(PUPPY_LOVE_MITTENS_DUPLICATE_STITCH_GLOSSARY_ID);
+if (!duplicateStitchSlug) {
+  throw new Error("Duplicate Stitch glossary entry is missing.");
+}
+
+export const PUPPY_LOVE_MITTENS_DUPLICATE_STITCH_HREF = `/glossary/${duplicateStitchSlug}/`;
+
+export const PUPPY_LOVE_MITTENS_OWN_SECOND_BEFORE =
+  "I’d knit the mittens in a solid color, then add the puppy to the back of each mitten with ";
+export const PUPPY_LOVE_MITTENS_OWN_GLOSSARY_LABEL = "duplicate stitch";
+export const PUPPY_LOVE_MITTENS_OWN_SECOND_AFTER =
+  ". Before you start, count the stitches across the back of your mitten to make sure the puppy you choose will fit.";
 
 export const PUPPY_LOVE_MITTENS_MACHINE_INTRO = `${PUPPY_LOVE_MITTENS_OWN_BEFORE}${PUPPY_LOVE_MITTENS_OWN_PATTERN_LABEL}${PUPPY_LOVE_MITTENS_OWN_MIDDLE}${PUPPY_LOVE_MITTENS_OWN_STITCH_LABEL}${PUPPY_LOVE_MITTENS_OWN_AFTER}`;
+
+export const PUPPY_LOVE_MITTENS_OWN_SECOND = `${PUPPY_LOVE_MITTENS_OWN_SECOND_BEFORE}${PUPPY_LOVE_MITTENS_OWN_GLOSSARY_LABEL}${PUPPY_LOVE_MITTENS_OWN_SECOND_AFTER}`;
 
 export const PUPPY_LOVE_MITTENS_MACHINE_FOLLOW =
   "Use the Knit It Now Mitten Pattern Builder to get stitch and row counts for your size and gauge. If you’re knitting for a baby, check the finished measurements in the Knit Picks pattern against the sizes available in the builder before you start.";
