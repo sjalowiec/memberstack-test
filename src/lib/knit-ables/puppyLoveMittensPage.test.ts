@@ -122,9 +122,11 @@ describe("Puppy Love Mittens Knit-able page", () => {
     expect(pageSource).toContain("alt={heroImage.alt}");
     expect(pageSource).not.toContain("knitpicks.com");
     expect(PUPPY_LOVE_MITTENS_TAGLINE).toBe(
-      "A little pair of mittens for a little dog lover.",
+      "Cute-as-can-be mittens for a dog lover",
     );
-    expect(PUPPY_LOVE_MITTENS_INTRO).toContain("Ashleigh Wempe");
+    expect(PUPPY_LOVE_MITTENS_INTRO).toBe(
+      "These special mittens by Ashleigh Wempe feature a puppy motif. The hand-knitting pattern comes in 6-, 12-, and 18-month sizes and calls for Knit Picks Palette, a fingering-weight wool.",
+    );
     expect(PUPPY_LOVE_MITTENS_PATTERN_COPY).toBe(
       "The Knit Picks pattern supplies the puppy chart.",
     );

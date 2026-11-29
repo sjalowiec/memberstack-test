@@ -14,10 +14,10 @@ export const PUPPY_LOVE_MITTENS_TITLE = "Puppy Love Mittens";
 export const PUPPY_LOVE_MITTENS_EYEBROW = "Hand to Machine Inspiration";
 
 export const PUPPY_LOVE_MITTENS_TAGLINE =
-  "A little pair of mittens for a little dog lover.";
+  "Cute-as-can-be mittens for a dog lover";
 
 export const PUPPY_LOVE_MITTENS_INTRO =
-  "These tiny mittens by Ashleigh Wempe have a puppy motif, two-color ribbing, and an I-cord edge. The hand-knitting pattern comes in 6-, 12-, and 18-month sizes and calls for Knit Picks Palette, a fingering-weight wool.";
+  "These special mittens by Ashleigh Wempe feature a puppy motif. The hand-knitting pattern comes in 6-, 12-, and 18-month sizes and calls for Knit Picks Palette, a fingering-weight wool.";
 
 export const PUPPY_LOVE_MITTENS_DESCRIPTION =
   "Knit a pair of mittens by machine, then add a puppy motif with duplicate stitch.";
