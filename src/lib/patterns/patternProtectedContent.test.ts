@@ -63,9 +63,9 @@ describe("protected pattern markup (no flash / fail closed)", () => {
       expect(src).toMatch(/SleevelessPatternMemberGate/);
     }
     const catalog = readFileSync(resolve(root, "src/pages/patterns/index.astro"), "utf8");
-    expect(catalog).toMatch(/title: 'Mittens'/);
+    expect(catalog.match(/title: 'Mittens'/g)).toEqual(["title: 'Mittens'"]);
+    expect(catalog).toMatch(/href: '\/patterns\/mittens\/'/);
     expect(catalog).toMatch(/title: 'Triangle Scarf'/);
-    expect(catalog).not.toMatch(/href: '\/patterns\/mittens/);
   });
 
   it("gates the Sideways V-Neck builder and saved-pattern workspace behind the shared membership wrap", () => {

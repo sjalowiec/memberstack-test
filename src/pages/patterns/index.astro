@@ -101,6 +101,16 @@ const christmasStockingPattern = {
   pillRest: 'Stocking in 1 Builder',
 };
 
+const mittenPattern = {
+  title: 'Mittens',
+  href: '/patterns/mittens/',
+  image: '/images/patterns/mittens.png',
+  copy: 'A mirrored pair of mittens, with a slotted or gored thumb, from your gauge and hand measurements.',
+  button: 'Create your mittens',
+  pillCount: 2,
+  pillRest: 'Mittens in 1 Builder',
+};
+
 const sidewaysPattern = {
   title: 'Sideways Knit Sweater',
   // Public landing page. Cardigan and pullover are styles in this one builder.
@@ -115,6 +125,7 @@ const sidewaysPattern = {
 const sweaterPatterns = [
   sleevelessPattern,
   socksPattern,
+  mittenPattern,
   ...(hideChristmasStockingInCatalog ? [] : [christmasStockingPattern]),
   ...(hideDropShoulderInCatalog ? [] : [dropShoulderPattern]),
   ...(showSidewaysAsComingSoon ? [] : [sidewaysPattern]),
@@ -124,6 +135,7 @@ const availablePatterns = [
   sleevelessPattern,
   hatPattern,
   socksPattern,
+  mittenPattern,
   ...(hideChristmasStockingInCatalog ? [] : [christmasStockingPattern]),
   ...(hideDropShoulderInCatalog ? [] : [dropShoulderPattern]),
   ...(showSidewaysAsComingSoon ? [] : [sidewaysPattern]),
@@ -162,11 +174,6 @@ const comingSoonPatterns = [
     title: 'Triangle Scarf',
     image: '/images/patterns/triangle-scarf.png',
     copy: 'A point-to-point triangle scarf shaped from your gauge, depth, and length.',
-  },
-  {
-    title: 'Mittens',
-    image: '/images/patterns/mittens.png',
-    copy: 'A mirrored pair of mittens, with a slotted or gored thumb, from your gauge and hand measurements.',
   },
 ];
 ---
