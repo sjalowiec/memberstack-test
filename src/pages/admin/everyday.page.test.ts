@@ -24,6 +24,8 @@ const helpHub = readFileSync(resolve("src/pages/admin/help-hub.astro"), "utf8");
 const salesReport = readFileSync(resolve("src/pages/watson/sales/report.astro"), "utf8");
 const marketingCalendar = readFileSync(resolve("src/pages/admin/marketing-calendar.astro"), "utf8");
 const whatsNew = readFileSync(resolve("src/pages/watson/whats-new.astro"), "utf8");
+const tipOfTheWeek = readFileSync(resolve("src/pages/watson/tip-of-the-week.astro"), "utf8");
+const contactMessages = readFileSync(resolve("src/pages/watson/contact-messages/index.astro"), "utf8");
 const scheduleScript = readFileSync(resolve("src/scripts/watsonKnitAbleSchedule.ts"), "utf8");
 
 const cardOrder = [
@@ -34,6 +36,8 @@ const cardOrder = [
   'href="/watson/whats-new">Manage What’s New',
   'href="/admin/everyday/knit-ables">Manage Knit-ables',
   'href="/admin/help-hub">Manage Help Hub',
+  'href="/watson/tip-of-the-week">Tip of the Week Editor',
+  'href="/watson/contact-messages">Contact Messages',
 ];
 
 describe("Everyday Admin page", () => {
@@ -58,6 +62,10 @@ describe("Everyday Admin page", () => {
     expect(everyday).toContain("<h3>What’s New</h3>");
     expect(everyday).toContain("<h3>Knit-ables</h3>");
     expect(everyday).toContain("<h3>Help Hub</h3>");
+    expect(everyday).toContain("<h3>Tip of the Week Editor</h3>");
+    expect(everyday).toContain("<h3>Contact Messages</h3>");
+    expect(tipOfTheWeek).toContain('heading="Tip of the Week"');
+    expect(contactMessages).toContain('heading="Contact Messages"');
     expect(marketingCalendar).toContain("<h1>Marketing calendar</h1>");
     expect(marketingCalendar).toContain("KIN marketing calendar");
     expect(whatsNew).toContain('heading="What’s New"');
