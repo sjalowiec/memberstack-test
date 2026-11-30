@@ -1,4 +1,4 @@
-function formatPublishDate(isoDate: string): string {
+export function formatKnitAbleScheduleDateLabel(isoDate: string): string {
   const [year, month, day] = isoDate.split("-").map(Number);
   if (!year || !month || !day) return isoDate;
   return new Intl.DateTimeFormat("en-US", {
@@ -47,11 +47,46 @@ export function parseKnitAbleScheduleSaveResponse(
   return { ok: true, knitAble: record as KnitAbleScheduleSaveRecord };
 }
 
-async function savePublishDate(form: HTMLFormElement, publishDate: string | null): Promise<void> {
+export type KnitAbleScheduleRequestResult = {
+  responseOk: boolean;
+  body: unknown;
+};
+
+export type KnitAbleScheduleRequest = (
+  slug: string,
+  publishDate: string | null,
+) => Promise<KnitAbleScheduleRequestResult>;
+
+async function watsonScheduleRequest(
+  slug: string,
+  publishDate: string | null,
+): Promise<KnitAbleScheduleRequestResult> {
+  const response = await fetch(`/api/watson/knit-ables/${encodeURIComponent(slug)}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ publishDate }),
+  });
+  const text = await response.text();
+  let body: unknown = null;
+  try {
+    body = text ? JSON.parse(text) : null;
+  } catch {
+    body = text;
+  }
+  return { responseOk: response.ok, body };
+}
+
+async function savePublishDate(
+  form: HTMLFormElement,
+  publishDate: string | null,
+  request: KnitAbleScheduleRequest,
+  onSaved?: (record: KnitAbleScheduleSaveRecord) => void,
+): Promise<void> {
   const slug = form.dataset.knitAbleSlug || "";
   const feedback = form.querySelector<HTMLElement>("[data-knit-able-feedback]");
-  const status = form.closest("tr")?.querySelector<HTMLElement>("[data-knit-able-status]");
-  const dateLabel = form.closest("tr")?.querySelector<HTMLElement>("[data-knit-able-date]");
+  const row = form.closest<HTMLElement>("[data-knit-able-row]");
+  const status = row?.querySelector<HTMLElement>("[data-knit-able-status]");
+  const dateLabel = row?.querySelector<HTMLElement>("[data-knit-able-date]");
   const dateInput = form.querySelector<HTMLInputElement>('input[name="publishDate"]');
   const buttons = [...form.querySelectorAll<HTMLButtonElement>("button")];
 
@@ -70,19 +105,8 @@ async function savePublishDate(form: HTMLFormElement, publishDate: string | null
   show("Saving…", "success");
 
   try {
-    const response = await fetch(`/api/watson/knit-ables/${encodeURIComponent(slug)}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ publishDate }),
-    });
-    const text = await response.text();
-    let body: unknown = null;
-    try {
-      body = text ? JSON.parse(text) : null;
-    } catch {
-      body = text;
-    }
-    const result = parseKnitAbleScheduleSaveResponse(response.ok, body);
+    const pending = await request(slug, publishDate);
+    const result = parseKnitAbleScheduleSaveResponse(pending.responseOk, pending.body);
     if (!result.ok) {
       show(result.error, "error");
       return;
@@ -91,10 +115,11 @@ async function savePublishDate(form: HTMLFormElement, publishDate: string | null
     if (status) status.textContent = result.knitAble.statusLabel;
     if (dateLabel) {
       dateLabel.textContent = result.knitAble.publishDate
-        ? formatPublishDate(result.knitAble.publishDate)
+        ? formatKnitAbleScheduleDateLabel(result.knitAble.publishDate)
         : "No date";
     }
     show(result.knitAble.message, "success");
+    onSaved?.(result.knitAble);
   } catch {
     show("Could not save. Check your connection and try again.", "error");
   } finally {
@@ -104,18 +129,25 @@ async function savePublishDate(form: HTMLFormElement, publishDate: string | null
   }
 }
 
-export function initKnitAbleScheduleAdmin(root: ParentNode = document): void {
+export function initKnitAbleScheduleAdmin(
+  root: ParentNode = document,
+  options: {
+    request?: KnitAbleScheduleRequest;
+    onSaved?: (record: KnitAbleScheduleSaveRecord) => void;
+  } = {},
+): void {
+  const request = options.request ?? watsonScheduleRequest;
   root.querySelectorAll<HTMLFormElement>("[data-knit-able-schedule]").forEach((form) => {
     form.addEventListener("submit", (event) => {
       event.preventDefault();
       const dateInput = form.querySelector<HTMLInputElement>('input[name="publishDate"]');
       const value = dateInput?.value.trim() || null;
-      void savePublishDate(form, value);
+      void savePublishDate(form, value, request, options.onSaved);
     });
     form.querySelector<HTMLButtonElement>("[data-knit-able-clear]")?.addEventListener("click", () => {
       const dateInput = form.querySelector<HTMLInputElement>('input[name="publishDate"]');
       if (dateInput) dateInput.value = "";
-      void savePublishDate(form, null);
+      void savePublishDate(form, null, request, options.onSaved);
     });
   });
 }
