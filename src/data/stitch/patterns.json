@@ -2717,6 +2717,7 @@
    "stitchMultiple": "24x27",
    "punchcard": true,
    "lk150": false,
+   "downloadAccess": "public",
    "notes": "",
    "dateAdded": "2026-11-29 0:00:00"
  }

@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import glossaryData from "../../data/glossary.json";
 import videosPublic from "../../data/videos-public.json";
 import { resolveGlossaryCatalogVideos } from "../glossary/glossaryCatalogVideos";
-import { getFilesForPattern, getPatternById } from "../stitch-data";
+import { getFilesForPattern, getPatternById, stitchDownloadAccess } from "../stitch-data";
 import { KNIT_ABLE_AFFILIATE_REL } from "./links";
 import { KNIT_ABLES_CARDS } from "./knitAblesLanding";
 import { KNIT_ABLE_INITIAL_PUBLISH_DATES } from "./schedule";
@@ -208,12 +208,13 @@ describe("Puppy Love Mittens Knit-able page", () => {
     expect(pageSource).toContain("KnitAbleYarnCard");
   });
 
-  it("registers the Puppy stitch with its chart and member downloads", () => {
+  it("registers the Puppy stitch with its chart and public downloads", () => {
     const pattern = getPatternById(1317);
     expect(pattern?.title).toBe("Puppy");
     expect(pattern?.stitchMultiple).toBe("24x27");
     expect(pattern?.punchcard).toBe(true);
     expect(pattern?.techniqueId).toBe(11);
+    expect(stitchDownloadAccess(pattern)).toBe("public");
     const filenames = getFilesForPattern(1317).map((file) => file.filename);
     expect(filenames).toEqual(["puppy.stp", "puppy_punchcard.pdf"]);
     expect(existsSync(resolve("public/stitch-patterns/swatches/11/puppy.png"))).toBe(true);
