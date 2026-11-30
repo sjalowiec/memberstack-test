@@ -38,13 +38,24 @@ try {
 
   <div class="page-wrap knit-ables-landing">
     <header class="knit-ables-hero" aria-labelledby="knit-ables-heading">
-      <p class="knit-ables-eyebrow">Knit it Now</p>
-      <h1 id="knit-ables-heading">Hand → Machine</h1>
-      <p>
-        Hand-knitting designs provide inspiration for machine-knitting projects. Each one
-        shows how to get a similar look on your knitting machine, using a Knit It Now
-        Pattern Builder and your own gauge.
-      </p>
+      <div class="knit-ables-hero__lead">
+        <img
+          class="knit-ables-hero__logo"
+          src="/icons/hand-machine.svg"
+          alt=""
+          width="150"
+          height="150"
+        />
+        <div class="knit-ables-hero__text">
+          <p class="knit-ables-eyebrow">Knit it Now</p>
+          <h1 id="knit-ables-heading">Hand → Machine</h1>
+          <p>
+            Hand-knitting designs provide inspiration for machine-knitting projects. Each one
+            shows how to get a similar look on your knitting machine, using a Knit It Now
+            Pattern Builder and your own gauge.
+          </p>
+        </div>
+      </div>
     </header>
 
     {
@@ -106,8 +117,28 @@ try {
   }
 
   .knit-ables-hero {
-    max-width: 40rem;
     margin: 0.35rem 0 2.35rem;
+  }
+
+  .knit-ables-hero__lead {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    min-width: 0;
+  }
+
+  .knit-ables-hero__logo {
+    width: 96px;
+    height: auto;
+    flex: 0 0 auto;
+    display: block;
+    object-fit: contain;
+  }
+
+  .knit-ables-hero__text {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 40rem;
   }
 
   .knit-ables-eyebrow {
@@ -177,6 +208,18 @@ try {
     top: 0.35rem;
     right: 0.35rem;
     z-index: 2;
+  }
+
+  @media (max-width: 640px) {
+    .knit-ables-hero__lead {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .knit-ables-hero__logo {
+      width: 64px;
+    }
   }
 
   @media (min-width: 768px) {
