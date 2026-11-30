@@ -1,0 +1,151 @@
+---
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+
+export const prerender = false;
+
+Astro.response.headers.set("Cache-Control", "no-store");
+---
+
+<BaseLayout
+  title="Everyday Admin | Knit it Now"
+  description="Choose today's customer, sales, calendar, campaign, What's New, Knit-able, or Help Hub task."
+  bodyClass="admin-dash-body"
+>
+  <main class="page-wrap everyday-admin" id="everyday-admin">
+    <h1>Everyday Admin</h1>
+    <section aria-labelledby="everyday-today-heading">
+      <h2 id="everyday-today-heading">What do you want to do today?</h2>
+      <div class="everyday-admin__grid">
+        <article class="everyday-admin__card">
+          <h3>Customers</h3>
+          <a href="/watson/customers">Find a customer</a>
+        </article>
+        <article class="everyday-admin__card">
+          <h3>Sales</h3>
+          <a href="/watson/sales/report">View monthly sales report</a>
+        </article>
+        <article class="everyday-admin__card">
+          <h3>Marketing Calendar</h3>
+          <a href="/admin/marketing-calendar">View marketing calendar</a>
+        </article>
+        <article class="everyday-admin__card">
+          <h3>UTM Tracking</h3>
+          <a href="/admin/everyday/utm-tracking">Review campaign traffic</a>
+        </article>
+        <article class="everyday-admin__card">
+          <h3>What’s New</h3>
+          <a href="/watson/whats-new">Manage What’s New</a>
+        </article>
+        <article class="everyday-admin__card">
+          <h3>Knit-ables</h3>
+          <a href="/admin/everyday/knit-ables">Manage Knit-ables</a>
+        </article>
+        <article class="everyday-admin__card">
+          <h3>Help Hub</h3>
+          <a href="/admin/help-hub">Manage Help Hub</a>
+        </article>
+        <article class="everyday-admin__card">
+          <h3>Tip of the Week Editor</h3>
+          <a href="/watson/tip-of-the-week">Tip of the Week Editor</a>
+        </article>
+        <article class="everyday-admin__card">
+          <h3>Contact Messages</h3>
+          <a href="/watson/contact-messages">Contact Messages</a>
+        </article>
+      </div>
+    </section>
+  </main>
+</BaseLayout>
+
+<style>
+  .everyday-admin.page-wrap {
+    max-width: 1000px;
+  }
+
+  .everyday-admin h1 {
+    margin: 0 0 1.25rem;
+    font-size: 1.65rem;
+    font-weight: 700;
+    color: #243015;
+    line-height: 1.2;
+  }
+
+  #everyday-today-heading {
+    margin: 0 0 0.85rem;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #243015;
+  }
+
+  .everyday-admin__grid {
+    display: grid;
+    gap: 0.85rem;
+    grid-template-columns: 1fr;
+  }
+
+  @media (min-width: 640px) {
+    .everyday-admin__grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (min-width: 900px) {
+    .everyday-admin__grid {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+
+  .everyday-admin__card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.65rem;
+    padding: 1rem 1.1rem;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    box-sizing: border-box;
+    min-height: 5.5rem;
+    transition:
+      border-color 0.15s ease,
+      box-shadow 0.15s ease;
+  }
+
+  .everyday-admin__card:hover {
+    border-color: #cbd5e1;
+    box-shadow: 0 4px 14px rgba(36, 48, 21, 0.08);
+  }
+
+  .everyday-admin__card:has(a:focus-visible) {
+    outline: 2px solid #3f6212;
+    outline-offset: 2px;
+  }
+
+  .everyday-admin__card h3 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+    color: #1e293b;
+    line-height: 1.3;
+  }
+
+  .everyday-admin__card:hover h3 {
+    color: #3f6212;
+  }
+
+  .everyday-admin__card a {
+    color: #3f6212;
+    font-weight: 600;
+  }
+
+  .everyday-admin__card a:focus-visible {
+    outline: none;
+  }
+
+  .everyday-admin__card a::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+</style>

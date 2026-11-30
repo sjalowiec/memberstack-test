@@ -1,0 +1,598 @@
+---
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import {
+  KNIT_ABLE_EMAIL_DATE_LABEL,
+  KNIT_ABLE_EMAIL_TRACKING_NOTE,
+} from "../../../lib/knit-ables/emailTracking";
+import { loadEverydayKnitAbleAdmin } from "../../../lib/knit-ables/everydayStore";
+import {
+  formatKnitAblePublishDate,
+  KNIT_ABLE_PUBLIC_HOUR_LABEL,
+  KNIT_ABLE_TIME_ZONE,
+} from "../../../lib/knit-ables/schedule";
+
+export const prerender = false;
+
+Astro.response.headers.set("Cache-Control", "no-store");
+
+let loadError: string | null = null;
+let model: Awaited<ReturnType<typeof loadEverydayKnitAbleAdmin>> | null = null;
+
+try {
+  model = await loadEverydayKnitAbleAdmin();
+} catch (error) {
+  console.error(
+    "[everyday] Knit-able admin failed to load:",
+    error instanceof Error ? error.message : "unknown error",
+  );
+  loadError =
+    error instanceof Error ? error.message : "Unable to load Knit-ables.";
+}
+
+const featuredTitle = model?.feature.display.title ?? "";
+---
+
+<BaseLayout
+  title="Knit-ables | Knit it Now"
+  description="Find a Knit-able, check whether it is live, see the homepage feature, and record the announcement email."
+>
+  <main class="page-wrap everyday-admin" id="everyday-knit-ables">
+    <p class="everyday-admin__back">
+      <a href="/admin/everyday">Everyday Admin</a>
+    </p>
+    <h1>Knit-ables</h1>
+    {
+      loadError ? (
+        <p class="everyday-admin__alert" role="alert">
+          {loadError}
+        </p>
+      ) : model ? (
+        <>
+          <p class="everyday-featured">
+            Featured on homepage: <strong data-featured-title>{featuredTitle}</strong>
+            <a href="/" target="_blank" rel="noopener">View homepage</a>
+            <button
+              class="everyday-text-button"
+              type="button"
+              data-feature-builtin
+              hidden={!model.feature.savedSlug}
+            >
+              Use the built-in homepage feature
+            </button>
+            <span data-featured-note hidden={!model.feature.note}>{model.feature.note ?? ""}</span>
+            <span data-feature-line-feedback hidden></span>
+          </p>
+          <label class="everyday-admin__search">
+            Search
+            <input
+              id="knit-able-search"
+              type="search"
+              autocomplete="off"
+              placeholder="Title, status, or publish date"
+            />
+          </label>
+          <p data-search-empty hidden>No Knit-ables match that search.</p>
+          <div class="everyday-table-wrap">
+            <table class="everyday-table">
+              <thead>
+                <tr>
+                  <th>Title</th>
+                  <th>Status and publish date</th>
+                  <th>Email</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              {
+                model.rows.map((row) => (
+                  <tbody
+                    data-knit-able-row={row.slug}
+                    data-title={row.title}
+                    data-publication-status={row.status}
+                    data-search={row.searchText}
+                  >
+                    <tr>
+                      <td>{row.title}</td>
+                      <td>
+                        <strong data-knit-able-status>{row.statusLabel}</strong>
+                        <div data-knit-able-date>
+                          {row.publishDate ? formatKnitAblePublishDate(row.publishDate) : "No date"}
+                        </div>
+                      </td>
+                      <td data-email-column>
+                        {row.emailSendDate ? formatKnitAblePublishDate(row.emailSendDate) : "No date recorded"}
+                      </td>
+                      <td class="everyday-actions">
+                        <a href={row.previewPath} target="_blank" rel="noopener">
+                          Preview
+                        </a>
+                        <button
+                          class="everyday-text-button"
+                          type="button"
+                          data-manage-toggle
+                          aria-expanded="false"
+                        >
+                          Manage
+                        </button>
+                      </td>
+                    </tr>
+                    <tr data-manage-panel hidden>
+                      <td colspan="4">
+                        <div class="everyday-manage__panel">
+                            <form data-knit-able-schedule data-knit-able-slug={row.slug}>
+                              <label>
+                                Publish date
+                                <input
+                                  type="date"
+                                  name="publishDate"
+                                  value={row.publishDate ?? ""}
+                                  min="2000-01-01"
+                                  max="2100-12-31"
+                                />
+                              </label>
+                              <p class="everyday-admin__hint">
+                                {KNIT_ABLE_PUBLIC_HOUR_LABEL} ({KNIT_ABLE_TIME_ZONE})
+                              </p>
+                              <div class="everyday-admin__actions">
+                                <button class="kbm-btn kbm-btn-primary" type="submit">
+                                  Save publish date
+                                </button>
+                                <button
+                                  class="kbm-btn kbm-btn-outline"
+                                  type="button"
+                                  data-knit-able-clear
+                                >
+                                  Clear date
+                                </button>
+                              </div>
+                              <p class="everyday-admin__feedback" data-knit-able-feedback hidden></p>
+                            </form>
+                            <form data-knit-able-email data-knit-able-slug={row.slug}>
+                              <label>
+                                {KNIT_ABLE_EMAIL_DATE_LABEL}
+                                <input
+                                  type="date"
+                                  name="emailSendDate"
+                                  value={row.emailSendDate ?? ""}
+                                  min="2000-01-01"
+                                  max="2100-12-31"
+                                />
+                              </label>
+                              <p class="everyday-admin__hint">{KNIT_ABLE_EMAIL_TRACKING_NOTE}</p>
+                              <label>
+                                ActiveCampaign campaign link
+                                <input
+                                  type="url"
+                                  name="emailCampaignUrl"
+                                  value={row.emailCampaignUrl ?? ""}
+                                  placeholder="https://"
+                                  autocomplete="off"
+                                />
+                              </label>
+                              <a
+                                data-email-campaign
+                                href={row.campaignHref || undefined}
+                                hidden={!row.campaignHref}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                              >
+                                Open campaign link
+                              </a>
+                              <div class="everyday-admin__actions">
+                                <button class="kbm-btn kbm-btn-primary" type="submit">
+                                  Save email record
+                                </button>
+                                <button class="kbm-btn kbm-btn-outline" type="button" data-email-clear>
+                                  Clear email record
+                                </button>
+                              </div>
+                              <p class="everyday-admin__feedback" data-email-feedback hidden></p>
+                            </form>
+                            {
+                              row.status === "published" ? (
+                                <div class="everyday-admin__actions">
+                                  <button
+                                    class="kbm-btn kbm-btn-outline"
+                                    type="button"
+                                    data-feature-slug={row.slug}
+                                  >
+                                    Feature on homepage
+                                  </button>
+                                </div>
+                              ) : null
+                            }
+                            <p class="everyday-admin__feedback" data-feature-feedback hidden></p>
+                          </div>
+                        </td>
+                      </tr>
+                    </tbody>
+                  ))
+                }
+            </table>
+          </div>
+        </>
+      ) : null
+    }
+  </main>
+</BaseLayout>
+
+<script>
+  import { fetchAdminJson } from "../../../lib/admin/adminAuthClient";
+  import {
+    formatKnitAbleScheduleDateLabel,
+    initKnitAbleScheduleAdmin,
+    type KnitAbleScheduleSaveRecord,
+  } from "../../../scripts/watsonKnitAbleSchedule";
+
+  type FeatureRecord = {
+    slug?: string;
+    title?: string;
+    href?: string;
+    sourceLabel?: string;
+    statusLabel?: string;
+    publishDateLabel?: string;
+    note?: string | null;
+    savedSlug?: string | null;
+  };
+
+  type EmailRecord = {
+    slug?: string;
+    emailSendDate?: string | null;
+    emailCampaignUrl?: string | null;
+    emailSendDateLabel?: string;
+    campaignHref?: string | null;
+  };
+
+  const search = document.querySelector<HTMLInputElement>("#knit-able-search");
+  const searchEmpty = document.querySelector<HTMLElement>("[data-search-empty]");
+  const featureLineFeedback = document.querySelector<HTMLElement>("[data-feature-line-feedback]");
+  const builtinButton = document.querySelector<HTMLButtonElement>("[data-feature-builtin]");
+
+  function rows(): HTMLElement[] {
+    return [...document.querySelectorAll<HTMLElement>("[data-knit-able-row]")];
+  }
+
+  function applySearch(): void {
+    const needle = search?.value.trim().toLowerCase() ?? "";
+    let visible = 0;
+    for (const row of rows()) {
+      const match = !needle || (row.dataset.search || "").includes(needle);
+      row.hidden = !match;
+      if (match) visible += 1;
+    }
+    if (searchEmpty) searchEmpty.hidden = visible !== 0;
+  }
+
+  function showFeedback(target: HTMLElement | null, message: string, kind: "success" | "error"): void {
+    if (!target) return;
+    target.textContent = message;
+    target.hidden = false;
+    target.setAttribute("role", kind === "error" ? "alert" : "status");
+  }
+
+  function refreshSearchText(record: KnitAbleScheduleSaveRecord): void {
+    const row = document.querySelector<HTMLElement>(
+      `[data-knit-able-row="${CSS.escape(record.slug)}"]`,
+    );
+    if (!row) return;
+    row.dataset.publicationStatus = record.status;
+    const formatted = record.publishDate
+      ? formatKnitAbleScheduleDateLabel(record.publishDate)
+      : "No date";
+    row.dataset.search = [row.dataset.title || "", record.statusLabel, record.publishDate || "", formatted]
+      .join(" ")
+      .toLowerCase();
+    const featureButton = row.querySelector<HTMLButtonElement>("[data-feature-slug]");
+    if (featureButton) featureButton.hidden = record.status !== "published";
+    applySearch();
+  }
+
+  function applyFeature(feature: FeatureRecord): void {
+    const title = document.querySelector<HTMLElement>("[data-featured-title]");
+    const note = document.querySelector<HTMLElement>("[data-featured-note]");
+    if (title && feature.title) title.textContent = feature.title;
+    if (note) {
+      note.textContent = feature.note || "";
+      note.hidden = !feature.note;
+    }
+    if (builtinButton) builtinButton.hidden = !feature.savedSlug;
+  }
+
+  async function saveFeature(slug: string | null, feedback: HTMLElement | null): Promise<void> {
+    const buttons = [
+      ...document.querySelectorAll<HTMLButtonElement>("[data-feature-slug], [data-feature-builtin]"),
+    ];
+    buttons.forEach((button) => {
+      button.disabled = true;
+    });
+    showFeedback(feedback, "Saving…", "success");
+    try {
+      const result = await fetchAdminJson<{ feature?: FeatureRecord }>(
+        "/api/admin/everyday/knit-ables/featured",
+        { method: "POST", body: { slug } },
+      );
+      if (!result.ok || !result.data.feature) {
+        showFeedback(feedback, result.error || "Could not save the homepage feature.", "error");
+        return;
+      }
+      applyFeature(result.data.feature);
+      const title = result.data.feature.title || "The Knit-able";
+      showFeedback(
+        feedback,
+        slug
+          ? `Saved. The homepage is showing ${title}.`
+          : "Saved. The homepage is using the built-in feature.",
+        "success",
+      );
+    } catch {
+      showFeedback(feedback, "Could not save. Check your connection and try again.", "error");
+    } finally {
+      buttons.forEach((button) => {
+        button.disabled = false;
+      });
+    }
+  }
+
+  function emailColumnText(email: EmailRecord): string {
+    if (!email.emailSendDate) return "No date recorded";
+    return email.emailSendDateLabel || "No date recorded";
+  }
+
+  async function saveEmail(form: HTMLFormElement, clear: boolean): Promise<void> {
+    const slug = form.dataset.knitAbleSlug || "";
+    const feedback = form.querySelector<HTMLElement>("[data-email-feedback]");
+    const dateInput = form.querySelector<HTMLInputElement>('input[name="emailSendDate"]');
+    const urlInput = form.querySelector<HTMLInputElement>('input[name="emailCampaignUrl"]');
+    const link = form.querySelector<HTMLAnchorElement>("[data-email-campaign]");
+    const column = form.closest<HTMLElement>("[data-knit-able-row]")?.querySelector<HTMLElement>(
+      "[data-email-column]",
+    );
+    const buttons = [...form.querySelectorAll<HTMLButtonElement>("button")];
+    buttons.forEach((button) => {
+      button.disabled = true;
+    });
+    showFeedback(feedback, "Saving…", "success");
+    try {
+      const result = await fetchAdminJson<{ email?: EmailRecord }>(
+        `/api/admin/everyday/knit-ables/${encodeURIComponent(slug)}`,
+        {
+          method: "PATCH",
+          body: {
+            emailSendDate: clear ? null : dateInput?.value.trim() || null,
+            emailCampaignUrl: clear ? null : urlInput?.value.trim() || null,
+          },
+        },
+      );
+      if (!result.ok || !result.data.email) {
+        showFeedback(feedback, result.error || "Could not save the email record.", "error");
+        return;
+      }
+      const email = result.data.email;
+      if (dateInput) dateInput.value = email.emailSendDate ?? "";
+      if (urlInput) urlInput.value = email.emailCampaignUrl ?? "";
+      if (column) column.textContent = emailColumnText(email);
+      if (link) {
+        if (email.campaignHref) {
+          link.href = email.campaignHref;
+          link.hidden = false;
+        } else {
+          link.removeAttribute("href");
+          link.hidden = true;
+        }
+      }
+      showFeedback(feedback, "Saved. This email date is manually tracked.", "success");
+    } catch {
+      showFeedback(feedback, "Could not save. Check your connection and try again.", "error");
+    } finally {
+      buttons.forEach((button) => {
+        button.disabled = false;
+      });
+    }
+  }
+
+  search?.addEventListener("input", () => applySearch());
+
+  document.querySelectorAll<HTMLButtonElement>("[data-manage-toggle]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const panel = button
+        .closest<HTMLElement>("[data-knit-able-row]")
+        ?.querySelector<HTMLElement>("[data-manage-panel]");
+      if (!panel) return;
+      const willOpen = panel.hidden;
+      panel.hidden = !willOpen;
+      button.setAttribute("aria-expanded", willOpen ? "true" : "false");
+    });
+  });
+
+  initKnitAbleScheduleAdmin(document, {
+    request: async (slug, publishDate) => {
+      const result = await fetchAdminJson<{ knitAble?: KnitAbleScheduleSaveRecord }>(
+        `/api/admin/everyday/knit-ables/${encodeURIComponent(slug)}`,
+        { method: "PATCH", body: { publishDate } },
+      );
+      if (!result.ok) return { responseOk: false, body: { error: result.error } };
+      return { responseOk: true, body: result.data };
+    },
+    onSaved: refreshSearchText,
+  });
+
+  document.querySelectorAll<HTMLButtonElement>("[data-feature-slug]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const feedback = button
+        .closest<HTMLElement>("[data-knit-able-row]")
+        ?.querySelector<HTMLElement>("[data-feature-feedback]") ?? null;
+      void saveFeature(button.dataset.featureSlug || null, feedback);
+    });
+  });
+
+  builtinButton?.addEventListener("click", () => {
+    void saveFeature(null, featureLineFeedback);
+  });
+
+  document.querySelectorAll<HTMLFormElement>("[data-knit-able-email]").forEach((form) => {
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      void saveEmail(form, false);
+    });
+    form.querySelector<HTMLButtonElement>("[data-email-clear]")?.addEventListener("click", () => {
+      void saveEmail(form, true);
+    });
+  });
+</script>
+
+<style>
+  .everyday-admin.page-wrap {
+    max-width: 72rem;
+  }
+
+  .everyday-admin__back {
+    margin: 0 0 0.75rem;
+  }
+
+  .everyday-admin__back a,
+  .everyday-featured a,
+  .everyday-text-button,
+  .everyday-actions > a {
+    color: #3f6212;
+    font-weight: 600;
+  }
+
+  .everyday-admin h1 {
+    margin-bottom: 0.35rem;
+  }
+
+  .everyday-featured {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.85rem;
+    align-items: baseline;
+    margin: 0 0 0.85rem;
+  }
+
+  .everyday-text-button {
+    border: 0;
+    padding: 0;
+    background: none;
+    font: inherit;
+    cursor: pointer;
+    text-decoration: underline;
+  }
+
+  .everyday-admin__search {
+    display: grid;
+    gap: 0.3rem;
+    max-width: 22rem;
+    margin-bottom: 0.75rem;
+    font-weight: 700;
+  }
+
+  .everyday-table-wrap {
+    overflow-x: auto;
+  }
+
+  .everyday-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+  }
+
+  .everyday-table th,
+  .everyday-table td {
+    padding: 0.55rem 0.65rem;
+    text-align: left;
+    border-bottom: 1px solid #e2e8f0;
+    vertical-align: top;
+  }
+
+  .everyday-table th {
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: #64748b;
+    white-space: nowrap;
+  }
+
+  .everyday-table td {
+    color: #334155;
+  }
+
+  .everyday-table td[data-email-column] {
+    white-space: nowrap;
+  }
+
+  .everyday-table tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  .everyday-table tbody[hidden] {
+    display: none;
+  }
+
+  .everyday-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: baseline;
+    white-space: nowrap;
+  }
+
+  .everyday-table tr[data-manage-panel] td {
+    background: #f8fafc;
+    padding-top: 0.75rem;
+    padding-bottom: 0.9rem;
+  }
+
+  .everyday-manage__panel {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: 1rem 1.5rem;
+    align-items: start;
+  }
+
+  .everyday-manage label {
+    display: grid;
+    gap: 0.3rem;
+    font-weight: 700;
+  }
+
+  .everyday-manage input {
+    width: 100%;
+    font: inherit;
+    font-weight: 400;
+    padding: 0.4rem 0.55rem;
+  }
+
+  .everyday-admin__hint,
+  [data-knit-able-date] {
+    margin: 0.2rem 0 0;
+    color: #475569;
+    font-size: 0.85rem;
+    font-weight: 400;
+  }
+
+  .everyday-admin__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.55rem;
+  }
+
+  .everyday-admin__actions .kbm-btn {
+    margin: 0;
+  }
+
+  .everyday-admin__feedback {
+    margin: 0.55rem 0 0;
+  }
+
+  .everyday-admin__alert {
+    color: #9f1239;
+    font-weight: 700;
+  }
+
+  .everyday-admin__search input {
+    font: inherit;
+    font-weight: 400;
+    padding: 0.4rem 0.55rem;
+  }
+</style>
