@@ -1,0 +1,156 @@
+---
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import { loadUtmCampaignReport, utmTrackingCard } from "../../../lib/analytics/utmCampaignReport";
+
+export const prerender = false;
+
+Astro.response.headers.set("Cache-Control", "no-store");
+
+const utmCard = utmTrackingCard(loadUtmCampaignReport());
+---
+
+<BaseLayout
+  title="UTM Tracking | Knit it Now"
+  description="Review campaign links, visit status, and the Analytics campaign report."
+>
+  <main class="page-wrap everyday-admin" id="everyday-utm">
+    <p class="everyday-admin__back">
+      <a href="/admin/everyday">Everyday Admin</a>
+    </p>
+    <h1 id="everyday-utm-heading">{utmCard.title}</h1>
+    <section class="everyday-utm" aria-labelledby="everyday-utm-heading" data-utm-tracking>
+      <p class="everyday-utm__campaign">{utmCard.campaign}</p>
+      <ul class="everyday-utm__links">
+        {
+          utmCard.links.map((link) => (
+            <li>
+              <a href={link.href} target="_blank" rel="noopener noreferrer">
+                {link.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+      {
+        utmCard.status === "ready" ? (
+          <>
+            <p>{utmCard.windowLabel}</p>
+            {utmCard.rows.length ? (
+              <table>
+                <thead>
+                  <tr>
+                    <th>{utmCard.columns.campaign}</th>
+                    <th>{utmCard.columns.source}</th>
+                    <th>{utmCard.columns.visits}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {utmCard.rows.map((row) => (
+                    <tr>
+                      <td>{row.campaign}</td>
+                      <td>{row.source}</td>
+                      <td>{row.visits}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : (
+              <p>{utmCard.emptyMessage}</p>
+            )}
+          </>
+        ) : (
+          <>
+            <p data-utm-status="unavailable">
+              Visits: {utmCard.visitsLabel}
+            </p>
+            <p class="everyday-utm__note">{utmCard.message}</p>
+            <p class="everyday-utm__note">{utmCard.note}</p>
+          </>
+        )
+      }
+      <a class="everyday-utm__report" href={utmCard.reportHref} target="_blank" rel="noopener noreferrer">
+        {utmCard.reportLinkLabel}
+      </a>
+    </section>
+  </main>
+</BaseLayout>
+
+<style>
+  .everyday-admin.page-wrap {
+    max-width: 72rem;
+  }
+
+  .everyday-admin__back {
+    margin: 0 0 0.75rem;
+  }
+
+  .everyday-admin__back a {
+    color: #3f6212;
+    font-weight: 600;
+  }
+
+  .everyday-admin h1 {
+    margin-bottom: 0.85rem;
+  }
+
+  .everyday-utm {
+    max-width: 32rem;
+    margin: 0 0 0.9rem;
+    padding: 0.7rem 0.85rem;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.5rem;
+  }
+
+  .everyday-utm p,
+  .everyday-utm__note {
+    margin: 0.2rem 0 0;
+  }
+
+  .everyday-utm__note {
+    color: #475569;
+    font-size: 0.85rem;
+  }
+
+  .everyday-utm__campaign {
+    margin: 0.15rem 0 0.35rem;
+    font-weight: 700;
+  }
+
+  .everyday-utm__links {
+    margin: 0;
+    padding-left: 1.1rem;
+  }
+
+  .everyday-utm__links a,
+  .everyday-utm__report {
+    color: #3f6212;
+    font-weight: 600;
+  }
+
+  .everyday-utm__report {
+    display: inline-block;
+    margin-top: 0.45rem;
+  }
+
+  .everyday-utm table {
+    width: 100%;
+    margin-top: 0.45rem;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+  }
+
+  .everyday-utm th,
+  .everyday-utm td {
+    padding: 0.35rem 0.45rem 0.35rem 0;
+    text-align: left;
+    border-bottom: 1px solid #e2e8f0;
+  }
+
+  .everyday-utm th {
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: #64748b;
+  }
+</style>
