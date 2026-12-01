@@ -57,6 +57,31 @@ export const VIDEO_TRANSCRIPT_DOCUMENT_LIST_SQL = `
   FROM video_transcript_documents
 `;
 
+/**
+ * One video's paragraphs from the public or member document.
+ * The audit row is not selected, and the document body is not returned.
+ */
+export const VIDEO_TRANSCRIPT_PARAGRAPHS_SQL = `
+  SELECT
+    document::jsonb->>'generator' AS generator,
+    document::jsonb->>'kind' AS kind,
+    jsonb_typeof(document::jsonb->'records') AS records_type,
+    (
+      SELECT elem->'paragraphs'
+      FROM jsonb_array_elements(
+        CASE
+          WHEN jsonb_typeof(document::jsonb->'records') = 'array'
+          THEN document::jsonb->'records'
+          ELSE '[]'::jsonb
+        END
+      ) AS elem
+      WHERE elem->>'vimeoId' = $2
+      LIMIT 1
+    ) AS paragraphs
+  FROM video_transcript_documents
+  WHERE kind = $1
+`;
+
 export const VIDEO_TRANSCRIPT_FILE_LIST_SQL = `
   SELECT path, sha
   FROM video_transcript_files
@@ -342,6 +367,58 @@ type TranscriptArtifactLike = {
   kind?: string;
   records?: unknown;
 };
+
+type TranscriptParagraphRow = {
+  generator?: unknown;
+  kind?: unknown;
+  records_type?: unknown;
+  paragraphs?: unknown;
+};
+
+function paragraphsFromStoredValue(value: unknown): string[] | "invalid" {
+  let parsed = value;
+  if (typeof parsed === "string") {
+    try {
+      parsed = JSON.parse(parsed) as unknown;
+    } catch {
+      return "invalid";
+    }
+  }
+  if (!Array.isArray(parsed)) return [];
+  return parsed.filter((paragraph): paragraph is string => typeof paragraph === "string" && paragraph.trim().length > 0);
+}
+
+/**
+ * Paragraphs for one video.
+ * A missing or unreadable document uses the deployed paragraphs.
+ * A valid document that does not include the video returns none.
+ * Each call reads the database again, so an admin save is visible on the next request.
+ */
+export async function loadDisplayedTranscriptParagraphs(
+  kind: "public" | "member",
+  vimeoId: string,
+  bundledParagraphs: readonly string[],
+  query: TranscriptQuery = queryWatson as TranscriptQuery,
+): Promise<string[]> {
+  const bundled = bundledParagraphs.filter((paragraph) => typeof paragraph === "string" && paragraph.trim().length > 0);
+  if (!videoCatalogDatabaseEnabled()) return bundled;
+  const id = String(vimeoId ?? "").trim();
+  if (!/^\d+$/.test(id)) return [];
+  try {
+    const rows = (await query(VIDEO_TRANSCRIPT_PARAGRAPHS_SQL, [kind, id])) as TranscriptParagraphRow[];
+    const row = rows[0];
+    if (!row) return bundled;
+    if (row.generator !== CATALOG_TRANSCRIPT_GENERATOR || row.kind !== kind || row.records_type !== "array") {
+      return bundled;
+    }
+    if (row.paragraphs == null) return [];
+    const paragraphs = paragraphsFromStoredValue(row.paragraphs);
+    return paragraphs === "invalid" ? bundled : paragraphs;
+  } catch {
+    console.error("Stored transcripts could not be read. Using the deployed transcript.");
+    return bundled;
+  }
+}
 
 /** Prefer the stored generated document. The deployed file remains the fallback. */
 export async function loadDisplayedTranscriptArtifact<T extends TranscriptArtifactLike>(

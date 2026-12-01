@@ -10,7 +10,7 @@ import { resolveVideoDetailJumpLinks } from "../../lib/jumplinks/jumplinksByCont
 import { catalogVimeoIframePlayerId } from "../../lib/videos/catalogVideoEmbedSrc";
 import publicCatalogTranscripts from "../../data/transcripts/generated/public.json";
 import { paragraphsForVimeoId, type CatalogTranscriptArtifact } from "../../lib/transcripts/catalogTranscriptData";
-import { loadDisplayedTranscriptArtifact } from "../../lib/videos/videoTranscriptStore";
+import { loadDisplayedTranscriptParagraphs } from "../../lib/videos/videoTranscriptStore";
 import { catalogVideoPlaybackAccess } from "../../lib/videos/catalogVideoPlaybackAccess";
 import {
   loadCurrentFeaturedTipVideoContentId,
@@ -85,12 +85,14 @@ const isOpenPlayback = effectiveAccessLevel === "open";
 const ssrJumpLinks = isOpenPlayback ? resolvedJumpLinks.links : [];
 const enableVideoChapterControls = hasJumpLinks;
 
-const publicTranscriptArtifact = await loadDisplayedTranscriptArtifact(
-  "public",
-  publicCatalogTranscripts as CatalogTranscriptArtifact,
-);
+const bundledPublicParagraphs =
+  video && isOpenPlayback
+    ? paragraphsForVimeoId(publicCatalogTranscripts as CatalogTranscriptArtifact, vimeoId)
+    : [];
 const publicTranscriptParagraphs =
-  video && isOpenPlayback ? paragraphsForVimeoId(publicTranscriptArtifact, vimeoId) : [];
+  video && isOpenPlayback
+    ? await loadDisplayedTranscriptParagraphs("public", vimeoId, bundledPublicParagraphs)
+    : [];
 const ssrTranscriptSections = publicTranscriptParagraphs.map((text) => ({ text }));
 const hasGatedTranscript = Boolean(video) && !isOpenPlayback && vimeoId.length > 0;
 ---

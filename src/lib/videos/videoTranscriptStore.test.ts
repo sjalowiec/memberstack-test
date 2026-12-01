@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { describe, expect, it, vi } from "vitest";
 
 import { CATALOG_TRANSCRIPT_GENERATOR } from "../transcripts/catalogTranscriptData";
@@ -7,10 +10,12 @@ import {
   applyStoredTranscriptFileChanges,
   applyTranscriptFileEdits,
   generatedDocumentsFromChanges,
+  loadDisplayedTranscriptParagraphs,
   saveGeneratedTranscriptDocuments,
   transcriptListings,
   VIDEO_TRANSCRIPT_FILE_DELETE_SQL,
   VIDEO_TRANSCRIPT_FILE_UPSERT_SQL,
+  VIDEO_TRANSCRIPT_PARAGRAPHS_SQL,
 } from "./videoTranscriptStore";
 
 const MEMBER = "src/data/transcripts/generated/member.json";
@@ -144,5 +149,107 @@ describe("transcript database writes", () => {
       ),
     ).rejects.toThrow(/could not be stored/);
     expect(transaction).not.toHaveBeenCalled();
+  });
+});
+
+describe("one-video transcript reads", () => {
+  const bundled = ["Deployed public sentence."];
+
+  async function withDatabase<T>(run: () => Promise<T>): Promise<T> {
+    const previous = process.env.VIDEO_CATALOG_DB_IN_TEST;
+    process.env.VIDEO_CATALOG_DB_IN_TEST = "1";
+    try {
+      return await run();
+    } finally {
+      if (previous === undefined) delete process.env.VIDEO_CATALOG_DB_IN_TEST;
+      else process.env.VIDEO_CATALOG_DB_IN_TEST = previous;
+    }
+  }
+
+  function storedRow(kind: "public" | "member", paragraphs: unknown) {
+    return {
+      generator: CATALOG_TRANSCRIPT_GENERATOR,
+      kind,
+      records_type: "array",
+      paragraphs,
+    };
+  }
+
+  it("asks only for one audience and one video", () => {
+    expect(VIDEO_TRANSCRIPT_PARAGRAPHS_SQL).toContain("WHERE kind = $1");
+    expect(VIDEO_TRANSCRIPT_PARAGRAPHS_SQL).toContain("elem->>'vimeoId' = $2");
+    expect(VIDEO_TRANSCRIPT_PARAGRAPHS_SQL).not.toMatch(/SELECT\s+kind,\s+document/i);
+    expect(VIDEO_TRANSCRIPT_PARAGRAPHS_SQL).not.toContain("audit");
+  });
+
+  it("uses the deployed paragraphs without a query when the database is off", async () => {
+    const query = vi.fn();
+    const paragraphs = await loadDisplayedTranscriptParagraphs("public", "151859578", bundled, query);
+    expect(paragraphs).toEqual(bundled);
+    expect(query).not.toHaveBeenCalled();
+  });
+
+  it("returns the saved paragraphs immediately, including a later edit", async () => {
+    let current = ["First saved sentence."];
+    const query = vi.fn(async () => [storedRow("public", current)]);
+    await withDatabase(async () => {
+      await expect(loadDisplayedTranscriptParagraphs("public", "151859578", bundled, query)).resolves.toEqual([
+        "First saved sentence.",
+      ]);
+      current = ["Edited sentence."];
+      await expect(loadDisplayedTranscriptParagraphs("public", "151859578", bundled, query)).resolves.toEqual([
+        "Edited sentence.",
+      ]);
+    });
+    expect(query).toHaveBeenCalledTimes(2);
+    expect(query).toHaveBeenNthCalledWith(1, VIDEO_TRANSCRIPT_PARAGRAPHS_SQL, ["public", "151859578"]);
+    expect(query).toHaveBeenNthCalledWith(2, VIDEO_TRANSCRIPT_PARAGRAPHS_SQL, ["public", "151859578"]);
+  });
+
+  it("keeps the deployed transcript when storage is missing, invalid, or unavailable", async () => {
+    await withDatabase(async () => {
+      await expect(loadDisplayedTranscriptParagraphs("member", "151859578", bundled, async () => [])).resolves.toEqual(
+        bundled,
+      );
+      await expect(
+        loadDisplayedTranscriptParagraphs("member", "151859578", bundled, async () => [
+          { generator: "other", kind: "member", records_type: "array", paragraphs: ["Secret member sentence."] },
+        ]),
+      ).resolves.toEqual(bundled);
+      await expect(
+        loadDisplayedTranscriptParagraphs("member", "151859578", bundled, async () => {
+          throw new Error('invalid input syntax for type json: "member only pinwheel"');
+        }),
+      ).resolves.toEqual(bundled);
+      await expect(
+        loadDisplayedTranscriptParagraphs("public", "151859578", bundled, async () => {
+          throw new Error("connect ECONNREFUSED");
+        }),
+      ).resolves.toEqual(bundled);
+    });
+  });
+
+  it("shows nothing when the valid document does not include that video", async () => {
+    const query = vi.fn(async () => [storedRow("member", null)]);
+    await withDatabase(async () => {
+      await expect(loadDisplayedTranscriptParagraphs("member", "151859578", bundled, query)).resolves.toEqual([]);
+    });
+  });
+});
+
+describe("visitor and status transcript reads", () => {
+  const sources = [
+    ["src", "pages", "videos", "[id].astro"],
+    ["netlify", "functions", "catalog-video-embed.ts"],
+    ["src", "pages", "api", "admin", "videos", "status.ts"],
+  ].map((parts) => readFileSync(join(process.cwd(), ...parts), "utf8"));
+
+  it("does not load every transcript document", () => {
+    for (const source of sources) {
+      expect(source).not.toContain("loadDisplayedTranscriptArtifact");
+      expect(source).not.toContain("loadStoredGeneratedTranscriptTexts");
+      expect(source).not.toContain("VIDEO_TRANSCRIPT_DOCUMENT_LIST_SQL");
+      expect(source).toContain("loadDisplayedTranscriptParagraphs");
+    }
   });
 });
