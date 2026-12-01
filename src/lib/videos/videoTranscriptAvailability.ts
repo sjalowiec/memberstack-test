@@ -12,16 +12,22 @@ import { catalogTranscriptVimeoId } from "../transcripts/generateCatalogTranscri
 import { catalogVideoIsPublic } from "../videoPublic";
 import { catalogVideoPlaybackAccess } from "./catalogVideoPlaybackAccess";
 
-export function transcriptIsLive(
-  video: Record<string, unknown>,
-  documents: { public: CatalogTranscriptArtifact; member: CatalogTranscriptArtifact },
-): boolean {
-  if (!catalogVideoIsPublic(video)) return false;
+/** Public document for open playback, member document after the player would unlock. */
+export function transcriptDocumentKind(video: Record<string, unknown>): "public" | "member" | null {
+  if (!catalogVideoIsPublic(video)) return null;
   const access = catalogVideoPlaybackAccess({
     access_level: video.access_level,
     featuredTipPlayback: video.featuredTipPlayback === true,
   });
-  const artifact = access === "open" ? documents.public : documents.member;
+  return access === "open" ? "public" : "member";
+}
+
+export function transcriptIsLive(
+  video: Record<string, unknown>,
+  documents: { public: CatalogTranscriptArtifact; member: CatalogTranscriptArtifact },
+): boolean {
+  const kind = transcriptDocumentKind(video);
+  if (!kind) return false;
   const vimeoId = catalogTranscriptVimeoId(video as PublicVideoRow);
-  return paragraphsForVimeoId(artifact, vimeoId).length > 0;
+  return paragraphsForVimeoId(documents[kind], vimeoId).length > 0;
 }

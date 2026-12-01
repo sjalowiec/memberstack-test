@@ -1,9 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { CATALOG_TRANSCRIPT_GENERATOR } from "../../../src/lib/transcripts/catalogTranscriptData";
-
 const featuredTipVideoContentId = vi.hoisted(() => vi.fn(async () => null as string | null));
-const loadDisplayed = vi.hoisted(() => vi.fn());
+const loadParagraphs = vi.hoisted(() => vi.fn());
 
 vi.mock("../../../src/lib/videos/featuredTipPlayback", async () => {
   const actual = await vi.importActual<typeof import("../../../src/lib/videos/featuredTipPlayback")>(
@@ -25,7 +23,7 @@ vi.mock("../../../src/lib/memberAccessServer", () => ({
 }));
 
 vi.mock("../../../src/lib/videos/videoTranscriptStore", () => ({
-  loadDisplayedTranscriptArtifact: loadDisplayed,
+  loadDisplayedTranscriptParagraphs: loadParagraphs,
 }));
 
 import handler from "../catalog-video-embed";
@@ -46,21 +44,9 @@ describe("stored member transcripts", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     featuredTipVideoContentId.mockResolvedValue(null);
-    loadDisplayed.mockImplementation(async (kind: string, bundled: { records?: unknown[] }) => {
-      if (kind !== "member") return bundled;
-      return {
-        generator: CATALOG_TRANSCRIPT_GENERATOR,
-        kind: "member",
-        records: [
-          ...(bundled.records ?? []),
-          {
-            vimeoId: "151859578",
-            sourceFile: "151859578.vtt",
-            sourceSha256: "abc",
-            paragraphs: [sentence],
-          },
-        ],
-      };
+    loadParagraphs.mockImplementation(async (kind: string, vimeoId: string, bundled: string[]) => {
+      if (kind !== "member" || vimeoId !== "151859578") return bundled;
+      return [sentence];
     });
     vi.mocked(requireMember).mockResolvedValue({
       ok: true,
@@ -81,6 +67,7 @@ describe("stored member transcripts", () => {
     const denied = await handler(makeRequest("658", { headers: { Authorization: "Bearer good-token" } }));
     expect(denied.status).toBe(403);
     expect(JSON.stringify(await denied.json())).not.toContain(sentence);
+    expect(loadParagraphs).not.toHaveBeenCalled();
 
     vi.mocked(evaluateMemberAccessForRecord).mockResolvedValue({
       hasMemberAccess: true,
@@ -92,6 +79,8 @@ describe("stored member transcripts", () => {
     const body = await allowed.json();
     expect(body.transcript.join(" ")).toContain(sentence);
     expect(JSON.stringify(body.transcript)).not.toContain("WEBVTT");
+    expect(loadParagraphs).toHaveBeenCalledTimes(1);
+    expect(loadParagraphs).toHaveBeenCalledWith("member", "151859578", expect.any(Array));
   });
 
   it("does not put a stored member transcript on an open video", async () => {
@@ -101,5 +90,6 @@ describe("stored member transcripts", () => {
     expect(body).not.toHaveProperty("transcript");
     expect(JSON.stringify(body)).not.toContain(sentence);
     expect(requireMember).not.toHaveBeenCalled();
+    expect(loadParagraphs).not.toHaveBeenCalled();
   });
 });
