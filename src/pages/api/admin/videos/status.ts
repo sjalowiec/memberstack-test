@@ -2,15 +2,21 @@ import type { APIRoute } from "astro";
 import { adminAuthErrorBody, requireAdminForRequest } from "../../../../lib/admin/requireAdminRequest";
 import publicCatalogTranscripts from "../../../../data/transcripts/generated/public.json";
 import memberCatalogTranscripts from "../../../../data/transcripts/generated/member.json";
-import type { CatalogTranscriptArtifact } from "../../../../lib/transcripts/catalogTranscriptData";
+import type { PublicVideoRow } from "../../../../lib/lessonVideo";
+import {
+  CATALOG_TRANSCRIPT_GENERATOR,
+  paragraphsForVimeoId,
+  type CatalogTranscriptArtifact,
+} from "../../../../lib/transcripts/catalogTranscriptData";
+import { catalogTranscriptVimeoId } from "../../../../lib/transcripts/generateCatalogTranscripts";
 import {
   loadCurrentFeaturedTipVideoContentId,
   markCurrentFeaturedTipForPlayback,
 } from "../../../../lib/videos/featuredTipPlayback";
 import { loadMergedVideoCatalog } from "../../../../lib/videos/videoCatalogStore";
 import { videoContentIdKey } from "../../../../lib/videos/videoPosterOverrides";
-import { transcriptIsLive } from "../../../../lib/videos/videoTranscriptAvailability";
-import { loadDisplayedTranscriptArtifact } from "../../../../lib/videos/videoTranscriptStore";
+import { transcriptDocumentKind, transcriptIsLive } from "../../../../lib/videos/videoTranscriptAvailability";
+import { loadDisplayedTranscriptParagraphs } from "../../../../lib/videos/videoTranscriptStore";
 
 export const prerender = false;
 
@@ -43,17 +49,35 @@ export const GET: APIRoute = async ({ request, cookies, url }) => {
     if (!saved) return jsonResponse({ ok: false, error: `Video ${key} is not in the saved catalog.` }, 404);
     const featuredTipVideoContentId = await loadCurrentFeaturedTipVideoContentId();
     const [forPlayback] = markCurrentFeaturedTipForPlayback([saved], featuredTipVideoContentId);
-    const [publicDocument, memberDocument] = await Promise.all([
-      loadDisplayedTranscriptArtifact("public", publicCatalogTranscripts as CatalogTranscriptArtifact),
-      loadDisplayedTranscriptArtifact("member", memberCatalogTranscripts as CatalogTranscriptArtifact),
-    ]);
+    const playback = forPlayback as Record<string, unknown>;
+    const kind = transcriptDocumentKind(playback);
+    const vimeoId = catalogTranscriptVimeoId(playback as PublicVideoRow);
+    const bundledArtifact = (
+      kind === "public" ? publicCatalogTranscripts : memberCatalogTranscripts
+    ) as CatalogTranscriptArtifact;
+    const paragraphs = kind
+      ? await loadDisplayedTranscriptParagraphs(kind, vimeoId, paragraphsForVimeoId(bundledArtifact, vimeoId))
+      : [];
+    const selected: CatalogTranscriptArtifact = {
+      generator: CATALOG_TRANSCRIPT_GENERATOR,
+      kind: kind ?? "member",
+      records:
+        kind && paragraphs.length > 0
+          ? [{ vimeoId, sourceFile: "", sourceSha256: "", paragraphs }]
+          : [],
+    };
+    const empty: CatalogTranscriptArtifact = {
+      generator: CATALOG_TRANSCRIPT_GENERATOR,
+      kind: kind === "public" ? "member" : "public",
+      records: [],
+    };
     return jsonResponse({
       ok: true,
       contentId: key,
       record: "live",
-      transcriptLive: transcriptIsLive(forPlayback as Record<string, unknown>, {
-        public: publicDocument,
-        member: memberDocument,
+      transcriptLive: transcriptIsLive(playback, {
+        public: kind === "public" ? selected : empty,
+        member: kind === "member" ? selected : empty,
       }),
       live: true,
     });
