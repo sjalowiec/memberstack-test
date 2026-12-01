@@ -2,10 +2,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import memberCatalogTranscripts from "../../../../data/transcripts/generated/member.json";
 import videos from "../../../../data/videos-public.json";
-import { CATALOG_TRANSCRIPT_GENERATOR } from "../../../../lib/transcripts/catalogTranscriptData";
 
 const requireAdminForRequest = vi.hoisted(() => vi.fn());
-const loadDisplayed = vi.hoisted(() => vi.fn());
+const loadParagraphs = vi.hoisted(() => vi.fn());
 
 vi.mock("../../../../lib/admin/requireAdminRequest", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../../../lib/admin/requireAdminRequest")>();
@@ -13,7 +12,7 @@ vi.mock("../../../../lib/admin/requireAdminRequest", async (importOriginal) => {
 });
 
 vi.mock("../../../../lib/videos/videoTranscriptStore", () => ({
-  loadDisplayedTranscriptArtifact: loadDisplayed,
+  loadDisplayedTranscriptParagraphs: loadParagraphs,
 }));
 
 import { GET as videoStatus } from "./status";
@@ -28,10 +27,11 @@ describe("video admin transcript status", () => {
       member: { id: "mem_admin", email: "sue@example.com" },
       mode: "verified",
     });
-    loadDisplayed.mockImplementation(async (_kind: string, bundled: unknown) => bundled);
+    loadParagraphs.mockImplementation(async (_kind: string, _vimeoId: string, bundled: string[]) => bundled);
   });
 
-  it("reports video 658 live in the catalog and not live as a transcript", async () => {
+  it("reports video 658 live in the catalog without reading a transcript body", async () => {
+    loadParagraphs.mockResolvedValue([]);
     const response = await videoStatus({
       request: new Request("https://kin-dev.netlify.app/api/admin/videos/status?content_id=658"),
       cookies,
@@ -41,6 +41,8 @@ describe("video admin transcript status", () => {
     const body = await response.json();
     expect(body).toMatchObject({ ok: true, contentId: "658", record: "live", live: true, transcriptLive: false });
     expect(JSON.stringify(body)).not.toContain("WEBVTT");
+    expect(loadParagraphs).toHaveBeenCalledTimes(1);
+    expect(loadParagraphs).toHaveBeenCalledWith("member", "151859578", expect.any(Array));
   });
 
   it("reports transcriptLive only when stored paragraphs are available to the right audience", async () => {
@@ -63,20 +65,9 @@ describe("video admin transcript status", () => {
     const body = await response.json();
     expect(body.transcriptLive).toBe(true);
 
-    loadDisplayed.mockImplementation(async (kind: string, bundled: unknown) => {
-      if (kind !== "member") return bundled;
-      return {
-        generator: CATALOG_TRANSCRIPT_GENERATOR,
-        kind: "member",
-        records: [
-          {
-            vimeoId: "151859578",
-            sourceFile: "151859578.vtt",
-            sourceSha256: "abc",
-            paragraphs: ["Pinwheel short rows make the circle."],
-          },
-        ],
-      };
+    loadParagraphs.mockImplementation(async (kind: string, vimeoId: string, bundled: string[]) => {
+      if (kind !== "member" || vimeoId !== "151859578") return bundled;
+      return ["Pinwheel short rows make the circle."];
     });
     const stored = await videoStatus({
       request: new Request("https://kin-dev.netlify.app/api/admin/videos/status?content_id=658"),
@@ -85,26 +76,21 @@ describe("video admin transcript status", () => {
     } as never);
     expect((await stored.json()).transcriptLive).toBe(true);
 
-    loadDisplayed.mockImplementation(async (kind: string, bundled: unknown) => {
-      if (kind !== "public") return bundled;
-      return {
-        generator: CATALOG_TRANSCRIPT_GENERATOR,
-        kind: "public",
-        records: [
-          {
-            vimeoId: "151859578",
-            sourceFile: "151859578.vtt",
-            sourceSha256: "abc",
-            paragraphs: ["This public copy must not make a member video live."],
-          },
-        ],
-      };
+    loadParagraphs.mockImplementation(async (kind: string, vimeoId: string, bundled: string[]) => {
+      if (kind === "member" && vimeoId === "151859578") return [];
+      if (kind === "public" && vimeoId === "151859578") {
+        return ["This public copy must not make a member video live."];
+      }
+      return bundled;
     });
     const wrongAudience = await videoStatus({
       request: new Request("https://kin-dev.netlify.app/api/admin/videos/status?content_id=658"),
       cookies,
       url: new URL("https://kin-dev.netlify.app/api/admin/videos/status?content_id=658"),
     } as never);
-    expect((await wrongAudience.json()).transcriptLive).toBe(false);
+    const wrongBody = await wrongAudience.json();
+    expect(wrongBody.transcriptLive).toBe(false);
+    expect(JSON.stringify(wrongBody)).not.toContain("This public copy must not make a member video live.");
+    expect(loadParagraphs).toHaveBeenLastCalledWith("member", "151859578", expect.any(Array));
   });
 });

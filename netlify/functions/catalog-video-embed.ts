@@ -26,7 +26,7 @@ import {
   paragraphsForVimeoId,
   type CatalogTranscriptArtifact,
 } from "../../src/lib/transcripts/catalogTranscriptData";
-import { loadDisplayedTranscriptArtifact } from "../../src/lib/videos/videoTranscriptStore";
+import { loadDisplayedTranscriptParagraphs } from "../../src/lib/videos/videoTranscriptStore";
 
 function authorizedEmbedBody(
   resolved: {
@@ -55,11 +55,11 @@ async function memberTranscriptFor(contentId: string, catalog: PublicVideoRow[])
     (row?.vimeo_id_public != null || row?.vimeo_id != null
       ? String(row.vimeo_id_public ?? row.vimeo_id).trim()
       : "");
-  const artifact = await loadDisplayedTranscriptArtifact(
+  return loadDisplayedTranscriptParagraphs(
     "member",
-    memberCatalogTranscripts as CatalogTranscriptArtifact,
+    vimeoId,
+    paragraphsForVimeoId(memberCatalogTranscripts as CatalogTranscriptArtifact, vimeoId),
   );
-  return paragraphsForVimeoId(artifact, vimeoId);
 }
 
 export default async (req: Request): Promise<Response> => {
