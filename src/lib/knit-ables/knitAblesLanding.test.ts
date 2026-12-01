@@ -79,6 +79,11 @@ describe("Knit-ables landing page logo", () => {
     expect(landingSource).toContain('id="knit-ables-heading"');
     expect(landingSource).toContain(">Hand → Machine</h1>");
     expect(landingSource).not.toContain(">Hand to Machine</h1>");
+    expect(landingSource).toContain('src="/icons/hand-machine.svg"');
+    expect(landingSource).toContain("width: min(125px, 100%)");
+    expect(landingSource).toContain("width: min(84px, 100%)");
+    expect(landingSource).toContain("aspect-ratio: 1 / 1");
+    expect(landingSource).toContain("height: auto");
     expect(landingSource).toContain(">Choose a project</h2>");
     expect(landingSource).toContain(
       "Hand-knitting designs provide inspiration for machine-knitting projects.",
@@ -103,8 +108,8 @@ describe("Knit-ables landing page logo", () => {
 
   it("does not add the logo to the site Header", () => {
     expect(headerSource).not.toContain("machine-knit-ables-logo.png");
-    expect(headerSource).toContain("Hand to Machine");
-    expect(headerSource).not.toContain("Hand → Machine");
+    expect(headerSource).toContain("Hand → Machine");
+    expect(headerSource).not.toContain("Hand to Machine");
     expect(inspirationSource).toContain("KnitAblePageHeader");
   });
 });
