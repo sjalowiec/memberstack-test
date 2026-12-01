@@ -96,7 +96,7 @@ describe("Header Patterns navigation", () => {
 });
 
 describe("Header Knit-ables navigation", () => {
-  it("does not add a top-level Hand to Machine item", () => {
+  it("does not add a top-level Hand → Machine item", () => {
     expect(headerSource).not.toMatch(
       /<li class="nav-item">\s*<a href=\{KNIT_ABLES_PATH\} class="nav-link" data-testid="nav-knit-ables">/,
     );
@@ -104,13 +104,14 @@ describe("Header Knit-ables navigation", () => {
       /<a[\s\S]*?data-testid="nav-patterns"[\s\S]*?<\/a>/,
     )?.[0];
     expect(topLevel).not.toContain("Hand to Machine");
+    expect(topLevel).not.toContain("Hand → Machine");
     expect(topLevel).not.toContain("Knit-ables");
   });
 
-  it("labels the Patterns dropdown link Hand to Machine and keeps the Knit-ables destination", () => {
+  it("labels the Patterns dropdown link Hand → Machine and keeps the Knit-ables destination", () => {
     const panel = patternsPanel();
     const knitAblesLi = panel.match(
-      /<li>\s*<a href=\{KNIT_ABLES_PATH\} data-testid="nav-knit-ables">\s*Hand to Machine\s*<\/a>\s*<\/li>/,
+      /<li>\s*<a href=\{KNIT_ABLES_PATH\} data-testid="nav-knit-ables">\s*Hand → Machine\s*<\/a>\s*<\/li>/,
     )?.[0];
     expect(knitAblesLi).toBeTruthy();
     expect(knitAblesLi).not.toContain("Knit-ables");
