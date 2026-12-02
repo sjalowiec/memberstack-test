@@ -1,4 +1,10 @@
 import {
+  QUICK_HAND_WARMERS_CARD_COPY,
+  QUICK_HAND_WARMERS_IMAGES,
+  QUICK_HAND_WARMERS_PATH,
+  QUICK_HAND_WARMERS_TITLE,
+} from "./quickHandWarmers";
+import {
   PUPPY_LOVE_MITTENS_CARD_COPY,
   PUPPY_LOVE_MITTENS_IMAGES,
   PUPPY_LOVE_MITTENS_PATH,
@@ -78,6 +84,12 @@ export type KnitAbleLandingCard = {
 };
 
 export const KNIT_ABLES_CARDS: readonly KnitAbleLandingCard[] = [
+  {
+    href: QUICK_HAND_WARMERS_PATH,
+    title: QUICK_HAND_WARMERS_TITLE,
+    description: QUICK_HAND_WARMERS_CARD_COPY,
+    image: QUICK_HAND_WARMERS_IMAGES.hero,
+  },
   {
     href: PUPPY_LOVE_MITTENS_PATH,
     title: PUPPY_LOVE_MITTENS_TITLE,

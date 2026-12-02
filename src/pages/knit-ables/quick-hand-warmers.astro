@@ -1,0 +1,442 @@
+---
+// Request-time schedule. A build-time date check would stay cached until the next deploy.
+export const prerender = false;
+
+import FavoritesRuntime from "../../components/favorites/FavoritesRuntime.astro";
+import GaugeInput from "../../components/wizards/GaugeInput.astro";
+import UnitToggle from "../../components/wizards/UnitToggle.astro";
+import KnitAblePageHeader from "../../components/knit-ables/KnitAblePageHeader.astro";
+import KnitAblePreviewBanner from "../../components/knit-ables/KnitAblePreviewBanner.astro";
+import KnitAbleUnavailable from "../../components/knit-ables/KnitAbleUnavailable.astro";
+import SiteNotFound from "../../components/SiteNotFound.astro";
+import Layout from "../../layouts/Layout.astro";
+import {
+  applyKnitAbleCacheHeaders,
+  loadKnitAblePageAccess,
+} from "../../lib/knit-ables/pageAccess";
+import { knitAbleSlugFromPath } from "../../lib/knit-ables/schedule";
+import {
+  QUICK_HAND_WARMERS_BUILDER_HEADING,
+  QUICK_HAND_WARMERS_CANONICAL_URL,
+  QUICK_HAND_WARMERS_COPY,
+  QUICK_HAND_WARMERS_DEFAULT_SIZE,
+  QUICK_HAND_WARMERS_DESCRIPTION,
+  QUICK_HAND_WARMERS_EYEBROW,
+  QUICK_HAND_WARMERS_GAUGE_INTRO,
+  QUICK_HAND_WARMERS_IMAGES,
+  QUICK_HAND_WARMERS_MEASUREMENT_FIELDS,
+  QUICK_HAND_WARMERS_PATH,
+  QUICK_HAND_WARMERS_SIZE_INTRO,
+  QUICK_HAND_WARMERS_TITLE,
+  QUICK_HAND_WARMERS_VARIATION,
+  QUICK_HAND_WARMERS_VIDEO,
+} from "../../lib/knit-ables/quickHandWarmers";
+import { quickHandWarmerSizeOptions } from "../../lib/knit-ables/quickHandWarmersMath";
+
+const heroImage = QUICK_HAND_WARMERS_IMAGES.hero;
+const favoriteContentId = knitAbleSlugFromPath(QUICK_HAND_WARMERS_PATH) ?? "";
+const sizes = quickHandWarmerSizeOptions();
+const lessonModalId = "quick-hand-warmers-lesson-modal";
+const lessonModalTitleId = "quick-hand-warmers-lesson-modal-title";
+const knitAbleAccess = await loadKnitAblePageAccess({
+  path: QUICK_HAND_WARMERS_PATH,
+  url: Astro.url,
+  cookies: Astro.cookies,
+});
+applyKnitAbleCacheHeaders(Astro.response.headers);
+if (!knitAbleAccess.visible) {
+  Astro.response.status = knitAbleAccess.httpStatus;
+}
+const knitAblePreview = knitAbleAccess.visible && knitAbleAccess.preview;
+const knitAbleStatus = knitAbleAccess.visible ? knitAbleAccess.status : "unpublished";
+const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate : null;
+---
+
+{
+  knitAbleAccess.visible ? (
+    <Layout
+      title={`${QUICK_HAND_WARMERS_TITLE} | Knit it Now`}
+      description={QUICK_HAND_WARMERS_DESCRIPTION}
+      bodyClass="page--tight-header"
+    >
+      <Fragment slot="head">
+        <link rel="canonical" href={QUICK_HAND_WARMERS_CANONICAL_URL} />
+        {knitAblePreview ? <meta name="robots" content="noindex" /> : null}
+      </Fragment>
+      {knitAblePreview ? (
+        <KnitAblePreviewBanner status={knitAbleStatus} publishDate={knitAblePublishDate} />
+      ) : null}
+
+      <div class="page-wrap knit-able-page" data-quick-hand-warmers>
+        <article>
+          <section class="knit-able-hero" aria-labelledby="knit-able-hero-heading">
+            <div class="knit-able-hero__intro">
+              <KnitAblePageHeader
+                title={QUICK_HAND_WARMERS_TITLE}
+                headingId="knit-able-hero-heading"
+                favoriteContentId={favoriteContentId}
+                eyebrow={QUICK_HAND_WARMERS_EYEBROW}
+                showLogo={false}
+              />
+              <p>{QUICK_HAND_WARMERS_COPY}</p>
+            </div>
+            <figure class="knit-able-hero__figure">
+              <img
+                src={heroImage.src}
+                alt={heroImage.alt}
+                width={heroImage.width}
+                height={heroImage.height}
+                loading="eager"
+                decoding="async"
+              />
+            </figure>
+          </section>
+
+          <section class="hand-warmer-variation" aria-labelledby="hand-warmer-variation-heading">
+            <h2 id="hand-warmer-variation-heading">A ribbed variation</h2>
+            <p>{QUICK_HAND_WARMERS_VARIATION}</p>
+            <div data-help-hub-lessons data-help-hub-lesson-return={QUICK_HAND_WARMERS_PATH}>
+              <p class="hand-warmer-lesson">
+                <button
+                  type="button"
+                  class="hand-warmer-lesson__open"
+                  data-help-hub-lesson-open
+                  data-lesson-title={QUICK_HAND_WARMERS_VIDEO.title}
+                  data-content-id={QUICK_HAND_WARMERS_VIDEO.contentId}
+                  aria-controls={lessonModalId}
+                  aria-expanded="false"
+                >
+                  {QUICK_HAND_WARMERS_VIDEO.title}
+                </button>
+                <span class="hand-warmer-lesson__label">{QUICK_HAND_WARMERS_VIDEO.accessLabel}</span>
+              </p>
+              <div class="hand-warmer-lesson__gate" data-hh-lesson-gate hidden>
+                <div data-hh-lesson-cta data-lesson-href={QUICK_HAND_WARMERS_VIDEO.href}></div>
+              </div>
+              <div
+                id={lessonModalId}
+                class="help-hub-lesson-modal"
+                data-help-hub-lesson-modal
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby={lessonModalTitleId}
+                tabindex="-1"
+                hidden
+              >
+                <div class="help-hub-lesson-modal__panel">
+                  <div class="help-hub-lesson-modal__header">
+                    <h2
+                      id={lessonModalTitleId}
+                      class="help-hub-lesson-modal__title"
+                      data-help-hub-lesson-modal-title
+                    >
+                      Lesson
+                    </h2>
+                    <button
+                      type="button"
+                      class="help-hub-lesson-modal__close"
+                      data-help-hub-lesson-close
+                    >
+                      Close
+                    </button>
+                  </div>
+                  <div class="help-hub-lesson-modal__body">
+                    <div class="help-hub-lesson-modal__player" data-help-hub-lesson-player>
+                      <p
+                        class="help-hub-lesson-modal__status"
+                        data-help-hub-lesson-status
+                        aria-live="polite"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="hand-warmer-builder" aria-labelledby="hand-warmer-builder-heading">
+            <h2 id="hand-warmer-builder-heading">{QUICK_HAND_WARMERS_BUILDER_HEADING}</h2>
+            <div class="hand-warmer-builder__units">
+              <UnitToggle id="hand-warmers" />
+            </div>
+            <p>{QUICK_HAND_WARMERS_GAUGE_INTRO}</p>
+            <GaugeInput
+              id="hand-warmers"
+              showTitle={false}
+              showGaugeSubLabel={false}
+              showToggle={false}
+              toggleId="hand-warmers"
+              formFields={true}
+            />
+            <p>{QUICK_HAND_WARMERS_SIZE_INTRO}</p>
+            <div class="hand-warmer-field">
+              <label for="hand-warmers-size">Mitten size</label>
+              <select id="hand-warmers-size" data-testid="hand-warmers-size">
+                {sizes.map((size) => (
+                  <option value={size.size} selected={size.size === QUICK_HAND_WARMERS_DEFAULT_SIZE}>
+                    {size.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div class="hand-warmer-measures">
+              {QUICK_HAND_WARMERS_MEASUREMENT_FIELDS.map((measure) => (
+                <div class="hand-warmer-field">
+                  <label for={measure.id}>{measure.label}</label>
+                  <span class="hand-warmer-field__control">
+                    <input
+                      id={measure.id}
+                      type="number"
+                      inputmode="decimal"
+                      min="0"
+                      step="0.01"
+                      data-testid={measure.id}
+                    />
+                    <span data-hand-warmer-unit>in</span>
+                  </span>
+                </div>
+              ))}
+            </div>
+            <div
+              id="hand-warmers-instructions"
+              class="hand-warmer-instructions"
+              aria-live="polite"
+            />
+          </section>
+        </article>
+        {favoriteContentId ? <FavoritesRuntime contentType="knit-able" /> : null}
+      </div>
+    </Layout>
+  ) : knitAbleAccess.httpStatus === 404 ? (
+    <SiteNotFound />
+  ) : (
+    <KnitAbleUnavailable />
+  )
+}
+
+<script>
+  import { bootHelpHubMemberLessonGates } from "../../scripts/helpHubMemberLessonGateClient";
+  import { initQuickHandWarmersPage } from "../../scripts/quick-hand-warmers-page";
+
+  bootHelpHubMemberLessonGates();
+  initQuickHandWarmersPage();
+</script>
+
+<style>
+  .knit-able-page.page-wrap {
+    padding-top: 12px;
+    padding-bottom: 2.5rem;
+    color: #333;
+    font-size: 1.05rem;
+    line-height: 1.65;
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
+  .knit-able-page p {
+    margin: 0 0 0.9rem;
+  }
+
+  .knit-able-page h2 {
+    margin: 0 0 0.7rem;
+  }
+
+  .knit-able-hero {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    min-width: 0;
+  }
+
+  .knit-able-hero__intro {
+    min-width: 0;
+    max-width: 40rem;
+  }
+
+  .knit-able-hero__intro p:last-child {
+    margin-bottom: 0;
+  }
+
+  .knit-able-hero__figure {
+    margin: 0;
+    width: 100%;
+    max-width: 52rem;
+    min-width: 0;
+  }
+
+  .knit-able-hero__figure img {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: none;
+    object-fit: contain;
+    object-position: center;
+    border-radius: 12px;
+    background: #f7f8f5;
+  }
+
+  .hand-warmer-variation,
+  .hand-warmer-builder {
+    margin-top: 1.5rem;
+    min-width: 0;
+    max-width: 44rem;
+  }
+
+  .hand-warmer-builder {
+    padding: 1.15rem 1.2rem 1.2rem;
+    border: 1px solid rgba(82, 104, 45, 0.18);
+    border-radius: 16px;
+    background: #f3f6ee;
+  }
+
+  .hand-warmer-builder__units {
+    margin: 0 0 0.85rem;
+  }
+
+  .hand-warmer-measures {
+    display: grid;
+    gap: 0.85rem;
+  }
+
+  @media (min-width: 720px) {
+    .hand-warmer-measures {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  .hand-warmer-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    margin: 0 0 0.9rem;
+    min-width: 0;
+  }
+
+  .hand-warmer-field label {
+    font-weight: 650;
+  }
+
+  .hand-warmer-field select,
+  .hand-warmer-field input {
+    width: 100%;
+    min-height: 44px;
+    padding: 0.45rem 0.65rem;
+    border: 1px solid #9aa38f;
+    border-radius: 8px;
+    background: #fff;
+    color: #1f2933;
+    font: inherit;
+  }
+
+  .hand-warmer-field__control {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .hand-warmer-field__control input {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .hand-warmer-instructions {
+    margin-top: 0.4rem;
+  }
+
+  .hand-warmer-instructions :global(ol) {
+    margin: 0;
+    padding-left: 1.3rem;
+  }
+
+  .hand-warmer-instructions :global(li) {
+    margin: 0 0 0.55rem;
+  }
+
+  .hand-warmer-instructions :global([data-hand-warmer-error]) {
+    margin: 0;
+    color: #8a2b2b;
+    font-weight: 650;
+  }
+
+  .hand-warmer-lesson {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.55rem;
+  }
+
+  .hand-warmer-lesson__open {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--kbm-green, #52682d);
+    font: inherit;
+    font-weight: 700;
+    text-align: left;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+  }
+
+  .hand-warmer-lesson__label {
+    color: #5a6350;
+    font-size: 0.92rem;
+    font-weight: 650;
+  }
+
+  .help-hub-lesson-modal[hidden] {
+    display: none !important;
+  }
+
+  .help-hub-lesson-modal:not([hidden]) {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    background: rgba(17, 24, 39, 0.62);
+  }
+
+  .help-hub-lesson-modal__panel {
+    width: min(100%, 52rem);
+    max-height: calc(100vh - 2rem);
+    overflow: auto;
+    border-radius: 16px;
+    background: #fff;
+  }
+
+  .help-hub-lesson-modal__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.9rem 1rem;
+  }
+
+  .help-hub-lesson-modal__title {
+    margin: 0;
+    font-size: 1.15rem;
+  }
+
+  .help-hub-lesson-modal__close {
+    min-height: 44px;
+    padding: 0.35rem 0.75rem;
+    border: 1px solid #9aa38f;
+    border-radius: 8px;
+    background: #fff;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .help-hub-lesson-modal__body {
+    padding: 0 1rem 1rem;
+  }
+
+  .help-hub-lesson-modal__player :global(iframe) {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border: 0;
+  }
+</style>
