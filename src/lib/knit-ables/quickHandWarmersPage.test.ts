@@ -36,7 +36,7 @@ describe("Quick Hand Warmers page", () => {
     expect(pageSource).not.toContain("object-fit: cover");
     expect(pageSource).toContain("height: auto");
     expect(QUICK_HAND_WARMERS_IMAGES.hero.alt).toBe(
-      "Pair of fingerless hand warmers with cream, gray, and charcoal stripes.",
+      "Cream and gray striped fingerless hand warmers holding a blue mug.",
     );
     expect(QUICK_HAND_WARMERS_IMAGES.hero.width).toBe(1024);
     expect(QUICK_HAND_WARMERS_IMAGES.hero.height).toBe(682);
