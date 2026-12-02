@@ -125,10 +125,10 @@ describe("Knit-ables landing page cards", () => {
     expect(quickHandWarmers?.href).toBe("/knit-ables/quick-hand-warmers");
     expect(quickHandWarmers?.title).toBe("Quick Hand Warmers");
     expect(quickHandWarmers?.image.src).toBe(
-      "/images/knit-ables/quick-hand-warmers/quick-hand-warmers.webp",
+      "/images/knit-ables/quick-hand-warmers/quick-hand-warmers-mug.webp",
     );
     expect(quickHandWarmers?.image.alt).toBe(
-      "Pair of fingerless hand warmers with cream, gray, and charcoal stripes.",
+      "Cream and gray striped fingerless hand warmers holding a blue mug.",
     );
 
     const puppyLoveMittens = KNIT_ABLES_CARDS[1];
