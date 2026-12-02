@@ -62,7 +62,11 @@ describe("Quick Hand Warmers page", () => {
     expect(pageSource).toContain("GaugeInput");
     expect(pageSource).toContain('toggleId="hand-warmers"');
     expect(pageSource).toContain("formFields={true}");
-    expect(pageSource).toContain("initQuickHandWarmersPage");
+    expect(pageSource).toContain("bootQuickHandWarmersAccount");
+    expect(pageSource).toContain("Sign in to build your hand warmers");
+    expect(pageSource).toContain("any signed-in Knit it Now account");
+    expect(pageSource).toContain('data-hand-warmer-account={knitAblePreview ? "preview" : "signed-in"}');
+    expect(pageSource).toContain("hidden={!knitAblePreview}");
     expect(pageSource).toContain("Stitches &amp; Rows");
     expect(pageSource).toContain("data-hand-warmer-diagram");
     expect(pageSource).toContain("hand-warmer-result");

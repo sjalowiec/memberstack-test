@@ -14,6 +14,7 @@ import {
   applyKnitAbleCacheHeaders,
   loadKnitAblePageAccess,
 } from "../../lib/knit-ables/pageAccess";
+import { quickHandWarmerPageVisibility } from "../../lib/knit-ables/quickHandWarmersAccount";
 import { knitAbleSlugFromPath } from "../../lib/knit-ables/schedule";
 import {
   QUICK_HAND_WARMERS_BUILDER_HEADING,
@@ -44,16 +45,23 @@ const knitAbleAccess = await loadKnitAblePageAccess({
   cookies: Astro.cookies,
 });
 applyKnitAbleCacheHeaders(Astro.response.headers);
-if (!knitAbleAccess.visible) {
+const handWarmerVisibility = quickHandWarmerPageVisibility({
+  dev: import.meta.env.DEV,
+  localhost: Astro.url.hostname === "localhost" || Astro.url.hostname === "127.0.0.1",
+  accountCheck: Astro.url.searchParams.get("account-check"),
+  visible: knitAbleAccess.visible,
+  preview: knitAbleAccess.visible && knitAbleAccess.preview,
+});
+if (!handWarmerVisibility.visible) {
   Astro.response.status = knitAbleAccess.httpStatus;
 }
-const knitAblePreview = knitAbleAccess.visible && knitAbleAccess.preview;
+const knitAblePreview = handWarmerVisibility.preview;
 const knitAbleStatus = knitAbleAccess.visible ? knitAbleAccess.status : "unpublished";
 const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate : null;
 ---
 
 {
-  knitAbleAccess.visible ? (
+  handWarmerVisibility.visible ? (
     <Layout
       title={`${QUICK_HAND_WARMERS_TITLE} | Knit it Now`}
       description={QUICK_HAND_WARMERS_DESCRIPTION}
@@ -154,7 +162,30 @@ const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate 
             </div>
           </section>
 
-          <section class="hand-warmer-builder" aria-labelledby="hand-warmer-builder-heading">
+          {knitAblePreview ? null : (
+            <>
+              <p class="hand-warmer-account-status" data-hand-warmer-account-status>
+                Checking your account…
+              </p>
+              <div class="hand-warmer-signin" data-hand-warmer-signin hidden>
+                <h2>Sign in to build your hand warmers</h2>
+                <p>
+                  The builder, knitting instructions, and Stitches &amp; Rows diagram are available
+                  to any signed-in Knit it Now account.
+                </p>
+                <button type="button" data-hand-warmer-signin-button>
+                  Sign in
+                </button>
+              </div>
+            </>
+          )}
+          <section
+            class="hand-warmer-builder"
+            data-hand-warmer-builder
+            data-hand-warmer-account={knitAblePreview ? "preview" : "signed-in"}
+            hidden={!knitAblePreview}
+            aria-labelledby="hand-warmer-builder-heading"
+          >
             <h2 id="hand-warmer-builder-heading">{QUICK_HAND_WARMERS_BUILDER_HEADING}</h2>
             <div class="hand-warmer-builder__units">
               <UnitToggle id="hand-warmers" />
@@ -222,10 +253,10 @@ const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate 
 
 <script>
   import { bootHelpHubMemberLessonGates } from "../../scripts/helpHubMemberLessonGateClient";
-  import { initQuickHandWarmersPage } from "../../scripts/quick-hand-warmers-page";
+  import { bootQuickHandWarmersAccount } from "../../scripts/quick-hand-warmers-account";
 
   bootHelpHubMemberLessonGates();
-  initQuickHandWarmersPage();
+  void bootQuickHandWarmersAccount();
 </script>
 
 <style>
@@ -288,11 +319,34 @@ const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate 
     max-width: 44rem;
   }
 
-  .hand-warmer-builder {
+  .hand-warmer-builder,
+  .hand-warmer-signin,
+  .hand-warmer-account-status {
     padding: 1.15rem 1.2rem 1.2rem;
     border: 1px solid rgba(82, 104, 45, 0.18);
     border-radius: 16px;
     background: #f3f6ee;
+  }
+
+  .hand-warmer-account-status,
+  .hand-warmer-signin {
+    margin-top: 1.5rem;
+    max-width: 44rem;
+  }
+
+  .hand-warmer-signin p {
+    margin-bottom: 0.9rem;
+  }
+
+  .hand-warmer-signin button {
+    padding: 0.55rem 1rem;
+    border: 0;
+    border-radius: 8px;
+    background: #52682d;
+    color: #fff;
+    font: inherit;
+    font-weight: 650;
+    cursor: pointer;
   }
 
   .hand-warmer-builder__units {

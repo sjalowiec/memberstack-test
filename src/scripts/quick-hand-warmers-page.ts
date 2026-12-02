@@ -145,9 +145,10 @@ function convertGauge(fromUnit: Unit, toUnit: Unit): void {
 
 export function initQuickHandWarmersPage(): void {
   const root = document.querySelector("[data-quick-hand-warmers]");
-  if (!(root instanceof HTMLElement)) return;
+  if (!(root instanceof HTMLElement) || root.dataset.handWarmerReady === "true") return;
   const size = field("hand-warmers-size");
   if (!(size instanceof HTMLSelectElement)) return;
+  root.dataset.handWarmerReady = "true";
 
   let unit = readUnit();
   applySize(size.value, unit);
