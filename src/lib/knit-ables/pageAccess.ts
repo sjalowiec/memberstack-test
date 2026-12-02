@@ -2,6 +2,7 @@
  * Request-time Knit-able visibility.
  * Unpublished and scheduled pages are real 404s unless a Watson admin asks to preview.
  */
+import { requireAdminForRequest } from "../admin/requireAdminRequest";
 import type { WatsonQueryFn } from "../watson/memberSearch";
 import { isWatsonSessionAuthenticated } from "../watson/watsonAuth";
 import { loadKnitAblePublishDates } from "./scheduleStore";
@@ -60,6 +61,20 @@ export function decideKnitAbleVisibility(input: {
   return "not-found";
 }
 
+async function everydayAdminCanPreview(url: URL, cookies: CookieStore): Promise<boolean> {
+  if (url.searchParams.get("preview") !== "1") return false;
+  try {
+    const result = await requireAdminForRequest(new Request(url), cookies);
+    return result.ok;
+  } catch (error) {
+    console.error(
+      "[knit-ables] admin preview check failed:",
+      error instanceof Error ? error.message : "unknown error",
+    );
+    return false;
+  }
+}
+
 export async function loadKnitAblePageAccess(options: {
   path: string;
   url: URL;
@@ -67,6 +82,7 @@ export async function loadKnitAblePageAccess(options: {
   now?: Date;
   queryFn?: WatsonQueryFn;
   isAuthenticated?: boolean;
+  isAdminAuthenticated?: () => Promise<boolean>;
 }): Promise<KnitAblePageAccess> {
   const now = options.now ?? new Date();
   const slug = knitAbleSlugFromPath(options.path);
@@ -85,8 +101,13 @@ export async function loadKnitAblePageAccess(options: {
   }
 
   const status = knitAblePublicationStatus(publishDate, now);
-  const authenticated =
-    options.isAuthenticated ?? isWatsonSessionAuthenticated(options.cookies);
+  const previewRequested = options.url.searchParams.get("preview") === "1";
+  let authenticated = options.isAuthenticated ?? isWatsonSessionAuthenticated(options.cookies);
+  if (options.isAuthenticated == null && !authenticated && previewRequested) {
+    authenticated = options.isAdminAuthenticated
+      ? await options.isAdminAuthenticated()
+      : await everydayAdminCanPreview(options.url, options.cookies);
+  }
   const decision = decideKnitAbleVisibility({
     status,
     previewRequested: options.url.searchParams.get("preview") === "1",

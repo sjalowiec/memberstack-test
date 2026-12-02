@@ -326,6 +326,55 @@ describe("Knit-able request access", () => {
     expect(saved.value.message).toContain("October 1, 2026");
   });
 
+  it("lets an Everyday Admin preview an unpublished Knit-able without publishing it", async () => {
+    const path = "/knit-ables/quick-hand-warmers";
+    const previewUrl = new URL(`http://localhost${path}?preview=1`);
+    const publicUrl = new URL(`http://localhost${path}`);
+    const queryFn = async () => [];
+    const signedOutPreview = await loadKnitAblePageAccess({
+      path,
+      url: previewUrl,
+      cookies,
+      now: SEP_29_NOON_PACIFIC,
+      queryFn,
+      isAuthenticated: false,
+      isAdminAuthenticated: async () => true,
+    });
+    const adminWithoutPreview = await loadKnitAblePageAccess({
+      path,
+      url: publicUrl,
+      cookies,
+      now: SEP_29_NOON_PACIFIC,
+      queryFn,
+      isAdminAuthenticated: async () => true,
+    });
+    const adminPreview = await loadKnitAblePageAccess({
+      path,
+      url: previewUrl,
+      cookies,
+      now: SEP_29_NOON_PACIFIC,
+      queryFn,
+      isAdminAuthenticated: async () => true,
+    });
+    const deniedPreview = await loadKnitAblePageAccess({
+      path,
+      url: previewUrl,
+      cookies,
+      now: SEP_29_NOON_PACIFIC,
+      queryFn,
+      isAdminAuthenticated: async () => false,
+    });
+    expect(signedOutPreview).toMatchObject({ visible: false, httpStatus: 404 });
+    expect(adminWithoutPreview).toMatchObject({ visible: false, httpStatus: 404 });
+    expect(adminPreview).toMatchObject({
+      visible: true,
+      preview: true,
+      status: "unpublished",
+      publishDate: null,
+    });
+    expect(deniedPreview).toMatchObject({ visible: false, httpStatus: 404 });
+  });
+
   it("keeps Rhythmic Colour Top unpublished until Watson saves a date", async () => {
     const path = "/knit-ables/rhythmic-colour-top";
     const publicUrl = new URL(`http://localhost${path}`);

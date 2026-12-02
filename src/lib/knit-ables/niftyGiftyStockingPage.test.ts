@@ -47,7 +47,7 @@ function pngSize(filePath: string): { width: number; height: number } {
 }
 
 describe("Nifty Gifty Stocking Knit-able", () => {
-  it("is public on November 5, 2026, after Christmas Stockings on the homepage", () => {
+  it("is public on November 5, 2026, and stays off the homepage feature", () => {
     expect(NIFTY_GIFTY_STOCKING_PATH).toBe("/knit-ables/nifty-gifty-stocking");
     expect(NIFTY_GIFTY_STOCKING_CANONICAL_URL).toBe(
       "https://knititnow.com/knit-ables/nifty-gifty-stocking",
@@ -64,8 +64,8 @@ describe("Nifty Gifty Stocking Knit-able", () => {
     expect(KNIT_ABLE_INITIAL_PUBLISH_DATES["christmas-stockings-your-way"]).toBeUndefined();
     const homepage = readFileSync(resolve("src/pages/index.astro"), "utf8");
     expect(homepage).toContain('id="home-featured-knitable-heading"');
-    expect(homepage).toContain("Christmas Stockings, Your Way");
-    expect(homepage).toContain('href="/knit-ables/christmas-stockings-your-way"');
+    expect(homepage).toContain("Puppy Love Mittens");
+    expect(homepage).toContain('href="/knit-ables/puppy-love-mittens"');
     expect(homepage).not.toContain("/knit-ables/nifty-gifty-stocking");
     expect(KNIT_ABLES_CARDS[3]?.href).toBe(NIFTY_GIFTY_STOCKING_PATH);
     expect(KNIT_ABLES_CARDS[3]?.title).toBe(NIFTY_GIFTY_STOCKING_TITLE);
