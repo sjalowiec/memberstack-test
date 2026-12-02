@@ -67,9 +67,9 @@ describe("Nifty Gifty Stocking Knit-able", () => {
     expect(homepage).toContain("Christmas Stockings, Your Way");
     expect(homepage).toContain('href="/knit-ables/christmas-stockings-your-way"');
     expect(homepage).not.toContain("/knit-ables/nifty-gifty-stocking");
-    expect(KNIT_ABLES_CARDS[1]?.href).toBe(NIFTY_GIFTY_STOCKING_PATH);
-    expect(KNIT_ABLES_CARDS[1]?.title).toBe(NIFTY_GIFTY_STOCKING_TITLE);
-    expect(KNIT_ABLES_CARDS[1]?.description).toBe(NIFTY_GIFTY_STOCKING_CARD_COPY);
+    expect(KNIT_ABLES_CARDS[3]?.href).toBe(NIFTY_GIFTY_STOCKING_PATH);
+    expect(KNIT_ABLES_CARDS[3]?.title).toBe(NIFTY_GIFTY_STOCKING_TITLE);
+    expect(KNIT_ABLES_CARDS[3]?.description).toBe(NIFTY_GIFTY_STOCKING_CARD_COPY);
     expect(pageSource).not.toContain("nifty-grifty");
     expect(NIFTY_GIFTY_STOCKING_TITLE).not.toContain("Grifty");
   });
