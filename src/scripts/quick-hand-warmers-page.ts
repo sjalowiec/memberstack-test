@@ -1,4 +1,5 @@
 import { centimetersToCanonicalInches, inchesToCmRounded } from "../lib/patterns/patternMeasurementDisplayUnit";
+import { handWarmerStitchesRowsSvg } from "../lib/knit-ables/quickHandWarmersDiagram";
 import {
   calculateHandWarmer,
   convertHandWarmerSwatchDisplay,
@@ -76,6 +77,25 @@ function paintUnitSuffix(unit: Unit): void {
   });
 }
 
+function diagramHost(): HTMLElement | null {
+  const node = document.querySelector("[data-hand-warmer-diagram]");
+  return node instanceof HTMLElement ? node : null;
+}
+
+function clearDiagram(): void {
+  const host = diagramHost();
+  const drawing = document.querySelector("[data-hand-warmer-diagram-svg]");
+  if (drawing) drawing.innerHTML = "";
+  if (host) host.hidden = true;
+}
+
+function showDiagram(svg: string): void {
+  const host = diagramHost();
+  const drawing = document.querySelector("[data-hand-warmer-diagram-svg]");
+  if (drawing) drawing.innerHTML = svg;
+  if (host) host.hidden = false;
+}
+
 function render(): void {
   const output = document.getElementById("hand-warmers-instructions");
   if (!output) return;
@@ -85,6 +105,7 @@ function render(): void {
   if (!(stitchRaw > 0) || !(rowRaw > 0)) {
     output.innerHTML =
       "<p data-hand-warmer-prompt>Enter your stitch gauge and row gauge to see the instructions.</p>";
+    clearDiagram();
     return;
   }
   const result = calculateHandWarmer(
@@ -93,11 +114,13 @@ function render(): void {
   );
   if (!result.ok) {
     output.innerHTML = `<p data-hand-warmer-error>${result.message}</p>`;
+    clearDiagram();
     return;
   }
   const lines = handWarmerInstructionLines(result.instructions);
   const items = lines.map((line) => `<li>${line}</li>`).join("");
   output.innerHTML = `<ol data-hand-warmer-steps>${items}</ol>`;
+  showDiagram(handWarmerStitchesRowsSvg(result.instructions));
 }
 
 function applySize(size: string, unit: Unit): void {
