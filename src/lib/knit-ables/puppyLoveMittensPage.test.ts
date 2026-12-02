@@ -72,10 +72,10 @@ describe("Puppy Love Mittens Knit-able page", () => {
     expect(PUPPY_LOVE_MITTENS_TITLE).toBe("Puppy Love Mittens");
     expect(PUPPY_LOVE_MITTENS_DESCRIPTION).toBe(PUPPY_LOVE_MITTENS_CARD_COPY);
     expect(KNIT_ABLE_INITIAL_PUBLISH_DATES["puppy-love-mittens"]).toBeUndefined();
-    expect(KNIT_ABLES_CARDS[0]?.href).toBe(PUPPY_LOVE_MITTENS_PATH);
-    expect(KNIT_ABLES_CARDS[0]?.title).toBe(PUPPY_LOVE_MITTENS_TITLE);
-    expect(KNIT_ABLES_CARDS[0]?.description).toBe(PUPPY_LOVE_MITTENS_CARD_COPY);
-    expect(KNIT_ABLES_CARDS[0]?.image.src).toBe(PUPPY_LOVE_MITTENS_IMAGES.hero.src);
+    expect(KNIT_ABLES_CARDS[1]?.href).toBe(PUPPY_LOVE_MITTENS_PATH);
+    expect(KNIT_ABLES_CARDS[1]?.title).toBe(PUPPY_LOVE_MITTENS_TITLE);
+    expect(KNIT_ABLES_CARDS[1]?.description).toBe(PUPPY_LOVE_MITTENS_CARD_COPY);
+    expect(KNIT_ABLES_CARDS[1]?.image.src).toBe(PUPPY_LOVE_MITTENS_IMAGES.hero.src);
   });
 
   it("uses the Hand to Machine Inspiration layout without the puzzle logo", () => {

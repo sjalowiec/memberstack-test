@@ -61,9 +61,9 @@ describe("Nifty Gifty Stocking Knit-able", () => {
     expect(pageSource).toContain("applyKnitAbleCacheHeaders");
     expect(pageSource).toContain("`${NIFTY_GIFTY_STOCKING_TITLE} | Knit it Now`");
     expect(KNIT_ABLE_INITIAL_PUBLISH_DATES["nifty-gifty-stocking"]).toBeUndefined();
-    expect(KNIT_ABLES_CARDS[2]?.href).toBe(NIFTY_GIFTY_STOCKING_PATH);
-    expect(KNIT_ABLES_CARDS[2]?.title).toBe(NIFTY_GIFTY_STOCKING_TITLE);
-    expect(KNIT_ABLES_CARDS[2]?.description).toBe(NIFTY_GIFTY_STOCKING_CARD_COPY);
+    expect(KNIT_ABLES_CARDS[3]?.href).toBe(NIFTY_GIFTY_STOCKING_PATH);
+    expect(KNIT_ABLES_CARDS[3]?.title).toBe(NIFTY_GIFTY_STOCKING_TITLE);
+    expect(KNIT_ABLES_CARDS[3]?.description).toBe(NIFTY_GIFTY_STOCKING_CARD_COPY);
     expect(pageSource).not.toContain("nifty-grifty");
     expect(NIFTY_GIFTY_STOCKING_TITLE).not.toContain("Grifty");
   });
