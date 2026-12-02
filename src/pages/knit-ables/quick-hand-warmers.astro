@@ -197,11 +197,17 @@ const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate 
                 </div>
               ))}
             </div>
-            <div
-              id="hand-warmers-instructions"
-              class="hand-warmer-instructions"
-              aria-live="polite"
-            />
+            <div class="hand-warmer-result">
+              <div
+                id="hand-warmers-instructions"
+                class="hand-warmer-instructions"
+                aria-live="polite"
+              />
+              <figure class="hand-warmer-diagram" data-hand-warmer-diagram hidden>
+                <figcaption>Stitches &amp; Rows</figcaption>
+                <div data-hand-warmer-diagram-svg />
+              </figure>
+            </div>
           </section>
         </article>
         {favoriteContentId ? <FavoritesRuntime contentType="knit-able" /> : null}
@@ -339,8 +345,48 @@ const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate 
     min-width: 0;
   }
 
-  .hand-warmer-instructions {
+  .hand-warmer-result {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1.15rem;
     margin-top: 0.4rem;
+  }
+
+  .hand-warmer-instructions {
+    margin-top: 0;
+    min-width: 0;
+  }
+
+  .hand-warmer-diagram {
+    margin: 0;
+    min-width: 0;
+  }
+
+  .hand-warmer-diagram figcaption {
+    margin: 0 0 0.35rem;
+    color: #52682d;
+    font-weight: 650;
+  }
+
+  .hand-warmer-diagram :global(svg) {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-width: 34rem;
+  }
+
+  @media (min-width: 860px) {
+    .hand-warmer-builder {
+      max-width: 72rem;
+    }
+
+    .hand-warmer-result:has(.hand-warmer-diagram:not([hidden])) {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(16rem, 0.95fr);
+      column-gap: 1.75rem;
+      align-items: start;
+    }
   }
 
   .hand-warmer-instructions :global(ol) {
