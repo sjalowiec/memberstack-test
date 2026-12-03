@@ -3,6 +3,10 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  HOMEPAGE_FEATURED_INTRO_HEADING,
+  HOMEPAGE_FEATURED_MORE_LABEL,
+} from "../knit-ables/homepageFeature";
+import {
   applyHomeHeroPromo,
   HOME_CTA_GUEST_COPY,
   HOME_CTA_GUEST_HEADING,
@@ -246,27 +250,35 @@ describe("homepage promo markup contract", () => {
     const featureStart = indexAstro.indexOf('class="home-v2-featured"');
     const featureEnd = indexAstro.indexOf("SECTION 2");
     const feature = indexAstro.slice(featureStart, featureEnd);
-    expect(feature).toContain("Hand to Machine");
+    expect(HOMEPAGE_FEATURED_INTRO_HEADING).toBe("Hand → Machine");
+    expect(HOMEPAGE_FEATURED_MORE_LABEL).toBe("Browse all Hand → Machine ideas");
+    expect(feature).toContain(HOMEPAGE_FEATURED_INTRO_HEADING);
+    expect(feature).toContain('src="/icons/hand-machine.svg"');
+    expect(feature).toContain('alt=""');
+    expect(feature).not.toContain(">Hand to Machine</h1>");
+    expect(indexAstro).toContain("width: min(125px, 100%)");
+    expect(indexAstro).toContain("width: min(84px, 100%)");
+    expect(indexAstro).toContain("aspect-ratio: 1 / 1");
     expect(feature).toContain(
       "Get inspired by hand-knitting patterns and find ideas and resources to make them on your knitting machine.",
     );
     expect(feature).not.toContain("Featured Knit-able");
-    expect(feature).toContain("Nifty Gifty Stocking");
-    expect(feature).toContain(
-      "A mini stocking you can personalize with a small motif. Knit this little Christmas stocking, then add a Christmas tree, an initial, or a design of your own.",
-    );
-    expect(feature).toContain('href="/knit-ables/nifty-gifty-stocking"');
-    expect(feature).toContain("nifty-grifty-stocking.png");
-    expect(indexAstro).toContain(
-      'href="/images/knit-ables/christmas-stockings/nifty-grifty-stocking.png"',
-    );
+    expect(feature).toContain("{featuredKnitAble.title}");
+    expect(feature).toContain("{featuredKnitAble.description}");
+    expect(feature).toContain("href={featuredKnitAble.href}");
+    expect(feature).toContain("{featuredKnitAble.exploreLabel}");
+    expect(feature).toContain("src={featuredKnitAble.image.src}");
+    expect(feature).toContain("alt={featuredKnitAble.image.alt}");
+    expect(indexAstro).toContain("loadHomepageFeaturedKnitAble");
+    expect(indexAstro).toContain("export const prerender = false");
+    expect(indexAstro).toContain("href={featuredKnitAble.image.src}");
     expect(indexAstro).not.toContain("christmas-stockings.png");
     expect(feature).not.toContain("Christmas Stockings");
     expect(feature).not.toContain("christmas-stockings-your-way");
     expect(feature).toMatch(
       /href="\/knit-ables" class="home-v2-featured__more"/,
     );
-    expect(feature).toContain("Browse all Hand to Machine ideas");
+    expect(feature).toContain(HOMEPAGE_FEATURED_MORE_LABEL);
     expect(feature).not.toContain("data-home-promo");
     expect(feature).not.toContain("Become a Member");
   });
