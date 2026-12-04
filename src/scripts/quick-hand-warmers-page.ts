@@ -89,13 +89,23 @@ function invalidChipId(message: string): (typeof MEASUREMENT_IDS)[number] | null
   return null;
 }
 
+function chipsSitOnDrawing(): boolean {
+  const sheet = document.querySelector<HTMLElement>("[data-hand-warmer-sheet]");
+  if (!sheet) return true;
+  return sheet.getBoundingClientRect().width > 640;
+}
+
 function paintDiagram(
   measurements: HandWarmerMeasurements,
   instructions: HandWarmerInstructions | null,
 ): void {
   const host = document.querySelector<HTMLElement>("[data-hand-warmer-diagram]");
   if (!host) return;
-  const diagram = handWarmerMeasurementDiagram({ measurements, instructions });
+  const diagram = handWarmerMeasurementDiagram({
+    measurements,
+    instructions,
+    chipRoom: chipsSitOnDrawing(),
+  });
   host.innerHTML = diagram.svg;
   for (const anchor of diagram.anchors) {
     const chip = document.querySelector<HTMLElement>(`[data-hand-warmer-chip="${anchor.id}"]`);
@@ -191,6 +201,14 @@ export function initQuickHandWarmersPage(): void {
     const target = event.target;
     if (!(target instanceof HTMLInputElement)) return;
     if (target.id === "hand-warmers-size") return;
+    render();
+  });
+
+  let chipsOnDrawing = chipsSitOnDrawing();
+  window.addEventListener("resize", () => {
+    const next = chipsSitOnDrawing();
+    if (next === chipsOnDrawing) return;
+    chipsOnDrawing = next;
     render();
   });
 

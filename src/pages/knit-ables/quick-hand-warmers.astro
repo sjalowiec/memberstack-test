@@ -305,14 +305,20 @@ const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate 
   .hand-warmer-sheet {
     position: relative;
     container-type: inline-size;
-    width: min(100%, 36rem);
+    width: min(100%, 40rem);
+    max-width: 100%;
     margin: 0.2rem auto 0.6rem;
+  }
+
+  .hand-warmer-sheet__canvas {
+    width: 100%;
   }
 
   .hand-warmer-sheet__canvas :global(svg) {
     display: block;
     width: 100%;
     height: auto;
+    max-width: 100%;
   }
 
   .hand-warmer-chip {
@@ -564,7 +570,7 @@ const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate 
     border: 0;
   }
 
-  /* Phone: chips stay with the drawing, stacked under it so each label and 44px control fits. */
+  /* Phone: the drawing keeps one scale. Chips move under it so each 44px control stays on screen. */
   @container (max-width: 640px) {
     .hand-warmer-chip {
       position: static;
