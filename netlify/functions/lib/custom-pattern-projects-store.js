@@ -550,13 +550,19 @@ export function isSupportedCustomPatternProjectType(pattern) {
   if (!pattern || typeof pattern !== "object" || Array.isArray(pattern)) return false;
   if (pattern.patternType === "hat" || pattern.patternSystem === "hat") return true;
   const system = resolvePatternSystemFromProject({ pattern });
-  if (system === "hat" || system === "socks" || system === "christmas-stocking" || system === "triangle-scarf") return true;
+  if (
+    system === "hat" ||
+    system === "socks" ||
+    system === "christmas-stocking" ||
+    system === "triangle-scarf" ||
+    system === "quick-hand-warmers"
+  ) return true;
   return pattern.patternType === "sleeveless";
 }
 
 /** Rejected types only — never shown for sleeveless, hat, socks, Christmas stocking, or Weekend Triangle Scarf saves. */
 export const UNSUPPORTED_CUSTOM_PATTERN_TYPE_ERROR =
-  "Only sleeveless, hat, socks, Christmas stocking, and Weekend Triangle Scarf pattern projects are supported in this phase.";
+  "Only sleeveless, hat, socks, Christmas stocking, Weekend Triangle Scarf, and Quick Hand Warmers pattern projects are supported in this phase.";
 
 /**
  * Private "My Notes" text stored on the saved project.

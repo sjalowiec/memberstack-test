@@ -43,6 +43,12 @@ describe("pattern activity pattern summary", () => {
         event({ eventType: "pattern_printed", userId: "mem_side", patternSystem: "sideways-cardigan" }),
         event({ eventType: "pattern_generated", userId: "mem_rag", patternSystem: "raglan" }),
         event({ eventType: "pattern_opened", userId: "mem_scarf", patternSystem: "triangle-scarf" }),
+        event({ eventType: "pattern_opened", userId: "mem_mitten", patternSystem: "mittens" }),
+        event({
+          eventType: "pattern_opened",
+          userId: "mem_warmers",
+          patternSystem: "quick-hand-warmers",
+        }),
         event({
           eventType: "pattern_generated",
           userId: "mem_mystery",

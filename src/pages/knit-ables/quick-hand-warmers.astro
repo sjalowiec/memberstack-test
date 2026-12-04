@@ -2,7 +2,9 @@
 // Request-time schedule. A build-time date check would stay cached until the next deploy.
 export const prerender = false;
 
+import PatternPrintFooter from "../../components/common/PatternPrintFooter.astro";
 import FavoritesRuntime from "../../components/favorites/FavoritesRuntime.astro";
+import PublicSignupModal from "../../components/PublicSignupModal.astro";
 import GaugeInput from "../../components/wizards/GaugeInput.astro";
 import UnitToggle from "../../components/wizards/UnitToggle.astro";
 import KnitAblePageHeader from "../../components/knit-ables/KnitAblePageHeader.astro";
@@ -58,13 +60,14 @@ const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate 
     <Layout
       title={`${QUICK_HAND_WARMERS_TITLE} | Knit it Now`}
       description={QUICK_HAND_WARMERS_DESCRIPTION}
-      bodyClass="page--tight-header"
+      bodyClass="page--tight-header pattern-print-global-footer"
       hideMembershipCorner={true}
     >
       <Fragment slot="head">
         <link rel="canonical" href={QUICK_HAND_WARMERS_CANONICAL_URL} />
         {knitAblePreview ? <meta name="robots" content="noindex" /> : null}
       </Fragment>
+      <PatternPrintFooter footerBottomLeftExtra=" · KnitItNow.com/knit-ables/quick-hand-warmers" />
       {knitAblePreview ? (
         <KnitAblePreviewBanner status={knitAbleStatus} publishDate={knitAblePublishDate} />
       ) : null}
@@ -95,8 +98,14 @@ const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate 
             </figure>
           </section>
 
-          <section class="hand-warmer-builder" aria-labelledby="hand-warmer-builder-heading">
-            <h2 id="hand-warmer-builder-heading">{QUICK_HAND_WARMERS_BUILDER_HEADING}</h2>
+          <section
+            class="hand-warmer-builder"
+            aria-labelledby="hand-warmer-builder-heading"
+            data-pattern-print-skip-modal
+          >
+            <h2 id="hand-warmer-builder-heading" data-pattern-print-title>
+              {QUICK_HAND_WARMERS_BUILDER_HEADING}
+            </h2>
             <p>Enter your gauge to customize this free pattern.</p>
             <div class="hand-warmer-builder__units">
               <UnitToggle id="hand-warmers" />
@@ -146,11 +155,32 @@ const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate 
                 </label>
               ))}
             </figure>
+            <ul class="hand-warmer-print-facts" data-hand-warmer-print-facts></ul>
+            <div class="hand-warmer-actions no-print" data-hand-warmer-actions hidden>
+              <button type="button" id="print-btn" data-hand-warmer-print>
+                Print Pattern
+              </button>
+              <button type="button" data-hand-warmer-save>
+                Save to My Patterns
+              </button>
+            </div>
+            <p class="hand-warmer-save-status no-print" data-hand-warmer-save-status hidden></p>
             <div
               id="hand-warmers-instructions"
               class="hand-warmer-instructions"
               aria-live="polite"
             />
+            <dialog class="hand-warmer-save-prompt no-print" data-hand-warmer-save-prompt>
+              <h2>Save to My Patterns</h2>
+              <p>
+                Sign in, or create a free account, to save this pair. Your gauge and measurements stay on this page.
+              </p>
+              <div class="hand-warmer-save-prompt__actions">
+                <button type="button" data-hand-warmer-sign-in>Sign in</button>
+                <button type="button" data-hand-warmer-create-account>Create a free account</button>
+                <button type="button" data-hand-warmer-save-dismiss>Cancel</button>
+              </div>
+            </dialog>
             <p class="hand-warmer-next">
               Want to knit full mittens? The members-only Mitten Builder lets you choose a slotted or gored thumb.
               <a href="/patterns/mittens/">Explore the Mitten Builder</a>
@@ -219,6 +249,7 @@ const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate 
           </section>
         </article>
         {favoriteContentId ? <FavoritesRuntime contentType="knit-able" /> : null}
+        <PublicSignupModal />
       </div>
     </Layout>
   ) : knitAbleAccess.httpStatus === 404 ? (
@@ -688,6 +719,84 @@ const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate 
 
     .hand-warmer-chip .measurement-chip__value {
       grid-area: value;
+    }
+  }
+
+  .hand-warmer-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 0.85rem 0 0.4rem;
+  }
+
+  .hand-warmer-actions button,
+  .hand-warmer-save-prompt__actions button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.45rem 0.9rem;
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #fff;
+    background: #52682d;
+    border: 1px solid #52682d;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+
+  .hand-warmer-save-prompt__actions button[data-hand-warmer-save-dismiss] {
+    color: #333;
+    background: #fff;
+    border-color: #c5c5c5;
+  }
+
+  .hand-warmer-save-status {
+    margin: 0.2rem 0 0.6rem;
+  }
+
+  .hand-warmer-print-facts {
+    display: none;
+    margin: 0 0 0.8rem;
+    padding-left: 1.2rem;
+  }
+
+  .hand-warmer-save-prompt {
+    max-width: 28rem;
+    border: 1px solid #d7d7d7;
+    border-radius: 12px;
+    padding: 1.1rem 1.2rem 1.2rem;
+  }
+
+  .hand-warmer-save-prompt::backdrop {
+    background: rgba(0, 0, 0, 0.45);
+  }
+
+  .hand-warmer-save-prompt__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  @media print {
+    .knit-able-hero,
+    .hand-warmer-variation,
+    .hand-warmer-next,
+    .hand-warmer-builder__units,
+    .hand-warmer-field,
+    .gauge-input-wrapper,
+    .no-print {
+      display: none !important;
+    }
+
+    .hand-warmer-print-facts {
+      display: block !important;
+    }
+
+    .hand-warmer-sheet,
+    .hand-warmer-instructions {
+      break-inside: avoid;
+      page-break-inside: avoid;
     }
   }
 </style>

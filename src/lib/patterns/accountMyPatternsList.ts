@@ -318,7 +318,8 @@ export function shouldOfferSavedPatternRename(patternSystem: PatternSystemId): b
     patternSystem === "socks" ||
     patternSystem === "christmas-stocking" ||
     patternSystem === "triangle-scarf" ||
-    patternSystem === "mittens"
+    patternSystem === "mittens" ||
+    patternSystem === "quick-hand-warmers"
   );
 }
 
