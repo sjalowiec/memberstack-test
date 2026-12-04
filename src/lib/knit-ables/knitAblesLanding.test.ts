@@ -128,7 +128,7 @@ describe("Knit-ables landing page cards", () => {
       "/images/knit-ables/quick-hand-warmers/quick-hand-warmers-final.webp",
     );
     expect(quickHandWarmers?.image.alt).toBe(
-      "Cream and gray striped fingerless hand warmers holding a blue mug.",
+      "Striped fingerless hand warmers with rolled cuffs, worn while holding a mug.",
     );
 
     const puppyLoveMittens = KNIT_ABLES_CARDS[1];
