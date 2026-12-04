@@ -65,9 +65,15 @@ function isMittenPatternBlob(pattern) {
   return o.patternType === "mittens" || o.patternSystem === "mittens";
 }
 
+/** @param {unknown} pattern */
+export function isQuickHandWarmersPattern(pattern) {
+  const o = asRecord(pattern);
+  return o.patternType === "quick-hand-warmers" || o.patternSystem === "quick-hand-warmers";
+}
+
 /**
  * @param {{ pattern?: unknown, customOverrides?: unknown }} project
- * @returns {"sleeveless" | "drop-shoulder" | "sideways-cardigan" | "hat" | "socks" | "christmas-stocking" | "mittens"}
+ * @returns {"sleeveless" | "drop-shoulder" | "sideways-cardigan" | "hat" | "socks" | "christmas-stocking" | "mittens" | "quick-hand-warmers"}
  */
 export function resolvePatternSystemFromProject(project) {
   const pattern = asRecord(project?.pattern);
@@ -76,6 +82,9 @@ export function resolvePatternSystemFromProject(project) {
   }
   if (isMittenPatternBlob(pattern)) {
     return "mittens";
+  }
+  if (isQuickHandWarmersPattern(pattern)) {
+    return "quick-hand-warmers";
   }
   if (isChristmasStockingPatternBlob(pattern)) {
     return "christmas-stocking";
@@ -105,6 +114,7 @@ export const PATTERN_SYSTEM_DISPLAY_NAMES = {
   socks: "Socks",
   "christmas-stocking": "Christmas Stocking",
   mittens: "Mittens",
+  "quick-hand-warmers": "Quick Hand Warmers",
 };
 
 /** @param {string} systemId */

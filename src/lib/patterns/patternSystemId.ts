@@ -33,7 +33,8 @@ export type PatternSystemId =
   | "raglan"
   | "socks"
   | "christmas-stocking"
-  | "mittens";
+  | "mittens"
+  | "quick-hand-warmers";
 
 export const PATTERN_SYSTEM_IDS: readonly PatternSystemId[] = [
   "sleeveless",
@@ -45,6 +46,7 @@ export const PATTERN_SYSTEM_IDS: readonly PatternSystemId[] = [
   "socks",
   "christmas-stocking",
   "mittens",
+  "quick-hand-warmers",
 ];
 
 /** User-facing pattern system names for copy and toasts. */
@@ -58,6 +60,7 @@ export const PATTERN_SYSTEM_DISPLAY_NAMES: Record<PatternSystemId, string> = {
   socks: "Socks",
   "christmas-stocking": "Christmas Stocking",
   mittens: "Mittens",
+  "quick-hand-warmers": "Quick Hand Warmers",
 };
 
 export function patternSystemDisplayName(systemId: PatternSystemId): string {
@@ -90,6 +93,11 @@ function isMittenPatternBlob(pattern: unknown): boolean {
   return o.patternType === "mittens" || o.patternSystem === "mittens";
 }
 
+export function isQuickHandWarmersPattern(pattern: unknown): boolean {
+  const o = section(pattern);
+  return o.patternType === "quick-hand-warmers" || o.patternSystem === "quick-hand-warmers";
+}
+
 /** True when a saved Custom Pattern project is a Hat Pattern. */
 export function isHatCustomPatternProject(
   project: { pattern?: unknown } | null | undefined,
@@ -118,12 +126,20 @@ export function isMittenCustomPatternProject(
   return isMittenPatternBlob(project?.pattern);
 }
 
+/** True when a saved Custom Pattern project is a Quick Hand Warmers pair. */
+export function isQuickHandWarmersCustomPatternProject(
+  project: { pattern?: unknown } | null | undefined,
+): boolean {
+  return isQuickHandWarmersPattern(project?.pattern);
+}
+
 /** Resolve pattern system from saved project metadata. */
 export function resolvePatternSystemFromProject(
   project: Pick<CustomPatternProject, "pattern" | "customOverrides">,
 ): PatternSystemId {
   if (isHatPatternBlob(project.pattern)) return "hat";
   if (isMittenPatternBlob(project.pattern)) return "mittens";
+  if (isQuickHandWarmersPattern(project.pattern)) return "quick-hand-warmers";
   if (isChristmasStockingPatternBlob(project.pattern)) return "christmas-stocking";
   if (isSockPatternBlob(project.pattern)) return "socks";
   if (
@@ -152,6 +168,7 @@ export function resolvePatternSystemFromPatternRecord(
 ): PatternSystemId {
   if (isHatPatternBlob(pattern)) return "hat";
   if (isMittenPatternBlob(pattern)) return "mittens";
+  if (isQuickHandWarmersPattern(pattern)) return "quick-hand-warmers";
   if (isChristmasStockingPatternBlob(pattern)) return "christmas-stocking";
   if (isSockPatternBlob(pattern)) return "socks";
   if (hasAuthoritativeSidewaysCardiganConstruction(section(pattern.style), customOverrides)) {
@@ -195,6 +212,9 @@ function resolvePatternSystemFromPageUrlAndDom(doc?: Document): PatternSystemId 
   }
   if (/\/patterns\/mittens(?:\/|$)/.test(pathname)) {
     return "mittens";
+  }
+  if (/\/knit-ables\/quick-hand-warmers(?:\/|$)/.test(pathname)) {
+    return "quick-hand-warmers";
   }
   if (/\/patterns\/socks(?:\/|$)/.test(pathname)) {
     return "socks";

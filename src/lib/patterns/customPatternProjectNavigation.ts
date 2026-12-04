@@ -2,10 +2,12 @@ import type { CustomPatternProjectSource } from "./customPatternProjectTypes";
 import type { CustomPatternProject } from "./customPatternProjectTypes";
 import { hasAuthoritativeDropShoulderConstruction } from "./patternConstructionIdentity";
 import { hasAuthoritativeSidewaysCardiganConstruction } from "./sidewaysCardiganConstructionIdentity";
+import { QUICK_HAND_WARMERS_PATH } from "../knit-ables/quickHandWarmers";
 import {
   isChristmasStockingCustomPatternProject,
   isHatCustomPatternProject,
   isMittenCustomPatternProject,
+  isQuickHandWarmersCustomPatternProject,
   isSockCustomPatternProject,
 } from "./patternSystemId";
 import { PATTERN_WORKSPACE_BUILDER_HANDOFF_QUERY } from "./patternWorkspaceBuilderGenerationHandoff";
@@ -125,6 +127,13 @@ function mittenEditHrefForProject(
     : MITTEN_OPEN_PATTERN_EDIT_WORKSPACE_HREF;
 }
 
+function handWarmerHrefForProject(
+  project: { id?: string } | undefined,
+): string {
+  const id = project?.id?.trim() ?? "";
+  return id ? withSavedPatternProjectId(QUICK_HAND_WARMERS_PATH, id) : QUICK_HAND_WARMERS_PATH;
+}
+
 function christmasStockingEditHrefForProject(
   project: Pick<CustomPatternProject, "pattern" | "customOverrides"> & { id?: string },
 ): string {
@@ -150,6 +159,9 @@ export function getContinueEditingHref(
   // Drop Shoulder is an Express-only construction with no Custom Build route, so a Drop Shoulder
   // project always edits on the drop-shoulder workspace — never a /patterns/sleeveless/ builder
   // route, regardless of the stored source.
+  if (project && isQuickHandWarmersCustomPatternProject(project)) {
+    return handWarmerHrefForProject(project);
+  }
   if (project && isHatCustomPatternProject(project)) {
     return hatEditHrefForProject(project);
   }
@@ -198,6 +210,7 @@ export function isDropShoulderCustomPatternProject(
 export function getOpenPatternHrefForProject(
   project: Pick<CustomPatternProject, "pattern" | "customOverrides">,
 ): string {
+  if (isQuickHandWarmersCustomPatternProject(project)) return QUICK_HAND_WARMERS_PATH;
   if (isHatCustomPatternProject(project)) return HAT_OPEN_PATTERN_HREF;
   if (isChristmasStockingCustomPatternProject(project)) return CHRISTMAS_STOCKING_OPEN_PATTERN_HREF;
   if (isMittenCustomPatternProject(project)) return MITTEN_OPEN_PATTERN_HREF;
@@ -229,6 +242,9 @@ export function getSavedCustomPatternOpenHref(
   // Drop Shoulder is an Express-only construction with no Custom Build route, so every Drop Shoulder
   // project edits on the drop-shoulder pattern workspace — never a /patterns/sleeveless/ builder
   // route, regardless of the stored source.
+  if (project && isQuickHandWarmersCustomPatternProject(project)) {
+    return handWarmerHrefForProject(project);
+  }
   if (project && isHatCustomPatternProject(project)) {
     return hatEditHrefForProject(project);
   }

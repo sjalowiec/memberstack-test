@@ -2,9 +2,10 @@
  * Hydrate local session state from a saved Custom Pattern project (canonical draft + Express wizard).
  * Call after loading a project from Blob storage so stale Express keys cannot overwrite another pattern.
  */
+import { rememberQuickHandWarmersProject } from "../knit-ables/quickHandWarmersProject";
 import { hydrateHatSavedProject, isHatCustomPatternProject } from "./hat/hatSavedProject";
 import { hydrateMittenSavedProject } from "./mitten/mittenSavedProject";
-import { isMittenCustomPatternProject } from "./patternSystemId";
+import { isMittenCustomPatternProject, isQuickHandWarmersCustomPatternProject } from "./patternSystemId";
 import { hydrateSockSavedProject, isSockCustomPatternProject } from "./sock/sockSavedProject";
 import {
   hydrateSockSavedProject as hydrateChristmasStockingSavedProject,
@@ -121,6 +122,10 @@ export function hydrateSavedCustomPatternProjectSession(
   project: CustomPatternProject,
   options: RestoreSleevelessExpressBuilderOptions = {},
 ): void {
+  if (isQuickHandWarmersCustomPatternProject(project)) {
+    rememberQuickHandWarmersProject(project);
+    return;
+  }
   if (isHatCustomPatternProject(project)) {
     hydrateHatSavedProject(project);
     return;

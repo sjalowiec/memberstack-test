@@ -21,6 +21,10 @@ const h = vi.hoisted(() => {
 
 vi.mock("../lib/require-member-access.js", () => ({
   requirePatternProjectAccess: (...args) => h.accessMock(...args),
+  requirePatternProjectIdentity: async () => {
+    const access = await h.accessMock();
+    return access.status === 401 ? access : { ok: true, userId: "u1" };
+  },
 }));
 
 // Keep the real guard/build helpers; only stub the blob IO.
