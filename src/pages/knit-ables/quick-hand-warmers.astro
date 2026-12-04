@@ -45,10 +45,15 @@ const knitAbleAccess = await loadKnitAblePageAccess({
   path: QUICK_HAND_WARMERS_PATH,
   url: Astro.url,
   cookies: Astro.cookies,
+  request: Astro.request,
 });
 applyKnitAbleCacheHeaders(Astro.response.headers);
 if (!knitAbleAccess.visible) {
   Astro.response.status = knitAbleAccess.httpStatus;
+  Astro.response.headers.set(
+    "x-kbm-hw-test",
+    `prime=${process.env.DEPLOY_PRIME_URL || ""};ctx=${process.env.CONTEXT || ""};url=${Astro.url.hostname};fwd=${Astro.request.headers.get("x-forwarded-host") || ""}`,
+  );
 }
 const knitAblePreview = knitAbleAccess.visible && knitAbleAccess.preview;
 const knitAbleStatus = knitAbleAccess.visible ? knitAbleAccess.status : "unpublished";
