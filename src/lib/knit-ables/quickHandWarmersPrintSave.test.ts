@@ -4,10 +4,14 @@ import { describe, expect, it } from "vitest";
 import { decideKnitAbleVisibility } from "./pageAccess";
 import { handWarmerPrintFactLines } from "./quickHandWarmersPrint";
 import {
+  QUICK_HAND_WARMERS_SIGNUP_COPY,
+  QUICK_HAND_WARMERS_SIGNUP_LOGIN_LABEL,
+  markQuickHandWarmersSavePending,
   quickHandWarmersPatternRecord,
   quickHandWarmersSaveRequest,
   quickHandWarmersSnapshotFromPattern,
   readQuickHandWarmersDraft,
+  readQuickHandWarmersSavePending,
   rememberQuickHandWarmersProject,
   writeQuickHandWarmersDraft,
   type QuickHandWarmersSnapshot,
@@ -32,6 +36,7 @@ import { withSavedPatternProjectId } from "../patterns/savedPatternViewUrl";
 
 const pageSource = readFileSync(resolve("src/pages/knit-ables/quick-hand-warmers.astro"), "utf8");
 const scriptSource = readFileSync(resolve("src/scripts/quick-hand-warmers-page.ts"), "utf8");
+const signupSource = readFileSync(resolve("src/components/PublicSignupModal.astro"), "utf8");
 const saveSource = readFileSync(resolve("netlify/functions/custom-pattern-project-save.js"), "utf8");
 
 function memoryStore() {
@@ -74,9 +79,18 @@ describe("Quick Hand Warmers print and save", () => {
     expect(pageSource).toContain("Print Pattern");
     expect(pageSource).toContain("Save to My Patterns");
     expect(pageSource).toContain('data-hand-warmer-actions hidden');
-    expect(pageSource).toContain("Create a free account");
-    expect(pageSource).toContain("Sign in");
+    expect(pageSource).toContain("<PublicSignupModal />");
+    expect(pageSource).not.toContain("data-hand-warmer-save-prompt");
     expect(pageSource).not.toContain("No sign-in required to build or print.");
+    expect(QUICK_HAND_WARMERS_SIGNUP_COPY).toBe(
+      "Create a free Knit It Now account to save your hand warmers. You’ll also receive Knit It Now emails and can unsubscribe anytime.",
+    );
+    expect(QUICK_HAND_WARMERS_SIGNUP_LOGIN_LABEL).toBe("Already have an account? Log in.");
+    expect(scriptSource).toContain("showPublicSignupModal");
+    expect(scriptSource).toContain('getElementById("public-signup-email")');
+    expect(scriptSource).toContain("QUICK_HAND_WARMERS_SIGNUP_COPY");
+    expect(signupSource).toContain('data-ms-form="signup"');
+    expect(signupSource).toContain("data-public-signup-login");
     expect(scriptSource).toContain("applyPatternPrintLayout");
     expect(scriptSource).toContain('applyPatternPrintLayout(document, "instructions")');
     expect(scriptSource).toContain("createCustomPatternProject");
@@ -131,7 +145,9 @@ describe("Quick Hand Warmers print and save", () => {
     const snapshot = womanSmallSnapshot();
     const store = memoryStore();
     writeQuickHandWarmersDraft(snapshot, store);
+    markQuickHandWarmersSavePending(store);
     expect(readQuickHandWarmersDraft(store)).toEqual(snapshot);
+    expect(readQuickHandWarmersSavePending(store)).toBe(true);
 
     const pattern = quickHandWarmersPatternRecord(snapshot);
     const request = quickHandWarmersSaveRequest(snapshot);

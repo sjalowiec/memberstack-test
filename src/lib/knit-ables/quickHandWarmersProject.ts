@@ -13,6 +13,12 @@ export const QUICK_HAND_WARMERS_PATTERN_TYPE = "quick-hand-warmers";
 export const QUICK_HAND_WARMERS_SAVE_NAME = "Quick Hand Warmers";
 export const QUICK_HAND_WARMERS_DRAFT_KEY = "kbm:quick-hand-warmers-draft";
 export const QUICK_HAND_WARMERS_PROJECT_KEY = "kbm:quick-hand-warmers-project";
+export const QUICK_HAND_WARMERS_PENDING_SAVE_KEY = "kbm:quick-hand-warmers-pending-save";
+export const QUICK_HAND_WARMERS_SAVED_NOTICE_KEY = "kbm:quick-hand-warmers-saved-notice";
+
+export const QUICK_HAND_WARMERS_SIGNUP_COPY =
+  "Create a free Knit It Now account to save your hand warmers. You’ll also receive Knit It Now emails and can unsubscribe anytime.";
+export const QUICK_HAND_WARMERS_SIGNUP_LOGIN_LABEL = "Already have an account? Log in.";
 
 export type QuickHandWarmersSnapshot = {
   size: string;
@@ -165,6 +171,49 @@ export function readQuickHandWarmersProjectRef(
     return { id, version };
   } catch {
     return null;
+  }
+}
+
+export function markQuickHandWarmersSavePending(store: DraftStore | null = defaultStore()): void {
+  try {
+    store?.setItem(QUICK_HAND_WARMERS_PENDING_SAVE_KEY, "1");
+  } catch {
+    /* private mode */
+  }
+}
+
+export function readQuickHandWarmersSavePending(store: DraftStore | null = defaultStore()): boolean {
+  try {
+    return store?.getItem(QUICK_HAND_WARMERS_PENDING_SAVE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function clearQuickHandWarmersSavePending(store: DraftStore | null = defaultStore()): void {
+  try {
+    store?.removeItem(QUICK_HAND_WARMERS_PENDING_SAVE_KEY);
+  } catch {
+    /* private mode */
+  }
+}
+
+export function markQuickHandWarmersSavedNotice(store: DraftStore | null = defaultStore()): void {
+  try {
+    store?.setItem(QUICK_HAND_WARMERS_SAVED_NOTICE_KEY, "1");
+  } catch {
+    /* private mode */
+  }
+}
+
+/** True once, then the notice is cleared so a later visit does not repeat it. */
+export function consumeQuickHandWarmersSavedNotice(store: DraftStore | null = defaultStore()): boolean {
+  try {
+    const pending = store?.getItem(QUICK_HAND_WARMERS_SAVED_NOTICE_KEY) === "1";
+    if (pending) store?.removeItem(QUICK_HAND_WARMERS_SAVED_NOTICE_KEY);
+    return pending;
+  } catch {
+    return false;
   }
 }
 

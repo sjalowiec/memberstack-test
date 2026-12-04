@@ -3,17 +3,23 @@ import { handWarmerMeasurementDiagram } from "../lib/knit-ables/quickHandWarmers
 import { handWarmerInstructionListHtml } from "../lib/knit-ables/quickHandWarmersInstructionHtml";
 import { handWarmerPrintFactLines } from "../lib/knit-ables/quickHandWarmersPrint";
 import {
+  QUICK_HAND_WARMERS_SIGNUP_COPY,
+  QUICK_HAND_WARMERS_SIGNUP_LOGIN_LABEL,
+  clearQuickHandWarmersSavePending,
+  consumeQuickHandWarmersSavedNotice,
+  markQuickHandWarmersSavePending,
+  markQuickHandWarmersSavedNotice,
   quickHandWarmersSaveRequest,
   quickHandWarmersSnapshotFromPattern,
   readQuickHandWarmersDraft,
   readQuickHandWarmersProjectRef,
+  readQuickHandWarmersSavePending,
   rememberQuickHandWarmersProject,
   writeQuickHandWarmersDraft,
   writeQuickHandWarmersProjectRef,
   type QuickHandWarmersSnapshot,
 } from "../lib/knit-ables/quickHandWarmersProject";
 import { QUICK_HAND_WARMERS_BUILDER_HEADING } from "../lib/knit-ables/quickHandWarmers";
-import { openMemberstackLoginModal } from "../lib/memberstackLogin";
 import { isMemberstackLoggedInPayload } from "../lib/patterns/memberstackMember";
 import { applyPatternPrintLayout } from "../lib/patterns/patternPrintLayout";
 import {
@@ -362,16 +368,72 @@ function returnPath(): string {
   return window.location.pathname + window.location.search + window.location.hash;
 }
 
-function openSavePrompt(): void {
-  const prompt = document.querySelector("[data-hand-warmer-save-prompt]");
-  if (prompt instanceof HTMLDialogElement && typeof prompt.showModal === "function" && !prompt.open) {
-    prompt.showModal();
+function openFreeAccountSignup(): void {
+  const subtitle = document.querySelector(".public-signup-modal__subtitle");
+  if (subtitle) subtitle.textContent = QUICK_HAND_WARMERS_SIGNUP_COPY;
+  const login = document.querySelector("[data-public-signup-login]");
+  if (login) login.textContent = QUICK_HAND_WARMERS_SIGNUP_LOGIN_LABEL;
+  markQuickHandWarmersSavePending();
+  showPublicSignupModal({ redirectPath: returnPath() });
+  window.setTimeout(() => {
+    const email = document.getElementById("public-signup-email");
+    if (email instanceof HTMLInputElement) email.focus();
+  }, 0);
+}
+
+let saveInFlight = false;
+
+async function commitHandWarmerSave(snapshot: QuickHandWarmersSnapshot): Promise<boolean> {
+  if (saveInFlight) return false;
+  saveInFlight = true;
+  setSaveStatus("Saving…");
+  try {
+    const request = quickHandWarmersSaveRequest(snapshot);
+    const existing = readQuickHandWarmersProjectRef();
+    const saved = existing
+      ? await updateCustomPatternProject({ ...request, id: existing.id, version: existing.version })
+      : await createCustomPatternProject(request);
+    if (!saved.ok) {
+      setSaveStatus(saved.error || "Could not save this pair.");
+      return false;
+    }
+    rememberQuickHandWarmersProject(saved.project);
+    writeQuickHandWarmersProjectRef({ id: saved.project.id, version: saved.project.version });
+    clearQuickHandWarmersSavePending();
+    markQuickHandWarmersSavedNotice();
+    const url = new URL(window.location.href);
+    url.searchParams.set("project", saved.project.id);
+    window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
+    setSaveStatus("Saved to My Patterns.");
+    return true;
+  } finally {
+    saveInFlight = false;
   }
 }
 
-function closeSavePrompt(): void {
-  const prompt = document.querySelector("[data-hand-warmer-save-prompt]");
-  if (prompt instanceof HTMLDialogElement && prompt.open) prompt.close();
+async function resumePendingSave(attempt = 0): Promise<void> {
+  if (readQuickHandWarmersSavePending()) {
+    if (await visitorIsSignedIn()) {
+      await completePendingSave();
+      return;
+    }
+    if (attempt < 10) {
+      window.setTimeout(() => {
+        void resumePendingSave(attempt + 1);
+      }, 400);
+      return;
+    }
+  }
+  if (consumeQuickHandWarmersSavedNotice()) setSaveStatus("Saved to My Patterns.");
+}
+
+async function completePendingSave(): Promise<boolean> {
+  if (!readQuickHandWarmersSavePending()) return false;
+  if (!(await visitorIsSignedIn())) return false;
+  const snapshot = currentSnapshot() ?? readQuickHandWarmersDraft();
+  if (!snapshot) return false;
+  if (!currentSnapshot()) applySnapshot(snapshot);
+  return commitHandWarmerSave(snapshot);
 }
 
 function printHandWarmers(): void {
@@ -392,26 +454,10 @@ async function saveHandWarmers(): Promise<void> {
   if (!snapshot) return;
   writeQuickHandWarmersDraft(snapshot);
   if (!(await visitorIsSignedIn())) {
-    setSaveStatus("");
-    openSavePrompt();
+    openFreeAccountSignup();
     return;
   }
-  setSaveStatus("Saving…");
-  const request = quickHandWarmersSaveRequest(snapshot);
-  const existing = readQuickHandWarmersProjectRef();
-  const saved = existing
-    ? await updateCustomPatternProject({ ...request, id: existing.id, version: existing.version })
-    : await createCustomPatternProject(request);
-  if (!saved.ok) {
-    setSaveStatus(saved.error || "Could not save this pair.");
-    return;
-  }
-  rememberQuickHandWarmersProject(saved.project);
-  writeQuickHandWarmersProjectRef({ id: saved.project.id, version: saved.project.version });
-  const url = new URL(window.location.href);
-  url.searchParams.set("project", saved.project.id);
-  window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
-  setSaveStatus("Saved to My Patterns.");
+  await commitHandWarmerSave(snapshot);
 }
 
 async function restoreSavedProject(projectId: string): Promise<boolean> {
@@ -447,22 +493,15 @@ export function initQuickHandWarmersPage(): void {
   root.querySelector("[data-hand-warmer-save]")?.addEventListener("click", () => {
     void saveHandWarmers();
   });
-  root.querySelector("[data-hand-warmer-sign-in]")?.addEventListener("click", () => {
-    closeSavePrompt();
-    openMemberstackLoginModal(returnPath());
-  });
-  root.querySelector("[data-hand-warmer-create-account]")?.addEventListener("click", () => {
-    const subtitle = document.querySelector(".public-signup-modal__subtitle");
-    if (subtitle) {
-      subtitle.textContent = "Create a free Knit it Now account to save this pair.";
-    }
-    closeSavePrompt();
-    showPublicSignupModal({ redirectPath: returnPath() });
-  });
-  root.querySelector("[data-hand-warmer-save-dismiss]")?.addEventListener("click", () => {
-    closeSavePrompt();
-  });
-  if (!projectId) render();
+  const resumeSave = (): void => {
+    void resumePendingSave();
+  };
+  window.addEventListener("auth:updated", resumeSave);
+  window.$memberstackDom?.on?.("member.login", resumeSave);
+  if (!projectId) {
+    render();
+    void resumePendingSave();
+  }
   if (projectId) {
     void restoreSavedProject(projectId).then((restored) => {
       if (!restored) {
@@ -471,6 +510,7 @@ export function initQuickHandWarmersPage(): void {
         setSaveStatus("Could not reopen that saved pair.");
       }
       render();
+      void resumePendingSave();
     });
   }
 

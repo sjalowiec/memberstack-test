@@ -170,17 +170,6 @@ const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate 
               class="hand-warmer-instructions"
               aria-live="polite"
             />
-            <dialog class="hand-warmer-save-prompt no-print" data-hand-warmer-save-prompt>
-              <h2>Save to My Patterns</h2>
-              <p>
-                Sign in, or create a free account, to save this pair. Your gauge and measurements stay on this page.
-              </p>
-              <div class="hand-warmer-save-prompt__actions">
-                <button type="button" data-hand-warmer-sign-in>Sign in</button>
-                <button type="button" data-hand-warmer-create-account>Create a free account</button>
-                <button type="button" data-hand-warmer-save-dismiss>Cancel</button>
-              </div>
-            </dialog>
             <p class="hand-warmer-next">
               Want to knit full mittens? The members-only Mitten Builder lets you choose a slotted or gored thumb.
               <a href="/patterns/mittens/">Explore the Mitten Builder</a>
@@ -729,8 +718,7 @@ const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate 
     margin: 0.85rem 0 0.4rem;
   }
 
-  .hand-warmer-actions button,
-  .hand-warmer-save-prompt__actions button {
+  .hand-warmer-actions button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -745,12 +733,6 @@ const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate 
     cursor: pointer;
   }
 
-  .hand-warmer-save-prompt__actions button[data-hand-warmer-save-dismiss] {
-    color: #333;
-    background: #fff;
-    border-color: #c5c5c5;
-  }
-
   .hand-warmer-save-status {
     margin: 0.2rem 0 0.6rem;
   }
@@ -759,23 +741,6 @@ const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate 
     display: none;
     margin: 0 0 0.8rem;
     padding-left: 1.2rem;
-  }
-
-  .hand-warmer-save-prompt {
-    max-width: 28rem;
-    border: 1px solid #d7d7d7;
-    border-radius: 12px;
-    padding: 1.1rem 1.2rem 1.2rem;
-  }
-
-  .hand-warmer-save-prompt::backdrop {
-    background: rgba(0, 0, 0, 0.45);
-  }
-
-  .hand-warmer-save-prompt__actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
   }
 
   @media print {
