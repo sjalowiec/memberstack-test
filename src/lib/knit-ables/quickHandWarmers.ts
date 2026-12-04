@@ -23,11 +23,11 @@ const IMAGE_DIR = "/images/knit-ables/quick-hand-warmers";
 
 export const QUICK_HAND_WARMERS_IMAGES = {
   hero: {
-    src: `${IMAGE_DIR}/quick-hand-warmers-mug.webp`,
+    src: `${IMAGE_DIR}/quick-hand-warmers-final.webp`,
     alt: "Striped fingerless hand warmers with rolled cuffs, worn while holding a mug.",
-    width: 800,
-    height: 533,
-    fileName: "quick-hand-warmers-mug.webp",
+    width: 1536,
+    height: 1024,
+    fileName: "quick-hand-warmers-final.webp",
   },
 } as const;
 
