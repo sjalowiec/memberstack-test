@@ -1,3 +1,4 @@
+import { handWarmerMeasurementDiagram } from "../lib/knit-ables/quickHandWarmersDiagram";
 import { centimetersToCanonicalInches, inchesToCmRounded } from "../lib/patterns/patternMeasurementDisplayUnit";
 import {
   calculateHandWarmer,
@@ -6,6 +7,7 @@ import {
   formatHandWarmerInches,
   handWarmerInstructionLines,
   handWarmerPerInchFromSwatch,
+  type HandWarmerInstructions,
   type HandWarmerMeasurements,
 } from "../lib/knit-ables/quickHandWarmersMath";
 
@@ -76,26 +78,74 @@ function paintUnitSuffix(unit: Unit): void {
   });
 }
 
+function invalidChipId(message: string): (typeof MEASUREMENT_IDS)[number] | null {
+  if (message.includes("hand circumference")) return "hand-warmers-hand-circ";
+  if (message.includes("finger-edge")) return "hand-warmers-finger-edge";
+  if (message.includes("cast-on to thumb")) return "hand-warmers-thumb-start";
+  if (message.includes("lower thumb")) return "hand-warmers-thumb-start";
+  if (message.includes("thumb opening") || message.includes("thumb markers") || message.includes("upper thumb")) {
+    return "hand-warmers-thumb-opening";
+  }
+  return null;
+}
+
+function paintDiagram(
+  measurements: HandWarmerMeasurements,
+  instructions: HandWarmerInstructions | null,
+): void {
+  const host = document.querySelector<HTMLElement>("[data-hand-warmer-diagram]");
+  if (!host) return;
+  const diagram = handWarmerMeasurementDiagram({ measurements, instructions });
+  host.innerHTML = diagram.svg;
+  for (const anchor of diagram.anchors) {
+    const chip = document.querySelector<HTMLElement>(`[data-hand-warmer-chip="${anchor.id}"]`);
+    if (!chip) continue;
+    chip.style.left = `${anchor.x}%`;
+    chip.style.top = `${anchor.y}%`;
+  }
+}
+
+function paintValidity(message: string): void {
+  const invalidId = message ? invalidChipId(message) : null;
+  for (const id of MEASUREMENT_IDS) {
+    const field = input(id);
+    const chip = field?.closest(".hand-warmer-chip");
+    const invalid = id === invalidId;
+    field?.setAttribute("aria-invalid", invalid ? "true" : "false");
+    chip?.classList.toggle("hand-warmer-chip--invalid", invalid);
+  }
+}
+
 function render(): void {
   const output = document.getElementById("hand-warmers-instructions");
   if (!output) return;
   const unit = readUnit();
+  const measurements = readMeasurements(unit);
   const stitchRaw = Number(input("hand-warmers-stitch-gauge")?.value ?? "");
   const rowRaw = Number(input("hand-warmers-row-gauge")?.value ?? "");
-  if (!(stitchRaw > 0) || !(rowRaw > 0)) {
+  const hasGauge = stitchRaw > 0 && rowRaw > 0;
+  let instructions: HandWarmerInstructions | null = null;
+  let error = "";
+  if (hasGauge) {
+    const result = calculateHandWarmer(
+      measurements,
+      handWarmerPerInchFromSwatch(stitchRaw, rowRaw, unit),
+    );
+    if (result.ok) instructions = result.instructions;
+    else error = result.message;
+  }
+  paintDiagram(measurements, instructions);
+  paintValidity(error);
+  if (!hasGauge) {
     output.innerHTML =
       "<p data-hand-warmer-prompt>Enter your stitch gauge and row gauge to see the instructions.</p>";
     return;
   }
-  const result = calculateHandWarmer(
-    readMeasurements(unit),
-    handWarmerPerInchFromSwatch(stitchRaw, rowRaw, unit),
-  );
-  if (!result.ok) {
-    output.innerHTML = `<p data-hand-warmer-error>${result.message}</p>`;
+  if (error) {
+    output.innerHTML = `<p data-hand-warmer-error>${error}</p>`;
     return;
   }
-  const lines = handWarmerInstructionLines(result.instructions);
+  const lines = handWarmerInstructionLines(instructions!);
   const items = lines.map((line) => `<li>${line}</li>`).join("");
   output.innerHTML = `<ol data-hand-warmer-steps>${items}</ol>`;
 }

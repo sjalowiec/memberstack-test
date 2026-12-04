@@ -179,24 +179,31 @@ const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate 
                 ))}
               </select>
             </div>
-            <div class="hand-warmer-measures">
+            <figure class="hand-warmer-sheet" data-hand-warmer-sheet aria-label="Hand warmer measurements">
+              <div class="hand-warmer-sheet__canvas" data-hand-warmer-diagram></div>
               {QUICK_HAND_WARMERS_MEASUREMENT_FIELDS.map((measure) => (
-                <div class="hand-warmer-field">
-                  <label for={measure.id}>{measure.label}</label>
-                  <span class="hand-warmer-field__control">
+                <label
+                  class="measurement-chip hand-warmer-chip"
+                  data-hand-warmer-chip={measure.chip}
+                  for={measure.id}
+                >
+                  <span class="hand-warmer-chip__lab">{measure.label}</span>
+                  {measure.hint ? <span class="hand-warmer-chip__hint">{measure.hint}</span> : null}
+                  <span class="measurement-chip__value">
                     <input
                       id={measure.id}
-                      type="number"
+                      class="measurement-input"
+                      type="text"
                       inputmode="decimal"
-                      min="0"
-                      step="0.01"
+                      autocomplete="off"
+                      aria-label={measure.hint ? `${measure.label}. ${measure.hint}` : measure.label}
                       data-testid={measure.id}
                     />
-                    <span data-hand-warmer-unit>in</span>
+                    <span class="measurement-unit" data-hand-warmer-unit>in</span>
                   </span>
-                </div>
+                </label>
               ))}
-            </div>
+            </figure>
             <div
               id="hand-warmers-instructions"
               class="hand-warmer-instructions"
@@ -275,14 +282,16 @@ const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate 
     background: #f7f8f5;
   }
 
-  .hand-warmer-variation,
-  .hand-warmer-builder {
+  .hand-warmer-variation {
     margin-top: 1.5rem;
     min-width: 0;
     max-width: 44rem;
   }
 
   .hand-warmer-builder {
+    margin-top: 1.5rem;
+    min-width: 0;
+    max-width: 48rem;
     padding: 1.15rem 1.2rem 1.2rem;
     border: 1px solid rgba(82, 104, 45, 0.18);
     border-radius: 16px;
@@ -293,15 +302,130 @@ const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate 
     margin: 0 0 0.85rem;
   }
 
-  .hand-warmer-measures {
-    display: grid;
-    gap: 0.85rem;
+  .hand-warmer-sheet {
+    position: relative;
+    container-type: inline-size;
+    width: min(100%, 36rem);
+    margin: 0.2rem auto 0.6rem;
   }
 
-  @media (min-width: 720px) {
-    .hand-warmer-measures {
-      grid-template-columns: 1fr 1fr;
-    }
+  .hand-warmer-sheet__canvas :global(svg) {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .hand-warmer-chip {
+    position: absolute;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.1rem;
+    width: max-content;
+    max-width: 11rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    text-align: center;
+    transform: translate(-50%, -50%);
+    cursor: text;
+  }
+
+  .hand-warmer-chip[data-hand-warmer-chip="hand-circ"] {
+    max-width: 13rem;
+  }
+
+  .hand-warmer-chip__lab,
+  .hand-warmer-chip__hint {
+    display: block;
+    max-width: 100%;
+    color: #3f4a36;
+    font-weight: 650;
+    line-height: 1.2;
+  }
+
+  .hand-warmer-chip__lab {
+    font-size: 0.72rem;
+  }
+
+  .hand-warmer-chip__hint {
+    font-size: 0.64rem;
+    font-weight: 600;
+    color: #5c6b4a;
+  }
+
+  .hand-warmer-chip .measurement-chip__value {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.12rem;
+    box-sizing: border-box;
+    min-width: 4.6rem;
+    min-height: 44px;
+    margin: 0;
+    padding: 0.2rem 0.4rem;
+    border: 1px solid color-mix(in srgb, var(--kbm-green, #52682d) 24%, #c5c9c2);
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--kbm-green, #52682d) 7%, #fff);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.72);
+  }
+
+  .hand-warmer-chip:focus-within .measurement-chip__value {
+    border-color: color-mix(in srgb, var(--kbm-green, #52682d) 55%, #9fa59a);
+    background: #fff;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.85),
+      0 0 0 2px color-mix(in srgb, var(--kbm-green, #52682d) 16%, transparent);
+  }
+
+  .hand-warmer-chip--invalid .measurement-chip__value {
+    border-color: color-mix(in srgb, #b91c1c 55%, #ccc);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.65),
+      0 0 0 1px color-mix(in srgb, #b91c1c 12%, transparent);
+  }
+
+  .hand-warmer-chip .measurement-input {
+    box-sizing: content-box;
+    width: 4.8ch;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    color: #2a2a2a;
+    font: inherit;
+    font-size: 1rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    appearance: textfield;
+    -moz-appearance: textfield;
+  }
+
+  .hand-warmer-chip .measurement-input:focus,
+  .hand-warmer-chip .measurement-input:focus-visible {
+    outline: none;
+    box-shadow: none;
+  }
+
+  .hand-warmer-chip .measurement-input::-webkit-outer-spin-button,
+  .hand-warmer-chip .measurement-input::-webkit-inner-spin-button {
+    appearance: none;
+    margin: 0;
+  }
+
+  .hand-warmer-chip .measurement-unit {
+    color: color-mix(in srgb, var(--kbm-green, #52682d) 44%, #666);
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    line-height: 1;
+    pointer-events: none;
+    user-select: none;
   }
 
   .hand-warmer-field {
@@ -438,5 +562,41 @@ const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate 
     width: 100%;
     aspect-ratio: 16 / 9;
     border: 0;
+  }
+
+  /* Phone: chips stay with the drawing, stacked under it so each label and 44px control fits. */
+  @container (max-width: 640px) {
+    .hand-warmer-chip {
+      position: static;
+      z-index: auto;
+      transform: none;
+      left: auto !important;
+      top: auto !important;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas:
+        "lab value"
+        "hint value";
+      align-items: center;
+      column-gap: 0.75rem;
+      row-gap: 0.05rem;
+      width: 100%;
+      max-width: none;
+      margin: 0.35rem 0 0;
+      text-align: left;
+    }
+
+    .hand-warmer-chip__lab {
+      grid-area: lab;
+      font-size: 0.92rem;
+    }
+
+    .hand-warmer-chip__hint {
+      grid-area: hint;
+    }
+
+    .hand-warmer-chip .measurement-chip__value {
+      grid-area: value;
+    }
   }
 </style>
