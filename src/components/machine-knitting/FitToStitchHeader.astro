@@ -1,0 +1,86 @@
+---
+const gettingStartedGuideHref = "/getting-started-guide";
+---
+
+<header class="fts-header">
+  <div class="fts-inner fts-header__bar">
+    <a class="fts-brand" href="/">
+      <img src="/KINlogo.svg" alt="" width="48" height="48" />
+      <span>Knit it Now</span>
+    </a>
+    <a class="fts-header__guide" href={gettingStartedGuideHref}>Getting Started Guide</a>
+  </div>
+</header>
+
+<style>
+  .fts-header,
+  .fts-header *,
+  .fts-header *::before,
+  .fts-header *::after {
+    box-sizing: border-box;
+  }
+
+  .fts-inner {
+    width: min(1080px, calc(100% - 2rem));
+    margin-inline: auto;
+  }
+
+  .fts-header {
+    background: var(--page-bg, #f7f8f7);
+    border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+  }
+
+  .fts-header__bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    min-height: 3.75rem;
+    padding-block: 0.4rem;
+  }
+
+  .fts-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    min-width: 0;
+    color: var(--kbm-green, #52682d);
+    font-weight: 700;
+    font-size: 1.35rem;
+    line-height: 1;
+    letter-spacing: -0.03em;
+    text-decoration: none;
+  }
+
+  .fts-brand img {
+    width: 48px;
+    height: 48px;
+    flex: 0 0 auto;
+  }
+
+  .fts-header__guide {
+    flex: 0 0 auto;
+    font-size: 0.98rem;
+    text-align: right;
+  }
+
+  @media (max-width: 640px) {
+    .fts-header__bar {
+      align-items: flex-start;
+    }
+
+    .fts-brand {
+      font-size: 1.15rem;
+    }
+
+    .fts-header__guide {
+      padding-top: 0.85rem;
+    }
+  }
+
+  @media (min-width: 860px) {
+    .fts-inner {
+      width: min(1080px, calc(100% - 3rem));
+    }
+  }
+</style>
