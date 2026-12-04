@@ -7,6 +7,9 @@ import {
   loadShopifySalesTotals,
 } from "../../../lib/watson/shopifyOrdersQuery";
 import { getShopifySyncStatus } from "../../../lib/watson/shopifyOrdersSync";
+import WatsonShopifyBuyerReview from "../../../components/watson/WatsonShopifyBuyerReview.astro";
+import { listBuyerProvisionAttention } from "../../../lib/watson/shopifyBuyerProvisionStore";
+import type { BuyerProvisionState } from "../../../lib/watson/shopifyBuyerProvision";
 
 export const prerender = false;
 
@@ -24,6 +27,8 @@ const dateFrom = params.get("from")?.trim() ?? "";
 const dateTo = params.get("to")?.trim() ?? "";
 
 let loadError: string | null = null;
+let buyerRows: BuyerProvisionState[] = [];
+let buyerError: string | null = null;
 let orders: Awaited<ReturnType<typeof listShopifyOrders>> = [];
 let totals: Awaited<ReturnType<typeof loadShopifySalesTotals>> | null = null;
 let syncStatus: Awaited<ReturnType<typeof getShopifySyncStatus>> | null = null;
@@ -49,6 +54,13 @@ try {
       ? error.message
       : "Unable to load live Shopify sales. Check WATSON_DATABASE_URL and run Sync.";
 }
+
+try {
+  buyerRows = await listBuyerProvisionAttention();
+} catch (error) {
+  buyerError =
+    error instanceof Error ? error.message : "Unable to load buyer account setup status.";
+}
 ---
 
 <WatsonPageShell
@@ -57,6 +69,7 @@ try {
   heading="Shopify Orders"
   intro="Detailed list of live Shopify orders (not legacy ColdFusion). Sync pulls at least the last 90 days."
 >
+  <WatsonShopifyBuyerReview rows={buyerRows} loadError={buyerError} />
   <WatsonShopifyRecentSales
     orders={orders}
     totals={totals}
