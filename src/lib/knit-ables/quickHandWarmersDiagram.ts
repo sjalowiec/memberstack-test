@@ -15,13 +15,16 @@ const MARKER_R = 8;
 const COUNT_SIZE = 18;
 const MEASURE_SIZE = 15;
 
-/** Stable canvas so chip positions are percentages of this box. */
-export const HAND_WARMER_DIAGRAM_VIEW = { width: 560, height: 680 } as const;
-
-const BODY_X = 214;
-const BODY_Y = 48;
-const BODY_W = 132;
-const BODY_H = 440;
+/**
+ * Longest side of the flat piece, in the same units as the viewBox.
+ * Width and length share this scale, so equal measurements draw equal lengths.
+ */
+const PIECE_LONGEST = 300;
+/** Room for the overlaid chips beside the piece. */
+const OVERLAY_GUTTER = 214;
+/** Room for the dimension lines when the chips are stacked under the drawing. */
+const COMPACT_GUTTER = 78;
+const TOP_PAD = 52;
 
 export type HandWarmerDiagramAnchorId =
   | "hand-circ"
@@ -83,8 +86,8 @@ function clamp(n: number, min: number, max: number): number {
 
 /**
  * Marker height as a fraction up from the cast-on edge.
- * With instructions, the dots follow the rounded row counters.
- * Before gauge, they follow the finished measurements.
+ * The dots follow the finished measurements so they share the drawing scale.
+ * Row-counter labels are added separately once instructions exist.
  */
 export function handWarmerMarkerFractions(
   measurements: HandWarmerMeasurements,
@@ -103,70 +106,90 @@ export function handWarmerMarkerFractions(
   return { lower: start / length, upper: (start + opening) / length };
 }
 
-function anchor(id: HandWarmerDiagramAnchorId, x: number, y: number): HandWarmerDiagramAnchor {
-  return {
-    id,
-    x: percent(x, HAND_WARMER_DIAGRAM_VIEW.width),
-    y: percent(y, HAND_WARMER_DIAGRAM_VIEW.height),
-  };
+function anchor(
+  id: HandWarmerDiagramAnchorId,
+  x: number,
+  y: number,
+  viewW: number,
+  viewH: number,
+): HandWarmerDiagramAnchor {
+  return { id, x: percent(x, viewW), y: percent(y, viewH) };
+}
+
+function positiveLength(value: number, other: number): number {
+  if (value > 0) return value;
+  if (other > 0) return other;
+  return 7;
 }
 
 /**
  * One flat hand-warmer rectangle. Cast-on is the bottom edge.
- * Measurement chips are HTML positioned from `anchors`. Stitch and row
- * counts appear only after the worksheet has instructions.
+ * Width and length use one scale, taken from the finished measurements,
+ * before and after gauge is entered. Measurement chips are HTML positioned
+ * from `anchors`. Stitch and row counts appear only after instructions exist.
  */
 export function handWarmerMeasurementDiagram(input: {
   measurements: HandWarmerMeasurements;
   instructions: HandWarmerInstructions | null;
+  /** When false, the chips are stacked under the drawing, so the piece can fill the width. */
+  chipRoom?: boolean;
 }): HandWarmerDiagram {
-  const { width: viewW, height: viewH } = HAND_WARMER_DIAGRAM_VIEW;
-  const yTop = BODY_Y;
-  const yBottom = BODY_Y + BODY_H;
-  const xLeft = BODY_X;
-  const xRight = BODY_X + BODY_W;
-  const midX = xLeft + BODY_W / 2;
-  const fractions = handWarmerMarkerFractions(input.measurements, input.instructions);
-  const yForFraction = (fraction: number) => yBottom - clamp(fraction, 0.03, 0.97) * BODY_H;
+  const chipRoom = input.chipRoom !== false;
+  const sideGutter = chipRoom ? OVERLAY_GUTTER : COMPACT_GUTTER;
+  const widthIn = positiveLength(
+    input.measurements.handCircumferenceInches,
+    input.measurements.fingerEdgeInches,
+  );
+  const lengthIn = positiveLength(
+    input.measurements.fingerEdgeInches,
+    input.measurements.handCircumferenceInches,
+  );
+  const scale = PIECE_LONGEST / Math.max(widthIn, lengthIn);
+  const bodyW = widthIn * scale;
+  const bodyH = lengthIn * scale;
+  const xLeft = sideGutter;
+  const yTop = TOP_PAD;
+  const xRight = xLeft + bodyW;
+  const yBottom = yTop + bodyH;
+  const midX = xLeft + bodyW / 2;
+  const fractions = handWarmerMarkerFractions(input.measurements, null);
+  const yForFraction = (fraction: number) => yBottom - clamp(fraction, 0, 1) * bodyH;
+  const yLower = fractions ? yForFraction(fractions.lower) : yForFraction(0.48);
+  const yUpper = fractions ? yForFraction(fractions.upper) : yForFraction(0.7);
 
-  let yLower = yForFraction(0.48);
-  let yUpper = yForFraction(0.7);
-  if (fractions) {
-    yLower = yForFraction(fractions.lower);
-    yUpper = yForFraction(fractions.upper);
-    if (yLower - yUpper < 16) {
-      const mid = (yLower + yUpper) / 2;
-      yLower = mid + 8;
-      yUpper = mid - 8;
-    }
-  }
-
-  const lengthChipX = 96;
+  const loopRy = clamp(Math.min(22, bodyH * 0.22, bodyW * 0.18), 12, 22);
+  const loopRx = bodyW / 2 + 18;
+  const widthLineY = yBottom + loopRy + 16;
+  const lengthChipX = chipRoom ? 96 : sideGutter / 2;
   let lengthChipY = (yTop + yBottom) / 2;
   let startChipY = (yBottom + yLower) / 2;
-  const chipGap = 96;
-  if (startChipY - lengthChipY < chipGap) {
+  const chipGap = 92;
+  if (Math.abs(startChipY - lengthChipY) < chipGap) {
     const mid = (lengthChipY + startChipY) / 2;
     lengthChipY = mid - chipGap / 2;
     startChipY = mid + chipGap / 2;
   }
-  lengthChipY = clamp(lengthChipY, 72, viewH - 120);
-  startChipY = clamp(startChipY, lengthChipY + chipGap, viewH - 88);
-
   const openingMid = (yLower + yUpper) / 2;
+  const openingChipX = chipRoom ? xRight + 118 : xRight + 46;
+  const circChipY = chipRoom ? widthLineY + 72 : widthLineY + 8;
+  const viewW = Math.max(openingChipX + (chipRoom ? 108 : 36), xRight + sideGutter);
+  const viewH = chipRoom ? circChipY + 58 : widthLineY + 36;
+  lengthChipY = clamp(lengthChipY, 70, viewH - 150);
+  startChipY = clamp(startChipY, lengthChipY + chipGap, viewH - 90);
+
   const anchors: HandWarmerDiagramAnchor[] = [
-    anchor("hand-circ", midX, yBottom + 102),
-    anchor("finger-edge", lengthChipX, lengthChipY),
-    anchor("thumb-start", lengthChipX, startChipY),
-    anchor("thumb-opening", xRight + 112, openingMid),
+    anchor("hand-circ", midX, circChipY, viewW, viewH),
+    anchor("finger-edge", lengthChipX, lengthChipY, viewW, viewH),
+    anchor("thumb-start", lengthChipX, startChipY, viewW, viewH),
+    anchor("thumb-opening", openingChipX, openingMid, viewW, viewH),
   ];
 
   const instructions = input.instructions;
   const lowerReading = instructions ? formatHandWarmerRowCounter(instructions.lowerMarkerRow) : "";
   const upperReading = instructions ? formatHandWarmerRowCounter(instructions.upperMarkerRow) : "";
   const desc = instructions
-    ? `One rectangle. Cast on ${instructions.castOnStitches} stitches. Thumb opening between markers at ${lowerReading} and ${upperReading}. ${instructions.totalRows} knitted rows.`
-    : "One rectangle. Cast-on is the bottom edge. The finger edge is the top. Thumb markers show the opening.";
+    ? `One rectangle drawn to the finished measurements. The loop around the cast-on edge is the finished hand circumference. Cast on ${instructions.castOnStitches} stitches. Thumb opening between markers at ${lowerReading} and ${upperReading}. ${instructions.totalRows} knitted rows.`
+    : "One rectangle drawn to the finished measurements. The loop around the cast-on edge is the finished hand circumference, the full measurement around the hand. Thumb markers show the opening.";
 
   const marker = (id: string, x: number, y: number) => {
     const row =
@@ -196,7 +219,7 @@ export function handWarmerMeasurementDiagram(input: {
       `<g data-dimension="cast-on">${stitchesRowsLabelMarkup({
         label: `${instructions.castOnStitches} sts`,
         x: midX,
-        y: yBottom + 40,
+        y: widthLineY + 28,
         fill: DS_MUTED,
         countSize: COUNT_SIZE,
         measureSize: MEASURE_SIZE,
@@ -206,7 +229,7 @@ export function handWarmerMeasurementDiagram(input: {
     : "";
 
   const markers = fractions
-    ? `<rect data-thumb-opening-band="true" x="${BODY_X}" y="${fmt(Math.min(yLower, yUpper))}" width="${BODY_W}" height="${fmt(Math.abs(yLower - yUpper))}" fill="${DIM}" fill-opacity="0.12"/>` +
+    ? `<rect data-thumb-opening-band="true" x="${fmt(xLeft)}" y="${fmt(Math.min(yLower, yUpper))}" width="${fmt(bodyW)}" height="${fmt(Math.abs(yLower - yUpper))}" fill="${DIM}" fill-opacity="0.12"/>` +
       `<g data-thumb-markers="true">` +
       marker("lower-left", xLeft, yLower) +
       marker("lower-right", xRight, yLower) +
@@ -214,19 +237,22 @@ export function handWarmerMeasurementDiagram(input: {
       marker("upper-right", xRight, yUpper) +
       `</g>` +
       readings +
-      `<g data-thumb-start="true">${dimensionLine(xLeft - 52, yBottom, xLeft - 52, yLower)}</g>` +
-      `<g data-thumb-opening="true" data-mid-y="${fmt(openingMid)}">${dimensionLine(xRight + 22, yLower, xRight + 22, yUpper)}</g>`
+      `<g data-thumb-start="true">${dimensionLine(xLeft - 58, yBottom, xLeft - 58, yLower)}</g>` +
+      `<g data-thumb-opening="true" data-mid-y="${fmt(openingMid)}">${dimensionLine(xRight + 28, yLower, xRight + 28, yUpper)}</g>`
     : "";
 
+  const cuffLoop =
+    `<ellipse data-cuff-loop="true" cx="${fmt(midX)}" cy="${fmt(yBottom)}" rx="${fmt(loopRx)}" ry="${fmt(loopRy)}" fill="none" stroke="${DIM}" stroke-width="1.75"/>`;
+
   const svg =
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${viewW} ${viewH}" role="img" aria-labelledby="hand-warmer-diagram-title hand-warmer-diagram-desc">` +
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${fmt(viewW)} ${fmt(viewH)}" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="hand-warmer-diagram-title hand-warmer-diagram-desc">` +
     `<title id="hand-warmer-diagram-title">Hand warmer</title>` +
     `<desc id="hand-warmer-diagram-desc">${desc}</desc>` +
     counts +
-    `<g data-dimension="finger-edge">${dimensionLine(xLeft - 24, yTop, xLeft - 24, yBottom)}</g>` +
-    `<rect data-warmer-body="true" x="${BODY_X}" y="${BODY_Y}" width="${BODY_W}" height="${BODY_H}" fill="#fffdf8" stroke="${STROKE}" stroke-width="1.75"/>` +
+    `<g data-dimension="finger-edge">${dimensionLine(xLeft - 28, yTop, xLeft - 28, yBottom)}</g>` +
+    `<rect data-warmer-body="true" x="${fmt(xLeft)}" y="${fmt(yTop)}" width="${fmt(bodyW)}" height="${fmt(bodyH)}" fill="#fffdf8" stroke="${STROKE}" stroke-width="1.75"/>` +
+    `<g data-dimension="hand-circumference">${cuffLoop}${dimensionLine(xLeft, widthLineY, xRight, widthLineY)}</g>` +
     markers +
-    `<g data-dimension="hand-circumference">${dimensionLine(xLeft, yBottom + 16, xRight, yBottom + 16)}</g>` +
     `</svg>`;
 
   return { svg, anchors };
