@@ -14,6 +14,57 @@ import {
 
 export const KNIT_ABLE_CACHE_CONTROL = "private, no-store";
 
+const KIN_DEV_SITE_ID = "3196ab5e-c5a1-4cd4-a13a-980523087e9a";
+const KIN_DEV_BRANCH_HOST_SUFFIX = "--kin-dev.netlify.app";
+
+type HeaderSource = {
+  headers: { get(name: string): string | null };
+};
+
+function firstHost(value: string | null): string {
+  return String(value || "")
+    .split(",")[0]
+    .trim()
+    .toLowerCase()
+    .replace(/:\d+$/, "");
+}
+
+function requestPublicHost(request: HeaderSource | undefined, url: URL): string {
+  const forwarded = request ? firstHost(request.headers.get("x-forwarded-host")) : "";
+  if (forwarded) return forwarded;
+  const host = request ? firstHost(request.headers.get("host")) : "";
+  if (host) return host;
+  return url.hostname.trim().toLowerCase();
+}
+
+/**
+ * Serves Quick Hand Warmers as published only on an isolated kin-dev branch
+ * deploy or deploy preview. The main kin-dev draft and production never match:
+ * production context, the kin-dev.netlify.app host, and any other site id fail.
+ */
+export function isIsolatedDevPublishedHandWarmerRequest(options: {
+  path: string;
+  url: URL;
+  request?: HeaderSource;
+  env?: Record<string, string | undefined>;
+}): boolean {
+  if (knitAbleSlugFromPath(options.path) !== "quick-hand-warmers") return false;
+  const env = options.env ?? process.env;
+  const context = String(env.CONTEXT || "").trim().toLowerCase();
+  if (context !== "branch-deploy" && context !== "deploy-preview") return false;
+  const siteId = String(env.SITE_ID || "").trim().toLowerCase();
+  const siteName = String(env.SITE_NAME || "").trim().toLowerCase();
+  if (siteId !== KIN_DEV_SITE_ID && siteName !== "kin-dev") return false;
+  const urlHost = options.url.hostname.trim().toLowerCase();
+  if (urlHost === "knititnow.com" || urlHost === "www.knititnow.com") return false;
+  if (urlHost === "kin-dev.netlify.app") return false;
+  const host = requestPublicHost(options.request, options.url);
+  if (host === "kin-dev.netlify.app" || host === "knititnow.com" || host === "www.knititnow.com") {
+    return false;
+  }
+  return host.endsWith(KIN_DEV_BRANCH_HOST_SUFFIX);
+}
+
 export function applyKnitAbleCacheHeaders(headers: Headers): void {
   headers.set("Cache-Control", KNIT_ABLE_CACHE_CONTROL);
   headers.set("CDN-Cache-Control", "no-store");
@@ -64,13 +115,25 @@ export async function loadKnitAblePageAccess(options: {
   path: string;
   url: URL;
   cookies: CookieStore;
+  request?: HeaderSource;
   now?: Date;
   queryFn?: WatsonQueryFn;
   isAuthenticated?: boolean;
+  env?: Record<string, string | undefined>;
 }): Promise<KnitAblePageAccess> {
   const now = options.now ?? new Date();
   const slug = knitAbleSlugFromPath(options.path);
   if (!slug || !isKnownKnitAbleSlug(slug)) return hidden(404);
+
+  if (isIsolatedDevPublishedHandWarmerRequest(options)) {
+    return {
+      visible: true,
+      preview: false,
+      httpStatus: 200,
+      publishDate: null,
+      status: "published",
+    };
+  }
 
   let publishDate: string | null = null;
   try {

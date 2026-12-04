@@ -45,6 +45,7 @@ const knitAbleAccess = await loadKnitAblePageAccess({
   path: QUICK_HAND_WARMERS_PATH,
   url: Astro.url,
   cookies: Astro.cookies,
+  request: Astro.request,
 });
 applyKnitAbleCacheHeaders(Astro.response.headers);
 if (!knitAbleAccess.visible) {
