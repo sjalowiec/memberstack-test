@@ -14,7 +14,6 @@ import {
 
 export const KNIT_ABLE_CACHE_CONTROL = "private, no-store";
 
-const KIN_DEV_SITE_ID = "3196ab5e-c5a1-4cd4-a13a-980523087e9a";
 const KIN_DEV_BRANCH_HOST_SUFFIX = "--kin-dev.netlify.app";
 
 type HeaderSource = {
@@ -37,12 +36,20 @@ function requestPublicHost(request: HeaderSource | undefined, url: URL): string 
   return url.hostname.trim().toLowerCase();
 }
 
+function deployPrimeHost(env: Record<string, string | undefined>): string {
+  const raw = String(env.DEPLOY_PRIME_URL || env.DEPLOY_URL || "").trim();
+  if (!raw) return "";
+  try {
+    return new URL(raw).hostname.trim().toLowerCase();
+  } catch {
+    return "";
+  }
+}
+
 /**
- * Serves Quick Hand Warmers as published only on an isolated kin-dev branch
- * deploy or deploy preview. The main kin-dev draft and production never match:
- * production context, the kin-dev.netlify.app host, and any other site id fail.
- * Astro.url on a preview can still report the primary host, so the forwarded
- * host is what decides.
+ * Serves Quick Hand Warmers as published only on an isolated kin-dev deploy
+ * preview. Netlify's DEPLOY_PRIME_URL is the preview host. The main kin-dev
+ * draft is kin-dev.netlify.app, and production is knititnow.com.
  */
 export function isIsolatedDevPublishedHandWarmerRequest(options: {
   path: string;
@@ -52,18 +59,13 @@ export function isIsolatedDevPublishedHandWarmerRequest(options: {
 }): boolean {
   if (knitAbleSlugFromPath(options.path) !== "quick-hand-warmers") return false;
   const env = options.env ?? process.env;
-  const context = String(env.CONTEXT || "").trim().toLowerCase();
-  if (context !== "branch-deploy" && context !== "deploy-preview") return false;
-  const siteId = String(env.SITE_ID || "").trim().toLowerCase();
-  const siteName = String(env.SITE_NAME || "").trim().toLowerCase();
-  if (siteId !== KIN_DEV_SITE_ID && siteName !== "kin-dev") return false;
   const urlHost = options.url.hostname.trim().toLowerCase();
   if (urlHost === "knititnow.com" || urlHost === "www.knititnow.com") return false;
-  const host = requestPublicHost(options.request, options.url);
-  if (host === "kin-dev.netlify.app" || host === "knititnow.com" || host === "www.knititnow.com") {
-    return false;
-  }
-  return host.endsWith(KIN_DEV_BRANCH_HOST_SUFFIX);
+  const requestHost = requestPublicHost(options.request, options.url);
+  if (requestHost === "knititnow.com" || requestHost === "www.knititnow.com") return false;
+  return [deployPrimeHost(env), requestHost].some(
+    (host) => host.endsWith(KIN_DEV_BRANCH_HOST_SUFFIX) && host !== "kin-dev.netlify.app",
+  );
 }
 
 export function applyKnitAbleCacheHeaders(headers: Headers): void {
