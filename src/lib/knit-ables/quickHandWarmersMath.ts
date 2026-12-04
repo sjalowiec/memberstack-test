@@ -218,8 +218,8 @@ export function handWarmerInstructionLines(instructions: HandWarmerInstructions)
   const end = formatHandWarmerRowCounter(instructions.totalRows);
   return [
     `At ${formatHandWarmerRowCounter(0)}, cast on ${instructions.castOnStitches} stitches for one flat rectangle.`,
-    `Knit ${instructions.rowsToLowerMarker} rows to ${lower}. Place a removable yarn marker at both side edges.`,
-    `Knit ${instructions.rowsBetweenMarkers} rows to ${upper}. Place a removable yarn marker at both side edges.`,
+    `Knit ${instructions.rowsToLowerMarker} rows to ${lower}. Place a marker at both side edges.`,
+    `Knit ${instructions.rowsBetweenMarkers} rows to ${upper}. Place a marker at both side edges.`,
     `Knit ${instructions.rowsAfterUpperMarker} rows to ${end}. Bind off loosely. The bind-off adds no knitted row.`,
     "Knit a second identical rectangle.",
     "Seam from the cast-on edge to the lower markers and from the upper markers to the bind-off edge. Leave the gap open for the thumb.",
