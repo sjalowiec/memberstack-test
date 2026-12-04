@@ -1,0 +1,609 @@
+---
+export const prerender = true;
+
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Footer from "../components/Footer.astro";
+import FitToStitchHeader from "../components/machine-knitting/FitToStitchHeader.astro";
+import { ASSESSMENT_PATH } from "../lib/machineKnitting/assessmentEmail";
+import { WELCOME_PLAY_LABEL, WELCOME_PREVIEW_SRC } from "../lib/machineKnitting/welcomeVideo";
+
+const pageTitle = "Fit to Stitch | Knit it Now";
+const pageDescription =
+  "Welcome, Fit to Stitch viewers. See how a home knitting machine knits a whole row in seconds, and find your starting point on Knit it Now.";
+
+/**
+ * Machine owners. Verified public guide: identify the machine, find a manual,
+ * and check it before knitting.
+ */
+const GETTING_STARTED_GUIDE_HREF = "/getting-started-guide";
+
+const ALREADY_HAVE_A_MACHINE_HREF = "#already-have-a-machine";
+
+const heroMachineVideo = "/images/videos/machine-knitting.mp4";
+const heroMachineAlt =
+  "A home knitting machine on a wooden table, with the carriage on the needle bed and green knitted fabric hanging below the needles.";
+
+const hatImage = "/images/machine-knitting/hat.webp";
+const hatImageAlt = "Blue ribbed knit hat with a folded brim.";
+
+const sweaterImage = "/images/machine-knitting/big-hug.jpg";
+const sweaterImageAlt = "A person wearing a gray knit sweater while reading.";
+const sweaterDesignerHref = "https://www.ravelry.com/designers/josee-paquin";
+
+const fabricImage = "/images/machine-knitting/cut-and-sew.webp";
+const fabricImageAlt =
+  "Paper sleeve pattern, scissors, and tape measure on striped machine-knit fabric.";
+---
+
+<BaseLayout
+  title={pageTitle}
+  description={pageDescription}
+  bodyClass="page--machine-knitting"
+  hideMembershipCorner
+>
+  <div class="fts">
+    <FitToStitchHeader />
+
+    <main>
+      <section class="fts-hero" aria-labelledby="fts-hero-heading">
+        <div class="fts-inner fts-hero__grid">
+          <div class="fts-hero__copy">
+            <p class="fts-eyebrow">Welcome, Fit to Stitch viewers!</p>
+            <h1 id="fts-hero-heading">Knit a whole row in seconds with a home knitting machine.</h1>
+            <p>
+              A knitting machine sits on your table and holds a long row of hooked needles. Each time you slide the carriage across, it knits another row. You choose the yarn, the stitch, and the fit, then knit sweater pieces to your size or fabric to sew with.
+            </p>
+            <div class="fts-actions">
+              <div class="fts-assess">
+                <a class="kbm-btn kbm-btn-primary" href={ASSESSMENT_PATH}>
+                  Is Machine Knitting for You?
+                </a>
+                <p class="fts-assess__note">
+                  Answer four quick questions and get a suggested first step based on what you’d like to make.
+                </p>
+              </div>
+              <a class="fts-text-link" href={ALREADY_HAVE_A_MACHINE_HREF}>
+                Already have a machine? Start here
+              </a>
+            </div>
+          </div>
+
+          <figure class="fts-hero__media">
+            <div class="fts-hero__player">
+              <video
+                class="fts-hero__video"
+                src={heroMachineVideo}
+                width="1440"
+                height="900"
+                muted
+                loop
+                playsinline
+                autoplay
+                preload="auto"
+                aria-label={heroMachineAlt}
+              ></video>
+            </div>
+            <figcaption>
+              The carriage moves back and forth as knitted fabric grows below the needles.
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="fts-section" aria-labelledby="fts-make-heading">
+        <div class="fts-inner">
+          <h2 id="fts-make-heading">What you can make</h2>
+          <p class="fts-lede">
+            Knit the front, back, and sleeves to the size you want and sew them together. Or knit a flat panel of fabric and cut out your favorite sewing pattern.
+          </p>
+          <div class="fts-examples">
+            <figure class="fts-example">
+              <img
+                class="fts-example__img fts-example__img--hat"
+                src={hatImage}
+                alt={hatImageAlt}
+                width="909"
+                height="750"
+                loading="lazy"
+                decoding="async"
+              />
+              <figcaption>
+                <h3 class="fts-example__title">Knit a hat in an evening</h3>
+              </figcaption>
+            </figure>
+
+            <figure class="fts-example">
+              <img
+                class="fts-example__img fts-example__img--sweater"
+                src={sweaterImage}
+                alt={sweaterImageAlt}
+                width="320"
+                height="312"
+                loading="lazy"
+                decoding="async"
+              />
+              <figcaption>
+                <h3 class="fts-example__title">Knit a sweater that fits the way you like.</h3>
+                <p class="fts-example__credit">
+                  Big Hug by <a href={sweaterDesignerHref} target="_blank" rel="noopener noreferrer">Josée Paquin</a>
+                </p>
+              </figcaption>
+            </figure>
+
+            <figure class="fts-example">
+              <img
+                class="fts-example__img fts-example__img--fabric"
+                src={fabricImage}
+                alt={fabricImageAlt}
+                width="579"
+                height="630"
+                loading="lazy"
+                decoding="async"
+              />
+              <figcaption>
+                <h3 class="fts-example__title">Knit your own fabric, then cut and sew it.</h3>
+              </figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <section class="fts-section" aria-labelledby="fts-sue-heading">
+        <div class="fts-inner fts-sue">
+          <div class="fts-sue__copy">
+            <h2 id="fts-sue-heading">Hi, I'm Sue</h2>
+            <p>
+              Since 2010, I’ve been helping people learn to use their knitting machines. I teach everything from knitting your first swatch to shaping and finishing a sweater. If you sew or knit by hand, you already know more than you think. Let's find your starting point.
+            </p>
+          </div>
+          <div class="fts-welcome" data-welcome-video>
+            <div class="fts-welcome__stage" data-welcome-stage>
+              <video
+                class="fts-welcome__preview"
+                data-welcome-preview
+                src={WELCOME_PREVIEW_SRC}
+                width="1440"
+                height="900"
+                muted
+                playsinline
+                autoplay
+                preload="auto"
+                disablepictureinpicture
+                aria-hidden="true"
+              ></video>
+            </div>
+            <button class="kbm-btn kbm-btn-primary fts-welcome__play" type="button" data-welcome-play>
+              {WELCOME_PLAY_LABEL}
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section class="fts-section fts-knitters" aria-labelledby="fts-knitters-heading">
+        <div class="fts-inner">
+          <h2 id="fts-knitters-heading" class="fts-knitters__heading">What knitters say.</h2>
+          <div class="fts-quotes">
+            <figure class="fts-quote">
+              <blockquote>
+                <p>
+                  “Clear, accurate information/descriptions. Very quick responses to questions which really help you move forward faster.”
+                </p>
+              </blockquote>
+              <figcaption><strong>Sandra</strong>, 2025</figcaption>
+            </figure>
+            <figure class="fts-quote">
+              <blockquote>
+                <p>“With her instruction, I am actually knitting again!”</p>
+              </blockquote>
+              <figcaption><strong>Jill</strong>, 2021</figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <section class="fts-section fts-closet" id="already-have-a-machine" aria-labelledby="fts-closet-heading">
+        <div class="fts-inner">
+          <h2 id="fts-closet-heading">Is there a knitting machine in your closet?</h2>
+          <p class="fts-lede fts-lede--center">
+            Maybe it was your mother's, or you found one at an estate sale. My Getting Started Guide walks you through finding your model, the manual, and what to check before you knit.
+          </p>
+          <div class="fts-closet__actions">
+            <a class="kbm-btn kbm-btn-primary" href={GETTING_STARTED_GUIDE_HREF}>
+              Getting Started Guide
+            </a>
+            <a class="fts-text-link" href={ASSESSMENT_PATH}>
+              New to machines? Is Machine Knitting for You?
+            </a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <Footer />
+  </div>
+</BaseLayout>
+
+<script>
+  import { mountWelcomeVideo } from "../lib/machineKnitting/welcomeVideo";
+
+  mountWelcomeVideo(document);
+</script>
+
+<style>
+  .fts {
+    color: #243015;
+    overflow-x: clip;
+  }
+
+  .fts,
+  .fts *,
+  .fts *::before,
+  .fts *::after {
+    box-sizing: border-box;
+  }
+
+  /* This page has its own header, so the sitewide main offset for the fixed nav is unused. */
+  .fts > main {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .fts-inner {
+    width: min(1080px, calc(100% - 2rem));
+    margin-inline: auto;
+  }
+
+  .fts-hero {
+    padding: 1.15rem 0 2.5rem;
+  }
+
+  .fts-hero__grid,
+  .fts-sue {
+    display: grid;
+    gap: 2rem;
+  }
+
+  .fts .fts-knitters__heading {
+    margin-bottom: 1rem;
+    font-size: 1.2rem;
+    font-weight: 700;
+    letter-spacing: 0;
+    line-height: 1.3;
+  }
+
+  .fts-quotes {
+    display: grid;
+    gap: 0.9rem;
+  }
+
+  .fts-quote {
+    margin: 0;
+    min-width: 0;
+    padding: 0.85rem 1rem;
+    border: 1px solid rgba(36, 48, 21, 0.16);
+    border-radius: 8px;
+    background: #fff;
+  }
+
+  .fts-quote blockquote,
+  .fts-quote p {
+    margin: 0;
+  }
+
+  .fts-quote p {
+    font-size: 1.05rem;
+    font-style: normal;
+    line-height: 1.65;
+  }
+
+  .fts-quote figcaption {
+    margin-top: 0.55rem;
+    color: #3d4a32;
+    font-size: 0.9rem;
+    line-height: 1.4;
+  }
+
+  .fts-quote strong {
+    color: #1c2414;
+    font-weight: 700;
+  }
+
+  .fts-eyebrow {
+    margin: 0 0 0.85rem;
+    color: var(--kbm-green, #52682d);
+    font-size: 1.02rem;
+    font-weight: 600;
+  }
+
+  .fts h1,
+  .fts h2 {
+    margin: 0 0 1rem;
+    color: #1c2414;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.15;
+  }
+
+  .fts h1 {
+    font-size: clamp(1.9rem, 4.4vw, 2.7rem);
+  }
+
+  .fts h2 {
+    font-size: clamp(1.65rem, 3vw, 2.15rem);
+  }
+
+  .fts-hero__copy p,
+  .fts-lede,
+  .fts-sue__copy p {
+    margin: 0;
+    max-width: 40rem;
+    font-size: 1.05rem;
+    line-height: 1.65;
+  }
+
+  .fts-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0.85rem 1.25rem;
+    margin-top: 1.6rem;
+  }
+
+  .fts-assess {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.45rem;
+    max-width: 100%;
+  }
+
+  .fts-hero__copy .fts-assess__note {
+    width: 0;
+    min-width: 100%;
+    margin: 0;
+    max-width: none;
+    color: #3d4a32;
+    font-size: 0.9rem;
+    font-weight: 500;
+    line-height: 1.45;
+  }
+
+  .fts-text-link {
+    font-size: 1.02rem;
+  }
+
+  .fts-actions .fts-text-link {
+    margin-top: 0.55rem;
+  }
+
+  .fts-hero__media,
+  .fts-example {
+    margin: 0;
+    min-width: 0;
+  }
+
+  .fts-hero__player {
+    position: relative;
+  }
+
+  .fts-hero__video {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    object-position: 68% center;
+    border-radius: 8px;
+    background: #efece6;
+  }
+
+  .fts-hero__video {
+    pointer-events: none;
+  }
+
+  .fts-hero__video::-webkit-media-controls,
+  .fts-hero__video::-webkit-media-controls-enclosure,
+  .fts-hero__video::-webkit-media-controls-panel,
+  .fts-hero__video::-webkit-media-controls-start-playback-button {
+    display: none !important;
+    -webkit-appearance: none;
+  }
+
+  .fts-example__img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+    border-radius: 8px;
+    background: none;
+  }
+
+  .fts-example__img--hat {
+    object-position: 52% 62%;
+  }
+
+  .fts-example__img--sweater {
+    object-position: center;
+  }
+
+  .fts-example__img--fabric {
+    object-position: 12% center;
+  }
+
+  .fts-example__credit {
+    margin: 0.2rem 0 0;
+    color: #5c6754;
+    font-size: 0.78rem;
+    font-weight: 500;
+    line-height: 1.35;
+  }
+
+  .fts-example__title {
+    margin: 0;
+    color: inherit;
+    font-size: inherit;
+    font-weight: inherit;
+    letter-spacing: 0;
+    line-height: inherit;
+  }
+
+  .fts-hero__media figcaption,
+  .fts-example figcaption {
+    margin-top: 0.7rem;
+    color: #3d4a32;
+    font-size: 0.95rem;
+    font-weight: 500;
+    line-height: 1.45;
+    text-align: center;
+  }
+
+  .fts-section {
+    padding: 3.25rem 0;
+    border-top: 1px solid rgba(0, 0, 0, 0.08);
+  }
+
+  .fts-lede {
+    margin-bottom: 1.75rem;
+  }
+
+  .fts-lede--center {
+    margin-inline: auto;
+  }
+
+  .fts-examples {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.75rem;
+  }
+
+  .fts-welcome {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.85rem;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .fts-welcome__stage {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    border-radius: 8px;
+    background: #efece6;
+  }
+
+  .fts-welcome__preview,
+  .fts-welcome__stage :global(.fts-welcome__player) {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    background: #111;
+  }
+
+  .fts-welcome__preview {
+    object-fit: cover;
+    object-position: center;
+    pointer-events: none;
+  }
+
+  .fts-welcome__preview::-webkit-media-controls,
+  .fts-welcome__preview::-webkit-media-controls-enclosure,
+  .fts-welcome__preview::-webkit-media-controls-panel,
+  .fts-welcome__preview::-webkit-media-controls-start-playback-button {
+    display: none !important;
+    -webkit-appearance: none;
+  }
+
+  .fts-welcome__play {
+    position: relative;
+    z-index: 1;
+  }
+
+  .fts-hero__grid > *,
+  .fts-sue > *,
+  .fts-example {
+    min-width: 0;
+  }
+
+  #already-have-a-machine {
+    scroll-margin-top: calc(var(--kbm-env-banner-h, 0px) + 0.75rem);
+  }
+
+  .fts-closet {
+    text-align: center;
+  }
+
+  .fts-closet__actions {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+    margin-top: 1.75rem;
+  }
+
+  @media (max-width: 640px) {
+    .fts-actions {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .fts-assess {
+      display: flex;
+      width: 100%;
+    }
+
+    .fts-actions .fts-text-link {
+      margin-top: 0;
+    }
+
+    .fts-actions .kbm-btn,
+    .fts-closet__actions .kbm-btn {
+      width: 100%;
+      text-align: center;
+    }
+  }
+
+  @media (min-width: 860px) {
+    .fts-inner {
+      width: min(1080px, calc(100% - 3rem));
+    }
+
+    .fts-hero {
+      padding: 1.35rem 0 3.25rem;
+    }
+
+    .fts-hero__grid {
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+      align-items: start;
+      gap: 3rem;
+    }
+
+    .fts-sue {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      align-items: center;
+      gap: 3rem;
+    }
+
+    .fts-quotes {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: start;
+      gap: 1.15rem;
+    }
+
+    .fts-examples {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1.5rem;
+    }
+
+    .fts-section {
+      padding: 4rem 0;
+    }
+  }
+</style>
