@@ -63,7 +63,12 @@ describe("Quick Hand Warmers page", () => {
     expect(pageSource).toContain('toggleId="hand-warmers"');
     expect(pageSource).toContain("formFields={true}");
     expect(pageSource).toContain("initQuickHandWarmersPage");
+    expect(pageSource).toContain("data-hand-warmer-diagram");
+    expect(pageSource).toContain("data-hand-warmer-chip={measure.chip}");
     expect(pageSource).toContain("{measure.label}");
+    expect(pageSource).toContain("{measure.hint}");
+    expect(pageSource).toContain("measurement-chip");
+    expect(pageSource).not.toContain("hand-warmer-measures");
     expect(QUICK_HAND_WARMERS_MEASUREMENT_FIELDS.map((field) => field.label)).toEqual([
       "Finished hand circumference",
       "Cast-on to finger edge",

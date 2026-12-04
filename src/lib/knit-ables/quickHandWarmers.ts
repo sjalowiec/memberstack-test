@@ -86,22 +86,30 @@ export const QUICK_HAND_WARMERS_DEFAULT_SIZE = QUICK_HAND_WARMER_DEFAULT_SIZE;
 export const QUICK_HAND_WARMERS_MEASUREMENT_FIELDS = [
   {
     id: "hand-warmers-hand-circ",
+    chip: "hand-circ",
     key: "handCircumferenceInches",
     label: "Finished hand circumference",
+    hint: "Full measurement around the hand",
   },
   {
     id: "hand-warmers-finger-edge",
+    chip: "finger-edge",
     key: "fingerEdgeInches",
     label: "Cast-on to finger edge",
+    hint: "",
   },
   {
     id: "hand-warmers-thumb-start",
+    chip: "thumb-start",
     key: "thumbStartInches",
     label: "Cast-on to thumb opening",
+    hint: "",
   },
   {
     id: "hand-warmers-thumb-opening",
+    chip: "thumb-opening",
     key: "thumbOpeningInches",
     label: "Thumb opening length",
+    hint: "",
   },
 ] as const;
