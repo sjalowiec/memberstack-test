@@ -36,10 +36,10 @@ describe("Quick Hand Warmers page", () => {
     expect(pageSource).not.toContain("object-fit: cover");
     expect(pageSource).toContain("height: auto");
     expect(QUICK_HAND_WARMERS_IMAGES.hero.alt).toBe(
-      "Cream and gray striped fingerless hand warmers holding a blue mug.",
+      "Striped fingerless hand warmers with rolled cuffs, worn while holding a mug.",
     );
-    expect(QUICK_HAND_WARMERS_IMAGES.hero.width).toBe(1024);
-    expect(QUICK_HAND_WARMERS_IMAGES.hero.height).toBe(682);
+    expect(QUICK_HAND_WARMERS_IMAGES.hero.width).toBe(800);
+    expect(QUICK_HAND_WARMERS_IMAGES.hero.height).toBe(533);
     expect(existsSync(resolve(`public${QUICK_HAND_WARMERS_IMAGES.hero.src}`))).toBe(true);
     expect(KNIT_ABLES_CARDS[0]?.href).toBe(QUICK_HAND_WARMERS_PATH);
     expect(KNIT_ABLES_CARDS[0]?.title).toBe(QUICK_HAND_WARMERS_TITLE);
@@ -62,17 +62,13 @@ describe("Quick Hand Warmers page", () => {
     expect(pageSource).toContain("GaugeInput");
     expect(pageSource).toContain('toggleId="hand-warmers"');
     expect(pageSource).toContain("formFields={true}");
-    expect(pageSource).toContain("bootQuickHandWarmersAccount");
-    expect(pageSource).toContain("Sign in to build your hand warmers");
-    expect(pageSource).toContain("any signed-in Knit it Now account");
-    expect(pageSource).toContain('data-hand-warmer-account={knitAblePreview ? "preview" : "signed-in"}');
-    expect(pageSource).toContain("hidden={!knitAblePreview}");
-    expect(pageSource).toContain("Stitches &amp; Rows");
+    expect(pageSource).toContain("initQuickHandWarmersPage");
     expect(pageSource).toContain("data-hand-warmer-diagram");
-    expect(pageSource).toContain("hand-warmer-result");
-    expect(pageSource).toContain("align-items: start");
-    expect(pageSource).toContain("flex-direction: column");
+    expect(pageSource).toContain("data-hand-warmer-chip={measure.chip}");
     expect(pageSource).toContain("{measure.label}");
+    expect(pageSource).toContain("{measure.hint}");
+    expect(pageSource).toContain("measurement-chip");
+    expect(pageSource).not.toContain("hand-warmer-measures");
     expect(QUICK_HAND_WARMERS_MEASUREMENT_FIELDS.map((field) => field.label)).toEqual([
       "Finished hand circumference",
       "Cast-on to finger edge",

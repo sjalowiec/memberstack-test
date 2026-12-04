@@ -24,9 +24,9 @@ const IMAGE_DIR = "/images/knit-ables/quick-hand-warmers";
 export const QUICK_HAND_WARMERS_IMAGES = {
   hero: {
     src: `${IMAGE_DIR}/quick-hand-warmers-mug.webp`,
-    alt: "Cream and gray striped fingerless hand warmers holding a blue mug.",
-    width: 1024,
-    height: 682,
+    alt: "Striped fingerless hand warmers with rolled cuffs, worn while holding a mug.",
+    width: 800,
+    height: 533,
     fileName: "quick-hand-warmers-mug.webp",
   },
 } as const;
@@ -71,12 +71,12 @@ export const QUICK_HAND_WARMERS_VIDEO = {
 } as const;
 
 export const QUICK_HAND_WARMERS_VARIATION =
-  "The video shows a variation with a long 1×1 ribbed cuff, a stockinette hand, and a rolled finish. The builder writes instructions for the stockinette version shown in the photo.";
+  "The video shows a variation with a long 1×1 ribbed cuff, a stockinette hand, and a rolled finish. The stockinette version shown in the photo is the sample. Knit any stitch pattern, including Fair Isle, and enter the gauge from a swatch in that stitch pattern.";
 
-export const QUICK_HAND_WARMERS_BUILDER_HEADING = "Knit the stockinette pair";
+export const QUICK_HAND_WARMERS_BUILDER_HEADING = "Quick Hand Warmers";
 
 export const QUICK_HAND_WARMERS_GAUGE_INTRO =
-  "Enter the gauge from your swatch over 4 inches / 10 cm.";
+  "Use any stitch pattern, including Fair Isle. Enter the gauge from a swatch in that stitch pattern, measured over 4 inches / 10 cm.";
 
 export const QUICK_HAND_WARMERS_SIZE_INTRO =
   "Choose a mitten chart size, then adjust the finished measurements.";
@@ -86,22 +86,30 @@ export const QUICK_HAND_WARMERS_DEFAULT_SIZE = QUICK_HAND_WARMER_DEFAULT_SIZE;
 export const QUICK_HAND_WARMERS_MEASUREMENT_FIELDS = [
   {
     id: "hand-warmers-hand-circ",
+    chip: "hand-circ",
     key: "handCircumferenceInches",
     label: "Finished hand circumference",
+    hint: "Full measurement around the hand",
   },
   {
     id: "hand-warmers-finger-edge",
+    chip: "finger-edge",
     key: "fingerEdgeInches",
     label: "Cast-on to finger edge",
+    hint: "",
   },
   {
     id: "hand-warmers-thumb-start",
+    chip: "thumb-start",
     key: "thumbStartInches",
     label: "Cast-on to thumb opening",
+    hint: "",
   },
   {
     id: "hand-warmers-thumb-opening",
+    chip: "thumb-opening",
     key: "thumbOpeningInches",
     label: "Thumb opening length",
+    hint: "",
   },
 ] as const;

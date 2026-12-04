@@ -2,7 +2,9 @@
 // Request-time schedule. A build-time date check would stay cached until the next deploy.
 export const prerender = false;
 
+import PatternPrintFooter from "../../components/common/PatternPrintFooter.astro";
 import FavoritesRuntime from "../../components/favorites/FavoritesRuntime.astro";
+import PublicSignupModal from "../../components/PublicSignupModal.astro";
 import GaugeInput from "../../components/wizards/GaugeInput.astro";
 import UnitToggle from "../../components/wizards/UnitToggle.astro";
 import KnitAblePageHeader from "../../components/knit-ables/KnitAblePageHeader.astro";
@@ -10,11 +12,11 @@ import KnitAblePreviewBanner from "../../components/knit-ables/KnitAblePreviewBa
 import KnitAbleUnavailable from "../../components/knit-ables/KnitAbleUnavailable.astro";
 import SiteNotFound from "../../components/SiteNotFound.astro";
 import Layout from "../../layouts/Layout.astro";
+import "../../styles/glossary-tooltip.css";
 import {
   applyKnitAbleCacheHeaders,
   loadKnitAblePageAccess,
 } from "../../lib/knit-ables/pageAccess";
-import { quickHandWarmerPageVisibility } from "../../lib/knit-ables/quickHandWarmersAccount";
 import { knitAbleSlugFromPath } from "../../lib/knit-ables/schedule";
 import {
   QUICK_HAND_WARMERS_BUILDER_HEADING,
@@ -45,32 +47,27 @@ const knitAbleAccess = await loadKnitAblePageAccess({
   cookies: Astro.cookies,
 });
 applyKnitAbleCacheHeaders(Astro.response.headers);
-const handWarmerVisibility = quickHandWarmerPageVisibility({
-  dev: import.meta.env.DEV,
-  localhost: Astro.url.hostname === "localhost" || Astro.url.hostname === "127.0.0.1",
-  accountCheck: Astro.url.searchParams.get("account-check"),
-  visible: knitAbleAccess.visible,
-  preview: knitAbleAccess.visible && knitAbleAccess.preview,
-});
-if (!handWarmerVisibility.visible) {
+if (!knitAbleAccess.visible) {
   Astro.response.status = knitAbleAccess.httpStatus;
 }
-const knitAblePreview = handWarmerVisibility.preview;
+const knitAblePreview = knitAbleAccess.visible && knitAbleAccess.preview;
 const knitAbleStatus = knitAbleAccess.visible ? knitAbleAccess.status : "unpublished";
 const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate : null;
 ---
 
 {
-  handWarmerVisibility.visible ? (
+  knitAbleAccess.visible ? (
     <Layout
       title={`${QUICK_HAND_WARMERS_TITLE} | Knit it Now`}
       description={QUICK_HAND_WARMERS_DESCRIPTION}
-      bodyClass="page--tight-header"
+      bodyClass="page--tight-header pattern-print-global-footer"
+      hideMembershipCorner={true}
     >
       <Fragment slot="head">
         <link rel="canonical" href={QUICK_HAND_WARMERS_CANONICAL_URL} />
         {knitAblePreview ? <meta name="robots" content="noindex" /> : null}
       </Fragment>
+      <PatternPrintFooter footerBottomLeftExtra=" · KnitItNow.com/knit-ables/quick-hand-warmers" />
       {knitAblePreview ? (
         <KnitAblePreviewBanner status={knitAbleStatus} publishDate={knitAblePublishDate} />
       ) : null}
@@ -85,6 +82,7 @@ const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate 
                 favoriteContentId={favoriteContentId}
                 eyebrow={QUICK_HAND_WARMERS_EYEBROW}
                 showLogo={false}
+                badge="Free Pattern"
               />
               <p>{QUICK_HAND_WARMERS_COPY}</p>
             </div>
@@ -98,6 +96,84 @@ const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate 
                 decoding="async"
               />
             </figure>
+          </section>
+
+          <section
+            class="hand-warmer-builder"
+            aria-labelledby="hand-warmer-builder-heading"
+            data-pattern-print-skip-modal
+          >
+            <h2 id="hand-warmer-builder-heading" data-pattern-print-title>
+              {QUICK_HAND_WARMERS_BUILDER_HEADING}
+            </h2>
+            <p>Enter your gauge to customize this free pattern.</p>
+            <div class="hand-warmer-builder__units">
+              <UnitToggle id="hand-warmers" />
+            </div>
+            <p>{QUICK_HAND_WARMERS_GAUGE_INTRO}</p>
+            <GaugeInput
+              id="hand-warmers"
+              showTitle={false}
+              showGaugeSubLabel={false}
+              showToggle={false}
+              toggleId="hand-warmers"
+              formFields={true}
+            />
+            <p>{QUICK_HAND_WARMERS_SIZE_INTRO}</p>
+            <div class="hand-warmer-field">
+              <label for="hand-warmers-size">Mitten size</label>
+              <select id="hand-warmers-size" data-testid="hand-warmers-size">
+                {sizes.map((size) => (
+                  <option value={size.size} selected={size.size === QUICK_HAND_WARMERS_DEFAULT_SIZE}>
+                    {size.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <figure class="hand-warmer-sheet" data-hand-warmer-sheet aria-label="Hand warmer measurements">
+              <div class="hand-warmer-sheet__canvas" data-hand-warmer-diagram></div>
+              {QUICK_HAND_WARMERS_MEASUREMENT_FIELDS.map((measure) => (
+                <label
+                  class="measurement-chip hand-warmer-chip"
+                  data-hand-warmer-chip={measure.chip}
+                  for={measure.id}
+                >
+                  <span class="hand-warmer-chip__lab">{measure.label}</span>
+                  {measure.hint ? <span class="hand-warmer-chip__hint">{measure.hint}</span> : null}
+                  <span class="measurement-chip__value">
+                    <input
+                      id={measure.id}
+                      class="measurement-input"
+                      type="text"
+                      inputmode="decimal"
+                      autocomplete="off"
+                      aria-label={measure.hint ? `${measure.label}. ${measure.hint}` : measure.label}
+                      data-testid={measure.id}
+                    />
+                    <span class="measurement-unit" data-hand-warmer-unit>in</span>
+                  </span>
+                </label>
+              ))}
+            </figure>
+            <ul class="hand-warmer-print-facts" data-hand-warmer-print-facts></ul>
+            <div class="hand-warmer-actions no-print" data-hand-warmer-actions hidden>
+              <button type="button" id="print-btn" data-hand-warmer-print>
+                Print Pattern
+              </button>
+              <button type="button" data-hand-warmer-save>
+                Save to My Patterns
+              </button>
+            </div>
+            <p class="hand-warmer-save-status no-print" data-hand-warmer-save-status hidden></p>
+            <div
+              id="hand-warmers-instructions"
+              class="hand-warmer-instructions"
+              aria-live="polite"
+            />
+            <p class="hand-warmer-next">
+              Want to knit full mittens? The members-only Mitten Builder lets you choose a slotted or gored thumb.
+              <a href="/patterns/mittens/">Explore the Mitten Builder</a>
+            </p>
           </section>
 
           <section class="hand-warmer-variation" aria-labelledby="hand-warmer-variation-heading">
@@ -114,9 +190,8 @@ const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate 
                   aria-controls={lessonModalId}
                   aria-expanded="false"
                 >
-                  {QUICK_HAND_WARMERS_VIDEO.title}
+                  Ribbed cuff video (members only)
                 </button>
-                <span class="hand-warmer-lesson__label">{QUICK_HAND_WARMERS_VIDEO.accessLabel}</span>
               </p>
               <div class="hand-warmer-lesson__gate" data-hh-lesson-gate hidden>
                 <div data-hh-lesson-cta data-lesson-href={QUICK_HAND_WARMERS_VIDEO.href}></div>
@@ -161,87 +236,9 @@ const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate 
               </div>
             </div>
           </section>
-
-          {knitAblePreview ? null : (
-            <>
-              <p class="hand-warmer-account-status" data-hand-warmer-account-status>
-                Checking your account…
-              </p>
-              <div class="hand-warmer-signin" data-hand-warmer-signin hidden>
-                <h2>Sign in to build your hand warmers</h2>
-                <p>
-                  The builder, knitting instructions, and Stitches &amp; Rows diagram are available
-                  to any signed-in Knit it Now account.
-                </p>
-                <button type="button" data-hand-warmer-signin-button>
-                  Sign in
-                </button>
-              </div>
-            </>
-          )}
-          <section
-            class="hand-warmer-builder"
-            data-hand-warmer-builder
-            data-hand-warmer-account={knitAblePreview ? "preview" : "signed-in"}
-            hidden={!knitAblePreview}
-            aria-labelledby="hand-warmer-builder-heading"
-          >
-            <h2 id="hand-warmer-builder-heading">{QUICK_HAND_WARMERS_BUILDER_HEADING}</h2>
-            <div class="hand-warmer-builder__units">
-              <UnitToggle id="hand-warmers" />
-            </div>
-            <p>{QUICK_HAND_WARMERS_GAUGE_INTRO}</p>
-            <GaugeInput
-              id="hand-warmers"
-              showTitle={false}
-              showGaugeSubLabel={false}
-              showToggle={false}
-              toggleId="hand-warmers"
-              formFields={true}
-            />
-            <p>{QUICK_HAND_WARMERS_SIZE_INTRO}</p>
-            <div class="hand-warmer-field">
-              <label for="hand-warmers-size">Mitten size</label>
-              <select id="hand-warmers-size" data-testid="hand-warmers-size">
-                {sizes.map((size) => (
-                  <option value={size.size} selected={size.size === QUICK_HAND_WARMERS_DEFAULT_SIZE}>
-                    {size.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div class="hand-warmer-measures">
-              {QUICK_HAND_WARMERS_MEASUREMENT_FIELDS.map((measure) => (
-                <div class="hand-warmer-field">
-                  <label for={measure.id}>{measure.label}</label>
-                  <span class="hand-warmer-field__control">
-                    <input
-                      id={measure.id}
-                      type="number"
-                      inputmode="decimal"
-                      min="0"
-                      step="0.01"
-                      data-testid={measure.id}
-                    />
-                    <span data-hand-warmer-unit>in</span>
-                  </span>
-                </div>
-              ))}
-            </div>
-            <div class="hand-warmer-result">
-              <div
-                id="hand-warmers-instructions"
-                class="hand-warmer-instructions"
-                aria-live="polite"
-              />
-              <figure class="hand-warmer-diagram" data-hand-warmer-diagram hidden>
-                <figcaption>Stitches &amp; Rows</figcaption>
-                <div data-hand-warmer-diagram-svg />
-              </figure>
-            </div>
-          </section>
         </article>
         {favoriteContentId ? <FavoritesRuntime contentType="knit-able" /> : null}
+        <PublicSignupModal />
       </div>
     </Layout>
   ) : knitAbleAccess.httpStatus === 404 ? (
@@ -253,10 +250,10 @@ const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate 
 
 <script>
   import { bootHelpHubMemberLessonGates } from "../../scripts/helpHubMemberLessonGateClient";
-  import { bootQuickHandWarmersAccount } from "../../scripts/quick-hand-warmers-account";
+  import { initQuickHandWarmersPage } from "../../scripts/quick-hand-warmers-page";
 
   bootHelpHubMemberLessonGates();
-  void bootQuickHandWarmersAccount();
+  initQuickHandWarmersPage();
 </script>
 
 <style>
@@ -312,56 +309,156 @@ const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate 
     background: #f7f8f5;
   }
 
-  .hand-warmer-variation,
-  .hand-warmer-builder {
+  .hand-warmer-variation {
     margin-top: 1.5rem;
     min-width: 0;
     max-width: 44rem;
   }
 
-  .hand-warmer-builder,
-  .hand-warmer-signin,
-  .hand-warmer-account-status {
+  .hand-warmer-builder {
+    margin-top: 1.5rem;
+    min-width: 0;
+    max-width: 48rem;
     padding: 1.15rem 1.2rem 1.2rem;
     border: 1px solid rgba(82, 104, 45, 0.18);
     border-radius: 16px;
     background: #f3f6ee;
   }
 
-  .hand-warmer-account-status,
-  .hand-warmer-signin {
-    margin-top: 1.5rem;
-    max-width: 44rem;
-  }
-
-  .hand-warmer-signin p {
-    margin-bottom: 0.9rem;
-  }
-
-  .hand-warmer-signin button {
-    padding: 0.55rem 1rem;
-    border: 0;
-    border-radius: 8px;
-    background: #52682d;
-    color: #fff;
-    font: inherit;
-    font-weight: 650;
-    cursor: pointer;
-  }
-
   .hand-warmer-builder__units {
     margin: 0 0 0.85rem;
   }
 
-  .hand-warmer-measures {
-    display: grid;
-    gap: 0.85rem;
+  .hand-warmer-sheet {
+    position: relative;
+    container-type: inline-size;
+    width: min(100%, 40rem);
+    max-width: 100%;
+    margin: 0.2rem auto 0.6rem;
   }
 
-  @media (min-width: 720px) {
-    .hand-warmer-measures {
-      grid-template-columns: 1fr 1fr;
-    }
+  .hand-warmer-sheet__canvas {
+    width: 100%;
+  }
+
+  .hand-warmer-sheet__canvas :global(svg) {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-width: 100%;
+  }
+
+  .hand-warmer-chip {
+    position: absolute;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.1rem;
+    width: max-content;
+    max-width: 11rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    text-align: center;
+    transform: translate(-50%, -50%);
+    cursor: text;
+  }
+
+  .hand-warmer-chip[data-hand-warmer-chip="hand-circ"] {
+    max-width: 13rem;
+  }
+
+  .hand-warmer-chip__lab,
+  .hand-warmer-chip__hint {
+    display: block;
+    max-width: 100%;
+    color: #3f4a36;
+    font-weight: 650;
+    line-height: 1.2;
+  }
+
+  .hand-warmer-chip__lab {
+    font-size: 0.72rem;
+  }
+
+  .hand-warmer-chip__hint {
+    font-size: 0.64rem;
+    font-weight: 600;
+    color: #5c6b4a;
+  }
+
+  .hand-warmer-chip .measurement-chip__value {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.12rem;
+    box-sizing: border-box;
+    min-width: 4.6rem;
+    min-height: 44px;
+    margin: 0;
+    padding: 0.2rem 0.4rem;
+    border: 1px solid color-mix(in srgb, var(--kbm-green, #52682d) 24%, #c5c9c2);
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--kbm-green, #52682d) 7%, #fff);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.72);
+  }
+
+  .hand-warmer-chip:focus-within .measurement-chip__value {
+    border-color: color-mix(in srgb, var(--kbm-green, #52682d) 55%, #9fa59a);
+    background: #fff;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.85),
+      0 0 0 2px color-mix(in srgb, var(--kbm-green, #52682d) 16%, transparent);
+  }
+
+  .hand-warmer-chip--invalid .measurement-chip__value {
+    border-color: color-mix(in srgb, #b91c1c 55%, #ccc);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.65),
+      0 0 0 1px color-mix(in srgb, #b91c1c 12%, transparent);
+  }
+
+  .hand-warmer-chip .measurement-input {
+    box-sizing: content-box;
+    width: 4.8ch;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    color: #2a2a2a;
+    font: inherit;
+    font-size: 1rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    appearance: textfield;
+    -moz-appearance: textfield;
+  }
+
+  .hand-warmer-chip .measurement-input:focus,
+  .hand-warmer-chip .measurement-input:focus-visible {
+    outline: none;
+    box-shadow: none;
+  }
+
+  .hand-warmer-chip .measurement-input::-webkit-outer-spin-button,
+  .hand-warmer-chip .measurement-input::-webkit-inner-spin-button {
+    appearance: none;
+    margin: 0;
+  }
+
+  .hand-warmer-chip .measurement-unit {
+    color: color-mix(in srgb, var(--kbm-green, #52682d) 44%, #666);
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    line-height: 1;
+    pointer-events: none;
+    user-select: none;
   }
 
   .hand-warmer-field {
@@ -399,48 +496,8 @@ const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate 
     min-width: 0;
   }
 
-  .hand-warmer-result {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 1.15rem;
-    margin-top: 0.4rem;
-  }
-
   .hand-warmer-instructions {
-    margin-top: 0;
-    min-width: 0;
-  }
-
-  .hand-warmer-diagram {
-    margin: 0;
-    min-width: 0;
-  }
-
-  .hand-warmer-diagram figcaption {
-    margin: 0 0 0.35rem;
-    color: #52682d;
-    font-weight: 650;
-  }
-
-  .hand-warmer-diagram :global(svg) {
-    display: block;
-    width: 100%;
-    height: auto;
-    max-width: 34rem;
-  }
-
-  @media (min-width: 860px) {
-    .hand-warmer-builder {
-      max-width: 72rem;
-    }
-
-    .hand-warmer-result:has(.hand-warmer-diagram:not([hidden])) {
-      display: grid;
-      grid-template-columns: minmax(0, 1.05fr) minmax(16rem, 0.95fr);
-      column-gap: 1.75rem;
-      align-items: start;
-    }
+    margin-top: 0.4rem;
   }
 
   .hand-warmer-instructions :global(ol) {
@@ -452,10 +509,94 @@ const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate 
     margin: 0 0 0.55rem;
   }
 
+  .hand-warmer-next {
+    margin: 1rem 0 0;
+  }
+
+  .hand-warmer-next :global(a) {
+    color: var(--kbm-green, #52682d);
+    font-weight: 700;
+  }
+
   .hand-warmer-instructions :global([data-hand-warmer-error]) {
     margin: 0;
     color: #8a2b2b;
     font-weight: 650;
+  }
+
+  .hand-warmer-instructions :global(a.pattern-video-modal-link) {
+    color: var(--kbm-green, #52682d);
+    font-weight: 700;
+    text-underline-offset: 2px;
+    cursor: pointer;
+  }
+
+  .hand-warmer-instructions :global(a.pattern-video-modal-link i) {
+    margin-right: 0.2rem;
+    font-size: 0.78em;
+  }
+
+  :global(.sleeveless-diagram-modal[hidden]) {
+    display: none !important;
+  }
+
+  :global(.sleeveless-diagram-modal) {
+    position: fixed;
+    inset: 0;
+    z-index: 1500;
+    display: grid;
+    place-items: center;
+    padding: 1rem;
+    background: rgba(17, 24, 39, 0.72);
+  }
+
+  :global([data-sleeveless-video-modal] .sleeveless-diagram-modal__dialog) {
+    position: relative;
+    box-sizing: border-box;
+    width: auto;
+    max-width: min(96vw, 1120px);
+    max-height: 95vh;
+    padding: 0.75rem;
+    overflow-x: hidden;
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.32);
+  }
+
+  :global([data-sleeveless-video-modal] .sleeveless-diagram-modal__close) {
+    position: absolute;
+    top: 0.35rem;
+    right: 0.35rem;
+    width: 2rem;
+    height: 2rem;
+    border: 0;
+    border-radius: 999px;
+    background: rgba(17, 24, 39, 0.9);
+    color: #fff;
+    font-size: 1.1rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  :global([data-sleeveless-video-modal] .sleeveless-diagram-modal__content) {
+    box-sizing: border-box;
+    display: block;
+    width: min(92vw, 1100px);
+    max-width: 100%;
+    max-height: 92vh;
+    padding: 1.6rem 0.35rem 0.5rem;
+    overflow: auto;
+  }
+
+  :global([data-sleeveless-video-modal] iframe) {
+    display: block;
+    width: 100%;
+    height: min(78vh, 720px);
+    border: 0;
+  }
+
+  :global(body.sleeveless-diagram-modal-open) {
+    overflow: hidden;
   }
 
   .hand-warmer-lesson {
@@ -476,12 +617,6 @@ const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate 
     text-decoration: underline;
     text-underline-offset: 2px;
     cursor: pointer;
-  }
-
-  .hand-warmer-lesson__label {
-    color: #5a6350;
-    font-size: 0.92rem;
-    font-weight: 650;
   }
 
   .help-hub-lesson-modal[hidden] {
@@ -538,5 +673,95 @@ const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate 
     width: 100%;
     aspect-ratio: 16 / 9;
     border: 0;
+  }
+
+  /* Phone: the drawing keeps one scale. Chips move under it so each 44px control stays on screen. */
+  @container (max-width: 640px) {
+    .hand-warmer-chip {
+      position: static;
+      z-index: auto;
+      transform: none;
+      left: auto !important;
+      top: auto !important;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas:
+        "lab value"
+        "hint value";
+      align-items: center;
+      column-gap: 0.75rem;
+      row-gap: 0.05rem;
+      width: 100%;
+      max-width: none;
+      margin: 0.35rem 0 0;
+      text-align: left;
+    }
+
+    .hand-warmer-chip__lab {
+      grid-area: lab;
+      font-size: 0.92rem;
+    }
+
+    .hand-warmer-chip__hint {
+      grid-area: hint;
+    }
+
+    .hand-warmer-chip .measurement-chip__value {
+      grid-area: value;
+    }
+  }
+
+  .hand-warmer-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 0.85rem 0 0.4rem;
+  }
+
+  .hand-warmer-actions button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.45rem 0.9rem;
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #fff;
+    background: #52682d;
+    border: 1px solid #52682d;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+
+  .hand-warmer-save-status {
+    margin: 0.2rem 0 0.6rem;
+  }
+
+  .hand-warmer-print-facts {
+    display: none;
+    margin: 0 0 0.8rem;
+    padding-left: 1.2rem;
+  }
+
+  @media print {
+    .knit-able-hero,
+    .hand-warmer-variation,
+    .hand-warmer-next,
+    .hand-warmer-builder__units,
+    .hand-warmer-field,
+    .gauge-input-wrapper,
+    .no-print {
+      display: none !important;
+    }
+
+    .hand-warmer-print-facts {
+      display: block !important;
+    }
+
+    .hand-warmer-sheet,
+    .hand-warmer-instructions {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
   }
 </style>
