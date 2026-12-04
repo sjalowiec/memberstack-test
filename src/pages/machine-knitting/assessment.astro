@@ -8,7 +8,7 @@ import { assessmentQuestions } from "../../lib/machineKnitting/assessmentEmail";
 
 const pageTitle = "Is Machine Knitting for You? | Knit it Now";
 const pageDescription =
-  "Answer four questions and preview a short note from Sue about whether machine knitting fits what you want to make.";
+  "Answer four quick questions and get a suggested first step based on what you’d like to make.";
 ---
 
 <BaseLayout
@@ -26,7 +26,7 @@ const pageDescription =
           <p class="fts-eyebrow">Fit to Stitch</p>
           <h1 id="assess-title">Is Machine Knitting for You?</h1>
           <p class="fts-assess__intro">
-            Answer four questions. You’ll get a local preview of the note Sue would send. Nothing is emailed from this page.
+            Answer four quick questions and get a suggested first step based on what you’d like to make.
           </p>
           <p class="fts-progress" id="assess-progress" aria-live="polite">Question 1 of 4</p>
 
@@ -34,7 +34,9 @@ const pageDescription =
             {
               assessmentQuestions.map((question, index) => (
                 <fieldset class="fts-step" data-step={question.name} hidden={index > 0}>
-                  <legend tabindex="-1">{question.prompt}</legend>
+                  <legend class="fts-question" tabindex="-1">
+                    <span class="fts-question__bubble">{question.prompt}</span>
+                  </legend>
                   <div class="fts-choices">
                     {question.choices.map((choice) => (
                       <label class="fts-choice">
@@ -47,15 +49,6 @@ const pageDescription =
               ))
             }
 
-            <fieldset class="fts-step" data-step="email" hidden>
-              <legend tabindex="-1">Where should Sue send your note?</legend>
-              <label class="fts-email-field" for="assess-email">
-                Email address
-                <input id="assess-email" name="email" type="email" autocomplete="email" inputmode="email" />
-              </label>
-              <p class="fts-hint">Used only to address this local preview.</p>
-            </fieldset>
-
             <p class="fts-error" id="assess-error" role="alert" hidden></p>
 
             <div class="fts-nav">
@@ -64,20 +57,11 @@ const pageDescription =
             </div>
           </form>
 
-          <article id="assess-preview" hidden>
-            <h2 tabindex="-1">Email preview</h2>
-            <div class="fts-email">
-              <p class="fts-email__meta"><span>To</span> <strong id="assess-to"></strong></p>
-              <p class="fts-email__meta"><span>Subject</span> <strong id="assess-subject"></strong></p>
-              <div id="assess-body"></div>
-            </div>
-            <aside class="fts-local-check" id="assess-pending">
-              <h2>Links still to confirm</h2>
-              <p>These names appear in the note as plain text. They still need a public URL.</p>
-              <ul id="assess-pending-list"></ul>
-            </aside>
+          <article id="assess-result" hidden>
+            <h2 tabindex="-1">Your note</h2>
+            <div class="fts-note" id="assess-body"></div>
             <div class="fts-nav">
-              <button class="fts-text-link" id="assess-preview-back" type="button">Back</button>
+              <button class="fts-text-link" id="assess-result-back" type="button">Back</button>
             </div>
           </article>
         </div>
@@ -102,29 +86,12 @@ const pageDescription =
   const progress = document.querySelector<HTMLElement>("#assess-progress");
   const nextButton = document.querySelector<HTMLButtonElement>("#assess-next");
   const backButton = document.querySelector<HTMLButtonElement>("#assess-back");
-  const preview = document.querySelector<HTMLElement>("#assess-preview");
-  const previewBack = document.querySelector<HTMLButtonElement>("#assess-preview-back");
+  const result = document.querySelector<HTMLElement>("#assess-result");
+  const resultBack = document.querySelector<HTMLButtonElement>("#assess-result-back");
   const body = document.querySelector<HTMLElement>("#assess-body");
-  const toLine = document.querySelector<HTMLElement>("#assess-to");
-  const subjectLine = document.querySelector<HTMLElement>("#assess-subject");
-  const pendingList = document.querySelector<HTMLElement>("#assess-pending-list");
   const error = document.querySelector<HTMLElement>("#assess-error");
-  const emailInput = document.querySelector<HTMLInputElement>("#assess-email");
 
-  if (
-    form &&
-    progress &&
-    nextButton &&
-    backButton &&
-    preview &&
-    previewBack &&
-    body &&
-    toLine &&
-    subjectLine &&
-    pendingList &&
-    error &&
-    emailInput
-  ) {
+  if (form && progress && nextButton && backButton && result && resultBack && body && error) {
     const steps = [...form.querySelectorAll<HTMLElement>("[data-step]")];
     const names = ["q1", "q2", "q3", "q4"] as const;
     let index = 0;
@@ -145,30 +112,27 @@ const pageDescription =
     const focusStep = () => {
       const target =
         index === steps.length
-          ? preview.querySelector<HTMLElement>("h2")
+          ? result.querySelector<HTMLElement>("h2")
           : steps[index]?.querySelector<HTMLElement>("legend");
       target?.focus();
     };
 
     const show = (nextIndex: number) => {
       index = nextIndex;
-      const onPreview = index === steps.length;
+      const onResult = index === steps.length;
       steps.forEach((step, stepIndex) => {
         step.hidden = stepIndex !== index;
       });
-      preview.hidden = !onPreview;
-      form.hidden = onPreview;
+      result.hidden = !onResult;
+      form.hidden = onResult;
       backButton.hidden = index === 0;
-      nextButton.textContent = index === steps.length - 1 ? "Preview my email" : "Next";
-      progress.textContent =
-        index < 4 ? `Question ${index + 1} of 4` : onPreview ? "Your note" : "Your email";
+      nextButton.textContent = index === names.length - 1 ? "See my results" : "Next";
+      progress.textContent = onResult ? "Your note" : `Question ${index + 1} of 4`;
       clearError();
       focusStep();
     };
 
-    const renderPreview = (email: string, note: ReturnType<typeof composeAssessmentEmail>) => {
-      toLine.textContent = email;
-      subjectLine.textContent = note.subject;
+    const renderNote = (note: ReturnType<typeof composeAssessmentEmail>) => {
       body.replaceChildren();
       for (const paragraph of note.paragraphs) {
         const p = document.createElement("p");
@@ -192,36 +156,18 @@ const pageDescription =
         body.append(p);
       }
       const signoff = document.createElement("p");
-      signoff.className = "fts-email__signoff";
+      signoff.className = "fts-note__signoff";
       signoff.textContent = note.signoff;
       body.append(signoff);
-
-      const pendingAside = document.querySelector<HTMLElement>("#assess-pending");
-      if (pendingAside) pendingAside.hidden = note.pending.length === 0;
-      pendingList.replaceChildren();
-      for (const item of note.pending) {
-        const li = document.createElement("li");
-        const name = document.createElement("strong");
-        name.textContent = item.name;
-        li.append(name, ` — ${item.note}`);
-        pendingList.append(li);
-      }
     };
 
     nextButton.addEventListener("click", () => {
-      if (index < 4) {
-        if (!selected(names[index])) {
-          setError("Choose one answer to continue.");
-          return;
-        }
-        show(index + 1);
+      if (!selected(names[index])) {
+        setError("Choose one answer to continue.");
         return;
       }
-
-      const email = emailInput.value.trim();
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        setError("Enter an email address for this preview.");
-        emailInput.focus();
+      if (index < names.length - 1) {
+        show(index + 1);
         return;
       }
 
@@ -231,7 +177,7 @@ const pageDescription =
         q3: selected("q3") as Q3,
         q4: selected("q4") as Q4,
       };
-      renderPreview(email, composeAssessmentEmail(answers));
+      renderNote(composeAssessmentEmail(answers));
       show(steps.length);
     });
 
@@ -239,7 +185,7 @@ const pageDescription =
       if (index > 0) show(index - 1);
     });
 
-    previewBack.addEventListener("click", () => {
+    resultBack.addEventListener("click", () => {
       show(steps.length - 1);
     });
 
@@ -286,8 +232,7 @@ const pageDescription =
   }
 
   .fts h1,
-  .fts h2,
-  .fts-step legend {
+  .fts h2 {
     color: #1c2414;
     font-weight: 700;
     letter-spacing: -0.025em;
@@ -300,16 +245,12 @@ const pageDescription =
   }
 
   .fts-assess__intro,
-  .fts-hint,
-  .fts-email p,
-  .fts-local-check p,
-  .fts-local-check li {
+  .fts-note p {
     font-size: 1.05rem;
     line-height: 1.65;
   }
 
-  .fts-assess__intro,
-  .fts-hint {
+  .fts-assess__intro {
     margin: 0;
   }
 
@@ -327,12 +268,60 @@ const pageDescription =
     min-width: 0;
   }
 
-  .fts-step legend {
+  .fts-question {
     float: none;
     width: 100%;
     margin: 0 0 1rem;
     padding: 0;
+    font-size: inherit;
+    font-weight: inherit;
+    letter-spacing: 0;
+    line-height: inherit;
+  }
+
+  /* Help Hub question bubble: rounded green outline and a left-pointing tail. */
+  .fts-question__bubble {
+    position: relative;
+    display: block;
+    box-sizing: border-box;
+    width: fit-content;
+    max-width: calc(100% - 1.15rem);
+    margin: 0.15rem 0 0 1.15rem;
+    padding: 14px 20px;
+    border: 2px solid #52682d;
+    border-radius: 22px;
+    background: #f0f4e8;
+    color: #243015;
     font-size: clamp(1.25rem, 2.4vw, 1.5rem);
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.25;
+    overflow-wrap: break-word;
+  }
+
+  .fts-question__bubble::after,
+  .fts-question__bubble::before {
+    content: "";
+    position: absolute;
+    width: 0;
+    height: 0;
+  }
+
+  .fts-question__bubble::after {
+    left: -16px;
+    top: 22px;
+    border-top: 8px solid transparent;
+    border-bottom: 8px solid transparent;
+    border-right: 16px solid #52682d;
+  }
+
+  .fts-question__bubble::before {
+    left: -12px;
+    top: 24px;
+    border-top: 6px solid transparent;
+    border-bottom: 6px solid transparent;
+    border-right: 14px solid #f0f4e8;
+    z-index: 1;
   }
 
   .fts-choices {
@@ -369,29 +358,6 @@ const pageDescription =
     accent-color: var(--kbm-green, #52682d);
   }
 
-  .fts-email-field {
-    display: flex;
-    flex-direction: column;
-    gap: 0.45rem;
-    font-weight: 700;
-  }
-
-  .fts-email-field input {
-    width: 100%;
-    padding: 0.75rem 0.85rem;
-    border: 1px solid rgba(0, 0, 0, 0.18);
-    border-radius: 8px;
-    background: #fff;
-    color: inherit;
-    font: inherit;
-    font-weight: 400;
-  }
-
-  .fts-hint {
-    margin-top: 0.7rem;
-    color: #3d4a32;
-  }
-
   .fts-error {
     margin: 0.9rem 0 0;
     color: #8a4b32;
@@ -423,38 +389,16 @@ const pageDescription =
     cursor: pointer;
   }
 
-  .fts-email {
+  .fts-note {
     padding: 1.15rem 1.2rem 0.35rem;
     border: 1px solid rgba(0, 0, 0, 0.1);
     border-radius: 8px;
     background: #fff;
   }
 
-  .fts-email h2,
-  #assess-preview > h2 {
+  #assess-result > h2 {
     margin: 0 0 0.85rem;
     font-size: 1.35rem;
-  }
-
-  .fts-email__meta {
-    margin: 0 0 0.35rem;
-    color: #3d4a32;
-    font-size: 0.98rem;
-  }
-
-  .fts-email__meta span {
-    display: inline-block;
-    min-width: 4.5rem;
-    font-weight: 700;
-  }
-
-  .fts-email__meta strong {
-    font-weight: 500;
-    overflow-wrap: anywhere;
-  }
-
-  #assess-body {
-    margin-top: 1rem;
   }
 
   :global(#assess-body) p {
@@ -471,29 +415,8 @@ const pageDescription =
     background: #f6f3ee;
   }
 
-  .fts-email__signoff {
+  .fts-note__signoff {
     margin-bottom: 1rem;
-  }
-
-  .fts-local-check {
-    margin-top: 1.15rem;
-    padding: 0.95rem 1rem 0.4rem;
-    border-radius: 8px;
-    background: #f6f3ee;
-  }
-
-  .fts-local-check h2 {
-    margin: 0 0 0.35rem;
-    font-size: 1.05rem;
-  }
-
-  .fts-local-check p,
-  .fts-local-check ul {
-    margin: 0 0 0.75rem;
-  }
-
-  .fts-local-check li + li {
-    margin-top: 0.45rem;
   }
 
   @media (max-width: 640px) {
