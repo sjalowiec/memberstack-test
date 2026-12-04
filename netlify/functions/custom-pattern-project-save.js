@@ -2,7 +2,8 @@
  * POST /.netlify/functions/custom-pattern-project-save
  * Create a saved Custom Pattern project from the current kbm_current_pattern payload.
  *
- * Auth: Bearer JWT + active membership (MEMBER_PLAN_IDS). Client entitlement flags ignored.
+ * Auth: Bearer JWT. Sweater, hat, and other builder saves still require active membership.
+ * Quick Hand Warmers can be saved by any signed-in account. Client entitlement flags are ignored.
  */
 import {
   buildProjectRecord,
@@ -14,7 +15,11 @@ import {
   upsertProjectSummaryInIndex,
   withCors,
 } from "./lib/custom-pattern-projects-store.js";
-import { requirePatternProjectAccess } from "./lib/require-member-access.js";
+import { isQuickHandWarmersPattern } from "./lib/pattern-system-id.js";
+import {
+  requirePatternProjectAccess,
+  requirePatternProjectIdentity,
+} from "./lib/require-member-access.js";
 import {
   KIN_DEV_MEASUREMENT_COPY_PROJECT_ID,
   KIN_DEV_SLEEVELESS_NOTICE_PROJECT_ID,
@@ -29,11 +34,6 @@ export default async (req) => {
     return withCors(jsonResponse({ ok: false, error: "Method not allowed" }, 405));
   }
 
-  const access = await requirePatternProjectAccess(req);
-  if (!access.ok) {
-    return withCors(jsonResponse({ ok: false, error: access.error }, access.status));
-  }
-
   let body;
   try {
     body = parseJsonBody(await req.json());
@@ -42,6 +42,13 @@ export default async (req) => {
   }
   if (!body.ok) {
     return withCors(jsonResponse({ ok: false, error: body.error }, 400));
+  }
+
+  const access = isQuickHandWarmersPattern(body.data.pattern)
+    ? await requirePatternProjectIdentity(req)
+    : await requirePatternProjectAccess(req);
+  if (!access.ok) {
+    return withCors(jsonResponse({ ok: false, error: access.error }, access.status));
   }
 
   const built = buildProjectRecord(body.data, access.userId);

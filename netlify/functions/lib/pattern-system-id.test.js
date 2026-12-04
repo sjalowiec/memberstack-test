@@ -103,6 +103,17 @@ describe("resolvePatternSystemFromProject (server index classifier)", () => {
     expect(patternSystemDisplayName("mittens")).toBe("Mittens");
   });
 
+  it("classifies Quick Hand Warmers stored under family sleeveless", () => {
+    expect(
+      resolvePatternSystemFromProject({
+        family: "sleeveless",
+        pattern: { patternType: "quick-hand-warmers", patternSystem: "quick-hand-warmers" },
+        customOverrides: {},
+      }),
+    ).toBe("quick-hand-warmers");
+    expect(patternSystemDisplayName("quick-hand-warmers")).toBe("Quick Hand Warmers");
+  });
+
   it("classifies Socks stored under family sleeveless by patternType/patternSystem", () => {
     expect(
       resolvePatternSystemFromProject({

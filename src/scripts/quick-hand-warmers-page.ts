@@ -1,7 +1,29 @@
 import { hydrateGlossaryTooltipPlaceholders } from "../lib/glossary/glossaryTooltipHydrate";
 import { handWarmerMeasurementDiagram } from "../lib/knit-ables/quickHandWarmersDiagram";
 import { handWarmerInstructionListHtml } from "../lib/knit-ables/quickHandWarmersInstructionHtml";
+import { handWarmerPrintFactLines } from "../lib/knit-ables/quickHandWarmersPrint";
+import {
+  quickHandWarmersSaveRequest,
+  quickHandWarmersSnapshotFromPattern,
+  readQuickHandWarmersDraft,
+  readQuickHandWarmersProjectRef,
+  rememberQuickHandWarmersProject,
+  writeQuickHandWarmersDraft,
+  writeQuickHandWarmersProjectRef,
+  type QuickHandWarmersSnapshot,
+} from "../lib/knit-ables/quickHandWarmersProject";
+import { QUICK_HAND_WARMERS_BUILDER_HEADING } from "../lib/knit-ables/quickHandWarmers";
+import { openMemberstackLoginModal } from "../lib/memberstackLogin";
+import { isMemberstackLoggedInPayload } from "../lib/patterns/memberstackMember";
+import { applyPatternPrintLayout } from "../lib/patterns/patternPrintLayout";
+import {
+  createCustomPatternProject,
+  loadCustomPatternProject,
+  updateCustomPatternProject,
+} from "../lib/patterns/customPatternProjectClient";
+import { readSavedPatternProjectIdFromUrl } from "../lib/patterns/savedPatternViewUrl";
 import { centimetersToCanonicalInches, inchesToCmRounded } from "../lib/patterns/patternMeasurementDisplayUnit";
+import { showPublicSignupModal } from "../lib/publicSignupModal";
 import {
   calculateHandWarmer,
   convertHandWarmerSwatchDisplay,
@@ -128,6 +150,43 @@ function paintValidity(message: string): void {
   }
 }
 
+function currentSnapshot(): QuickHandWarmersSnapshot | null {
+  const unit = readUnit();
+  const measurements = readMeasurements(unit);
+  const stitchGauge = Number(input("hand-warmers-stitch-gauge")?.value ?? "");
+  const rowGauge = Number(input("hand-warmers-row-gauge")?.value ?? "");
+  const size = field("hand-warmers-size");
+  if (!(size instanceof HTMLSelectElement)) return null;
+  if (!(stitchGauge > 0) || !(rowGauge > 0)) return null;
+  if (!Object.values(measurements).every((value) => value > 0)) return null;
+  return {
+    size: size.value,
+    unit,
+    stitchGauge,
+    rowGauge,
+    measurements,
+  };
+}
+
+function setActionsVisible(visible: boolean): void {
+  const actions = document.querySelector("[data-hand-warmer-actions]");
+  if (actions instanceof HTMLElement) actions.hidden = !visible;
+}
+
+function paintPrintFacts(snapshot: QuickHandWarmersSnapshot | null): void {
+  const list = document.querySelector("[data-hand-warmer-print-facts]");
+  if (!(list instanceof HTMLElement)) return;
+  list.replaceChildren();
+  if (!snapshot) return;
+  const size = field("hand-warmers-size");
+  const selected = size instanceof HTMLSelectElement ? size.selectedOptions[0]?.textContent?.trim() : "";
+  for (const line of handWarmerPrintFactLines(snapshot, selected || snapshot.size)) {
+    const item = document.createElement("li");
+    item.textContent = line;
+    list.append(item);
+  }
+}
+
 function render(): void {
   const output = document.getElementById("hand-warmers-instructions");
   if (!output) return;
@@ -148,6 +207,10 @@ function render(): void {
   }
   paintDiagram(measurements, instructions);
   paintValidity(error);
+  const snapshot = instructions ? currentSnapshot() : null;
+  paintPrintFacts(snapshot);
+  setActionsVisible(Boolean(snapshot));
+  if (snapshot) writeQuickHandWarmersDraft(snapshot);
   if (!hasGauge) {
     output.innerHTML =
       "<p data-hand-warmer-prompt>Enter your stitch gauge and row gauge to see the instructions.</p>";
@@ -254,6 +317,113 @@ function convertGauge(fromUnit: Unit, toUnit: Unit): void {
   }
 }
 
+function setUnit(unit: Unit): void {
+  const hidden = document.querySelector<HTMLInputElement>(
+    '[data-unit-toggle="hand-warmers"] [data-kbm-unit-value]',
+  );
+  if (hidden) hidden.value = unit;
+  document.querySelectorAll<HTMLButtonElement>('[data-unit-toggle="hand-warmers"] [data-unit]').forEach((button) => {
+    const selected = button.dataset.unit === unit;
+    button.classList.toggle("active", selected);
+    button.setAttribute("aria-pressed", selected ? "true" : "false");
+  });
+  paintUnitSuffix(unit);
+}
+
+function applySnapshot(snapshot: QuickHandWarmersSnapshot): void {
+  const size = field("hand-warmers-size");
+  if (size instanceof HTMLSelectElement) size.value = snapshot.size;
+  setUnit(snapshot.unit);
+  const stitch = input("hand-warmers-stitch-gauge");
+  const row = input("hand-warmers-row-gauge");
+  if (stitch) stitch.value = String(snapshot.stitchGauge);
+  if (row) row.value = String(snapshot.rowGauge);
+  writeMeasurements(snapshot.measurements, snapshot.unit);
+}
+
+function setSaveStatus(message: string): void {
+  const status = document.querySelector("[data-hand-warmer-save-status]");
+  if (!(status instanceof HTMLElement)) return;
+  status.textContent = message;
+  status.hidden = message.length === 0;
+}
+
+async function visitorIsSignedIn(): Promise<boolean> {
+  const memberstack = window.$memberstackDom;
+  if (!memberstack?.getCurrentMember) return false;
+  try {
+    return isMemberstackLoggedInPayload(await memberstack.getCurrentMember());
+  } catch {
+    return false;
+  }
+}
+
+function returnPath(): string {
+  return window.location.pathname + window.location.search + window.location.hash;
+}
+
+function openSavePrompt(): void {
+  const prompt = document.querySelector("[data-hand-warmer-save-prompt]");
+  if (prompt instanceof HTMLDialogElement && typeof prompt.showModal === "function" && !prompt.open) {
+    prompt.showModal();
+  }
+}
+
+function closeSavePrompt(): void {
+  const prompt = document.querySelector("[data-hand-warmer-save-prompt]");
+  if (prompt instanceof HTMLDialogElement && prompt.open) prompt.close();
+}
+
+function printHandWarmers(): void {
+  const restore = applyPatternPrintLayout(document, "instructions");
+  const previousTitle = document.title;
+  document.title = QUICK_HAND_WARMERS_BUILDER_HEADING;
+  const finish = (): void => {
+    window.removeEventListener("afterprint", finish);
+    document.title = previousTitle;
+    restore();
+  };
+  window.addEventListener("afterprint", finish);
+  window.print();
+}
+
+async function saveHandWarmers(): Promise<void> {
+  const snapshot = currentSnapshot();
+  if (!snapshot) return;
+  writeQuickHandWarmersDraft(snapshot);
+  if (!(await visitorIsSignedIn())) {
+    setSaveStatus("");
+    openSavePrompt();
+    return;
+  }
+  setSaveStatus("Saving…");
+  const request = quickHandWarmersSaveRequest(snapshot);
+  const existing = readQuickHandWarmersProjectRef();
+  const saved = existing
+    ? await updateCustomPatternProject({ ...request, id: existing.id, version: existing.version })
+    : await createCustomPatternProject(request);
+  if (!saved.ok) {
+    setSaveStatus(saved.error || "Could not save this pair.");
+    return;
+  }
+  rememberQuickHandWarmersProject(saved.project);
+  writeQuickHandWarmersProjectRef({ id: saved.project.id, version: saved.project.version });
+  const url = new URL(window.location.href);
+  url.searchParams.set("project", saved.project.id);
+  window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
+  setSaveStatus("Saved to My Patterns.");
+}
+
+async function restoreSavedProject(projectId: string): Promise<boolean> {
+  const loaded = await loadCustomPatternProject(projectId);
+  if (!loaded.ok) return false;
+  const snapshot = quickHandWarmersSnapshotFromPattern(loaded.project.pattern);
+  if (!snapshot) return false;
+  rememberQuickHandWarmersProject(loaded.project);
+  applySnapshot(snapshot);
+  return true;
+}
+
 export function initQuickHandWarmersPage(): void {
   const root = document.querySelector("[data-quick-hand-warmers]");
   if (!(root instanceof HTMLElement)) return;
@@ -261,10 +431,48 @@ export function initQuickHandWarmersPage(): void {
   if (!(size instanceof HTMLSelectElement)) return;
 
   let unit = readUnit();
-  applySize(size.value, unit);
-  paintUnitSuffix(unit);
+  const projectId = readSavedPatternProjectIdFromUrl();
+  const draft = projectId ? null : readQuickHandWarmersDraft();
+  if (draft) {
+    applySnapshot(draft);
+    unit = draft.unit;
+  } else if (!projectId) {
+    applySize(size.value, unit);
+    paintUnitSuffix(unit);
+  }
   bindHandWarmerTechniqueVideos(root);
-  render();
+  root.querySelector("[data-hand-warmer-print]")?.addEventListener("click", () => {
+    printHandWarmers();
+  });
+  root.querySelector("[data-hand-warmer-save]")?.addEventListener("click", () => {
+    void saveHandWarmers();
+  });
+  root.querySelector("[data-hand-warmer-sign-in]")?.addEventListener("click", () => {
+    closeSavePrompt();
+    openMemberstackLoginModal(returnPath());
+  });
+  root.querySelector("[data-hand-warmer-create-account]")?.addEventListener("click", () => {
+    const subtitle = document.querySelector(".public-signup-modal__subtitle");
+    if (subtitle) {
+      subtitle.textContent = "Create a free Knit it Now account to save this pair.";
+    }
+    closeSavePrompt();
+    showPublicSignupModal({ redirectPath: returnPath() });
+  });
+  root.querySelector("[data-hand-warmer-save-dismiss]")?.addEventListener("click", () => {
+    closeSavePrompt();
+  });
+  if (!projectId) render();
+  if (projectId) {
+    void restoreSavedProject(projectId).then((restored) => {
+      if (!restored) {
+        applySize(size.value, readUnit());
+        paintUnitSuffix(readUnit());
+        setSaveStatus("Could not reopen that saved pair.");
+      }
+      render();
+    });
+  }
 
   size.addEventListener("change", () => {
     unit = readUnit();

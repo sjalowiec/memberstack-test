@@ -2,7 +2,8 @@
  * PUT /.netlify/functions/custom-pattern-project-update
  * Update an existing saved Custom Pattern project.
  *
- * Auth: Bearer JWT + active membership. Client entitlement flags ignored.
+ * Auth: Bearer JWT. Sweater updates still require active membership.
+ * A signed-in account can update its own Quick Hand Warmers project. Client entitlement flags are ignored.
  * Ownership: blob key is scoped to the verified member id (404 if not owned).
  */
 import {
@@ -18,7 +19,11 @@ import {
   upsertProjectSummaryInIndex,
   withCors,
 } from "./lib/custom-pattern-projects-store.js";
-import { requirePatternProjectAccess } from "./lib/require-member-access.js";
+import { isQuickHandWarmersPattern } from "./lib/pattern-system-id.js";
+import {
+  requirePatternProjectAccess,
+  requirePatternProjectIdentity,
+} from "./lib/require-member-access.js";
 import { setInSleeveDevTestWriteError } from "./lib/kin-dev-set-in-sleeve-testing.js";
 
 export default async (req) => {
@@ -29,9 +34,9 @@ export default async (req) => {
     return withCors(jsonResponse({ ok: false, error: "Method not allowed" }, 405));
   }
 
-  const access = await requirePatternProjectAccess(req);
-  if (!access.ok) {
-    return withCors(jsonResponse({ ok: false, error: access.error }, access.status));
+  const identity = await requirePatternProjectIdentity(req);
+  if (!identity.ok) {
+    return withCors(jsonResponse({ ok: false, error: identity.error }, identity.status));
   }
 
   let body;
@@ -53,11 +58,20 @@ export default async (req) => {
     typeof body.data.family === "string" && body.data.family.trim()
       ? body.data.family.trim()
       : "sleeveless";
-  const key = projectBlobKey(family, access.userId, id);
+  const key = projectBlobKey(family, identity.userId, id);
   const store = getProjectsStore();
   const existing = await readProjectJson(store, key);
   if (!existing) {
     return withCors(jsonResponse({ ok: false, error: "Project not found." }, 404));
+  }
+  const freeAccountMayWrite =
+    isQuickHandWarmersPattern(existing.pattern) &&
+    (isQuickHandWarmersPattern(body.data.pattern) ||
+      body.data.memberNotesOnly === true ||
+      body.data.workflowOnly === true);
+  const access = freeAccountMayWrite ? identity : await requirePatternProjectAccess(req);
+  if (!access.ok) {
+    return withCors(jsonResponse({ ok: false, error: access.error }, access.status));
   }
   const existingSetInError = setInSleeveDevTestWriteError(access, existing);
   if (existingSetInError) {
