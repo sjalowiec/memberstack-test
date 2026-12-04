@@ -56,7 +56,7 @@ describe("account purchase history view", () => {
     const detailsEnd = purchasePanel.indexOf("</details>");
     expect(detailsStart).toBeGreaterThan(-1);
     expect(purchasePanel.slice(detailsStart, summaryEnd)).not.toMatch(/\sopen(?:\s|>|=)/);
-    expect(purchasePanel).toMatch(/>\s*Purchase History\s*</);
+    expect(purchasePanel).toMatch(/>\s*Purchases\s*</);
     expect(purchasePanel).toContain("account-purchases__chevron");
     expect(purchasePanel.indexOf("data-kbm-account-purchases-list")).toBeGreaterThan(summaryEnd);
     expect(purchasePanel.indexOf("data-kbm-account-purchases-list")).toBeLessThan(detailsEnd);

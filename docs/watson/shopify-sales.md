@@ -84,9 +84,40 @@ Sync upserts by `shopify_order_id` (and replaces line items for that order), so 
 
 The scheduled function runs every 6 hours. A purchase can take that long to show on the customer Account page and in Watson. Each run requests orders created in the last 90 days (`DEFAULT_SHOPIFY_LOOKBACK_DAYS`). Older Shopify orders stay in Postgres only when an earlier sync already stored them. Orders that aged out of that window before the first successful sync are not imported.
 
-Guest checkout is linked by the checkout email (`contact_email`, otherwise `email`) as well as the Shopify customer email. The mapper stores tracking links from fulfillments and discards shipping addresses.
+Guest checkout is linked by the checkout email (`contact_email`, otherwise the order `email`). The Shopify customer profile email is stored separately and is not treated as proof of who paid. The mapper stores tracking links from fulfillments and discards shipping addresses.
 
-Customers see their own rows on **Account ? Purchase History**, matched to the verified Memberstack email. That section is separate from membership billing.
+Customers see their own rows on **Account ? Purchases** only when the stored checkout email matches the verified Memberstack sign-in. A row with no checkout email stays off that page until someone reviews it. That section is separate from membership billing.
+
+## Buyer accounts
+
+Orders paid after `2026-12-04T00:00:00.000Z` with a usable checkout email are linked to an existing Memberstack account or given a free account with no plan change. Order #1059 was paid on 2026-12-03 at 23:18 UTC, so it and every earlier stored order are left out of provisioning. The order row stays in Watson. Purchases still shows a pre-cutoff order when its checkout email matches the signed-in account. Orders with no usable checkout email, an unclear stored customer email, or an email that matches more than one account stay on this sales list and are flagged under **Buyer account setup**.
+
+Shopify provisioning does not send a setup email. A buyer sets a password on My Account. `/account?buyer-setup=1` opens the existing Memberstack 6-digit password setup. Existing members sign in as usual.
+
+ActiveCampaign is a separate retryable step. A contact sync failure does not change the account status and does not hide the order from Purchases. When the step runs, the contact gets a **Shopify customer** tag. That tag is not a marketing subscription. Marketing uses the regular Knit it Now list (`ACTIVECAMPAIGN_KIN_LIST_ID`, list status 1) only when the Shopify checkout checkbox was accepted and the contact is not already unsubscribed, bounced, or unconfirmed. The member-created webhook skips the Knit it Now signup tag for these accounts so the member welcome series does not start.
+
+knititnow.com writes accounts when `SHOPIFY_BUYER_PROVISION_PRODUCTION_LIVE` is true. kin-dev stays off unless `SHOPIFY_BUYER_PROVISION_LIVE` is set. Orders paid at or before the cutoff, including #1059, are not provisioned and stay available for manual review.
+
+| Site | Flag |
+|---|---|
+| kin-dev | `SHOPIFY_BUYER_PROVISION_LIVE=true` |
+| knititnow.com | `SHOPIFY_BUYER_PROVISION_PRODUCTION_LIVE=true` |
+
+Orders imported before 21 Oct 2026 stored one address on `customer_email`: the order email, or the Shopify customer profile when the order email was blank. Those rows, and any later row whose checkout email is still blank, are flagged `unclear_email_owner`. They are not provisioned and do not appear under Purchases until the checkout address is confirmed.
+
+The scheduled order import (`watson-shopify-sync`, every 6 hours) is unchanged. Buyer setup runs one order number at a time. An empty order number does not process every stored order. The bulk report is a separate command.
+
+Dry run of #1059. It is before the cutoff, so the result is a skip and no writes:
+
+```bash
+npx vite-node scripts/shopify/buyer-provision-pilot.ts
+```
+
+Separate bulk dry run:
+
+```bash
+npx vite-node scripts/shopify/buyer-provision-dry-run.ts --all-paid
+```
 
 ## UI
 
