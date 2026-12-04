@@ -105,7 +105,7 @@ knititnow.com writes accounts when `SHOPIFY_BUYER_PROVISION_PRODUCTION_LIVE` is 
 
 Orders imported before 21 Oct 2026 stored one address on `customer_email`: the order email, or the Shopify customer profile when the order email was blank. Those rows, and any later row whose checkout email is still blank, are flagged `unclear_email_owner`. They are not provisioned and do not appear under Purchases until the checkout address is confirmed.
 
-The scheduled order import (`watson-shopify-sync`, every 6 hours) is unchanged. Buyer setup runs one order number at a time. An empty order number does not process every stored order. The bulk report is a separate command.
+The scheduled order import (`watson-shopify-sync`, every 6 hours) is unchanged. After that import saves orders, it runs buyer setup for each paid order after the cutoff that still needs an account. A failure on one order stays available for retry and does not stop the others. ActiveCampaign is retried on its own and does not block the account or Purchases. The Watson buyer-setup button remains for a manual retry. An empty order number does not process every stored order. The bulk report is a separate command.
 
 Dry run of #1059. It is before the cutoff, so the result is a skip and no writes:
 

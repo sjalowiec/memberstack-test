@@ -15,9 +15,12 @@ import { resolveShopifyAccessToken } from "./shopifyAccessToken";
 import { getShopifyAdminConfig, shopifyAdminBaseUrl } from "./shopifyEnv";
 import { ensureShopifyBuyerSchema } from "./shopifyBuyerSchema";
 import {
+  isAfterShopifyBuyerLaunch,
+  isPaidShopifyFinancialStatus,
   PAID_SHOPIFY_FINANCIAL_STATUSES,
   provisionShopifyBuyer,
   resolveBuyerProvisionScope,
+  SHOPIFY_BUYER_LAUNCH_CUTOFF,
   shopifyBuyerProvisionMode,
   type BuyerMarketingAction,
   type BuyerProvisionResult,
@@ -211,12 +214,15 @@ interface OrderRow {
 export async function loadShopifyBuyerOrders(options: {
   orderNumber?: string;
   shopifyOrderId?: string;
+  /** When set, only orders paid strictly after this instant are loaded. */
+  processedAfter?: string | null;
   query?: WatsonQueryFn;
 } = {}): Promise<ShopifyBuyerOrder[]> {
   const query = options.query ?? queryWatson;
   const orderNumber = options.orderNumber?.trim().replace(/^#/, "") || null;
   const shopifyOrderId = options.shopifyOrderId?.trim() || null;
   const specific = Boolean(orderNumber || shopifyOrderId);
+  const processedAfter = specific ? null : options.processedAfter ?? null;
   const rows = await query<OrderRow>(
     `SELECT shopify_order_id, order_number, order_name, checkout_email, customer_email,
             customer_first_name, customer_last_name, financial_status, processed_at
@@ -231,8 +237,9 @@ export async function loadShopifyBuyerOrders(options: {
        $1::boolean = TRUE
        OR financial_status = ANY($4::text[])
      )
+     AND ($5::timestamptz IS NULL OR processed_at > $5::timestamptz)
      ORDER BY processed_at DESC NULLS LAST, shopify_order_id ASC`,
-    [specific, orderNumber, shopifyOrderId, [...PAID_SHOPIFY_FINANCIAL_STATUSES]],
+    [specific, orderNumber, shopifyOrderId, [...PAID_SHOPIFY_FINANCIAL_STATUSES], processedAfter],
   );
   if (rows.length === 0) return [];
   const ids = rows.map((row) => row.shopify_order_id);
@@ -368,6 +375,62 @@ export interface ShopifyBuyerBatchResult {
   mode: ShopifyBuyerProvisionMode;
   orders: number;
   results: BuyerProvisionResult[];
+  failures?: Array<{ shopifyOrderId: string; orderNumber: string; error: string }>;
+}
+
+/** True when this order still needs an account, or ActiveCampaign can be retried on its own. */
+export function buyerSetupStillNeeded(state: BuyerProvisionState | null): boolean {
+  if (!state) return true;
+  if (state.reviewStatus === "needs_review" || state.accountStatus === "needs_review") return false;
+  const accountReady = state.accountStatus === "created" || state.accountStatus === "linked";
+  if (!accountReady) return true;
+  return state.acStatus !== "synced" && state.acStatus !== "skipped";
+}
+
+export function orderEligibleForScheduledBuyerSetup(order: ShopifyBuyerOrder): boolean {
+  return (
+    isPaidShopifyFinancialStatus(order.financialStatus) &&
+    isAfterShopifyBuyerLaunch(order.processedAt)
+  );
+}
+
+/**
+ * Buyer setup for paid orders saved after the launch cutoff that still need an
+ * account. One order's failure is recorded and the rest continue. Orders paid
+ * at or before the cutoff, including #1059, are not loaded.
+ */
+export async function provisionBuyersAfterShopifyImport(options: {
+  mode?: ShopifyBuyerProvisionMode;
+  env?: NodeJS.ProcessEnv;
+  orders?: ShopifyBuyerOrder[];
+  store?: BuyerProvisionStore;
+  deps?: ShopifyBuyerProvisionDeps;
+} = {}): Promise<ShopifyBuyerBatchResult> {
+  const env = options.env ?? process.env;
+  const mode = options.mode ?? shopifyBuyerProvisionMode(env);
+  const store = options.store ?? createPostgresBuyerProvisionStore();
+  const deps = options.deps ?? createLiveShopifyBuyerDeps(env);
+  if (!options.store) await ensureShopifyBuyerSchema();
+  const loaded =
+    options.orders ??
+    (await loadShopifyBuyerOrders({ processedAfter: SHOPIFY_BUYER_LAUNCH_CUTOFF }));
+  const eligible = loaded.filter(orderEligibleForScheduledBuyerSetup);
+  const results: BuyerProvisionResult[] = [];
+  const failures: Array<{ shopifyOrderId: string; orderNumber: string; error: string }> = [];
+  for (const order of eligible) {
+    try {
+      const existing = await store.get(order.shopifyOrderId);
+      if (!buyerSetupStillNeeded(existing)) continue;
+      results.push(await provisionShopifyBuyer(order, store, deps, mode));
+    } catch (error) {
+      failures.push({
+        shopifyOrderId: order.shopifyOrderId,
+        orderNumber: order.orderNumber,
+        error: error instanceof Error ? error.message : "Buyer setup failed.",
+      });
+    }
+  }
+  return { mode, orders: results.length, results, failures };
 }
 
 export async function provisionShopifyBuyerOrders(options: {
