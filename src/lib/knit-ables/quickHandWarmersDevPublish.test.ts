@@ -5,7 +5,7 @@ import {
 } from "./pageAccess";
 
 const KIN_DEV_SITE_ID = "3196ab5e-c5a1-4cd4-a13a-980523087e9a";
-const BRANCH_HOST = "kin-dev-hand-warmers-published-test--kin-dev.netlify.app";
+const BRANCH_HOST = "deploy-preview-247--kin-dev.netlify.app";
 
 function request(host: string) {
   return {
@@ -23,13 +23,13 @@ function cookies() {
 }
 
 describe("isolated kin-dev published hand warmer test", () => {
-  it("serves the page as published only on a kin-dev branch deploy", () => {
+  it("serves the page as published on a kin-dev deploy preview", () => {
     expect(
       isIsolatedDevPublishedHandWarmerRequest({
         path: "/knit-ables/quick-hand-warmers",
-        url: new URL(`https://${BRANCH_HOST}/knit-ables/quick-hand-warmers`),
+        url: new URL("https://kin-dev.netlify.app/knit-ables/quick-hand-warmers"),
         request: request(BRANCH_HOST),
-        env: { CONTEXT: "branch-deploy", SITE_ID: KIN_DEV_SITE_ID },
+        env: { CONTEXT: "deploy-preview", SITE_ID: KIN_DEV_SITE_ID },
       }),
     ).toBe(true);
   });
@@ -47,9 +47,9 @@ describe("isolated kin-dev published hand warmer test", () => {
     expect(
       isIsolatedDevPublishedHandWarmerRequest({
         path,
-        url: new URL("https://knititnow.com/knit-ables/quick-hand-warmers"),
-        request: request("knititnow.com"),
-        env: { CONTEXT: "production", SITE_ID: "production-site" },
+        url: new URL("https://kin-dev.netlify.app/knit-ables/quick-hand-warmers"),
+        request: request("kin-dev.netlify.app"),
+        env: { CONTEXT: "deploy-preview", SITE_ID: KIN_DEV_SITE_ID },
       }),
     ).toBe(false);
     expect(
@@ -57,7 +57,7 @@ describe("isolated kin-dev published hand warmer test", () => {
         path,
         url: new URL("https://knititnow.com/knit-ables/quick-hand-warmers"),
         request: request(BRANCH_HOST),
-        env: { CONTEXT: "branch-deploy", SITE_ID: KIN_DEV_SITE_ID },
+        env: { CONTEXT: "deploy-preview", SITE_ID: KIN_DEV_SITE_ID },
       }),
     ).toBe(false);
     expect(
@@ -65,7 +65,7 @@ describe("isolated kin-dev published hand warmer test", () => {
         path: "/knit-ables/puppy-love-mittens",
         url: new URL(`https://${BRANCH_HOST}/knit-ables/puppy-love-mittens`),
         request: request(BRANCH_HOST),
-        env: { CONTEXT: "branch-deploy", SITE_ID: KIN_DEV_SITE_ID },
+        env: { CONTEXT: "deploy-preview", SITE_ID: KIN_DEV_SITE_ID },
       }),
     ).toBe(false);
   });
@@ -76,14 +76,19 @@ describe("isolated kin-dev published hand warmer test", () => {
     });
     const access = await loadKnitAblePageAccess({
       path: "/knit-ables/quick-hand-warmers",
-      url: new URL(`https://${BRANCH_HOST}/knit-ables/quick-hand-warmers`),
+      url: new URL("https://kin-dev.netlify.app/knit-ables/quick-hand-warmers"),
       cookies: cookies(),
       request: request(BRANCH_HOST),
-      env: { CONTEXT: "branch-deploy", SITE_ID: KIN_DEV_SITE_ID },
+      env: { CONTEXT: "deploy-preview", SITE_ID: KIN_DEV_SITE_ID },
       queryFn,
     });
     expect(queryFn).not.toHaveBeenCalled();
-    expect(access).toMatchObject({ visible: true, preview: false, status: "published", httpStatus: 200 });
+    expect(access).toMatchObject({
+      visible: true,
+      preview: false,
+      status: "published",
+      httpStatus: 200,
+    });
   });
 
   it("still hides the draft on the real kin-dev host when the schedule has no date", async () => {

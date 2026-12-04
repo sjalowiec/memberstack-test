@@ -41,6 +41,8 @@ function requestPublicHost(request: HeaderSource | undefined, url: URL): string 
  * Serves Quick Hand Warmers as published only on an isolated kin-dev branch
  * deploy or deploy preview. The main kin-dev draft and production never match:
  * production context, the kin-dev.netlify.app host, and any other site id fail.
+ * Astro.url on a preview can still report the primary host, so the forwarded
+ * host is what decides.
  */
 export function isIsolatedDevPublishedHandWarmerRequest(options: {
   path: string;
@@ -57,7 +59,6 @@ export function isIsolatedDevPublishedHandWarmerRequest(options: {
   if (siteId !== KIN_DEV_SITE_ID && siteName !== "kin-dev") return false;
   const urlHost = options.url.hostname.trim().toLowerCase();
   if (urlHost === "knititnow.com" || urlHost === "www.knititnow.com") return false;
-  if (urlHost === "kin-dev.netlify.app") return false;
   const host = requestPublicHost(options.request, options.url);
   if (host === "kin-dev.netlify.app" || host === "knititnow.com" || host === "www.knititnow.com") {
     return false;
