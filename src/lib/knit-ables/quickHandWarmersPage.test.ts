@@ -38,8 +38,8 @@ describe("Quick Hand Warmers page", () => {
     expect(QUICK_HAND_WARMERS_IMAGES.hero.alt).toBe(
       "Striped fingerless hand warmers with rolled cuffs, worn while holding a mug.",
     );
-    expect(QUICK_HAND_WARMERS_IMAGES.hero.width).toBe(1024);
-    expect(QUICK_HAND_WARMERS_IMAGES.hero.height).toBe(682);
+    expect(QUICK_HAND_WARMERS_IMAGES.hero.width).toBe(800);
+    expect(QUICK_HAND_WARMERS_IMAGES.hero.height).toBe(533);
     expect(existsSync(resolve(`public${QUICK_HAND_WARMERS_IMAGES.hero.src}`))).toBe(true);
     expect(KNIT_ABLES_CARDS[0]?.href).toBe(QUICK_HAND_WARMERS_PATH);
     expect(KNIT_ABLES_CARDS[0]?.title).toBe(QUICK_HAND_WARMERS_TITLE);
