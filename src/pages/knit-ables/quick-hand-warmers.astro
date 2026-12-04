@@ -59,6 +59,7 @@ const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate 
       title={`${QUICK_HAND_WARMERS_TITLE} | Knit it Now`}
       description={QUICK_HAND_WARMERS_DESCRIPTION}
       bodyClass="page--tight-header"
+      hideMembershipCorner={true}
     >
       <Fragment slot="head">
         <link rel="canonical" href={QUICK_HAND_WARMERS_CANONICAL_URL} />
@@ -78,6 +79,7 @@ const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate 
                 favoriteContentId={favoriteContentId}
                 eyebrow={QUICK_HAND_WARMERS_EYEBROW}
                 showLogo={false}
+                badge="Free Pattern"
               />
               <p>{QUICK_HAND_WARMERS_COPY}</p>
             </div>
@@ -93,70 +95,9 @@ const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate 
             </figure>
           </section>
 
-          <section class="hand-warmer-variation" aria-labelledby="hand-warmer-variation-heading">
-            <h2 id="hand-warmer-variation-heading">A ribbed variation</h2>
-            <p>{QUICK_HAND_WARMERS_VARIATION}</p>
-            <div data-help-hub-lessons data-help-hub-lesson-return={QUICK_HAND_WARMERS_PATH}>
-              <p class="hand-warmer-lesson">
-                <button
-                  type="button"
-                  class="hand-warmer-lesson__open"
-                  data-help-hub-lesson-open
-                  data-lesson-title={QUICK_HAND_WARMERS_VIDEO.title}
-                  data-content-id={QUICK_HAND_WARMERS_VIDEO.contentId}
-                  aria-controls={lessonModalId}
-                  aria-expanded="false"
-                >
-                  {QUICK_HAND_WARMERS_VIDEO.title}
-                </button>
-                <span class="hand-warmer-lesson__label">{QUICK_HAND_WARMERS_VIDEO.accessLabel}</span>
-              </p>
-              <div class="hand-warmer-lesson__gate" data-hh-lesson-gate hidden>
-                <div data-hh-lesson-cta data-lesson-href={QUICK_HAND_WARMERS_VIDEO.href}></div>
-              </div>
-              <div
-                id={lessonModalId}
-                class="help-hub-lesson-modal"
-                data-help-hub-lesson-modal
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby={lessonModalTitleId}
-                tabindex="-1"
-                hidden
-              >
-                <div class="help-hub-lesson-modal__panel">
-                  <div class="help-hub-lesson-modal__header">
-                    <h2
-                      id={lessonModalTitleId}
-                      class="help-hub-lesson-modal__title"
-                      data-help-hub-lesson-modal-title
-                    >
-                      Lesson
-                    </h2>
-                    <button
-                      type="button"
-                      class="help-hub-lesson-modal__close"
-                      data-help-hub-lesson-close
-                    >
-                      Close
-                    </button>
-                  </div>
-                  <div class="help-hub-lesson-modal__body">
-                    <div class="help-hub-lesson-modal__player" data-help-hub-lesson-player>
-                      <p
-                        class="help-hub-lesson-modal__status"
-                        data-help-hub-lesson-status
-                        aria-live="polite"
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </section>
-
           <section class="hand-warmer-builder" aria-labelledby="hand-warmer-builder-heading">
             <h2 id="hand-warmer-builder-heading">{QUICK_HAND_WARMERS_BUILDER_HEADING}</h2>
+            <p>Enter your gauge to customize this free pattern.</p>
             <div class="hand-warmer-builder__units">
               <UnitToggle id="hand-warmers" />
             </div>
@@ -210,6 +151,71 @@ const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate 
               class="hand-warmer-instructions"
               aria-live="polite"
             />
+            <p class="hand-warmer-next">
+              Want to knit full mittens? The members-only Mitten Builder lets you choose a slotted or gored thumb.
+              <a href="/patterns/mittens/">Explore the Mitten Builder</a>
+            </p>
+          </section>
+
+          <section class="hand-warmer-variation" aria-labelledby="hand-warmer-variation-heading">
+            <h2 id="hand-warmer-variation-heading">A ribbed variation</h2>
+            <p>{QUICK_HAND_WARMERS_VARIATION}</p>
+            <div data-help-hub-lessons data-help-hub-lesson-return={QUICK_HAND_WARMERS_PATH}>
+              <p class="hand-warmer-lesson">
+                <button
+                  type="button"
+                  class="hand-warmer-lesson__open"
+                  data-help-hub-lesson-open
+                  data-lesson-title={QUICK_HAND_WARMERS_VIDEO.title}
+                  data-content-id={QUICK_HAND_WARMERS_VIDEO.contentId}
+                  aria-controls={lessonModalId}
+                  aria-expanded="false"
+                >
+                  Ribbed cuff video (members only)
+                </button>
+              </p>
+              <div class="hand-warmer-lesson__gate" data-hh-lesson-gate hidden>
+                <div data-hh-lesson-cta data-lesson-href={QUICK_HAND_WARMERS_VIDEO.href}></div>
+              </div>
+              <div
+                id={lessonModalId}
+                class="help-hub-lesson-modal"
+                data-help-hub-lesson-modal
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby={lessonModalTitleId}
+                tabindex="-1"
+                hidden
+              >
+                <div class="help-hub-lesson-modal__panel">
+                  <div class="help-hub-lesson-modal__header">
+                    <h2
+                      id={lessonModalTitleId}
+                      class="help-hub-lesson-modal__title"
+                      data-help-hub-lesson-modal-title
+                    >
+                      Lesson
+                    </h2>
+                    <button
+                      type="button"
+                      class="help-hub-lesson-modal__close"
+                      data-help-hub-lesson-close
+                    >
+                      Close
+                    </button>
+                  </div>
+                  <div class="help-hub-lesson-modal__body">
+                    <div class="help-hub-lesson-modal__player" data-help-hub-lesson-player>
+                      <p
+                        class="help-hub-lesson-modal__status"
+                        data-help-hub-lesson-status
+                        aria-live="polite"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
           </section>
         </article>
         {favoriteContentId ? <FavoritesRuntime contentType="knit-able" /> : null}
@@ -483,6 +489,15 @@ const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate 
     margin: 0 0 0.55rem;
   }
 
+  .hand-warmer-next {
+    margin: 1rem 0 0;
+  }
+
+  .hand-warmer-next :global(a) {
+    color: var(--kbm-green, #52682d);
+    font-weight: 700;
+  }
+
   .hand-warmer-instructions :global([data-hand-warmer-error]) {
     margin: 0;
     color: #8a2b2b;
@@ -582,12 +597,6 @@ const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate 
     text-decoration: underline;
     text-underline-offset: 2px;
     cursor: pointer;
-  }
-
-  .hand-warmer-lesson__label {
-    color: #5a6350;
-    font-size: 0.92rem;
-    font-weight: 650;
   }
 
   .help-hub-lesson-modal[hidden] {
