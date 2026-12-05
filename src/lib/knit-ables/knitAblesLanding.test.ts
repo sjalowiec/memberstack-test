@@ -130,6 +130,9 @@ describe("Knit-ables landing page cards", () => {
     expect(quickHandWarmers?.image.alt).toBe(
       "Striped fingerless hand warmers with rolled cuffs, worn while holding a mug.",
     );
+    expect(landingSource).toContain("card.href === QUICK_HAND_WARMERS_PATH");
+    expect(landingSource).toContain('class="knit-ables-feature-card__free-pattern">Free Pattern');
+    expect(landingSource.split(">Free Pattern<").length - 1).toBe(1);
 
     const puppyLoveMittens = KNIT_ABLES_CARDS[1];
     expect(puppyLoveMittens?.href).toBe(PUPPY_LOVE_MITTENS_PATH);
