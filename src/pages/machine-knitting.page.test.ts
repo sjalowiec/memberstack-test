@@ -14,19 +14,21 @@ function welcomeBlock(): string {
 }
 
 describe("machine-knitting landing welcome video", () => {
-  it("plays the carriage preview once and leaves the play button outside the preview", () => {
+  it("shows the still image above the play button", () => {
     const welcome = welcomeBlock();
     expect(pageSource).toContain("mountWelcomeVideo");
-    expect(welcome).toContain("WELCOME_PREVIEW_SRC");
+    expect(welcome).toContain("WELCOME_STILL_SRC");
     expect(welcome).toContain("WELCOME_PLAY_LABEL");
-    expect(welcome).toContain("muted");
-    expect(welcome).toContain("playsinline");
-    expect(welcome).toContain("autoplay");
-    expect(welcome).not.toContain("loop");
-    expect(welcome).not.toContain("Placeholder");
+    expect(welcome).toContain("<img");
+    expect(welcome).not.toContain("<video");
+    expect(welcome).not.toContain("autoplay");
+    expect(welcome).not.toContain("welcome-carriage-preview");
 
     const stage = welcome.slice(welcome.indexOf("data-welcome-stage"), welcome.indexOf("data-welcome-play"));
-    expect(stage).toContain("data-welcome-preview");
+    const button = welcome.slice(welcome.indexOf("data-welcome-play"));
+    expect(stage).toContain("fts-welcome__still");
     expect(stage).not.toContain("data-welcome-play");
+    expect(welcome.indexOf("data-welcome-stage")).toBeLessThan(welcome.indexOf("data-welcome-play"));
+    expect(button).toContain("WELCOME_PLAY_LABEL");
   });
 });

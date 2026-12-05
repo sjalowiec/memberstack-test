@@ -5,7 +5,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import Footer from "../components/Footer.astro";
 import FitToStitchHeader from "../components/machine-knitting/FitToStitchHeader.astro";
 import { ASSESSMENT_PATH } from "../lib/machineKnitting/assessmentEmail";
-import { WELCOME_PLAY_LABEL, WELCOME_PREVIEW_SRC } from "../lib/machineKnitting/welcomeVideo";
+import { WELCOME_PLAY_LABEL, WELCOME_STILL_SRC } from "../lib/machineKnitting/welcomeVideo";
 
 const pageTitle = "Fit to Stitch | Knit it Now";
 const pageDescription =
@@ -158,19 +158,13 @@ const fabricImageAlt =
           </div>
           <div class="fts-welcome" data-welcome-video>
             <div class="fts-welcome__stage" data-welcome-stage>
-              <video
-                class="fts-welcome__preview"
-                data-welcome-preview
-                src={WELCOME_PREVIEW_SRC}
-                width="1440"
-                height="900"
-                muted
-                playsinline
-                autoplay
-                preload="auto"
-                disablepictureinpicture
-                aria-hidden="true"
-              ></video>
+              <img
+                class="fts-welcome__still"
+                src={WELCOME_STILL_SRC}
+                alt="Sue at a knitting machine, with cones of yarn behind her."
+                width="1920"
+                height="1080"
+              />
             </div>
             <button class="kbm-btn kbm-btn-primary fts-welcome__play" type="button" data-welcome-play>
               {WELCOME_PLAY_LABEL}
@@ -490,13 +484,13 @@ const fabricImageAlt =
   .fts-welcome__stage {
     position: relative;
     width: 100%;
-    aspect-ratio: 16 / 10;
+    aspect-ratio: 16 / 9;
     overflow: hidden;
     border-radius: 8px;
     background: #efece6;
   }
 
-  .fts-welcome__preview,
+  .fts-welcome__still,
   .fts-welcome__stage :global(.fts-welcome__player) {
     position: absolute;
     inset: 0;
@@ -504,21 +498,16 @@ const fabricImageAlt =
     width: 100%;
     height: 100%;
     border: 0;
-    background: #111;
   }
 
-  .fts-welcome__preview {
+  .fts-welcome__still {
     object-fit: cover;
     object-position: center;
-    pointer-events: none;
+    background: #efece6;
   }
 
-  .fts-welcome__preview::-webkit-media-controls,
-  .fts-welcome__preview::-webkit-media-controls-enclosure,
-  .fts-welcome__preview::-webkit-media-controls-panel,
-  .fts-welcome__preview::-webkit-media-controls-start-playback-button {
-    display: none !important;
-    -webkit-appearance: none;
+  .fts-welcome__stage :global(.fts-welcome__player) {
+    background: #111;
   }
 
   .fts-welcome__play {
