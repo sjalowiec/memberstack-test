@@ -4,7 +4,9 @@ import { LEAD_RECOGNITION_TTL_MS } from "../leads/leadRecognitionHint";
 import {
   decideGettingStartedGuideAccess,
   guideSignupUnlock,
+  readGettingStartedGuideMember,
   resolveGettingStartedGuideAccess,
+  signedInGuideMemberCanContinue,
   signedInMemberFromAccessSnapshot,
 } from "./guideLead";
 import {
@@ -29,7 +31,7 @@ function memoryStorage(): Storage {
 }
 
 describe("Getting Started Guide access", () => {
-  it("keeps the guide behind the form until recognition or a signed-in member", () => {
+  it("keeps the guide behind the form until recognition or a signed-in account email", () => {
     expect(
       decideGettingStartedGuideAccess({ recognized: false, memberLoggedIn: false }),
     ).toBe("show-form");
@@ -37,8 +39,26 @@ describe("Getting Started Guide access", () => {
       decideGettingStartedGuideAccess({ recognized: true, memberLoggedIn: false }),
     ).toBe("show-guide");
     expect(
-      decideGettingStartedGuideAccess({ recognized: false, memberLoggedIn: true }),
+      decideGettingStartedGuideAccess({
+        recognized: false,
+        memberLoggedIn: true,
+        memberEmail: "free@example.com",
+      }),
     ).toBe("show-guide");
+    expect(
+      decideGettingStartedGuideAccess({
+        recognized: false,
+        memberLoggedIn: true,
+        memberEmail: null,
+      }),
+    ).toBe("show-form");
+    expect(signedInGuideMemberCanContinue({ loggedIn: true, email: "paid@example.com" })).toBe(
+      true,
+    );
+    expect(signedInGuideMemberCanContinue({ loggedIn: true, email: "  " })).toBe(false);
+    expect(signedInGuideMemberCanContinue({ loggedIn: false, email: "guest@example.com" })).toBe(
+      false,
+    );
   });
 
   it("treats any signed-in Memberstack state as a bypass and guests as the form", () => {
@@ -50,14 +70,61 @@ describe("Getting Started Guide access", () => {
     expect(signedInMemberFromAccessSnapshot(null)).toBeNull();
   });
 
-  it("does not call ActiveCampaign when a signed-in member bypasses the form", async () => {
+  it("does not call ActiveCampaign when a signed-in account email bypasses the form", async () => {
     const fetchImpl = vi.fn();
     vi.stubGlobal("fetch", fetchImpl);
-    const readMember = vi.fn(async () => ({ loggedIn: true }));
+    const readMember = vi.fn(async () => ({
+      loggedIn: true,
+      email: "free@example.com",
+    }));
 
     await expect(
       resolveGettingStartedGuideAccess({ recognized: false, readMember }),
     ).resolves.toBe("show-guide");
+
+    expect(fetchImpl).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
+  it("reads a free account email from getAppAndMember and does not require a paid plan", async () => {
+    const fetchImpl = vi.fn();
+    vi.stubGlobal("fetch", fetchImpl);
+
+    await expect(
+      readGettingStartedGuideMember({
+        getMember: async () => ({
+          data: {
+            member: {
+              id: "mem_free",
+              auth: { email: " Free@Example.com " },
+              planConnections: [],
+            },
+          },
+        }),
+      }),
+    ).resolves.toEqual({ loggedIn: true, email: "Free@Example.com" });
+
+    await expect(
+      readGettingStartedGuideMember({
+        getMember: async () => ({
+          data: {
+            member: {
+              id: "mem_paid",
+              auth: { email: "paid@example.com" },
+              planConnections: [{ planId: "pln_paid", status: "ACTIVE" }],
+            },
+          },
+        }),
+      }),
+    ).resolves.toEqual({ loggedIn: true, email: "paid@example.com" });
+
+    await expect(
+      readGettingStartedGuideMember({
+        getMember: async () => ({
+          data: { member: { id: "mem_no_email", planConnections: [] } },
+        }),
+      }),
+    ).resolves.toEqual({ loggedIn: true, email: null });
 
     expect(fetchImpl).not.toHaveBeenCalled();
     vi.unstubAllGlobals();
@@ -139,5 +206,6 @@ describe("Getting Started Guide access", () => {
     );
     expect(visible).toContain("Enter your first name and email to open the Getting Started Guide");
     expect(visible).toContain("helpful follow-up emails from Knit It Now");
+    expect(source).toContain("data-gsg-gate hidden");
   });
 });

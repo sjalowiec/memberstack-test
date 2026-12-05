@@ -1,7 +1,8 @@
 /**
  * Show the guide only after a successful signup, a one-year recognition
- * marker, or a signed-in Memberstack member.
- * Members are not sent to ActiveCampaign.
+ * marker, or a signed-in Memberstack account that already has an email.
+ * The form stays hidden until that session check finishes.
+ * Signed-in accounts are not sent to ActiveCampaign. Free and paid both qualify.
  * Machine choices stay inside the mounted guide.
  */
 
@@ -12,7 +13,9 @@ import {
   guideSignupUnlock,
   readGettingStartedGuideMember,
   resolveGettingStartedGuideAccess,
+  signedInGuideMemberCanContinue,
   signedInMemberFromAccessSnapshot,
+  type GettingStartedGuideMemberSession,
 } from "../lib/gettingStarted/guideLead";
 import {
   buildGettingStartedGuideLeadPayload,
@@ -92,22 +95,40 @@ function waitForSignedInMemberSnapshot(): Promise<{ loggedIn: boolean }> {
   });
 }
 
+const SIGNED_IN_EMAIL_RETRY_MS = 200;
+const SIGNED_IN_EMAIL_RETRIES = 8;
+
 /**
- * Use the site access snapshot when Memberstack has already resolved.
- * Otherwise read getAppAndMember, then wait for the snapshot.
+ * The access snapshot says someone is signed in, but the member payload
+ * may still be catching up. Retry getAppAndMember for the account email.
  * This never sends the member to ActiveCampaign.
  */
-export async function readGuideMemberBypass(): Promise<{ loggedIn: boolean }> {
-  const published = signedInMemberFromAccessSnapshot(window.__KIN_MEMBER_ACCESS__);
-  if (published != null) return { loggedIn: published };
+async function readSignedInMemberSession(): Promise<GettingStartedGuideMemberSession> {
+  for (let attempt = 0; attempt < SIGNED_IN_EMAIL_RETRIES; attempt += 1) {
+    const session = await readGettingStartedGuideMember();
+    if (session.loggedIn) return session;
+    await new Promise((resolve) => window.setTimeout(resolve, SIGNED_IN_EMAIL_RETRY_MS));
+  }
+  return { loggedIn: true, email: null };
+}
 
+/**
+ * Read getAppAndMember before trusting a published snapshot.
+ * A signed-out snapshot can show the form. A signed-in snapshot still needs
+ * the account email from the same Memberstack session.
+ * This never sends the member to ActiveCampaign.
+ */
+export async function readGuideMemberBypass(): Promise<GettingStartedGuideMemberSession> {
   const direct = await readGettingStartedGuideMember();
   if (direct.loggedIn) return direct;
 
-  const afterRead = signedInMemberFromAccessSnapshot(window.__KIN_MEMBER_ACCESS__);
-  if (afterRead != null) return { loggedIn: afterRead };
+  const published = signedInMemberFromAccessSnapshot(window.__KIN_MEMBER_ACCESS__);
+  if (published === false) return { loggedIn: false, email: null };
+  if (published === true) return readSignedInMemberSession();
 
-  return waitForSignedInMemberSnapshot();
+  const waited = await waitForSignedInMemberSnapshot();
+  if (!waited.loggedIn) return { loggedIn: false, email: null };
+  return readSignedInMemberSession();
 }
 
 function showGuideSignup(doc: Document): void {
@@ -124,12 +145,21 @@ export function initGettingStartedGuideAccess(doc: Document = document): void {
   const recognized = isGettingStartedGuideRecognized();
   if (recognized) revealGettingStartedGuide(doc);
 
+  let sessionSettled = recognized;
+
   window.addEventListener("kin:member-access", (event: Event) => {
+    if (!sessionSettled) return;
     const detail = (event as CustomEvent<{ viewerAccessState?: string }>).detail;
     const decision = signedInMemberFromAccessSnapshot(detail);
     if (decision == null) return;
-    if (decision) revealGettingStartedGuide(doc);
-    else showGuideSignup(doc);
+    if (!decision) {
+      if (!guideSectionsAreMounted(doc)) showGuideSignup(doc);
+      return;
+    }
+    void readGettingStartedGuideMember().then((session) => {
+      if (signedInGuideMemberCanContinue(session)) revealGettingStartedGuide(doc);
+      else if (!guideSectionsAreMounted(doc)) showGuideSignup(doc);
+    });
   });
 
   if (!guideSectionsAreMounted(doc)) {
@@ -143,6 +173,9 @@ export function initGettingStartedGuideAccess(doc: Document = document): void {
       })
       .catch(() => {
         showGuideSignup(doc);
+      })
+      .finally(() => {
+        sessionSettled = true;
       });
   }
 

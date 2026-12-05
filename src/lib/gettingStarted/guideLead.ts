@@ -1,19 +1,59 @@
 /**
  * Who may see the Getting Started Guide.
- * Signed-in Memberstack members skip the form and are not subscribed or tagged.
+ * A signed-in Memberstack account with an email skips the form.
+ * Free and paid accounts both qualify. That email is not sent to ActiveCampaign.
  * A recognized browser skips the form for one year after a successful signup.
  * Everyone else sees the introduction and the signup form.
  */
 
-import { isMemberstackLoggedInPayload } from "../patterns/memberstackMember";
+import {
+  isValidEmailAddress,
+  normalizeEmailAddress,
+} from "../email/validateEmailAddress";
+import {
+  isMemberstackLoggedInPayload,
+  memberEmailFromMemberstackPayload,
+} from "../patterns/memberstackMember";
 
 export type GettingStartedGuideAccess = "show-guide" | "show-form";
+
+export type GettingStartedGuideMemberSession = {
+  loggedIn: boolean;
+  /** Trimmed account email, or null when it is missing or not usable. */
+  email: string | null;
+};
+
+export function accountEmailFromMemberPayload(payload: unknown): string | null {
+  const email = normalizeEmailAddress(memberEmailFromMemberstackPayload(payload));
+  return isValidEmailAddress(email) ? email : null;
+}
+
+/**
+ * Signed-in free and paid accounts can continue when the account has an email.
+ * The guide steps do not submit that email.
+ */
+export function signedInGuideMemberCanContinue(session: {
+  loggedIn: boolean;
+  email?: string | null;
+}): boolean {
+  if (!session.loggedIn) return false;
+  return isValidEmailAddress(normalizeEmailAddress(session.email ?? ""));
+}
 
 export function decideGettingStartedGuideAccess(args: {
   recognized: boolean;
   memberLoggedIn: boolean;
+  memberEmail?: string | null;
 }): GettingStartedGuideAccess {
-  if (args.recognized || args.memberLoggedIn) return "show-guide";
+  if (args.recognized) return "show-guide";
+  if (
+    signedInGuideMemberCanContinue({
+      loggedIn: args.memberLoggedIn,
+      email: args.memberEmail,
+    })
+  ) {
+    return "show-guide";
+  }
   return "show-form";
 }
 
@@ -43,7 +83,7 @@ export function guideSignupUnlock(
 
 export async function readGettingStartedGuideMember(options: {
   getMember?: () => Promise<unknown>;
-} = {}): Promise<{ loggedIn: boolean }> {
+} = {}): Promise<GettingStartedGuideMemberSession> {
   const getMember =
     options.getMember ??
     (() => {
@@ -56,14 +96,18 @@ export async function readGettingStartedGuideMember(options: {
 
   try {
     const payload = await getMember();
-    return { loggedIn: isMemberstackLoggedInPayload(payload) };
+    const loggedIn = isMemberstackLoggedInPayload(payload);
+    return {
+      loggedIn,
+      email: loggedIn ? accountEmailFromMemberPayload(payload) : null,
+    };
   } catch {
-    return { loggedIn: false };
+    return { loggedIn: false, email: null };
   }
 }
 
 /**
- * Members and recognized browsers see the guide.
+ * Members with an account email, and recognized browsers, see the guide.
  * This function does not call ActiveCampaign.
  */
 export async function resolveGettingStartedGuideAccess(args: {
@@ -75,5 +119,6 @@ export async function resolveGettingStartedGuideAccess(args: {
   return decideGettingStartedGuideAccess({
     recognized: false,
     memberLoggedIn: member.loggedIn,
+    memberEmail: member.email,
   });
 }
