@@ -1,18 +1,13 @@
 /**
  * Getting Started Guide signup.
- * Adds the contact to the existing Knit It Now list
- * (`ACTIVECAMPAIGN_KIN_LIST_ID`) and applies the lead tag by name.
- * contact/sync updates the same contact; it does not create a second one.
+ * A new email is added to the existing Knit It Now list
+ * (`ACTIVECAMPAIGN_KIN_LIST_ID`) and tagged by name, after the form consent.
  *
- * Unsubscribe, bounce, and unconfirmed statuses are left alone: no list
- * subscribe and no tag. A tag add can start an automation, so those contacts
- * are not tagged.
- *
- * Repeat signup does not call subscribeToList for someone already active, and
- * does not call addTag when the lead tag is already present. Those two calls
- * are what restart "subscribed to list" and "tag added" automations.
- * syncContact still runs, so an automation triggered by a contact update could
- * run again. This repo cannot see that automation configuration.
+ * An email that already belongs to an ActiveCampaign contact reuses that
+ * contact. Nothing is written back: no name update, no list subscribe, and
+ * no tag. That leaves the contact's subscription status as it was, including
+ * unsubscribed, bounced, and not-on-list contacts. The visitor can still
+ * continue. Opening the guide does not subscribe or resubscribe anyone.
  *
  * ActiveCampaign failures do not unlock the guide.
  */
@@ -241,6 +236,22 @@ export async function handleGettingStartedGuideLeadRequest(
     }
 
     const existing = await ac.findContactByEmail(email);
+    if (existing) {
+      const listStatus = await ac.getListStatus(existing.id, listId);
+      const result: GettingStartedGuideLeadResult = {
+        ok: true,
+        status: 200,
+        message: GETTING_STARTED_GUIDE_MESSAGES.success,
+        outcome: CONSENT_PROTECTED_STATUSES.has(listStatus)
+          ? protectedOutcome(listStatus)
+          : listStatus === "active"
+            ? "already_subscribed"
+            : "matched_existing",
+      };
+      await persist({ email, result, recordSignup: options.recordSignup });
+      return result;
+    }
+
     const synced = await ac.syncContact({ email, firstName });
     const listStatus = await ac.getListStatus(synced.id, listId);
 
@@ -265,11 +276,7 @@ export async function handleGettingStartedGuideLeadRequest(
       status: 200,
       message: GETTING_STARTED_GUIDE_MESSAGES.success,
       outcome:
-        listStatus === "not_on_list"
-          ? existing
-            ? "subscribed_existing"
-            : "created_and_subscribed"
-          : "already_subscribed",
+        listStatus === "not_on_list" ? "created_and_subscribed" : "already_subscribed",
     };
     await persist({ email, result, recordSignup: options.recordSignup });
     return result;
