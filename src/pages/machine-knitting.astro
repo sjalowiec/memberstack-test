@@ -7,7 +7,7 @@ import FitToStitchHeader from "../components/machine-knitting/FitToStitchHeader.
 import { ASSESSMENT_PATH } from "../lib/machineKnitting/assessmentEmail";
 import { WELCOME_PLAY_LABEL, WELCOME_STILL_SRC } from "../lib/machineKnitting/welcomeVideo";
 
-const pageTitle = "Fit to Stitch | Knit it Now";
+const pageTitle = "MachineKnitting.com";
 const pageDescription =
   "Welcome, Fit to Stitch viewers. See how a home knitting machine knits a whole row in seconds, and find your starting point on Knit it Now.";
 
@@ -40,53 +40,57 @@ const fabricImageAlt =
   description={pageDescription}
   bodyClass="page--machine-knitting"
   hideMembershipCorner
+  iconHref="/images/machine-knitting/favicon.svg"
 >
   <div class="fts">
     <FitToStitchHeader />
 
     <main>
       <section class="fts-hero" aria-labelledby="fts-hero-heading">
-        <div class="fts-inner fts-hero__grid">
-          <div class="fts-hero__copy">
-            <p class="fts-eyebrow">Welcome, Fit to Stitch viewers!</p>
-            <h1 id="fts-hero-heading">Knit a whole row in seconds with a home knitting machine.</h1>
-            <p>
-              A knitting machine sits on your table and holds a long row of hooked needles. Each time you slide the carriage across, it knits another row. You choose the yarn, the stitch, and the fit, then knit sweater pieces to your size or fabric to sew with.
-            </p>
-            <div class="fts-actions">
-              <div class="fts-assess">
-                <a class="kbm-btn kbm-btn-primary" href={ASSESSMENT_PATH}>
-                  Is Machine Knitting for You?
-                </a>
-                <p class="fts-assess__note">
-                  Answer four quick questions and get a suggested first step based on what you’d like to make.
-                </p>
-              </div>
-              <a class="fts-text-link" href={ALREADY_HAVE_A_MACHINE_HREF}>
-                Already have a machine? Start here
-              </a>
+        <div class="fts-inner">
+          <div class="fts-hero__grid">
+            <div class="fts-hero__copy">
+              <p class="fts-eyebrow">Welcome, Fit to Stitch viewers!</p>
+              <h1 id="fts-hero-heading">Knit a whole row in seconds with a home knitting machine</h1>
+              <p>
+                A knitting machine sits on your table with a long row of hooked needles. Slide the carriage across, and it knits a full row, up to 200 stitches in a single pass. You choose the yarn, stitch, and fit to make custom sweater pieces or knit fabric for sewing patterns.
+              </p>
             </div>
+
+            <figure class="fts-hero__media">
+              <div class="fts-hero__player">
+                <video
+                  class="fts-hero__video"
+                  src={heroMachineVideo}
+                  width="1440"
+                  height="900"
+                  muted
+                  loop
+                  playsinline
+                  autoplay
+                  preload="auto"
+                  aria-label={heroMachineAlt}
+                ></video>
+              </div>
+              <figcaption>
+                The carriage moves back and forth as knitted fabric grows below the needles.
+              </figcaption>
+            </figure>
           </div>
 
-          <figure class="fts-hero__media">
-            <div class="fts-hero__player">
-              <video
-                class="fts-hero__video"
-                src={heroMachineVideo}
-                width="1440"
-                height="900"
-                muted
-                loop
-                playsinline
-                autoplay
-                preload="auto"
-                aria-label={heroMachineAlt}
-              ></video>
+          <div class="fts-actions">
+            <div class="fts-assess">
+              <a class="kbm-btn kbm-btn-primary" href={ASSESSMENT_PATH}>
+                Is Machine Knitting for You?
+              </a>
+              <p class="fts-assess__note">
+                Answer four quick questions and get a suggested first step based on what you’d like to make.
+              </p>
             </div>
-            <figcaption>
-              The carriage moves back and forth as knitted fabric grows below the needles.
-            </figcaption>
-          </figure>
+            <a class="fts-text-link" href={ALREADY_HAVE_A_MACHINE_HREF}>
+              Already have a machine? Start here
+            </a>
+          </div>
         </div>
       </section>
 
@@ -158,17 +162,26 @@ const fabricImageAlt =
           </div>
           <div class="fts-welcome" data-welcome-video>
             <div class="fts-welcome__stage" data-welcome-stage>
-              <img
-                class="fts-welcome__still"
-                src={WELCOME_STILL_SRC}
-                alt="Sue at a knitting machine, with cones of yarn behind her."
-                width="1920"
-                height="1080"
-              />
+              <button class="fts-welcome__play" type="button" data-welcome-play aria-label={WELCOME_PLAY_LABEL}>
+                <img
+                  class="fts-welcome__still"
+                  src={WELCOME_STILL_SRC}
+                  alt=""
+                  width="1920"
+                  height="1080"
+                />
+                <span class="fts-welcome__icon" aria-hidden="true">
+                  <svg viewBox="0 0 68 68" class="fts-welcome__icon-svg" focusable="false">
+                    <circle cx="34" cy="34" r="34"></circle>
+                    <polygon points="28,22 28,46 48,34"></polygon>
+                  </svg>
+                </span>
+              </button>
             </div>
-            <button class="kbm-btn kbm-btn-primary fts-welcome__play" type="button" data-welcome-play>
-              {WELCOME_PLAY_LABEL}
-            </button>
+            <div class="fts-welcome__links">
+              <a class="kbm-btn kbm-btn-primary" href={ASSESSMENT_PATH}>Is Machine Knitting for You?</a>
+              <a class="kbm-btn kbm-btn-outline" href={GETTING_STARTED_GUIDE_HREF}>Getting Started Guide</a>
+            </div>
           </div>
         </div>
       </section>
@@ -249,7 +262,7 @@ const fabricImageAlt =
   }
 
   .fts-hero {
-    padding: 1.15rem 0 2.5rem;
+    padding: 1.15rem 0 0;
   }
 
   .fts-hero__grid,
@@ -340,19 +353,20 @@ const fabricImageAlt =
     display: flex;
     flex-wrap: wrap;
     align-items: flex-start;
-    gap: 0.85rem 1.25rem;
-    margin-top: 1.6rem;
+    gap: 0.85rem 1.75rem;
+    margin-top: 1.15rem;
   }
 
   .fts-assess {
     display: inline-flex;
     flex-direction: column;
     align-items: stretch;
-    gap: 0.45rem;
+    justify-self: start;
+    gap: 0.4rem;
     max-width: 100%;
   }
 
-  .fts-hero__copy .fts-assess__note {
+  .fts-assess__note {
     width: 0;
     min-width: 100%;
     margin: 0;
@@ -458,6 +472,10 @@ const fabricImageAlt =
     border-top: 1px solid rgba(0, 0, 0, 0.08);
   }
 
+  .fts-hero + .fts-section {
+    padding-top: 1.5rem;
+  }
+
   .fts-lede {
     margin-bottom: 1.75rem;
   }
@@ -511,8 +529,63 @@ const fabricImageAlt =
   }
 
   .fts-welcome__play {
-    position: relative;
-    z-index: 1;
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .fts-welcome__play:focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: -6px;
+  }
+
+  .fts-welcome__icon {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+  }
+
+  .fts-welcome__icon-svg {
+    width: 72px;
+    height: 72px;
+    filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.35));
+    transition: transform 0.18s ease;
+  }
+
+  .fts-welcome__icon-svg circle {
+    fill: rgba(0, 0, 0, 0.55);
+  }
+
+  .fts-welcome__icon-svg polygon {
+    fill: #fff;
+  }
+
+  .fts-welcome__play:hover .fts-welcome__icon-svg,
+  .fts-welcome__play:focus-visible .fts-welcome__icon-svg {
+    transform: scale(1.06);
+  }
+
+  .fts-welcome__links {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.75rem;
+    width: 100%;
+  }
+
+  .fts-welcome__links .kbm-btn {
+    width: 100%;
+    text-align: center;
   }
 
   .fts-hero__grid > *,
@@ -541,6 +614,7 @@ const fabricImageAlt =
     .fts-actions {
       flex-direction: column;
       align-items: stretch;
+      gap: 0.9rem;
     }
 
     .fts-assess {
@@ -557,6 +631,11 @@ const fabricImageAlt =
       width: 100%;
       text-align: center;
     }
+
+    .fts-welcome__icon-svg {
+      width: 64px;
+      height: 64px;
+    }
   }
 
   @media (min-width: 860px) {
@@ -565,13 +644,23 @@ const fabricImageAlt =
     }
 
     .fts-hero {
-      padding: 1.35rem 0 3.25rem;
+      padding: 1.35rem 0 0;
     }
 
-    .fts-hero__grid {
+    .fts-hero + .fts-section {
+      padding-top: 1.75rem;
+    }
+
+    .fts-hero__grid,
+    .fts-actions {
       grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
       align-items: start;
       gap: 3rem;
+    }
+
+    .fts-actions {
+      display: grid;
+      margin-top: 1.15rem;
     }
 
     .fts-sue {

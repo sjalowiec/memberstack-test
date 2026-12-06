@@ -4,7 +4,7 @@ export const prerender = true;
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import Footer from "../../components/Footer.astro";
 import FitToStitchHeader from "../../components/machine-knitting/FitToStitchHeader.astro";
-import { assessmentQuestions } from "../../lib/machineKnitting/assessmentEmail";
+import { assessmentQuestions, RESULTS_INTRO } from "../../lib/machineKnitting/assessmentEmail";
 
 const pageTitle = "Is Machine Knitting for You? | Knit it Now";
 const pageDescription =
@@ -25,10 +25,18 @@ const pageDescription =
         <div class="fts-assess__panel">
           <p class="fts-eyebrow">Fit to Stitch</p>
           <h1 id="assess-title">Is Machine Knitting for You?</h1>
-          <p class="fts-assess__intro">
+          <p class="fts-assess__intro" id="assess-intro">
             Answer four quick questions and get a suggested first step based on what you’d like to make.
           </p>
-          <p class="fts-progress" id="assess-progress" aria-live="polite">Question 1 of 4</p>
+          <div class="fts-progress" id="assess-progress">
+            <p class="fts-progress__label" id="assess-progress-label" aria-live="polite">Question 1 of 4</p>
+            <div class="fts-progress__bars" aria-hidden="true">
+              <span class="fts-progress__bar is-current"></span>
+              <span class="fts-progress__bar"></span>
+              <span class="fts-progress__bar"></span>
+              <span class="fts-progress__bar"></span>
+            </div>
+          </div>
 
           <form id="assess-form">
             {
@@ -58,10 +66,58 @@ const pageDescription =
           </form>
 
           <article id="assess-result" hidden>
-            <h2 tabindex="-1">Your note</h2>
-            <div class="fts-note" id="assess-body"></div>
-            <div class="fts-nav">
-              <button class="fts-text-link" id="assess-result-back" type="button">Back</button>
+            <p class="fts-results__lead" id="assess-results-lead" tabindex="-1">{RESULTS_INTRO}</p>
+            <div class="fts-results" id="assess-body"></div>
+            <div class="fts-signup">
+              <h2 class="fts-signup__title" id="assess-signup-title">
+                Get your printable checklist and a copy of your results
+              </h2>
+              <p class="fts-signup__note">
+                I’ll email you a copy of your personalized recommendations, along with a printable checklist you can keep handy as you get started with machine knitting.
+              </p>
+              <form id="assess-signup" aria-labelledby="assess-signup-title" novalidate>
+                <p class="fts-signup__honeypot" aria-hidden="true">
+                  <label for="assess-bot">Company</label>
+                  <input id="assess-bot" name="bot-field" type="text" tabindex="-1" autocomplete="off" />
+                </p>
+                <label class="fts-signup__label" for="assess-first-name">
+                  First name
+                </label>
+                <input
+                  class="fts-signup__input"
+                  id="assess-first-name"
+                  name="firstName"
+                  type="text"
+                  autocomplete="given-name"
+                  maxlength="80"
+                />
+                <label class="fts-signup__label" for="assess-email">
+                  Email address
+                  <span class="fts-signup__required" aria-hidden="true">*</span>
+                </label>
+                <input
+                  class="fts-signup__input"
+                  id="assess-email"
+                  name="email"
+                  type="email"
+                  autocomplete="email"
+                  maxlength="254"
+                  required
+                  aria-required="true"
+                  inputmode="email"
+                />
+                <p class="fts-signup__note">
+                  You’ll also receive follow-up emails from Knit It Now. You can unsubscribe anytime.
+                </p>
+                <button class="kbm-btn kbm-btn-primary fts-signup__submit" id="assess-signup-submit" type="submit">
+                  Email my checklist and results
+                </button>
+                <p class="fts-signup__error" id="assess-signup-error" role="alert" hidden></p>
+                <p class="fts-signup__thanks" id="assess-signup-thanks" role="status" hidden></p>
+              </form>
+            </div>
+            <div class="fts-nav fts-nav--results">
+              <button class="fts-text-link" id="assess-result-back" type="button">Change my answers</button>
             </div>
           </article>
         </div>
@@ -74,8 +130,10 @@ const pageDescription =
 
 <script>
   import {
-    composeAssessmentEmail,
+    RESULT_HEADINGS,
+    composeAssessmentResults,
     type AssessmentAnswers,
+    type AssessmentResults,
     type Q1,
     type Q2,
     type Q3,
@@ -83,18 +141,51 @@ const pageDescription =
   } from "../../lib/machineKnitting/assessmentEmail";
 
   const form = document.querySelector<HTMLFormElement>("#assess-form");
+  const intro = document.querySelector<HTMLElement>("#assess-intro");
   const progress = document.querySelector<HTMLElement>("#assess-progress");
+  const progressLabel = document.querySelector<HTMLElement>("#assess-progress-label");
   const nextButton = document.querySelector<HTMLButtonElement>("#assess-next");
   const backButton = document.querySelector<HTMLButtonElement>("#assess-back");
   const result = document.querySelector<HTMLElement>("#assess-result");
+  const resultLead = document.querySelector<HTMLElement>("#assess-results-lead");
   const resultBack = document.querySelector<HTMLButtonElement>("#assess-result-back");
   const body = document.querySelector<HTMLElement>("#assess-body");
   const error = document.querySelector<HTMLElement>("#assess-error");
+  const signup = document.querySelector<HTMLFormElement>("#assess-signup");
+  const signupError = document.querySelector<HTMLElement>("#assess-signup-error");
+  const signupThanks = document.querySelector<HTMLElement>("#assess-signup-thanks");
+  const signupSubmit = document.querySelector<HTMLButtonElement>("#assess-signup-submit");
 
-  if (form && progress && nextButton && backButton && result && resultBack && body && error) {
+  if (
+    form &&
+    intro &&
+    progress &&
+    progressLabel &&
+    nextButton &&
+    backButton &&
+    result &&
+    resultLead &&
+    resultBack &&
+    body &&
+    error &&
+    signup &&
+    signupError &&
+    signupThanks &&
+    signupSubmit
+  ) {
     const steps = [...form.querySelectorAll<HTMLElement>("[data-step]")];
+    const progressBars = [...progress.querySelectorAll<HTMLElement>(".fts-progress__bar")];
     const names = ["q1", "q2", "q3", "q4"] as const;
     let index = 0;
+    let latestAnswers: AssessmentAnswers | null = null;
+
+    const resetSignup = () => {
+      signupError.hidden = true;
+      signupError.textContent = "";
+      signupThanks.hidden = true;
+      signupThanks.textContent = "";
+      signupSubmit.disabled = false;
+    };
 
     const selected = (name: string) =>
       form.querySelector<HTMLInputElement>(`input[name="${name}"]:checked`)?.value ?? "";
@@ -112,7 +203,7 @@ const pageDescription =
     const focusStep = () => {
       const target =
         index === steps.length
-          ? result.querySelector<HTMLElement>("h2")
+          ? resultLead
           : steps[index]?.querySelector<HTMLElement>("legend");
       target?.focus();
     };
@@ -125,40 +216,42 @@ const pageDescription =
       });
       result.hidden = !onResult;
       form.hidden = onResult;
+      intro.hidden = onResult;
+      progress.hidden = onResult;
       backButton.hidden = index === 0;
       nextButton.textContent = index === names.length - 1 ? "See my results" : "Next";
-      progress.textContent = onResult ? "Your note" : `Question ${index + 1} of 4`;
+      if (!onResult) {
+        progressLabel.textContent = `Question ${index + 1} of 4`;
+        progressBars.forEach((bar, barIndex) => {
+          bar.classList.toggle("is-complete", barIndex < index);
+          bar.classList.toggle("is-current", barIndex === index);
+        });
+      }
       clearError();
       focusStep();
     };
 
-    const renderNote = (note: ReturnType<typeof composeAssessmentEmail>) => {
+    const renderResults = (results: AssessmentResults) => {
       body.replaceChildren();
-      for (const paragraph of note.paragraphs) {
-        const p = document.createElement("p");
-        p.textContent = paragraph;
-        body.append(p);
-      }
-      if (note.image) {
-        const image = document.createElement("img");
-        image.src = note.image.src;
-        image.alt = note.image.alt;
-        image.width = 220;
-        image.height = 267;
-        body.append(image);
-      }
-      if (note.link) {
-        const p = document.createElement("p");
-        const anchor = document.createElement("a");
-        anchor.href = note.link.href;
-        anchor.textContent = note.link.linkText;
-        p.append(note.link.before, anchor, note.link.after);
-        body.append(p);
-      }
-      const signoff = document.createElement("p");
-      signoff.className = "fts-note__signoff";
-      signoff.textContent = note.signoff;
-      body.append(signoff);
+      results.replies.forEach((reply, replyIndex) => {
+        const primary = replyIndex === 0;
+        const block = document.createElement("section");
+        block.className = primary ? "fts-reply fts-reply--primary" : "fts-reply";
+        const heading = document.createElement("h2");
+        heading.className = "fts-reply__heading";
+        heading.textContent = RESULT_HEADINGS[replyIndex];
+        const paragraph = document.createElement("p");
+        paragraph.textContent = reply.text;
+        block.append(heading, paragraph);
+        if (reply.link) {
+          const anchor = document.createElement("a");
+          anchor.href = reply.link.href;
+          anchor.textContent = reply.link.text;
+          anchor.className = primary ? "fts-reply__resource fts-reply__next" : "fts-reply__resource";
+          block.append(anchor);
+        }
+        body.append(block);
+      });
     };
 
     nextButton.addEventListener("click", () => {
@@ -177,7 +270,9 @@ const pageDescription =
         q3: selected("q3") as Q3,
         q4: selected("q4") as Q4,
       };
-      renderNote(composeAssessmentEmail(answers));
+      latestAnswers = answers;
+      resetSignup();
+      renderResults(composeAssessmentResults(answers));
       show(steps.length);
     });
 
@@ -192,6 +287,41 @@ const pageDescription =
     form.addEventListener("submit", (event) => {
       event.preventDefault();
       nextButton.click();
+    });
+
+    signup.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (!latestAnswers) return;
+      const data = new FormData(signup);
+      signupError.hidden = true;
+      signupError.textContent = "";
+      signupThanks.hidden = true;
+      signupSubmit.disabled = true;
+      try {
+        const response = await fetch("/api/machine-knitting/assessment-signup", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            firstName: String(data.get("firstName") ?? ""),
+            email: String(data.get("email") ?? ""),
+            "bot-field": String(data.get("bot-field") ?? ""),
+            ...latestAnswers,
+          }),
+        });
+        const payload = (await response.json()) as { ok?: boolean; message?: string; error?: string };
+        if (!response.ok || !payload.ok) {
+          signupError.hidden = false;
+          signupError.textContent = payload.error || "We couldn’t send your results right now. Please try again in a moment.";
+          signupSubmit.disabled = false;
+          return;
+        }
+        signupThanks.hidden = false;
+        signupThanks.textContent = payload.message || "Check your email for these results and the checklist.";
+      } catch {
+        signupError.hidden = false;
+        signupError.textContent = "We couldn’t send your results right now. Please try again in a moment.";
+        signupSubmit.disabled = false;
+      }
     });
   }
 </script>
@@ -256,9 +386,36 @@ const pageDescription =
 
   .fts-progress {
     margin: 1.15rem 0 1rem;
+  }
+
+  .fts-progress__label {
+    margin: 0 0 0.45rem;
     color: var(--kbm-green, #52682d);
     font-size: 0.95rem;
     font-weight: 700;
+  }
+
+  .fts-progress__bars {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 0.7rem;
+    width: min(100%, 20rem);
+  }
+
+  .fts-progress__bar {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 0.38rem;
+    border-radius: 999px;
+    background: #d5d1c8;
+  }
+
+  .fts-progress__bar.is-complete {
+    background: #9aaf78;
+  }
+
+  .fts-progress__bar.is-current {
+    background: var(--kbm-green, #52682d);
   }
 
   .fts-step {
@@ -389,37 +546,138 @@ const pageDescription =
     cursor: pointer;
   }
 
-  .fts-note {
-    padding: 1.15rem 1.2rem 0.35rem;
-    border: 1px solid rgba(0, 0, 0, 0.1);
-    border-radius: 8px;
-    background: #fff;
+  .fts-results__lead {
+    margin: 0 0 1.75rem;
+    font-size: 1.08rem;
+    line-height: 1.65;
   }
 
-  #assess-result > h2 {
-    margin: 0 0 0.85rem;
-    font-size: 1.35rem;
+  .fts-nav--results {
+    justify-content: flex-start;
+    margin-top: 0.35rem;
   }
 
-  :global(#assess-body) p {
-    margin: 0 0 0.9rem;
+  .fts-signup {
+    margin: 0.25rem 0 1.5rem;
+    padding-top: 1.35rem;
+    border-top: 1px solid rgba(0, 0, 0, 0.12);
   }
 
-  :global(#assess-body) img {
+  .fts-signup__title {
+    margin: 0 0 0.45rem;
+    color: var(--kbm-green, #52682d);
+    font-size: 1.2rem;
+  }
+
+  .fts-signup__note {
+    margin: 0 0 1rem;
+    font-size: 1.05rem;
+    line-height: 1.6;
+  }
+
+  .fts-signup__label {
     display: block;
-    width: min(220px, 100%);
-    max-width: 100%;
-    height: auto;
-    margin: 0.15rem 0 0.95rem;
-    border-radius: 8px;
-    background: #f6f3ee;
+    margin: 0.75rem 0 0.3rem;
+    font-weight: 700;
   }
 
-  .fts-note__signoff {
-    margin-bottom: 1rem;
+  .fts-signup__required {
+    color: #8a4b32;
+  }
+
+  .fts-signup__input {
+    display: block;
+    width: 100%;
+    padding: 0.7rem 0.8rem;
+    border: 1px solid rgba(0, 0, 0, 0.18);
+    border-radius: 8px;
+    font: inherit;
+    font-size: 1.02rem;
+  }
+
+  .fts-signup__input:focus-visible {
+    outline: 2px solid var(--kbm-green, #52682d);
+    outline-offset: 2px;
+  }
+
+  .fts-signup__note + .fts-signup__submit {
+    margin-top: 0;
+    max-width: 100%;
+    white-space: normal;
+  }
+
+  .fts-signup__error {
+    margin: 0.8rem 0 0;
+    color: #8a4b32;
+    font-weight: 700;
+  }
+
+  .fts-signup__thanks {
+    margin: 0.9rem 0 0;
+    font-weight: 700;
+  }
+
+  .fts-signup__honeypot {
+    position: absolute;
+    left: -10000px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+
+  :global(#assess-body .fts-reply) {
+    margin: 0 0 2.35rem;
+  }
+
+  :global(#assess-body .fts-reply--primary) {
+    margin-bottom: 2.75rem;
+  }
+
+  :global(#assess-body .fts-reply__heading) {
+    margin: 0 0 0.55rem;
+    color: var(--kbm-green, #52682d);
+    font-size: 1.02rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 1.3;
+  }
+
+  :global(#assess-body .fts-reply--primary .fts-reply__heading) {
+    font-size: 1.28rem;
+  }
+
+  :global(#assess-body .fts-reply p) {
+    margin: 0;
+    font-size: 1.05rem;
+    line-height: 1.65;
+  }
+
+  :global(#assess-body .fts-reply--primary p) {
+    font-size: 1.22rem;
+    line-height: 1.6;
+  }
+
+  :global(#assess-body a.fts-reply__next) {
+    margin-top: 1.05rem;
+    font-size: 1.12rem;
+  }
+
+  :global(#assess-body a.fts-reply__resource) {
+    display: inline-block;
+    margin-top: 0.85rem;
+    color: var(--kbm-green, #52682d);
+    font-weight: 700;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.18em;
   }
 
   @media (max-width: 640px) {
+    .fts-question__bubble {
+      max-width: calc(100% - 1.35rem);
+      font-size: 1.2rem;
+    }
+
     .fts-nav {
       flex-direction: column-reverse;
       align-items: stretch;
@@ -433,6 +691,25 @@ const pageDescription =
 
     button.fts-text-link {
       text-align: center;
+    }
+
+    .fts-nav--results {
+      flex-direction: row;
+      align-items: flex-start;
+    }
+
+    .fts-nav--results button.fts-text-link {
+      text-align: left;
+    }
+
+    .fts-signup__submit {
+      display: block;
+      width: 100%;
+      text-align: center;
+    }
+
+    :global(#assess-body .fts-reply--primary p) {
+      font-size: 1.12rem;
     }
   }
 

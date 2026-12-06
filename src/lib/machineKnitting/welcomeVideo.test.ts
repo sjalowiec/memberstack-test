@@ -18,12 +18,12 @@ describe("Fit to Stitch welcome video", () => {
     expect(welcomeVideoPlayerUrl()).not.toContain("#t=");
   });
 
-  it("keeps the play button in place while swapping only the still", () => {
+  it("replaces the still and play control with the Vimeo player", () => {
     expect(source).toContain("stage.replaceChildren(iframe)");
     expect(source).toContain("position:absolute;inset:0;width:100%;height:100%");
+    expect(source).toContain("autoplay: true");
     expect(source).not.toContain("HTMLVideoElement");
     expect(source).not.toContain(".play()");
     expect(source).not.toContain("play.hidden");
-    expect(source).not.toContain("play.remove(");
   });
 });

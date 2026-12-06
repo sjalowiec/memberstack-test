@@ -24,6 +24,7 @@ function openWelcomeVideo(stage: HTMLElement): void {
     "position:absolute;inset:0;width:100%;height:100%;border:0;background:#111;",
   );
   stage.replaceChildren(iframe);
+  iframe.focus();
 }
 
 export function mountWelcomeVideo(root: ParentNode): void {

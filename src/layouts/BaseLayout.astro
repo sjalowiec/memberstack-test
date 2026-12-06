@@ -32,6 +32,11 @@ interface Props {
    * is written into a same-origin about:blank tab.
    */
   documentBaseHref?: string;
+  /**
+   * Page-only icon. When set, the shared Knit it Now favicon and apple touch
+   * icon are not emitted.
+   */
+  iconHref?: string;
 }
 
 const {
@@ -42,6 +47,7 @@ const {
   toolPrintTitle,
   hideMembershipCorner = false,
   documentBaseHref = "",
+  iconHref = "",
 } = Astro.props;
 
 const hostname =
@@ -88,7 +94,9 @@ const excludeFromSearch = isExcludedFromSearchDiscovery(pathname);
     <RobotsMeta />
 
     <!-- Favicons -->
-    {useWatsonFavicon ? (
+    {iconHref ? (
+      <link rel="icon" type="image/svg+xml" href={iconHref} />
+    ) : useWatsonFavicon ? (
       <link rel="icon" type="image/svg+xml" href="/watson-favicon.svg" />
     ) : (
       <>

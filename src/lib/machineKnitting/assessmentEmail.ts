@@ -1,21 +1,19 @@
 /**
- * Local Fit to Stitch assessment copy and email preview.
- * The preview is assembled in the browser. Nothing is sent.
+ * Fit to Stitch assessment questions and the reply for each choice.
+ * Each selected choice keeps its own reply. Other answers do not change it.
  */
 
 export const ASSESSMENT_PATH = "/machine-knitting/assessment";
 
-export const CHOOSE_MACHINE_URL = "https://knititnow.com/reference/machines/choose";
+export const RESULTS_INTRO =
+  "Based on what you told me, here’s what I’d suggest as you explore machine knitting.";
 
-/** Confirmed signed-out on production: the player is visible while Log In is on the page. */
-export const INTRO_VIDEO_URL = "https://knititnow.com/videos/521";
-
-export const INTRO_VIDEO_LABEL = "Watch a knitting machine in action.";
-
-export const HAT_IMAGE_SRC = "/images/patterns/hat/rolled-brim-hat.png";
-
-export const HAT_IMAGE_ALT =
-  "A pink machine-knit hat with a rolled brim and a pom-pom, shown on a mannequin.";
+export const RESULT_HEADINGS = [
+  "Your biggest question",
+  "What drew you in",
+  "What you bring to it",
+  "What you might make",
+] as const;
 
 export type Q1 = "machine" | "cost" | "learn" | "space" | "cando" | "begin";
 export type Q2 = "own" | "fit" | "yarn" | "faster" | "curious";
@@ -38,6 +36,21 @@ export type AssessmentQuestion = {
   name: "q1" | "q2" | "q3" | "q4";
   prompt: string;
   choices: AssessmentChoice[];
+};
+
+export type AssessmentLink = {
+  text: string;
+  href: string;
+};
+
+export type AssessmentReply = {
+  text: string;
+  link: AssessmentLink | null;
+};
+
+export type AssessmentResults = {
+  intro: string;
+  replies: [AssessmentReply, AssessmentReply, AssessmentReply, AssessmentReply];
 };
 
 export const assessmentQuestions: AssessmentQuestion[] = [
@@ -88,269 +101,185 @@ export const assessmentQuestions: AssessmentQuestion[] = [
   },
 ];
 
-export type PendingLink = {
-  name: string;
-  note: string;
+const reply = (text: string, link: AssessmentLink | null = null): AssessmentReply => ({
+  text,
+  link,
+});
+
+const Q1_REPLIES: Record<Q1, AssessmentReply> = {
+  begin: reply(
+    "Start with the yarn you’d like to knit with. Do you picture yourself making lightweight knits with fine yarn, or do you prefer working with something thicker? Knowing what weight of yarn you want to use will help you narrow down which machines to look at.",
+  ),
+  machine: reply(
+    "Think about what you’d like to make and what weight of yarn you’d like to use. Then consider your budget, how much room you have, and whether you’d prefer to buy new or used. My Choose a Machine Guide walks you through those decisions so you can narrow down your options.",
+    {
+      text: "Choose a Machine",
+      href: "https://knititnow.com/choose-a-machine",
+    },
+  ),
+  learn: reply(
+    "Like any craft, machine knitting takes practice. One of the fun parts is how quickly you can experiment. You can make plenty with plain stockinette, and if you like to get fancy, there’s a whole world of color and texture to explore.",
+    {
+      text: "What to expect when learning machine knitting",
+      href: "https://knititnow.com/reference/how-difficult-is-it-to-learn/",
+    },
+  ),
+  cost: reply(
+    "New machines start under $600 and go up from there depending on features. A used machine can be a less expensive way to start, especially if it’s complete. If possible, buy locally to save on shipping, ask what’s included, and make sure you can see it knit before you buy. My guide Buying a Used Knitting Machine will help.",
+    {
+      text: "Buying a Used Knitting Machine",
+      href: "https://knititnow.com/reference/buying-a-used-knitting-machine/",
+    },
+  ),
+  space: reply(
+    "For most machines, plan on a sturdy table at least 48 inches wide and 24 inches deep. You’ll want to sit comfortably in front of it and leave enough extra clearance on both ends of the machine for the carriage to slide off the needle bed.",
+  ),
+  cando: reply(
+    "You can knit a scarf, shape the pieces of a sweater, or make a length of knit fabric to cut and sew. You can also play with color and texture.",
+  ),
 };
 
-export type AssessmentEmailLink = {
-  before: string;
-  linkText: string;
-  href: string;
-  after: string;
+const Q2_REPLIES: Record<Q2, AssessmentReply> = {
+  curious: reply(
+    "Imagine a row of tiny hooks holding a row of stitches. As you slide the carriage across the bed, each hook catches the yarn and pulls a new loop through the old one - knitting an entire row in one pass. Slide the carriage back the other way and you knit the next row. As you go, the fabric grows below the needles.",
+  ),
+  fit: reply(
+    "Think about what you’d change on a sweater you already own. Maybe you’d make the sleeves shorter or give yourself a little more room through the hips. Those are choices you get to make when you knit your own.",
+  ),
+  own: reply(
+    "Think of something you’d love to wear but never quite find in a store. Maybe it’s a soft wool cardigan in your favorite color or a lightweight cotton sweater for summer. When you make your own knitwear, you get to choose the fiber, the color, and how you want it to fit.",
+  ),
+  yarn: reply(
+    "One of the fun parts of machine knitting is how quickly you can try out an idea. Knit a few stripes to see how two colors look together, or try the same yarn in plain knitting and a textured stitch. A few small swatches can give you ideas for a whole project.",
+  ),
+  faster: reply(
+    "Once you’re set up and comfortable with your machine, you can knit fabric quickly. That’s where the machine saves you time. You’ll still need to plan your project, knit a swatch, shape the pieces, and finish them.",
+  ),
 };
 
-export type AssessmentEmail = {
-  subject: string;
-  paragraphs: string[];
-  link: AssessmentEmailLink | null;
-  image: { src: string; alt: string } | null;
-  signoff: "Sue." | "Sue";
-  pending: PendingLink[];
+const Q3_REPLIES: Record<Q3, AssessmentReply> = {
+  sew: reply(
+    "You already know how much the fabric affects the way a garment fits and hangs. That experience will help you decide whether the fabric you knit has the stretch and drape you want.",
+  ),
+  hobbies: reply(
+    "Think about how you got started with a craft you already enjoy. A little practice was probably more useful than trying to learn everything at once. The same approach works here.",
+  ),
+  hand: reply(
+    "You already know how yarn choice can change the way a fabric feels and drapes. That experience comes with you. The new part is learning what the needles and carriage do.",
+  ),
+  both: reply(
+    "You’ve already worked with yarn and thought about how fabric becomes a garment. Both skills come in handy when you’re deciding what to knit and how you want to put it together.",
+  ),
+  new: reply(
+    "You can start with a knitting machine even if you’ve never picked up a pair of knitting needles. Keep the first project simple so you can get comfortable with one step at a time.",
+  ),
 };
 
-const OPENING: Record<Q1, string> = {
-  machine:
-    "Start with what you’d like to make and the yarn you’d like to use. A fine, lightweight sweater and a hat made with thicker yarn can lead you to different machines.",
-  cost:
-    "Look at the cost of the whole setup. If you’re comparing new and used machines, ask what’s included and what you might need to replace or buy separately.",
-  learn:
-    "Start with a plain swatch. Casting on, knitting a few rows, and taking the swatch off the machine are enough for a first lesson.",
-  space:
-    "Space depends on the model. You’ll need a sturdy surface that takes the clamps, room for the carriage to travel at both ends, and a place to sit comfortably in front of the machine.",
-  cando:
-    "You can knit fabric for simple accessories, shaped garment pieces, and textured or patterned projects. What you chose to make is a good place to start exploring.",
-  begin:
-    "Start by watching a machine knit a few rows. Seeing how the yarn feeds and how the fabric grows will give you a clearer idea of what machine knitting involves before you start looking at machines.",
+const Q4_REPLIES: Record<Q4, AssessmentReply> = {
+  fabric: reply(
+    "With cut-and-sew, you knit the fabric first. Then you lay out your sewing pattern, cut out the pieces, and sew them together.",
+  ),
+  sweaters: reply(
+    "For a first sweater, I’d start with a simple drop-shoulder pullover. The body and sleeves have straightforward shapes, so you can focus on knitting the pieces and putting them together.",
+  ),
+  colorful: reply(
+    "Pick one thing you’d like to try first, like a stripe in two colors you love or a stitch pattern with a little texture. A small sample will tell you whether you like it enough to use it in a project.",
+  ),
+  small: reply(
+    "A plain scarf is a good first project if you want to practice knitting even rows. If you’d rather make a hat, try a simple rolled-brim style. You can choose Rolled Brim in the free Hat Pattern Builder and make a pattern for your size and gauge.",
+    {
+      text: "Knit it Now free hat pattern builder",
+      href: "https://knititnow.com/patterns/hat/builder",
+    },
+  ),
+  unsure: reply(
+    "Browse some hand-knitting patterns or take a look at the knitwear you see in stores. What catches your eye? It might be the shape of a sweater, the colors in a scarf, or the texture of a cardigan. Any of those details can give you an idea for something to try on a knitting machine. See which one makes you think, “I’d like to make that.”",
+  ),
 };
 
-const Q2_TEXT: Record<Q2, string> = {
-  own: "You get to choose the yarn, color, and details that make the piece yours.",
-  fit: "Start with a sweater you love wearing. Its measurements can guide the pieces you knit.",
-  yarn: "A few small swatches let you see how the same yarn looks in different stitch patterns or color combinations.",
-  faster:
-    "A machine can work rows quickly once you’re set up. You’ll also spend time swatching, shaping, and finishing.",
-  curious:
-    "Watching the carriage make a row and seeing the fabric grow is a good first look at what the machine does.",
+export const assessmentReplies = {
+  q1: Q1_REPLIES,
+  q2: Q2_REPLIES,
+  q3: Q3_REPLIES,
+  q4: Q4_REPLIES,
 };
 
-const Q3_TEXT: Record<Q3, string> = {
-  sew: "Think of the machine as a way to make your own knit fabric. You can knit shaped pieces or make yardage for a sewing pattern.",
-  hand: "You already know how yarn and stitch choices affect fabric. On a knitting machine, you’ll learn how the needles and carriage form the stitches.",
-  both: "You can bring what you know about yarn and gauge together with what you know about fit and construction.",
-  hobbies:
-    "Start with a small sample so you can change one thing at a time and see what it does to the fabric.",
-  new: "You can begin with plain knitting. A small rectangle is enough to see how the machine works.",
-};
-
-const Q4_TEXT: Record<Q4, string> = {
-  sweaters:
-    "A simple sweater with the body or sleeve length adjusted to fit the way you like is a good example.",
-  colorful:
-    "A few stitch samples showing how color or texture changes the look of the fabric would be a good place to look.",
-  fabric: "Machine-knit yardage and a garment you could sew from it would show you that path.",
-  small: "Knit a hat in an evening.",
-  unsure:
-    "A quick look at a hat, a textured swatch, and knit fabric you could sew with will show you what’s possible.",
-};
-
-const Q4_PENDING: Record<Q4, PendingLink> = {
-  sweaters: {
-    name: "Sweaters I can make my own",
-    note: "Public example URL pending.",
-  },
-  colorful: {
-    name: "Colorful or textured knitwear",
-    note: "Public example URL pending.",
-  },
-  fabric: {
-    name: "My own knit fabric for cut-and-sew garments",
-    note: "Public example URL pending.",
-  },
-  small: {
-    name: "Knit a hat in an evening",
-    note: "Public project page URL pending. The email can show the rolled-brim hat image.",
-  },
-  unsure: {
-    name: "A hat, a textured swatch, and knit fabric you could sew with",
-    note: "Public example URL pending.",
-  },
-};
-
-function backgroundSentence(answers: AssessmentAnswers): string | null {
-  if (answers.q3 === "hobbies" && answers.q1 === "learn") {
-    return "Change one thing at a time on that swatch and see what it does to the fabric.";
-  }
-  if (answers.q3 === "new" && (answers.q1 === "learn" || answers.q4 === "small")) {
-    return "You can begin with plain knitting.";
-  }
-  return Q3_TEXT[answers.q3];
-}
-
-function interestSentence(answers: AssessmentAnswers): string | null {
-  if (answers.q2 === "curious" && answers.q1 === "begin") return null;
-  if (answers.q2 === "yarn" && answers.q1 === "learn") {
-    return "You can use that swatch to see how the same yarn looks in different stitch patterns or color combinations.";
-  }
-  return Q2_TEXT[answers.q2];
-}
-
-function sweaterFitNote(background: Q3): string {
-  switch (background) {
-    case "sew":
-      return "Measure a sweater you love wearing, then knit the body or sleeves to those lengths and sew the pieces the way you already finish a garment.";
-    case "both":
-      return "Measure a sweater you love wearing. You already know yarn and gauge, and how a garment goes together, so those measurements can guide the body and sleeve lengths.";
-    case "hand":
-      return "Measure a sweater you love wearing, then knit the body or sleeves to those lengths. You already know how yarn and stitch choices affect the fabric.";
-    case "hobbies":
-      return "Measure a sweater you love wearing, then change one thing at a time until the body or sleeve length fits the way you like.";
-    case "new":
-      return "Measure a sweater you love wearing and knit the body or sleeves to those lengths. You can begin with plain knitting before you shape the sweater.";
-  }
-}
-
-function swatchNote(background: Q3): string {
-  switch (background) {
-    case "hand":
-      return "You already know how yarn and stitch choices affect fabric. A few small swatches let you see how the same yarn looks in different stitch patterns or color combinations on the machine.";
-    case "both":
-      return "You can bring what you know about yarn and gauge to a few small swatches and see how color or texture changes the fabric.";
-    case "sew":
-      return "A few small swatches let you see the yarn in different stitch patterns or colors before you knit fabric for a sewing pattern.";
-    case "hobbies":
-      return "Change one thing at a time in a small swatch and see how the stitch pattern or color changes the fabric.";
-    case "new":
-      return "You can begin with plain knitting, then try a few small swatches to see how color or texture changes the fabric.";
-  }
-}
-
-function yardageNote(answers: AssessmentAnswers): string {
-  const sews = answers.q3 === "sew";
-  switch (answers.q2) {
-    case "own":
-      return sews
-        ? "You get to choose the yarn, color, and details, then knit that fabric and sew a garment from it."
-        : "You get to choose the yarn, color, and details. You can bring what you know about yarn and gauge together with fit and construction by knitting yardage and sewing a garment from it.";
-    case "fit":
-      return sews
-        ? "Measure a sweater you love wearing, then knit yardage and sew a garment to those measurements."
-        : "Measure a sweater you love wearing. You already know yarn and gauge, and how a garment goes together, so you can knit yardage and sew it to those measurements.";
-    case "yarn":
-      return sews
-        ? "A few small swatches let you see the yarn in different stitch patterns or colors, and then you can knit that fabric and sew a garment from it."
-        : "A few small swatches let you see the yarn. You can knit that yardage and sew it using the fit and construction you already know.";
-    case "faster":
-      return sews
-        ? "A machine can work rows quickly once you’re set up, which helps when you’re knitting yardage to sew. You’ll also spend time swatching, shaping, and finishing."
-        : "A machine can work rows quickly once you’re set up. You can bring yarn and gauge together with construction as you knit yardage and sew a garment, and you’ll still spend time finishing.";
-    case "curious":
-      if (answers.q1 === "begin" && !sews) {
-        return "You can bring yarn and gauge together with fit and construction, then knit yardage and sew a garment from it.";
-      }
-      return sews
-        ? "Watching the carriage make a row and seeing the fabric grow leads naturally to knitting yardage and sewing a garment from it."
-        : "Watching the carriage make a row and seeing the fabric grow is a good first look. From there you can knit yardage and sew a garment, using what you know about yarn and gauge and construction.";
-  }
-}
-
-function personalNote(answers: AssessmentAnswers): string {
-  if (answers.q2 === "fit" && answers.q4 === "sweaters") return sweaterFitNote(answers.q3);
-  if (answers.q2 === "yarn" && answers.q4 === "colorful") return swatchNote(answers.q3);
-  if ((answers.q3 === "sew" || answers.q3 === "both") && answers.q4 === "fabric") {
-    return yardageNote(answers);
-  }
-
-  const parts = [interestSentence(answers), backgroundSentence(answers), Q4_TEXT[answers.q4]].filter(
-    (part): part is string => Boolean(part),
-  );
-  return parts.join(" ");
-}
-
-function cutAndSewExampleStaysInTheBody(answers: AssessmentAnswers): boolean {
-  return answers.q1 === "begin" && answers.q4 === "fabric" && (answers.q3 === "sew" || answers.q3 === "both");
-}
-
-function isBeginCuriousSewFabric(answers: AssessmentAnswers): boolean {
-  return answers.q1 === "begin" && answers.q2 === "curious" && answers.q3 === "sew" && answers.q4 === "fabric";
-}
-
-function pendingLinks(answers: AssessmentAnswers): PendingLink[] {
-  const pending: PendingLink[] = [];
-  if (answers.q1 === "learn") {
-    pending.push({ name: "First-swatch demonstration", note: "Public URL pending." });
-  }
-  if (!cutAndSewExampleStaysInTheBody(answers)) pending.push(Q4_PENDING[answers.q4]);
-  return pending;
-}
-
-export function composeAssessmentEmail(answers: AssessmentAnswers): AssessmentEmail {
-  if (isBeginCuriousSewFabric(answers)) {
-    return {
-      subject: "Is machine knitting for you?",
-      paragraphs: [
-        "Hi there,",
-        "You asked where to begin. I’d start by watching a knitting machine make a few rows. Around 1:05 in the video below, I knit plain stockinette and you can see the fabric grow.",
-        "Since you sew, here’s something to look for as you watch. The machine is making fabric that you could eventually knit as yardage, then cut and sew using a pattern you already love.",
-      ],
-      link: {
-        before: "",
-        linkText: "Watch a knitting machine in action",
-        href: INTRO_VIDEO_URL,
-        after: "",
-      },
-      image: null,
-      signoff: "Sue",
-      pending: [],
-    };
-  }
-
-  const paragraphs = [OPENING[answers.q1], personalNote(answers)];
-  let link: AssessmentEmailLink | null = null;
-
-  switch (answers.q1) {
-    case "machine":
-      link = {
-        before: "Your next step is ",
-        linkText: "Choose a Machine",
-        href: CHOOSE_MACHINE_URL,
-        after: ".",
-      };
-      break;
-    case "cost":
-      paragraphs.push(
-        "Before you compare prices, make a list of what comes with each machine and what you’d still need to buy.",
-      );
-      break;
-    case "learn":
-      paragraphs.push("Watch a short demonstration of a first swatch.");
-      break;
-    case "space":
-      paragraphs.push(
-        "Measure the surface you’d use and compare it with the setup requirements for the model you’re considering.",
-      );
-      break;
-    case "cando":
-      break;
-    case "begin":
-      link = {
-        before: "",
-        linkText: INTRO_VIDEO_LABEL,
-        href: INTRO_VIDEO_URL,
-        after: "",
-      };
-      break;
-  }
-
+export function composeAssessmentResults(answers: AssessmentAnswers): AssessmentResults {
   return {
-    subject: "Is machine knitting for you?",
-    paragraphs,
-    link,
-    image:
-      answers.q4 === "small"
-        ? { src: HAT_IMAGE_SRC, alt: HAT_IMAGE_ALT }
-        : null,
-    signoff: "Sue.",
-    pending: pendingLinks(answers),
+    intro: RESULTS_INTRO,
+    replies: [
+      Q1_REPLIES[answers.q1],
+      Q2_REPLIES[answers.q2],
+      Q3_REPLIES[answers.q3],
+      Q4_REPLIES[answers.q4],
+    ],
   };
+}
+
+export const ASSESSMENT_RESULTS_SUBJECT =
+  "Is machine knitting for you? Your results and printable checklist";
+
+export const ASSESSMENT_RESULTS_OPENING =
+  "Thanks for taking my “Is Machine Knitting for You?” assessment. Here’s what I’d suggest based on your answers. You can also print the checklist and keep it handy as you compare machines.";
+
+export const ASSESSMENT_CHECKLIST_BUTTON_TEXT = "Download my printable checklist";
+
+export const ASSESSMENT_CHECKLIST_PATH = "/downloads/machine-knitting-starter-checklist.pdf";
+
+export const ASSESSMENT_CHECKLIST_LINK_TEXT = "The Machine Knitting Starter & Buying Checklist";
+
+export function assessmentChecklistUrl(origin: string): string {
+  return `${origin.replace(/\/$/, "")}${ASSESSMENT_CHECKLIST_PATH}`;
+}
+
+/** Greeting for the results email. A blank name uses the fallback. */
+export function assessmentResultsGreeting(firstName: string): string {
+  const name = firstName.trim();
+  return name ? `Hi ${name},` : "Hi there,";
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+/** The four on-screen replies, their resource links, and the checklist PDF. */
+export function buildAssessmentResultsMessage(
+  answers: AssessmentAnswers,
+  checklistUrl: string,
+  _firstName = "",
+): { subject: string; text: string; html: string } {
+  const results = composeAssessmentResults(answers);
+  const text = [
+    ASSESSMENT_RESULTS_OPENING,
+    "",
+    `${ASSESSMENT_CHECKLIST_BUTTON_TEXT}: ${checklistUrl}`,
+    "",
+    ...results.replies.flatMap((reply, index) => {
+      const lines = [RESULT_HEADINGS[index], reply.text];
+      if (reply.link) lines.push(`${reply.link.text}: ${reply.link.href}`);
+      lines.push("");
+      return lines;
+    }),
+  ].join("\n");
+
+  const replyHtml = results.replies
+    .map((reply, index) => {
+      const link = reply.link
+        ? `<p><a href="${escapeHtml(reply.link.href)}">${escapeHtml(reply.link.text)}</a></p>`
+        : "";
+      return `<h2>${escapeHtml(RESULT_HEADINGS[index])}</h2><p>${escapeHtml(reply.text)}</p>${link}`;
+    })
+    .join("");
+  const html = [
+    `<p>${escapeHtml(ASSESSMENT_RESULTS_OPENING)}</p>`,
+    `<p style="margin:20px 0;"><a href="${escapeHtml(checklistUrl)}" style="display:inline-block;background:#52682d;color:#ffffff;font-weight:600;text-decoration:none;padding:12px 18px;border-radius:6px;">${escapeHtml(ASSESSMENT_CHECKLIST_BUTTON_TEXT)}</a></p>`,
+    replyHtml,
+  ].join("");
+
+  return { subject: ASSESSMENT_RESULTS_SUBJECT, text, html };
 }
