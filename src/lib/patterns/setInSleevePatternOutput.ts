@@ -35,7 +35,16 @@ import {
   isSleevelessCardiganGarmentStyle,
   isSleevelessVNeckChoice,
 } from "./sleevelessFrontDiagramSrc";
-import { calculateSetInSleeveCap, type SetInSleeveCapSuccess } from "./setInSleeve/sleeveCapMath";
+import {
+  calculateSetInSleeveCap,
+  compareSetInSleeveSewingEdges,
+  SLEEVE_CAP_SEAM_TOLERANCE_INCHES,
+  type SetInSleeveCapSuccess,
+} from "./setInSleeve/sleeveCapMath";
+import {
+  setInCenterSeamHalfNotation,
+  setInStraightRowsUntilShoulder,
+} from "./setInSleeve/setInCenterSeamHalfNotation";
 import { setInSleeveTaperProblem } from "./setInSleeve/setInSleeveTaper";
 import {
   buildSetInCuffUpSleevePresentation,
@@ -1056,6 +1065,72 @@ function prepareCenterSeamHalf(
   );
 }
 
+/**
+ * Straight rows from the end of the armhole decreases to the first shoulder bind-off.
+ * The generated body is the source. Rows after that bind-off are shoulder or neckline
+ * shaping and are not sewn to the sleeve.
+ */
+function sewingStraightRowsFromGeneratedBody(body: {
+  setInArmholePlan?: { matchedBindOffRows: number; decreaseRows: number; straightRows: number } | null;
+  debug: { armholeStartRow?: number; shoulderStartRow?: number };
+}): number | undefined {
+  const plan = body.setInArmholePlan;
+  const start = body.debug.armholeStartRow;
+  const shoulder = body.debug.shoulderStartRow;
+  if (!plan || start === undefined || shoulder === undefined) return undefined;
+  if (!Number.isFinite(start) || !Number.isFinite(shoulder)) return undefined;
+  return setInStraightRowsUntilShoulder({
+    straightRowBudget: plan.straightRows,
+    shapingEndLocalRc: plan.matchedBindOffRows + plan.decreaseRows,
+    shoulderStartLocalRc: Math.floor(shoulder) - Math.floor(start),
+  });
+}
+
+function sleeveCapWithSewingEdges(
+  cap: SetInSleeveCapSuccess,
+  edges: NonNullable<SetInSleeveCapSuccess["seam"]["sewingEdges"]>,
+): SetInSleeveCapSuccess {
+  return { ...cap, seam: { ...cap.seam, sewingEdges: edges } };
+}
+
+/**
+ * The cap is drafted to the shoulder seam. Each sewing edge stops at that piece's
+ * first shoulder bind-off. A cardigan front is not a center-seam half, so its
+ * shoulder row comes from the generated body.
+ */
+function applySplitBackSewingEdges(
+  base: SetInSleevePatternResult,
+  leftBack: SetInSleevePatternResult,
+  frontHalf: SetInSleevePatternResult | null,
+): { sleeveCap: SetInSleeveCapSuccess; message: string } | null {
+  const cap = base.sleeveCap;
+  const plan = leftBack.setInArmholePlan ?? base.setInArmholePlan;
+  if (!cap || !plan || !(base.debug.rowsPerInch > 0)) return null;
+  const backStraight =
+    setInCenterSeamHalfNotation(leftBack)?.armholeStraightRows ??
+    sewingStraightRowsFromGeneratedBody(leftBack) ??
+    cap.armhole.sewingStraightRows;
+  const frontStraight = frontHalf
+    ? (setInCenterSeamHalfNotation(frontHalf)?.armholeStraightRows ??
+      sewingStraightRowsFromGeneratedBody(frontHalf) ??
+      cap.armhole.sewingStraightRows)
+    : (sewingStraightRowsFromGeneratedBody(base) ?? cap.armhole.sewingStraightRows);
+  const compared = compareSetInSleeveSewingEdges({
+    underarmBindOffInches: cap.seam.underarmBindOffInches,
+    stairStepInches: cap.seam.stairStepInches,
+    decreaseEdgeInches: cap.armhole.decreaseEdgeInches,
+    rowsPerInch: base.debug.rowsPerInch,
+    sleeveCapEdgeInches: cap.seam.sleeveCapEdgeInches,
+    toleranceInches: SLEEVE_CAP_SEAM_TOLERANCE_INCHES,
+    frontStraightRows: frontStraight,
+    backStraightRows: backStraight,
+  });
+  return {
+    sleeveCap: sleeveCapWithSewingEdges(cap, { front: compared.front, back: compared.back }),
+    message: compared.message,
+  };
+}
+
 function generateSetInSleeveWithCenterSeams(patternData: Record<string, unknown>): SetInSleevePatternResult {
   const base = generateSetInSleevePattern(patternWithoutCenterSeams(patternData));
   const cardigan = isSleevelessCardiganGarmentStyle(patternData);
@@ -1161,8 +1236,19 @@ function generateSetInSleeveWithCenterSeams(patternData: Record<string, unknown>
     ],
   });
 
+  const sewingEdges = applySplitBackSewingEdges(base, leftBack, leftFront);
+  if (sewingEdges?.message) {
+    overviewRows.push({ kind: "block", paragraphs: [sewingEdges.message] });
+  }
+
+  const sleeveDisplayRows = sewingEdges
+    ? [{ kind: "block" as const, paragraphs: [sewingEdges.message] }, ...base.sleeveDisplayRows]
+    : base.sleeveDisplayRows;
+
   return {
     ...base,
+    ...(sewingEdges ? { sleeveCap: sewingEdges.sleeveCap } : {}),
+    sleeveDisplayRows,
     displayRows: backRows,
     frontDisplayRows: frontRows,
     neckShoulderShapingChart: leftBack.frontNeckShoulderShapingChart,
@@ -1323,6 +1409,7 @@ export function generateSetInSleevePattern(
           userEdited,
         })
       : {};
+  const sewingStraightRows = sewingStraightRowsFromGeneratedBody(body);
   const cap =
     debug.finishedBustChest &&
     debug.shoulderWidthInches &&
@@ -1342,6 +1429,7 @@ export function generateSetInSleevePattern(
           fit,
           stitchesPerInch: debug.stitchesPerInch,
           rowsPerInch: debug.rowsPerInch,
+          ...(sewingStraightRows !== undefined ? { sewingStraightRows } : {}),
         })
       : null;
 

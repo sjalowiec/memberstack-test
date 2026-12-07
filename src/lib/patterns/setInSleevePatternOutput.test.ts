@@ -78,6 +78,9 @@ import {
   withSetInSleeveConstructionFamily,
 } from "./setInSleeveConstructionIdentity";
 import plusSizes from "../../../public/data/sizing_sweaters_plus.json";
+import missesSizes from "../../../public/data/sizing_sweaters_misses.json";
+import { buildSetInSleeveDiagramModel } from "./setInSleeve/setInSleeveDiagram";
+import type { SetInSleeveCapSuccess } from "./setInSleeve/sleeveCapMath";
 
 const finishingDeps = {
   escapeHtml: (s: string) => s,
@@ -167,6 +170,25 @@ function sectionRows<T extends { kind: string; title?: string }>(rows: readonly 
     out.push(row);
   }
   return out;
+}
+
+function blockRc(
+  rows: ReadonlyArray<{ kind: string; paragraphs?: string[]; rc?: string }>,
+  snippet: string,
+): string | undefined {
+  return rows.find(
+    (row) => row.kind === "block" && row.paragraphs?.some((paragraph) => paragraph.includes(snippet)),
+  )?.rc;
+}
+
+function capChartRows(
+  rows: ReadonlyArray<{ sleeveShapingChartRows?: Array<{ rc: number; stitchesRemaining: number; action: string }> }>,
+): Array<{ rc: number; stitchesRemaining: number; action: string }> {
+  return (
+    rows.find((row) =>
+      row.sleeveShapingChartRows?.some((entry) => entry.action.startsWith("Bind off the remaining")),
+    )?.sleeveShapingChartRows ?? []
+  );
 }
 
 function textOf(rows: ReadonlyArray<{ kind: string; paragraphs?: string[]; title?: string }>): string {
@@ -1362,6 +1384,212 @@ describe("set-in sleeve center seams", () => {
     );
     expect(buildSleevelessFinishingPrintListHtml(finishing)).toContain("center-back seam");
     expect(buildSleevelessFinishingPrintListHtml(finishing)).not.toContain("center-front seam");
+  });
+
+  it("checks the sleeve cap against the front plan and the split-back shoulder", () => {
+    const row = (plusSizes as ChartRow[]).find((entry) => entry.size === "6x");
+    expect(row).toBeDefined();
+    if (!row) return;
+    const seamed = generateSetInSleevePattern(
+      withCenterSeams(
+        pattern({
+          audience: "plus",
+          row,
+          fit: "relaxed",
+          garmentStyle: "cardigan",
+          stitchesPerInch: 7,
+          rowsPerInch: 11,
+          availableNeedles: 200,
+        }),
+      ),
+    );
+    const edges = seamed.sleeveCap?.seam.sewingEdges;
+    const planStraight = seamed.setInArmholePlan?.straightRows;
+    expect(planStraight).toBeGreaterThan(0);
+    expect(planStraight).toBe(88);
+    expect(edges?.front.straightRows).toBe(78);
+    expect(edges?.back.straightRows).toBe(78);
+    expect(edges?.front.straightRows).toBeLessThan(planStraight ?? 0);
+    expect(seamed.sleeveCap?.armhole.sewingStraightRows).toBe(78);
+    expect(seamed.sleeveCap?.armhole.straightRows).toBe(88);
+    expect(seamed.sleeveCap?.top.stitches).toBe(6);
+    expect(seamed.sleeveCap?.sleeve.initialBindOffStitchesEachSide).toBe(17);
+    expect(seamed.sleeveCap?.sleeve.stairStepBindOffsEachSide).toEqual([6, 6, 5]);
+    expect(edges?.front.sleeveCapEdgeInches).toBe(edges?.back.sleeveCapEdgeInches);
+    expect(edges?.front.withinTolerance).toBe(true);
+    expect(edges?.back.withinTolerance).toBe(true);
+    expect(Math.abs(seamed.sleeveCap?.seam.differenceInches ?? 1)).toBeLessThanOrEqual(0.5);
+    expect(seamed.sleeveSaveBlocker).toBeNull();
+    expect(textOf(seamed.displayRows)).toContain("LEFT BACK");
+    expect(textOf(seamed.sleeveDisplayRows)).toContain("The back pair is within that limit.");
+    expect(textOf(seamed.sleeveDisplayRows)).toContain("The front pair is within that limit.");
+    expect(textOf(seamed.sleeveDisplayRows)).toContain("Bind off the remaining 6 stitches");
+  });
+
+  function withUpperArm(data: Record<string, unknown>, inches: string): Record<string, unknown> {
+    const fit = data.fit as Record<string, unknown>;
+    fit.cbMeasurementOverrides = { ...(fit.cbMeasurementOverrides as object), upperArm: inches };
+    fit.dropShoulderUserEditedSleeveFields = { upperArm: true };
+    return data;
+  }
+
+  function expectCapReconciles(cap: SetInSleeveCapSuccess) {
+    let stitches = cap.sleeve.upperArmStitches;
+    let rows = 0;
+    for (const phase of cap.phases) {
+      if (phase.kind === "top-bind-off") {
+        expect(phase.stitches).toBe(stitches);
+        continue;
+      }
+      expect(phase.rows).toBeGreaterThan(0);
+      rows += phase.rows;
+      stitches -= phase.stitchesEachSide * 2;
+      expect(phase.stitchesAfter).toBe(stitches);
+      if (phase.kind === "decrease-zone") {
+        const decreased = phase.steps.reduce((sum, step) => sum + step.stitchesEachSide * step.times, 0);
+        const stepRows = phase.steps.reduce((sum, step) => sum + step.everyRows * step.times, 0);
+        expect(decreased).toBe(phase.stitchesEachSide);
+        expect(stepRows).toBe(phase.rows);
+      }
+    }
+    expect(rows).toBe(cap.totals.capRows);
+    expect(stitches).toBe(cap.totals.finalStitches);
+    expect(Math.abs(cap.seam.differenceInches)).toBeLessThanOrEqual(0.5);
+  }
+
+  it("rounds the two reference caps to the shoulder seam", () => {
+    const plus6 = (plusSizes as ChartRow[]).find((entry) => entry.size === "6x");
+    const miss1 = (missesSizes as ChartRow[]).find((entry) => entry.size === 1);
+    expect(plus6).toBeDefined();
+    expect(miss1).toBeDefined();
+    if (!plus6 || !miss1) return;
+
+    const six = generateSetInSleevePattern(
+      withCenterSeams(
+        withUpperArm(
+          pattern({
+            audience: "plus",
+            row: plus6,
+            fit: "relaxed",
+            garmentStyle: "cardigan",
+            stitchesPerInch: 7,
+            rowsPerInch: 11,
+            availableNeedles: 200,
+          }),
+          "24",
+        ),
+      ),
+    );
+    const sixCap = six.sleeveCap;
+    expect(sixCap?.ok).not.toBe(false);
+    if (!sixCap) return;
+    expect(sixCap.sleeve.upperArmStitches).toBe(168);
+    expect(sixCap.sleeve.initialBindOffStitchesEachSide).toBe(17);
+    expect(sixCap.sleeve.stairStepBindOffsEachSide).toEqual([6, 6, 5]);
+    expect(sixCap.top.stitches).toBe(6);
+    expect(sixCap.top.knittedWidthInches).toBeCloseTo(6 / 7, 6);
+    expect(sixCap.armhole.sewingStraightRows).toBe(78);
+    expect((six.debug.shoulderStartRow ?? 0) - (six.debug.armholeStartRow ?? 0)).toBe(122);
+    expect(sixCap.totals.capRows).toBe(100);
+    expect(sixCap.totals.capHeightInches).toBeCloseTo(100 / 11, 6);
+    expect(sixCap.seam.armholeEdgeInches).toBeCloseTo(16.1101, 3);
+    expect(sixCap.seam.differenceInches).toBeCloseTo(0.117, 3);
+    expect(six.sleevePiece?.sleeveBodyRows).toBe(165);
+    expectCapReconciles(sixCap);
+    const sixSleeve = textOf(six.sleeveDisplayRows);
+    expect(sixSleeve).toContain("to RC: 165. 168 stitches remain.");
+    expect(blockRc(six.sleeveDisplayRows, "Begin the sleeve cap")).toBe("RC: 165");
+    expect(sixSleeve).toContain("Bind off 17 stitches");
+    expect(sixSleeve).toContain("Bind off the remaining 6 stitches");
+    expect(blockRc(six.sleeveDisplayRows, "Bind off the remaining 6 stitches")).toBe("RC: 265");
+    const sixChart = capChartRows(six.sleeveDisplayRows);
+    expect(sixChart.at(-1)?.rc).toBe(265);
+    expect(sixChart.at(-1)?.stitchesRemaining).toBe(0);
+    expect(sixChart[0]?.stitchesRemaining).toBe(168 - 17);
+    const sixPrint = renderSleevelessPrintPieceHtml(six.sleeveDisplayRows, "", "sleeve");
+    expect(sixPrint).toContain("Bind off the remaining 6 stitches");
+    expect(sixPrint).toContain("RC: 265");
+    const sixDiagram = buildSetInSleeveDiagramModel({
+      sleevePiece: six.sleevePiece,
+      sleeveCap: sixCap,
+      unit: "in",
+      ...six.sleeveFinishedInches,
+    });
+    expect(sixDiagram?.topStitches).toBe(6);
+    expect(sixDiagram?.capRows).toBe(100);
+    expect(sixDiagram?.capMarks.at(-1)?.stitches).toBe(6);
+
+    const one = generateSetInSleevePattern(
+      pattern({
+        audience: "misses",
+        row: miss1,
+        fit: "close",
+        garmentStyle: "pullover",
+        stitchesPerInch: 7,
+        rowsPerInch: 11,
+        availableNeedles: 200,
+      }),
+    );
+    const oneCap = one.sleeveCap;
+    if (!oneCap) return;
+    expect(oneCap.sleeve.upperArmStitches).toBe(76);
+    expect(oneCap.sleeve.initialBindOffStitchesEachSide).toBe(5);
+    expect(oneCap.sleeve.stairStepBindOffsEachSide).toEqual([3, 2]);
+    expect(oneCap.top.stitches).toBe(6);
+    expect(oneCap.armhole.sewingStraightRows).toBe(50);
+    expect((one.debug.shoulderStartRow ?? 0) - (one.debug.armholeStartRow ?? 0)).toBe(66);
+    expect(oneCap.totals.capRows).toBe(48);
+    expect(oneCap.totals.capHeightInches).toBeCloseTo(48 / 11, 6);
+    expect(oneCap.seam.differenceInches).toBeCloseTo(0.087, 3);
+    expectCapReconciles(oneCap);
+    expect(textOf(one.sleeveDisplayRows)).toContain("Bind off the remaining 6 stitches");
+    const oneDiagram = buildSetInSleeveDiagramModel({
+      sleevePiece: one.sleevePiece,
+      sleeveCap: oneCap,
+      unit: "in",
+      ...one.sleeveFinishedInches,
+    });
+    expect(oneDiagram?.topStitches).toBe(6);
+    expect(oneDiagram?.capRows).toBe(48);
+
+    const middle = (missesSizes as ChartRow[]).find((entry) => entry.size === 7);
+    expect(middle).toBeDefined();
+    if (!middle) return;
+    for (const gauge of [
+      { stitchesPerInch: 7, rowsPerInch: 10 },
+      { stitchesPerInch: 5, rowsPerInch: 7 },
+      { stitchesPerInch: 6, rowsPerInch: 8 },
+      { stitchesPerInch: 4, rowsPerInch: 6 },
+    ]) {
+      const result = generateSetInSleevePattern(
+        pattern({
+          audience: "misses",
+          row: middle,
+          fit: "standard",
+          stitchesPerInch: gauge.stitchesPerInch,
+          rowsPerInch: gauge.rowsPerInch,
+          availableNeedles: 200,
+        }),
+      );
+      const cap = result.sleeveCap;
+      expect(cap, `${gauge.stitchesPerInch}/${gauge.rowsPerInch}`).toBeTruthy();
+      if (!cap) return;
+      expect(result.sleeveSaveBlocker).toBeNull();
+      expect(cap.top.stitches).toBe(Math.round(((6 / 7) * gauge.stitchesPerInch) / 2) * 2);
+      expect(cap.armhole.sewingStraightRows).toBeLessThan(cap.armhole.straightRows);
+      expectCapReconciles(cap);
+      const diagram = buildSetInSleeveDiagramModel({
+        sleevePiece: result.sleevePiece,
+        sleeveCap: cap,
+        unit: "in",
+        ...result.sleeveFinishedInches,
+      });
+      expect(diagram?.topStitches).toBe(cap.totals.finalStitches);
+      expect(diagram?.capRows).toBe(cap.totals.capRows);
+      expect(textOf(result.sleeveDisplayRows)).toContain(
+        `Bind off the remaining ${cap.totals.finalStitches} stitches`,
+      );
+    }
   });
 
   it("writes a V-neck pullover half from the center edge", () => {

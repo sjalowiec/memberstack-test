@@ -273,7 +273,8 @@ describe("set-in sleeve written instructions", () => {
     expect(sleeves).toContain("Middle cap:");
     expect(sleeves).toContain("Upper cap:");
     expect(sleeves).toContain("Upper slope.");
-    expect(sleeves).toContain("Bind off the remaining 18 stitches.");
+    expect(alternate.sleeveCap.totals.finalStitches).toBe(6);
+    expect(sleeves).toContain("Bind off the remaining 6 stitches.");
     expect(remainCounts(sleeves).every((count) => Number.isInteger(count) && count >= 0)).toBe(true);
   });
 
@@ -291,7 +292,8 @@ describe("set-in sleeve written instructions", () => {
     expect(sleeves).toContain(
       `${formatRcColon(standard.sleeve.rowsCuffToUpperArm)} Bind off 5 stitches at the beginning of each of the next 2 rows.`,
     );
-    expect(sleeves).toContain("Bind off the remaining 22 stitches.");
+    expect(standard.sleeveCap.totals.finalStitches).toBe(4);
+    expect(sleeves).toContain("Bind off the remaining 4 stitches.");
     expect(sleeves).toContain("88 stitches remain.");
   });
 
