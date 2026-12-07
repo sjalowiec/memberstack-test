@@ -20,11 +20,13 @@ import {
   QUICK_HAND_WARMERS_BUILDER_HEADING,
   QUICK_HAND_WARMERS_GAUGE_INTRO,
   QUICK_HAND_WARMERS_PATH,
+  QUICK_HAND_WARMERS_PRINT_GAUGE_MESSAGE,
   QUICK_HAND_WARMERS_VARIATION,
 } from "./quickHandWarmers";
 import {
   calculateHandWarmer,
   displayedHandWarmerMeasurementsForSize,
+  firstInvalidHandWarmerSwatchGauge,
   handWarmerInstructionLines,
   handWarmerPerInchFromSwatch,
   quickHandWarmerSizeOptions,
@@ -75,10 +77,11 @@ describe("Quick Hand Warmers print and save", () => {
     expect(QUICK_HAND_WARMERS_VARIATION).toContain("including Fair Isle");
   });
 
-  it("shows print and save only with the generated instructions and does not publish the page", () => {
+  it("keeps print available and shows save only with the generated instructions", () => {
     expect(pageSource).toContain("Print Pattern");
     expect(pageSource).toContain("Save to My Patterns");
-    expect(pageSource).toContain('data-hand-warmer-actions hidden');
+    expect(pageSource).toContain('data-hand-warmer-save hidden');
+    expect(pageSource).not.toContain("data-hand-warmer-actions hidden");
     expect(pageSource).toContain("<PublicSignupModal />");
     expect(pageSource).not.toContain("data-hand-warmer-save-prompt");
     expect(pageSource).not.toContain("No sign-in required to build or print.");
@@ -118,6 +121,27 @@ describe("Quick Hand Warmers print and save", () => {
         authenticated: true,
       }),
     ).toBe("preview");
+  });
+
+  it("stops print until the builder accepts both swatch gauges", () => {
+    expect(QUICK_HAND_WARMERS_PRINT_GAUGE_MESSAGE).toBe(
+      "Enter your stitch and row gauge to build your pattern before printing.",
+    );
+    expect(firstInvalidHandWarmerSwatchGauge(Number(""), Number(""))).toBe("stitch");
+    expect(firstInvalidHandWarmerSwatchGauge(Number(""), 40)).toBe("stitch");
+    expect(firstInvalidHandWarmerSwatchGauge(28, Number(""))).toBe("row");
+    expect(firstInvalidHandWarmerSwatchGauge(0, 40)).toBe("stitch");
+    expect(firstInvalidHandWarmerSwatchGauge(28, -1)).toBe("row");
+    expect(firstInvalidHandWarmerSwatchGauge(28, 40)).toBeNull();
+    expect(pageSource).toContain('id="hand-warmers-gauge-print-message"');
+    expect(pageSource).toContain("data-hand-warmer-gauge-print-message");
+    const printFn = scriptSource.slice(scriptSource.indexOf("function printHandWarmers"));
+    const printCall = printFn.indexOf("window.print()");
+    expect(printFn.indexOf("paintPrintGaugePrompt")).toBeGreaterThan(-1);
+    expect(printFn.indexOf("focusGaugeField")).toBeGreaterThan(-1);
+    expect(printFn.indexOf("return")).toBeGreaterThan(-1);
+    expect(printFn.indexOf("return")).toBeLessThan(printCall);
+    expect(scriptSource).toContain("QUICK_HAND_WARMERS_PRINT_GAUGE_MESSAGE");
   });
 
   it("builds and prints Woman Small without a signed-in session", () => {

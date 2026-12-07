@@ -19,7 +19,10 @@ import {
   writeQuickHandWarmersProjectRef,
   type QuickHandWarmersSnapshot,
 } from "../lib/knit-ables/quickHandWarmersProject";
-import { QUICK_HAND_WARMERS_BUILDER_HEADING } from "../lib/knit-ables/quickHandWarmers";
+import {
+  QUICK_HAND_WARMERS_BUILDER_HEADING,
+  QUICK_HAND_WARMERS_PRINT_GAUGE_MESSAGE,
+} from "../lib/knit-ables/quickHandWarmers";
 import { isMemberstackLoggedInPayload } from "../lib/patterns/memberstackMember";
 import { applyPatternPrintLayout } from "../lib/patterns/patternPrintLayout";
 import {
@@ -34,9 +37,11 @@ import {
   calculateHandWarmer,
   convertHandWarmerSwatchDisplay,
   displayedHandWarmerMeasurementsForSize,
+  firstInvalidHandWarmerSwatchGauge,
   formatHandWarmerInches,
   handWarmerInstructionLines,
   handWarmerPerInchFromSwatch,
+  handWarmerSwatchCountIsValid,
   type HandWarmerInstructions,
   type HandWarmerMeasurements,
 } from "../lib/knit-ables/quickHandWarmersMath";
@@ -163,7 +168,7 @@ function currentSnapshot(): QuickHandWarmersSnapshot | null {
   const rowGauge = Number(input("hand-warmers-row-gauge")?.value ?? "");
   const size = field("hand-warmers-size");
   if (!(size instanceof HTMLSelectElement)) return null;
-  if (!(stitchGauge > 0) || !(rowGauge > 0)) return null;
+  if (firstInvalidHandWarmerSwatchGauge(stitchGauge, rowGauge)) return null;
   if (!Object.values(measurements).every((value) => value > 0)) return null;
   return {
     size: size.value,
@@ -174,9 +179,42 @@ function currentSnapshot(): QuickHandWarmersSnapshot | null {
   };
 }
 
-function setActionsVisible(visible: boolean): void {
-  const actions = document.querySelector("[data-hand-warmer-actions]");
-  if (actions instanceof HTMLElement) actions.hidden = !visible;
+function setSaveVisible(visible: boolean): void {
+  const save = document.querySelector("[data-hand-warmer-save]");
+  if (save instanceof HTMLElement) save.hidden = !visible;
+}
+
+function markGaugeField(id: string, invalid: boolean): void {
+  const gaugeField = input(id);
+  if (!gaugeField) return;
+  gaugeField.setAttribute("aria-invalid", invalid ? "true" : "false");
+  if (invalid) gaugeField.setAttribute("aria-errormessage", "hand-warmers-gauge-print-message");
+  else gaugeField.removeAttribute("aria-errormessage");
+}
+
+/** Shows the print message only after Print is clicked, and clears it once both gauges are valid. */
+function paintPrintGaugePrompt(stitch: number, row: number, reveal: boolean): "stitch" | "row" | null {
+  const invalid = firstInvalidHandWarmerSwatchGauge(stitch, row);
+  const message = document.getElementById("hand-warmers-gauge-print-message");
+  if (!(message instanceof HTMLElement)) return invalid;
+  if (invalid === null) {
+    message.hidden = true;
+    message.textContent = "";
+  } else if (reveal || !message.hidden) {
+    message.hidden = false;
+    message.textContent = QUICK_HAND_WARMERS_PRINT_GAUGE_MESSAGE;
+  }
+  const showing = !message.hidden;
+  markGaugeField("hand-warmers-stitch-gauge", showing && !handWarmerSwatchCountIsValid(stitch));
+  markGaugeField("hand-warmers-row-gauge", showing && !handWarmerSwatchCountIsValid(row));
+  return invalid;
+}
+
+function focusGaugeField(which: "stitch" | "row"): void {
+  const gaugeField = input(which === "stitch" ? "hand-warmers-stitch-gauge" : "hand-warmers-row-gauge");
+  if (!gaugeField) return;
+  gaugeField.focus({ preventScroll: true });
+  gaugeField.scrollIntoView({ block: "center", behavior: "smooth" });
 }
 
 function paintPrintFacts(snapshot: QuickHandWarmersSnapshot | null): void {
@@ -200,7 +238,7 @@ function render(): void {
   const measurements = readMeasurements(unit);
   const stitchRaw = Number(input("hand-warmers-stitch-gauge")?.value ?? "");
   const rowRaw = Number(input("hand-warmers-row-gauge")?.value ?? "");
-  const hasGauge = stitchRaw > 0 && rowRaw > 0;
+  const hasGauge = paintPrintGaugePrompt(stitchRaw, rowRaw, false) === null;
   let instructions: HandWarmerInstructions | null = null;
   let error = "";
   if (hasGauge) {
@@ -215,7 +253,7 @@ function render(): void {
   paintValidity(error);
   const snapshot = instructions ? currentSnapshot() : null;
   paintPrintFacts(snapshot);
-  setActionsVisible(Boolean(snapshot));
+  setSaveVisible(Boolean(snapshot));
   if (snapshot) writeQuickHandWarmersDraft(snapshot);
   if (!hasGauge) {
     output.innerHTML =
@@ -437,6 +475,14 @@ async function completePendingSave(): Promise<boolean> {
 }
 
 function printHandWarmers(): void {
+  const stitchRaw = Number(input("hand-warmers-stitch-gauge")?.value ?? "");
+  const rowRaw = Number(input("hand-warmers-row-gauge")?.value ?? "");
+  const invalid = paintPrintGaugePrompt(stitchRaw, rowRaw, true);
+  if (invalid) {
+    focusGaugeField(invalid);
+    return;
+  }
+  if (!currentSnapshot()) return;
   const restore = applyPatternPrintLayout(document, "instructions");
   const previousTitle = document.title;
   document.title = QUICK_HAND_WARMERS_BUILDER_HEADING;
