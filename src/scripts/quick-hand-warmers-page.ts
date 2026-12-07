@@ -157,9 +157,9 @@ function invalidChipId(message: string): (typeof MEASUREMENT_IDS)[number] | null
 }
 
 function chipsSitOnDrawing(): boolean {
-  const sheet = document.querySelector<HTMLElement>("[data-hand-warmer-sheet]");
-  if (!sheet) return true;
-  return sheet.getBoundingClientRect().width > 640;
+  const builder = document.querySelector<HTMLElement>(".hand-warmer-builder");
+  if (!builder) return true;
+  return builder.getBoundingClientRect().width > 640;
 }
 
 function paintDiagram(
