@@ -119,6 +119,13 @@ const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate 
               toggleId="hand-warmers"
               formFields={true}
             />
+            <p
+              id="hand-warmers-gauge-print-message"
+              class="hand-warmer-gauge-message no-print"
+              data-hand-warmer-gauge-print-message
+              role="alert"
+              hidden
+            />
             <p>{QUICK_HAND_WARMERS_SIZE_INTRO}</p>
             <div class="hand-warmer-field">
               <label for="hand-warmers-size">Mitten size</label>
@@ -156,11 +163,11 @@ const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate 
               ))}
             </figure>
             <ul class="hand-warmer-print-facts" data-hand-warmer-print-facts></ul>
-            <div class="hand-warmer-actions no-print" data-hand-warmer-actions hidden>
+            <div class="hand-warmer-actions no-print" data-hand-warmer-actions>
               <button type="button" id="print-btn" data-hand-warmer-print>
                 Print Pattern
               </button>
-              <button type="button" data-hand-warmer-save>
+              <button type="button" data-hand-warmer-save hidden>
                 Save to My Patterns
               </button>
             </div>
@@ -711,11 +718,25 @@ const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate 
     }
   }
 
+  .hand-warmer-gauge-message {
+    margin: -0.85rem 0 0.9rem;
+    color: #8a2b2b;
+    font-weight: 650;
+  }
+
+  .hand-warmer-builder :global(.gauge-form-field__input[aria-invalid="true"]) {
+    border-color: #8a2b2b;
+  }
+
   .hand-warmer-actions {
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
     margin: 0.85rem 0 0.4rem;
+  }
+
+  .hand-warmer-actions button[hidden] {
+    display: none;
   }
 
   .hand-warmer-actions button {

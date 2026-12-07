@@ -33,6 +33,24 @@ import {
   type MittenSizingRow,
 } from "../patterns/mitten/mittenSizingChart";
 
+/** Positive swatch count. Zero, blank, and non-numeric values are invalid. */
+export function handWarmerSwatchCountIsValid(count: number): boolean {
+  return count > 0;
+}
+
+/**
+ * First swatch field that fails the same positive-count check the pattern builder uses.
+ * Stitch is checked before row. Null means both counts can build a pattern.
+ */
+export function firstInvalidHandWarmerSwatchGauge(
+  stitchCount: number,
+  rowCount: number,
+): "stitch" | "row" | null {
+  if (!handWarmerSwatchCountIsValid(stitchCount)) return "stitch";
+  if (!handWarmerSwatchCountIsValid(rowCount)) return "row";
+  return null;
+}
+
 /** The mitten builder does not add ease to the chart hand circumference. */
 export const QUICK_HAND_WARMER_EASE_INCHES = 0;
 
@@ -145,7 +163,10 @@ export function calculateHandWarmer(
   measurements: HandWarmerMeasurements,
   gauge: HandWarmerGauge,
 ): HandWarmerResult {
-  if (!(gauge.stitchGaugePerInch > 0) || !(gauge.rowGaugePerInch > 0)) {
+  if (
+    !handWarmerSwatchCountIsValid(gauge.stitchGaugePerInch) ||
+    !handWarmerSwatchCountIsValid(gauge.rowGaugePerInch)
+  ) {
     return { ok: false, message: "Enter a stitch gauge and a row gauge greater than zero." };
   }
   if (!(measurements.handCircumferenceInches > 0)) {

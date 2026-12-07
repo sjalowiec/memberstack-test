@@ -78,6 +78,9 @@ export const QUICK_HAND_WARMERS_BUILDER_HEADING = "Quick Hand Warmers";
 export const QUICK_HAND_WARMERS_GAUGE_INTRO =
   "Use any stitch pattern, including Fair Isle. Enter the gauge from a swatch in that stitch pattern, measured over 4 inches / 10 cm.";
 
+export const QUICK_HAND_WARMERS_PRINT_GAUGE_MESSAGE =
+  "Enter your stitch and row gauge to build your pattern before printing.";
+
 export const QUICK_HAND_WARMERS_SIZE_INTRO =
   "Choose a mitten chart size, then adjust the finished measurements.";
 
