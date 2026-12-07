@@ -41,10 +41,10 @@ describe("Quick Hand Warmers page", () => {
     expect(QUICK_HAND_WARMERS_IMAGES.hero.width).toBe(800);
     expect(QUICK_HAND_WARMERS_IMAGES.hero.height).toBe(533);
     expect(existsSync(resolve(`public${QUICK_HAND_WARMERS_IMAGES.hero.src}`))).toBe(true);
-    expect(KNIT_ABLES_CARDS[0]?.href).toBe(QUICK_HAND_WARMERS_PATH);
-    expect(KNIT_ABLES_CARDS[0]?.title).toBe(QUICK_HAND_WARMERS_TITLE);
-    expect(KNIT_ABLES_CARDS[0]?.description).toBe(QUICK_HAND_WARMERS_CARD_COPY);
-    expect(KNIT_ABLES_CARDS[0]?.image).toMatchObject(QUICK_HAND_WARMERS_IMAGES.hero);
+    const card = KNIT_ABLES_CARDS.find((entry) => entry.href === QUICK_HAND_WARMERS_PATH);
+    expect(card?.title).toBe(QUICK_HAND_WARMERS_TITLE);
+    expect(card?.description).toBe(QUICK_HAND_WARMERS_CARD_COPY);
+    expect(card?.image).toMatchObject(QUICK_HAND_WARMERS_IMAGES.hero);
   });
 
   it("introduces the verified no-gore video and builds instructions on the page", () => {
@@ -71,10 +71,20 @@ describe("Quick Hand Warmers page", () => {
     expect(pageSource).not.toContain("hand-warmer-measures");
     expect(QUICK_HAND_WARMERS_MEASUREMENT_FIELDS.map((field) => field.label)).toEqual([
       "Finished hand circumference",
-      "Cast-on to finger edge",
       "Cast-on to thumb opening",
       "Thumb opening length",
+      "Top of thumb opening to finger edge",
+      "Total length",
     ]);
+    expect(QUICK_HAND_WARMERS_MEASUREMENT_FIELDS.find((field) => field.label === "Total length")?.readOnly).toBe(
+      true,
+    );
+    expect(
+      QUICK_HAND_WARMERS_MEASUREMENT_FIELDS.filter((field) => field.label !== "Total length").every(
+        (field) => !field.readOnly,
+      ),
+    ).toBe(true);
+    expect(pageSource).toContain("readonly={measure.readOnly}");
 
     const video = findPublicCatalogVideoByContentId(
       videosPublic as Array<{

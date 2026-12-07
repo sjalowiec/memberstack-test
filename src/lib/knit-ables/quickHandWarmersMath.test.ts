@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { GORED_LOWER_MARKER_CIRCUMFERENCE_FRACTION } from "../patterns/mitten/mittenMath";
 import { MITTEN_SIZING_CHART, mittenSizingRow } from "../patterns/mitten/mittenSizingChart";
 import {
+  GORED_LOWER_MARKER_CIRCUMFERENCE_FRACTION,
   QUICK_HAND_WARMER_DEFAULT_SIZE,
   QUICK_HAND_WARMER_EASE_INCHES,
   QUICK_HAND_WARMER_EXAMPLE_ROWS_PER_4,
@@ -11,10 +11,14 @@ import {
   calculateHandWarmer,
   displayedHandWarmerMeasurements,
   displayedHandWarmerMeasurementsForSize,
+  formatHandWarmerInches,
   formatHandWarmerRowCounter,
+  handWarmerFingerTopFromTotal,
   handWarmerInstructionLines,
   handWarmerMeasurementsFromSizingRow,
   handWarmerPerInchFromSwatch,
+  handWarmerTotalLengthInches,
+  sumHandWarmerInches,
 } from "./quickHandWarmersMath";
 
 describe("Quick Hand Warmers size defaults", () => {
@@ -35,6 +39,10 @@ describe("Quick Hand Warmers size defaults", () => {
       row.cuffLengthInches + row.thumbCircumferenceInches * 0.15,
     );
     expect(precise.thumbOpeningInches).toBe(row.thumbCircumferenceInches / 2);
+    expect(precise.fingerTopInches).toBeCloseTo(
+      precise.fingerEdgeInches - precise.thumbStartInches - precise.thumbOpeningInches,
+      5,
+    );
 
     const shown = displayedHandWarmerMeasurements(row);
     expect(shown).toEqual({
@@ -42,7 +50,9 @@ describe("Quick Hand Warmers size defaults", () => {
       fingerEdgeInches: 6.1,
       thumbStartInches: 2.91,
       thumbOpeningInches: 1.38,
+      fingerTopInches: 1.81,
     });
+    expect(handWarmerTotalLengthInches(shown)).toBe(6.1);
   });
 
   it("keeps every chart size's markers inside a fingerless length", () => {
@@ -51,8 +61,21 @@ describe("Quick Hand Warmers size defaults", () => {
     expect(gauge.rowGaugePerInch).toBe(10);
     for (const row of MITTEN_SIZING_CHART) {
       const measurements = displayedHandWarmerMeasurements(row);
+      const legacyTotal = Number(
+        formatHandWarmerInches(row.cuffLengthInches + row.handLengthInches - row.thumbLengthInches),
+      );
+      expect(measurements.fingerTopInches, row.label).toBe(
+        handWarmerFingerTopFromTotal(
+          legacyTotal,
+          measurements.thumbStartInches,
+          measurements.thumbOpeningInches,
+        ),
+      );
+      expect(handWarmerTotalLengthInches(measurements), row.label).toBe(legacyTotal);
       const result = calculateHandWarmer(measurements, gauge);
       expect(result.ok, row.label).toBe(true);
+      if (!result.ok) continue;
+      expect(result.instructions.totalRows, row.label).toBe(Math.round(legacyTotal * 10));
     }
   });
 });
@@ -112,9 +135,10 @@ describe("Quick Hand Warmers instructions", () => {
     const collided = calculateHandWarmer(
       {
         handCircumferenceInches: 7,
-        fingerEdgeInches: 4,
         thumbStartInches: 1,
         thumbOpeningInches: 0.04,
+        fingerTopInches: 2.96,
+        fingerEdgeInches: 4,
       },
       { stitchGaugePerInch: 7, rowGaugePerInch: 1 },
     );
@@ -126,14 +150,71 @@ describe("Quick Hand Warmers instructions", () => {
     const atBindOff = calculateHandWarmer(
       {
         handCircumferenceInches: 7,
-        fingerEdgeInches: 2,
         thumbStartInches: 1,
         thumbOpeningInches: 1,
+        fingerTopInches: 0.04,
+        fingerEdgeInches: 2.04,
       },
       { stitchGaugePerInch: 7, rowGaugePerInch: 1 },
     );
     expect(atBindOff.ok).toBe(false);
     if (!atBindOff.ok) expect(atBindOff.message).toContain("bind-off");
+
+    const missingTop = calculateHandWarmer(
+      {
+        handCircumferenceInches: 7,
+        thumbStartInches: 1,
+        thumbOpeningInches: 1,
+        fingerTopInches: 0,
+        fingerEdgeInches: 2,
+      },
+      { stitchGaugePerInch: 7, rowGaugePerInch: 1 },
+    );
+    expect(missingTop.ok).toBe(false);
+    if (!missingTop.ok) expect(missingTop.message).toContain("top of thumb");
+  });
+
+  it("changes each section without changing the other two", () => {
+    expect(womanSmall).toBeTruthy();
+    if (!womanSmall) return;
+    const base = calculateHandWarmer(womanSmall, gauge);
+    expect(base.ok).toBe(true);
+    if (!base.ok) return;
+
+    const longerStart = calculateHandWarmer(
+      { ...womanSmall, thumbStartInches: womanSmall.thumbStartInches + 0.5 },
+      gauge,
+    );
+    const longerOpening = calculateHandWarmer(
+      { ...womanSmall, thumbOpeningInches: womanSmall.thumbOpeningInches + 0.5 },
+      gauge,
+    );
+    const longerTop = calculateHandWarmer(
+      { ...womanSmall, fingerTopInches: womanSmall.fingerTopInches + 0.5 },
+      gauge,
+    );
+    expect(longerStart.ok && longerOpening.ok && longerTop.ok).toBe(true);
+    if (!longerStart.ok || !longerOpening.ok || !longerTop.ok) return;
+
+    expect(longerStart.instructions.lowerMarkerRow).not.toBe(base.instructions.lowerMarkerRow);
+    expect(longerStart.instructions.upperMarkerRow).not.toBe(base.instructions.upperMarkerRow);
+    expect(longerStart.instructions.totalRows).toBeGreaterThan(base.instructions.totalRows);
+
+    expect(longerOpening.instructions.lowerMarkerRow).toBe(base.instructions.lowerMarkerRow);
+    expect(longerOpening.instructions.upperMarkerRow).not.toBe(base.instructions.upperMarkerRow);
+    expect(longerOpening.instructions.totalRows).toBeGreaterThan(base.instructions.totalRows);
+
+    expect(longerTop.instructions.lowerMarkerRow).toBe(base.instructions.lowerMarkerRow);
+    expect(longerTop.instructions.upperMarkerRow).toBe(base.instructions.upperMarkerRow);
+    expect(longerTop.instructions.totalRows).toBeGreaterThan(base.instructions.totalRows);
+
+    expect(
+      sumHandWarmerInches([
+        womanSmall.thumbStartInches,
+        womanSmall.thumbOpeningInches,
+        womanSmall.fingerTopInches,
+      ]),
+    ).toBe(womanSmall.fingerEdgeInches);
   });
 });
 

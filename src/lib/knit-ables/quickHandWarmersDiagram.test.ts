@@ -7,7 +7,9 @@ import { handWarmerMarkerFractions, handWarmerMeasurementDiagram } from "./quick
 import {
   calculateHandWarmer,
   displayedHandWarmerMeasurementsForSize,
+  handWarmerFingerTopFromTotal,
   handWarmerPerInchFromSwatch,
+  handWarmerTotalLengthInches,
   QUICK_HAND_WARMER_DEFAULT_SIZE,
   QUICK_HAND_WARMER_EXAMPLE_ROWS_PER_4,
   QUICK_HAND_WARMER_EXAMPLE_STITCHES_PER_4,
@@ -64,11 +66,17 @@ function lineBox(svg: string, marker: string): { length: number } {
 }
 
 function piece(width: number, length: number, thumbStart = 2.5, thumbOpening = 1.5): HandWarmerMeasurements {
+  const fingerTopInches = handWarmerFingerTopFromTotal(length, thumbStart, thumbOpening);
   return {
     handCircumferenceInches: width,
-    fingerEdgeInches: length,
     thumbStartInches: thumbStart,
     thumbOpeningInches: thumbOpening,
+    fingerTopInches,
+    fingerEdgeInches: handWarmerTotalLengthInches({
+      thumbStartInches: thumbStart,
+      thumbOpeningInches: thumbOpening,
+      fingerTopInches,
+    }),
   };
 }
 
@@ -76,9 +84,10 @@ describe("Quick Hand Warmers measurement diagram", () => {
   it("places thumb markers from the size measurements before gauge is entered", () => {
     const measurements = womanSmall();
     const fractions = handWarmerMarkerFractions(measurements, null);
-    expect(fractions?.lower).toBeCloseTo(measurements.thumbStartInches / measurements.fingerEdgeInches, 5);
+    const total = handWarmerTotalLengthInches(measurements);
+    expect(fractions?.lower).toBeCloseTo(measurements.thumbStartInches / total, 5);
     expect(fractions?.upper).toBeCloseTo(
-      (measurements.thumbStartInches + measurements.thumbOpeningInches) / measurements.fingerEdgeInches,
+      (measurements.thumbStartInches + measurements.thumbOpeningInches) / total,
       5,
     );
 
@@ -86,14 +95,16 @@ describe("Quick Hand Warmers measurement diagram", () => {
     expect(diagram.svg).not.toContain("sts");
     expect(diagram.svg).not.toContain("RC ");
     expect(diagram.svg).toContain('data-dimension="hand-circumference"');
-    expect(diagram.svg).toContain('data-dimension="finger-edge"');
+    expect(diagram.svg).toContain('data-dimension="total-length"');
     expect(diagram.svg).toContain('data-thumb-start="true"');
     expect(diagram.svg).toContain('data-thumb-opening="true"');
+    expect(diagram.svg).toContain('data-finger-top="true"');
     expect(diagram.anchors.map((anchor) => anchor.id)).toEqual([
       "hand-circ",
-      "finger-edge",
+      "total-length",
       "thumb-start",
       "thumb-opening",
+      "finger-top",
     ]);
 
     const { yTop, height, yBottom } = bodyBox(diagram.svg);
@@ -184,7 +195,7 @@ describe("Quick Hand Warmers measurement diagram", () => {
     }).svg;
     const body = bodyBox(svg);
     const widthLine = lineBox(svg, 'data-dimension="hand-circumference"');
-    const lengthLine = lineBox(svg, 'data-dimension="finger-edge"');
+    const lengthLine = lineBox(svg, 'data-dimension="total-length"');
     expect(body.width).toBeCloseTo(body.height, 2);
     expect(widthLine.length).toBeCloseTo(lengthLine.length, 2);
     expect(widthLine.length).toBeCloseTo(body.width, 2);
@@ -200,13 +211,15 @@ describe("Quick Hand Warmers measurement diagram", () => {
     const svg = handWarmerMeasurementDiagram({ measurements, instructions: null }).svg;
     const body = bodyBox(svg);
     const widthLine = lineBox(svg, 'data-dimension="hand-circumference"');
-    const lengthLine = lineBox(svg, 'data-dimension="finger-edge"');
+    const lengthLine = lineBox(svg, 'data-dimension="total-length"');
     const thumbStart = lineBox(svg, 'data-thumb-start="true"');
     const thumbOpening = lineBox(svg, 'data-thumb-opening="true"');
+    const fingerTop = lineBox(svg, 'data-finger-top="true"');
     expect(body.width / body.height).toBeCloseTo(9 / 7, 3);
     expect(widthLine.length / lengthLine.length).toBeCloseTo(9 / 7, 3);
     expect(thumbStart.length / lengthLine.length).toBeCloseTo(2.5 / 7, 3);
     expect(thumbOpening.length / lengthLine.length).toBeCloseTo(1.5 / 7, 3);
+    expect(fingerTop.length / lengthLine.length).toBeCloseTo(3 / 7, 3);
     expect(svg).toContain('data-cuff-loop="true"');
   });
 

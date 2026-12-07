@@ -42,6 +42,8 @@ import {
   handWarmerInstructionLines,
   handWarmerPerInchFromSwatch,
   handWarmerSwatchCountIsValid,
+  handWarmerTotalLengthInches,
+  sumHandWarmerInches,
   type HandWarmerInstructions,
   type HandWarmerMeasurements,
 } from "../lib/knit-ables/quickHandWarmersMath";
@@ -50,10 +52,18 @@ type Unit = "in" | "cm";
 
 const MEASUREMENT_IDS = [
   "hand-warmers-hand-circ",
-  "hand-warmers-finger-edge",
   "hand-warmers-thumb-start",
   "hand-warmers-thumb-opening",
+  "hand-warmers-finger-top",
 ] as const;
+
+const SECTION_IDS = [
+  "hand-warmers-thumb-start",
+  "hand-warmers-thumb-opening",
+  "hand-warmers-finger-top",
+] as const;
+
+const TOTAL_LENGTH_ID = "hand-warmers-total-length";
 
 function field(id: string): HTMLInputElement | HTMLSelectElement | null {
   const node = document.getElementById(id);
@@ -85,25 +95,45 @@ function showInches(inches: number, unit: Unit): string {
 }
 
 function readMeasurements(unit: Unit): HandWarmerMeasurements {
+  const thumbStartInches = inchesFromField(input("hand-warmers-thumb-start")?.value ?? "", unit);
+  const thumbOpeningInches = inchesFromField(input("hand-warmers-thumb-opening")?.value ?? "", unit);
+  const fingerTopInches = inchesFromField(input("hand-warmers-finger-top")?.value ?? "", unit);
   return {
     handCircumferenceInches: inchesFromField(input("hand-warmers-hand-circ")?.value ?? "", unit),
-    fingerEdgeInches: inchesFromField(input("hand-warmers-finger-edge")?.value ?? "", unit),
-    thumbStartInches: inchesFromField(input("hand-warmers-thumb-start")?.value ?? "", unit),
-    thumbOpeningInches: inchesFromField(input("hand-warmers-thumb-opening")?.value ?? "", unit),
+    thumbStartInches,
+    thumbOpeningInches,
+    fingerTopInches,
+    fingerEdgeInches: handWarmerTotalLengthInches({
+      thumbStartInches,
+      thumbOpeningInches,
+      fingerTopInches,
+    }),
   };
+}
+
+function paintTotalLength(): void {
+  const node = input(TOTAL_LENGTH_ID);
+  if (!node) return;
+  const parts = SECTION_IDS.map((id) => Number((input(id)?.value ?? "").trim()));
+  if (parts.some((value) => !(value > 0))) {
+    node.value = "";
+    return;
+  }
+  node.value = formatHandWarmerInches(sumHandWarmerInches(parts));
 }
 
 function writeMeasurements(measurements: HandWarmerMeasurements, unit: Unit): void {
   const values: Record<(typeof MEASUREMENT_IDS)[number], number> = {
     "hand-warmers-hand-circ": measurements.handCircumferenceInches,
-    "hand-warmers-finger-edge": measurements.fingerEdgeInches,
     "hand-warmers-thumb-start": measurements.thumbStartInches,
     "hand-warmers-thumb-opening": measurements.thumbOpeningInches,
+    "hand-warmers-finger-top": measurements.fingerTopInches,
   };
   for (const id of MEASUREMENT_IDS) {
     const node = input(id);
     if (node) node.value = showInches(values[id], unit);
   }
+  paintTotalLength();
 }
 
 function paintUnitSuffix(unit: Unit): void {
@@ -115,7 +145,9 @@ function paintUnitSuffix(unit: Unit): void {
 
 function invalidChipId(message: string): (typeof MEASUREMENT_IDS)[number] | null {
   if (message.includes("hand circumference")) return "hand-warmers-hand-circ";
-  if (message.includes("finger-edge")) return "hand-warmers-finger-edge";
+  if (message.includes("top of the thumb") || message.includes("top of thumb")) {
+    return "hand-warmers-finger-top";
+  }
   if (message.includes("cast-on to thumb")) return "hand-warmers-thumb-start";
   if (message.includes("lower thumb")) return "hand-warmers-thumb-start";
   if (message.includes("thumb opening") || message.includes("thumb markers") || message.includes("upper thumb")) {
@@ -234,6 +266,7 @@ function paintPrintFacts(snapshot: QuickHandWarmersSnapshot | null): void {
 function render(): void {
   const output = document.getElementById("hand-warmers-instructions");
   if (!output) return;
+  paintTotalLength();
   const unit = readUnit();
   const measurements = readMeasurements(unit);
   const stitchRaw = Number(input("hand-warmers-stitch-gauge")?.value ?? "");

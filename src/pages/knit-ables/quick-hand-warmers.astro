@@ -141,7 +141,10 @@ const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate 
               <div class="hand-warmer-sheet__canvas" data-hand-warmer-diagram></div>
               {QUICK_HAND_WARMERS_MEASUREMENT_FIELDS.map((measure) => (
                 <label
-                  class="measurement-chip hand-warmer-chip"
+                  class:list={[
+                    "measurement-chip hand-warmer-chip",
+                    measure.readOnly && "hand-warmer-chip--readonly",
+                  ]}
                   data-hand-warmer-chip={measure.chip}
                   for={measure.id}
                 >
@@ -154,6 +157,9 @@ const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate 
                       type="text"
                       inputmode="decimal"
                       autocomplete="off"
+                      readonly={measure.readOnly}
+                      aria-readonly={measure.readOnly ? "true" : undefined}
+                      tabindex={measure.readOnly ? -1 : undefined}
                       aria-label={measure.hint ? `${measure.label}. ${measure.hint}` : measure.label}
                       data-testid={measure.id}
                     />
@@ -373,8 +379,22 @@ const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate 
     cursor: text;
   }
 
-  .hand-warmer-chip[data-hand-warmer-chip="hand-circ"] {
+  .hand-warmer-chip[data-hand-warmer-chip="hand-circ"],
+  .hand-warmer-chip[data-hand-warmer-chip="finger-top"] {
     max-width: 13rem;
+  }
+
+  .hand-warmer-chip--readonly {
+    cursor: default;
+  }
+
+  .hand-warmer-chip--readonly .measurement-chip__value {
+    background: #fff;
+    border-style: dashed;
+  }
+
+  .hand-warmer-chip--readonly .measurement-input {
+    cursor: default;
   }
 
   .hand-warmer-chip__lab,

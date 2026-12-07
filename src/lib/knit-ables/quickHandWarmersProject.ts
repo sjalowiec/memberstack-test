@@ -6,6 +6,8 @@
 import type { SaveCustomPatternProjectRequest } from "../patterns/customPatternProjectTypes";
 import { isQuickHandWarmersPattern } from "../patterns/patternSystemId";
 import {
+  handWarmerFingerTopFromTotal,
+  handWarmerTotalLengthInches,
   type HandWarmerMeasurements,
 } from "./quickHandWarmersMath";
 
@@ -52,23 +54,43 @@ function measurementsFrom(value: unknown): HandWarmerMeasurements | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const record = value as Record<string, unknown>;
   const handCircumferenceInches = positive(record.handCircumferenceInches);
-  const fingerEdgeInches = positive(record.fingerEdgeInches);
   const thumbStartInches = positive(record.thumbStartInches);
   const thumbOpeningInches = positive(record.thumbOpeningInches);
-  if (
-    handCircumferenceInches === null ||
-    fingerEdgeInches === null ||
-    thumbStartInches === null ||
-    thumbOpeningInches === null
-  ) {
+  if (handCircumferenceInches === null || thumbStartInches === null || thumbOpeningInches === null) {
     return null;
   }
+  const hasFingerTop = Object.prototype.hasOwnProperty.call(record, "fingerTopInches");
+  const fingerTopInches = hasFingerTop
+    ? positive(record.fingerTopInches)
+    : derivedFingerTop(record.fingerEdgeInches, thumbStartInches, thumbOpeningInches);
+  if (fingerTopInches === null) return null;
   return {
     handCircumferenceInches,
+    thumbStartInches,
+    thumbOpeningInches,
+    fingerTopInches,
+    fingerEdgeInches: handWarmerTotalLengthInches({
+      thumbStartInches,
+      thumbOpeningInches,
+      fingerTopInches,
+    }),
+  };
+}
+
+/** Older saves stored only the total. Section 3 is that total minus the first two sections. */
+function derivedFingerTop(
+  total: unknown,
+  thumbStartInches: number,
+  thumbOpeningInches: number,
+): number | null {
+  const fingerEdgeInches = positive(total);
+  if (fingerEdgeInches === null) return null;
+  const fingerTopInches = handWarmerFingerTopFromTotal(
     fingerEdgeInches,
     thumbStartInches,
     thumbOpeningInches,
-  };
+  );
+  return fingerTopInches > 0 ? fingerTopInches : null;
 }
 
 export function quickHandWarmersSnapshotFromPattern(pattern: unknown): QuickHandWarmersSnapshot | null {
