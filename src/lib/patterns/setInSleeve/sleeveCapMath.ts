@@ -10,8 +10,11 @@
  * Armhole rows = round(depth × row gauge). Straight rows are what remain after
  * the bind-off rows and the every-other-row decreases.
  *
- * Top-of-cap width = finished upper arm ÷ 4 − ¼ inch.
- * Upper slope = 1 inch wide and about ½ inch tall.
+ * The sewn armhole edge runs from the underarm to the shoulder seam.
+ * Rows after that seam are shoulder or neckline shaping and are not part of the sleeve seam.
+ * Crown width = 6/7 inch. Both rounded trials bound off 6 stitches at 7 stitches per inch.
+ * That width is converted to an even stitch count at the selected gauge.
+ * Upper slope = 1 inch wide and about ½ inch tall, so the cap rounds into the short crown.
  * Working-cap height = √(remaining seam² − remaining width²).
  * The curve is divided into lower, middle, and upper decrease zones.
  */
@@ -33,8 +36,11 @@ import {
   sleevelessBackHalfStitchesFromCircumference,
 } from "../sleevelessBodyStitchMath";
 
-export const TOP_OF_CAP_WIDTH_DIVISOR = 4;
-export const TOP_OF_CAP_WIDTH_REDUCTION_INCHES = 0.25;
+/**
+ * Short crown. Both rounded trials bound off 6 stitches at 7 stitches per inch.
+ * The crown stays this width instead of growing with the upper arm.
+ */
+export const TOP_OF_CAP_WIDTH_INCHES = 6 / 7;
 export const UPPER_SLOPE_WIDTH_INCHES = 1;
 export const UPPER_SLOPE_HEIGHT_INCHES = 0.5;
 /** Rows used by one bind-off action, one row on each side. */
@@ -81,6 +87,12 @@ export type SetInSleeveCapInput = {
   fit?: string;
   stitchesPerInch: number;
   rowsPerInch: number;
+  /**
+   * Straight rows from the end of the armhole decreases to the shoulder seam.
+   * Rows beyond that seam are shoulder or neckline shaping and are left out of
+   * the sleeve seam. Omit this to use the full armhole straight-row budget.
+   */
+  sewingStraightRows?: number;
 };
 
 /** One paired decrease instruction: remove the same stitches at both edges. */
@@ -161,6 +173,8 @@ export type SetInSleeveCapSuccess = {
     decreaseStitchesEachSide: number;
     decreaseRows: number;
     straightRows: number;
+    /** Straight rows actually sewn to the sleeve, ending at the shoulder seam. */
+    sewingStraightRows: number;
     bodyStitchesAtUnderarm: number;
     bodyStitchesAtShoulder: number;
     edgeInches: number;
@@ -234,6 +248,14 @@ export type SetInSleeveCapSuccess = {
     upperCapInches: number;
     upperSlopeInches: number;
     halfTopBindOffInches: number;
+    /**
+     * Present for a split back. Each piece is the edge actually sewn to the sleeve.
+     * The sleeve edge is the knitted cap edge that joins that piece.
+     */
+    sewingEdges?: {
+      front: SetInSleeveSewingEdge;
+      back: SetInSleeveSewingEdge;
+    };
   };
   phases: SleeveCapPhase[];
 };
@@ -246,11 +268,14 @@ export type SetInSleeveCapFailure = {
 
 export type SetInSleeveCapResult = SetInSleeveCapSuccess | SetInSleeveCapFailure;
 
-/** Finished top-of-cap width: upper arm ÷ 4, minus ¼ inch. */
-export function topOfCapWidthInches(finishedUpperArmInches: number): number {
-  return (
-    finishedUpperArmInches / TOP_OF_CAP_WIDTH_DIVISOR - TOP_OF_CAP_WIDTH_REDUCTION_INCHES
-  );
+/** Finished crown width in inches. The same width is used for every adult size. */
+export function topOfCapWidthInches(): number {
+  return TOP_OF_CAP_WIDTH_INCHES;
+}
+
+/** Even stitch count for the crown at this gauge. */
+export function topOfCapStitches(stitchesPerInch: number): number {
+  return nearestEvenStitchCount(TOP_OF_CAP_WIDTH_INCHES * stitchesPerInch);
 }
 
 /**
@@ -278,6 +303,81 @@ function nearestEvenStitchCount(stitches: number): number {
 
 function inches(n: number): string {
   return `${n.toFixed(2)} in`;
+}
+
+export type SetInSleeveSewingEdge = {
+  straightRows: number;
+  armholeEdgeInches: number;
+  sleeveCapEdgeInches: number;
+  /** Sleeve-cap edge minus this piece's armhole edge. */
+  differenceInches: number;
+  withinTolerance: boolean;
+};
+
+/**
+ * Armhole length sewn to one sleeve edge.
+ * Bind-offs are stitch width. Decreases are the hypotenuse. Straight rows are the rows
+ * before the shoulder seam, divided by the row gauge.
+ */
+export function setInArmholeSewingEdgeInches(args: {
+  underarmBindOffInches: number;
+  stairStepInches: number;
+  decreaseEdgeInches: number;
+  straightRows: number;
+  rowsPerInch: number;
+}): number {
+  return (
+    args.underarmBindOffInches +
+    args.stairStepInches +
+    args.decreaseEdgeInches +
+    args.straightRows / args.rowsPerInch
+  );
+}
+
+/** Compare one knitted sleeve-cap edge with the front sewing edge and the back sewing edge. */
+export function compareSetInSleeveSewingEdges(args: {
+  underarmBindOffInches: number;
+  stairStepInches: number;
+  decreaseEdgeInches: number;
+  rowsPerInch: number;
+  sleeveCapEdgeInches: number;
+  toleranceInches: number;
+  frontStraightRows: number;
+  backStraightRows: number;
+}): {
+  front: SetInSleeveSewingEdge;
+  back: SetInSleeveSewingEdge;
+  withinTolerance: boolean;
+  message: string;
+} {
+  const edge = (straightRows: number): SetInSleeveSewingEdge => {
+    const armholeEdgeInches = setInArmholeSewingEdgeInches({
+      underarmBindOffInches: args.underarmBindOffInches,
+      stairStepInches: args.stairStepInches,
+      decreaseEdgeInches: args.decreaseEdgeInches,
+      straightRows,
+      rowsPerInch: args.rowsPerInch,
+    });
+    const differenceInches = args.sleeveCapEdgeInches - armholeEdgeInches;
+    return {
+      straightRows,
+      armholeEdgeInches,
+      sleeveCapEdgeInches: args.sleeveCapEdgeInches,
+      differenceInches,
+      withinTolerance: Math.abs(differenceInches) <= args.toleranceInches + 1e-9,
+    };
+  };
+  const front = edge(args.frontStraightRows);
+  const back = edge(args.backStraightRows);
+  const withinTolerance = front.withinTolerance && back.withinTolerance;
+  const place = (side: "front" | "back", sewing: SetInSleeveSewingEdge) =>
+    `The ${side} pair is ${sewing.withinTolerance ? "within" : "outside"} that limit.`;
+  return {
+    front,
+    back,
+    withinTolerance,
+    message: `The front armhole sewing edge is ${inches(front.armholeEdgeInches)} and its sleeve-cap edge is ${inches(front.sleeveCapEdgeInches)}. The back armhole sewing edge is ${inches(back.armholeEdgeInches)} and its sleeve-cap edge is ${inches(back.sleeveCapEdgeInches)}. The match limit is ${inches(args.toleranceInches)}. ${place("front", front)} ${place("back", back)}`,
+  };
 }
 
 function middleIsSlower(
@@ -517,6 +617,22 @@ export function calculateSetInSleeveCap(input: SetInSleeveCapInput): SetInSleeve
   if (!armhole.ok) return armhole;
 
   const straightRows = armhole.straightRows;
+  let sewingStraightRows = straightRows;
+  if (input.sewingStraightRows !== undefined) {
+    if (!Number.isInteger(input.sewingStraightRows) || input.sewingStraightRows < 0) {
+      return fail(
+        "armhole-shaping",
+        "The sewn armhole edge needs a whole number of straight rows, zero or more.",
+      );
+    }
+    if (input.sewingStraightRows > straightRows) {
+      return fail(
+        "armhole-shaping",
+        `The shoulder seam leaves ${input.sewingStraightRows} straight rows, and the armhole budget has only ${straightRows}.`,
+      );
+    }
+    sewingStraightRows = input.sewingStraightRows;
+  }
   const bindOffStitchesEachSide = armhole.initialBindOffStitchesEachSide;
   const stairStepBindOffsEachSide = armhole.stairStepBindOffsEachSide;
   const matchedBindOffStitchesEachSide = armhole.matchedBindOffStitchesEachSide;
@@ -531,18 +647,18 @@ export function calculateSetInSleeveCap(input: SetInSleeveCapInput): SetInSleeve
           stitchesPerInch,
           rowsPerInch,
         );
-  const straightEdgeInches = straightRows / rowsPerInch;
+  const straightEdgeInches = sewingStraightRows / rowsPerInch;
   const armholeEdgeInches =
     underarmBindOffInches + stairStepInches + decreaseEdgeInches + straightEdgeInches;
 
-  const topWidthInches = topOfCapWidthInches(finishedUpperArmInches);
+  const topWidthInches = topOfCapWidthInches();
+  const topStitches = topOfCapStitches(stitchesPerInch);
   if (!(topWidthInches > 0)) {
     return fail(
       "top-width",
       `Finished upper arm ${inches(finishedUpperArmInches)} makes the top of the cap ${inches(topWidthInches)}. The top width has to be greater than zero.`,
     );
   }
-  const topStitches = nearestEvenStitchCount(topWidthInches * stitchesPerInch);
   if (topStitches < 2) {
     return fail(
       "top-width",
@@ -550,90 +666,136 @@ export function calculateSetInSleeveCap(input: SetInSleeveCapInput): SetInSleeve
     );
   }
 
-  const slopeStitchesEachSide = Math.round(UPPER_SLOPE_WIDTH_INCHES * stitchesPerInch);
+  const minimumSlopeStitches = Math.round(UPPER_SLOPE_WIDTH_INCHES * stitchesPerInch);
   const slopeRows = upperSlopeRows(rowsPerInch);
-  if (slopeStitchesEachSide < 1 || slopeRows < 2) {
+  if (minimumSlopeStitches < 1 || slopeRows < 2) {
     return fail(
       "upper-slope",
       "The 1-inch upper slope does not cover a whole stitch and a pair of rows at this gauge.",
     );
   }
-  const slopePairCount = slopeRows / 2;
-  const slopeAmounts = ascendingSlopeSteps(slopeStitchesEachSide, slopePairCount);
-  const slopeSteps: UpperSlopeStep[] = slopeAmounts.map((stitchesEachSide) => ({
-    stitchesEachSide,
-    rows: 2,
-  }));
-  const slopePlainRows = slopeRows - slopeSteps.length * 2;
-  if (
-    slopePlainRows < 0 ||
-    slopeSteps.reduce((sum, step) => sum + step.stitchesEachSide, 0) !== slopeStitchesEachSide
-  ) {
-    return fail(
-      "upper-slope",
-      "The upper slope could not be divided into whole-stitch decreases over about ½ inch.",
-    );
-  }
-
-  const slopeWidthInches = slopeStitchesEachSide / stitchesPerInch;
-  const slopeHeightInches = slopeRows / rowsPerInch;
-  const slopeEdgeInches = Math.hypot(slopeWidthInches, slopeHeightInches);
-  const slopeKnittedEdgeInches =
-    slopeSteps.reduce(
-      (sum, step) => sum + Math.hypot(step.stitchesEachSide / stitchesPerInch, step.rows / rowsPerInch),
-      0,
-    ) + slopePlainRows / rowsPerInch;
   const halfTopBindOffInches = topStitches / stitchesPerInch / 2;
-
-  const workingStitchesEachSide =
-    upperArmStitches / 2 -
-    matchedBindOffStitchesEachSide -
-    slopeStitchesEachSide -
-    topStitches / 2;
-  if (!Number.isInteger(workingStitchesEachSide) || workingStitchesEachSide < 3) {
+  const maxSlopeStitches =
+    upperArmStitches / 2 - matchedBindOffStitchesEachSide - topStitches / 2 - 3;
+  if (!Number.isInteger(maxSlopeStitches) || maxSlopeStitches < minimumSlopeStitches) {
     return fail(
       "working-width",
-      `The sleeve is ${upperArmStitches} stitches wide. After the armhole bind-offs (${matchedBindOffStitchesEachSide} each side), the 1-inch upper slope (${slopeStitchesEachSide} each side), and the top of the cap (${topStitches} stitches), ${workingStitchesEachSide} stitches remain on each side for the curve. The curve needs at least 3 stitches on each side.`,
+      `The sleeve is ${upperArmStitches} stitches wide. After the armhole bind-offs (${matchedBindOffStitchesEachSide} each side), the 1-inch upper slope (${minimumSlopeStitches} each side), and the top of the cap (${topStitches} stitches), ${maxSlopeStitches} stitches remain on each side for the curve. The curve needs at least 3 stitches on each side.`,
     );
   }
 
-  const workingWidthInches = workingStitchesEachSide / stitchesPerInch;
-  const workingSeamInches =
-    armholeEdgeInches - underarmBindOffInches - stairStepInches - slopeEdgeInches - halfTopBindOffInches;
-  const heightSquared = workingSeamInches * workingSeamInches - workingWidthInches * workingWidthInches;
-  if (!(workingSeamInches > workingWidthInches) || !(heightSquared > 0)) {
-    return fail(
-      "impossible-geometry",
-      `The armhole edge left for the curved cap is ${inches(Math.max(0, workingSeamInches))}, and that curve has to cover ${inches(workingWidthInches)} of width. The seam is not long enough to form a sleeve cap.`,
-    );
-  }
+  /**
+   * The slope starts at 1 inch. If that leaves more single decreases than rows,
+   * extra stitches move into the slope so the cap can be knitted and still
+   * rounds into the short crown. The narrowest slope that fits is used.
+   */
+  const solveCurve = (slopeStitchesEachSide: number) => {
+    const slopeAmounts = ascendingSlopeSteps(slopeStitchesEachSide, slopeRows / 2);
+    const slopeSteps: UpperSlopeStep[] = slopeAmounts.map((stitchesEachSide) => ({
+      stitchesEachSide,
+      rows: 2 as const,
+    }));
+    const slopePlainRows = slopeRows - slopeSteps.length * 2;
+    if (
+      slopePlainRows < 0 ||
+      slopeSteps.reduce((sum, step) => sum + step.stitchesEachSide, 0) !== slopeStitchesEachSide
+    ) {
+      return null;
+    }
+    const workingStitchesEachSide =
+      upperArmStitches / 2 -
+      matchedBindOffStitchesEachSide -
+      slopeStitchesEachSide -
+      topStitches / 2;
+    if (!Number.isInteger(workingStitchesEachSide) || workingStitchesEachSide < 3) return null;
+    const slopeWidthInches = slopeStitchesEachSide / stitchesPerInch;
+    const slopeEdgeInches = Math.hypot(slopeWidthInches, slopeRows / rowsPerInch);
+    const slopeKnittedEdgeInches =
+      slopeSteps.reduce(
+        (sum, step) =>
+          sum + Math.hypot(step.stitchesEachSide / stitchesPerInch, step.rows / rowsPerInch),
+        0,
+      ) +
+      slopePlainRows / rowsPerInch;
+    const workingWidthInches = workingStitchesEachSide / stitchesPerInch;
+    const workingSeamInches =
+      armholeEdgeInches - underarmBindOffInches - stairStepInches - slopeEdgeInches - halfTopBindOffInches;
+    const heightSquared =
+      workingSeamInches * workingSeamInches - workingWidthInches * workingWidthInches;
+    if (!(workingSeamInches > workingWidthInches) || !(heightSquared > 0)) return null;
+    const geometricHeightInches = Math.sqrt(heightSquared);
+    const workingRows = Math.round(geometricHeightInches * rowsPerInch);
+    if (workingRows < 4) return null;
+    const split = splitWorkingCap(workingStitchesEachSide, workingRows);
+    if (!split) return null;
+    const lowerSteps = pairedDecreaseSteps(split.lowerRows, split.lowerStitches);
+    const middleSteps = pairedDecreaseSteps(split.middleRows, split.middleStitches);
+    const upperSteps = pairedDecreaseSteps(split.upperRows, split.upperStitches);
+    if (!lowerSteps || !middleSteps || !upperSteps) return null;
+    return {
+      slopeStitchesEachSide,
+      slopeSteps,
+      slopePlainRows,
+      slopeWidthInches,
+      slopeEdgeInches,
+      slopeKnittedEdgeInches,
+      workingStitchesEachSide,
+      workingWidthInches,
+      workingSeamInches,
+      geometricHeightInches,
+      workingRows,
+      split,
+      lowerSteps,
+      middleSteps,
+      upperSteps,
+    };
+  };
 
-  const geometricHeightInches = Math.sqrt(heightSquared);
-  const workingRows = Math.round(geometricHeightInches * rowsPerInch);
-  if (workingRows < 4) {
-    return fail(
-      "impossible-geometry",
-      `The curved cap is only ${inches(geometricHeightInches)} tall (${workingRows} rows). It needs at least 4 rows so the lower, middle, and upper sections can each be knitted.`,
-    );
+  let curve: ReturnType<typeof solveCurve> = null;
+  for (let slopeStitches = minimumSlopeStitches; slopeStitches <= maxSlopeStitches; slopeStitches += 1) {
+    curve = solveCurve(slopeStitches);
+    if (curve) break;
   }
-
-  const split = splitWorkingCap(workingStitchesEachSide, workingRows);
-  if (!split) {
+  if (!curve) {
+    const minimum = solveCurve(minimumSlopeStitches);
+    if (!minimum) {
+      const trialWidth =
+        (upperArmStitches / 2 -
+          matchedBindOffStitchesEachSide -
+          minimumSlopeStitches -
+          topStitches / 2) /
+        stitchesPerInch;
+      return fail(
+        "impossible-geometry",
+        `The armhole edge left for the curved cap cannot cover ${inches(Math.max(0, trialWidth))} of width, even after moving decreases into the upper slope. The seam is not long enough to form a sleeve cap.`,
+      );
+    }
+  }
+  if (!curve) {
     return fail(
       "zone-shaping",
-      `The curved cap needs ${workingStitchesEachSide} decreases on each side over ${workingRows} rows. No faster / slower / faster division fits those decreases into those rows.`,
+      "The curved cap's decreases could not be scheduled in whole stitches, even after moving extra decreases into the upper slope.",
     );
   }
 
-  const lowerSteps = pairedDecreaseSteps(split.lowerRows, split.lowerStitches);
-  const middleSteps = pairedDecreaseSteps(split.middleRows, split.middleStitches);
-  const upperSteps = pairedDecreaseSteps(split.upperRows, split.upperStitches);
-  if (!lowerSteps || !middleSteps || !upperSteps) {
-    return fail(
-      "decrease-schedule",
-      `The curved cap's ${workingStitchesEachSide} decreases on each side could not be scheduled across ${workingRows} rows in whole stitches.`,
-    );
-  }
+  const {
+    slopeStitchesEachSide,
+    slopeSteps,
+    slopePlainRows,
+    slopeWidthInches,
+    slopeEdgeInches,
+    slopeKnittedEdgeInches,
+    workingStitchesEachSide,
+    workingWidthInches,
+    workingSeamInches,
+    geometricHeightInches,
+    workingRows,
+    split,
+    lowerSteps,
+    middleSteps,
+    upperSteps,
+  } = curve;
+  const slopeHeightInches = slopeRows / rowsPerInch;
 
   const zones = {
     lower: {
@@ -766,6 +928,7 @@ export function calculateSetInSleeveCap(input: SetInSleeveCapInput): SetInSleeve
     armhole.decreaseStitchesEachSide,
     armhole.decreaseRows,
     straightRows,
+    sewingStraightRows,
     bodyStitchesAtUnderarm,
     bodyStitchesAtShoulder,
     upperArmStitches,
@@ -808,6 +971,7 @@ export function calculateSetInSleeveCap(input: SetInSleeveCapInput): SetInSleeve
       decreaseStitchesEachSide: armhole.decreaseStitchesEachSide,
       decreaseRows: armhole.decreaseRows,
       straightRows,
+      sewingStraightRows,
       bodyStitchesAtUnderarm,
       bodyStitchesAtShoulder,
       edgeInches: armholeEdgeInches,

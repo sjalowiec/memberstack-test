@@ -121,6 +121,21 @@ function openingToken(point: InnerPoint | undefined): string {
 }
 
 /**
+ * Straight armhole rows that are still the sleeve seam.
+ * Counting starts when the armhole decreases end and stops at the first shoulder bind-off.
+ * With no shoulder point, the whole straight-row budget remains the seam.
+ */
+export function setInStraightRowsUntilShoulder(args: {
+  straightRowBudget: number;
+  shapingEndLocalRc: number;
+  shoulderStartLocalRc?: number;
+}): number {
+  const budget = Math.max(0, Math.round(args.straightRowBudget));
+  if (args.shoulderStartLocalRc === undefined || !Number.isFinite(args.shoulderStartLocalRc)) return budget;
+  return Math.max(0, Math.floor(args.shoulderStartLocalRc) - Math.floor(args.shapingEndLocalRc));
+}
+
+/**
  * Set-in center-seam round halves are drawn on the cardigan-front silhouette.
  * Neck, shoulder, and straight-row tokens come from this half's timeline.
  * V-neck halves keep the V-neck diagram.
@@ -160,11 +175,49 @@ export function setInCenterSeamHalfNotation(
       shoulderPoints.map((point) => ({ ...point, kind: "bindOffOrHold" as const })),
     ),
     ...(shoulderStartLocalRc !== undefined ? { shoulderStartLocalRc } : {}),
-    armholeStraightRows:
-      shoulderStartLocalRc !== undefined
-        ? Math.max(0, shoulderStartLocalRc - shapingEnd)
-        : plan.straightRows,
+    armholeStraightRows: setInStraightRowsUntilShoulder({
+      straightRowBudget: plan.straightRows,
+      shapingEndLocalRc: shapingEnd,
+      shoulderStartLocalRc,
+    }),
   };
+}
+
+/**
+ * Armhole RC of the first shoulder bind-off.
+ * The neck window ends at the armhole depth. Shoulder bind-offs sit at the end of
+ * that window, on the armhole carriage side, which is an even armhole RC.
+ */
+export function setInShoulderLocalRc(args: {
+  armholeTotalRows: number;
+  backNeckDepthRows: number;
+  shoulderBindoffRows: number;
+}): number {
+  const totalRows = Math.max(0, Math.round(args.armholeTotalRows));
+  const neckRows = Math.max(0, Math.round(args.backNeckDepthRows));
+  const shoulderRows = Math.max(1, Math.round(args.shoulderBindoffRows));
+  const neckStartLocal = totalRows + 1 - neckRows;
+  const workRows = Math.max(0, neckRows - 1);
+  const placementRows = Math.min(shoulderRows, workRows);
+  const startIndex = workRows - placementRows;
+  let shoulderLocal = neckStartLocal + 1 + startIndex;
+  if (shoulderLocal % 2 !== 0) shoulderLocal -= 1;
+  return Math.max(0, shoulderLocal);
+}
+
+/** Straight rows sewn to the sleeve: after the armhole decreases, and before the shoulder seam. */
+export function setInArmholeSewingStraightRows(args: {
+  straightRowBudget: number;
+  shapingEndLocalRc: number;
+  armholeTotalRows: number;
+  backNeckDepthRows: number;
+  shoulderBindoffRows: number;
+}): number {
+  return setInStraightRowsUntilShoulder({
+    straightRowBudget: args.straightRowBudget,
+    shapingEndLocalRc: args.shapingEndLocalRc,
+    shoulderStartLocalRc: setInShoulderLocalRc(args),
+  });
 }
 
 /** Replace only the trailing straight-row token. Bind-offs and decreases stay as calculated. */
