@@ -640,14 +640,21 @@ const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate 
     font-weight: 650;
   }
 
-  .hand-warmer-instructions :global(a.pattern-video-modal-link) {
+  .hand-warmer-instructions :global(button.pattern-video-modal-link) {
+    display: inline;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
     color: var(--kbm-green, #52682d);
+    font: inherit;
     font-weight: 700;
+    text-decoration: underline;
     text-underline-offset: 2px;
     cursor: pointer;
   }
 
-  .hand-warmer-instructions :global(a.pattern-video-modal-link i) {
+  .hand-warmer-instructions :global(button.pattern-video-modal-link i) {
     margin-right: 0.2rem;
     font-size: 0.78em;
   }
@@ -908,7 +915,8 @@ const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate 
       page-break-inside: avoid;
     }
 
-    .hand-warmer-guard {
+    .hand-warmer-guard,
+    .hand-warmer-instructions :global(button.pattern-video-modal-link i) {
       display: none !important;
     }
   }

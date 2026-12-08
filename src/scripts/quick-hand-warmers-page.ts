@@ -354,78 +354,6 @@ function render(): void {
   hydrateGlossaryTooltipPlaceholders(output);
 }
 
-function ensureHandWarmerVideoModal(): HTMLElement {
-  const existing = document.querySelector("[data-sleeveless-video-modal]");
-  if (existing instanceof HTMLElement) return existing;
-
-  const modal = document.createElement("div");
-  modal.className = "sleeveless-diagram-modal";
-  modal.hidden = true;
-  modal.setAttribute("data-sleeveless-video-modal", "");
-  modal.setAttribute("role", "dialog");
-  modal.setAttribute("aria-modal", "true");
-  modal.setAttribute("aria-label", "Video tutorial");
-  modal.innerHTML = `
-    <div class="sleeveless-diagram-modal__dialog" data-sleeveless-video-dialog>
-      <button type="button" class="sleeveless-diagram-modal__close" data-sleeveless-video-close aria-label="Close video tutorial">X</button>
-      <div class="sleeveless-diagram-modal__content" data-sleeveless-video-content></div>
-    </div>
-  `;
-  document.body.appendChild(modal);
-  modal.addEventListener("click", (event) => {
-    const target = event.target;
-    if (!(target instanceof Element)) return;
-    if (target.closest("[data-sleeveless-video-close]")) {
-      closeHandWarmerVideoModal();
-      return;
-    }
-    if (!target.closest("[data-sleeveless-video-dialog]")) closeHandWarmerVideoModal();
-  });
-  return modal;
-}
-
-function closeHandWarmerVideoModal(): void {
-  const modal = document.querySelector("[data-sleeveless-video-modal]");
-  if (!(modal instanceof HTMLElement)) return;
-  const content = modal.querySelector("[data-sleeveless-video-content]");
-  if (content) content.replaceChildren();
-  modal.hidden = true;
-  document.body.classList.remove("sleeveless-diagram-modal-open");
-}
-
-function openHandWarmerVideoModal(contentId: string): void {
-  const modal = ensureHandWarmerVideoModal();
-  const content = modal.querySelector("[data-sleeveless-video-content]");
-  if (!(content instanceof HTMLElement)) return;
-  const frame = document.createElement("iframe");
-  frame.title = "Video tutorial";
-  frame.src = `/pages/videos/modal/${encodeURIComponent(contentId)}`;
-  frame.setAttribute("allow", "autoplay; fullscreen; picture-in-picture");
-  frame.setAttribute("allowfullscreen", "");
-  content.replaceChildren(frame);
-  modal.hidden = false;
-  document.body.classList.add("sleeveless-diagram-modal-open");
-  const close = modal.querySelector("[data-sleeveless-video-close]");
-  if (close instanceof HTMLButtonElement) close.focus();
-}
-
-function bindHandWarmerTechniqueVideos(root: HTMLElement): void {
-  root.addEventListener("click", (event) => {
-    const target = event.target;
-    if (!(target instanceof Element)) return;
-    const link = target.closest("a.pattern-video-modal-link[data-video-id]");
-    if (!(link instanceof HTMLAnchorElement) || !root.contains(link)) return;
-    const contentId = link.getAttribute("data-content-id")?.trim() || link.getAttribute("data-video-id")?.trim();
-    if (!contentId || !/^\d+$/.test(contentId)) return;
-    event.preventDefault();
-    openHandWarmerVideoModal(contentId);
-  });
-  document.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape") return;
-    closeHandWarmerVideoModal();
-  });
-}
-
 function applySize(size: string, unit: Unit): void {
   const measurements = displayedHandWarmerMeasurementsForSize(size);
   if (!measurements) return;
@@ -678,7 +606,6 @@ export function initQuickHandWarmersPage(): void {
     applySize(size.value, unit);
     paintUnitSuffix(unit);
   }
-  bindHandWarmerTechniqueVideos(root);
   root.querySelector("[data-hand-warmer-print]")?.addEventListener("click", () => {
     printHandWarmers();
   });

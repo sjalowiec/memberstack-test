@@ -1,11 +1,15 @@
-import { buildGlossaryTooltipPlaceholderHtml } from "../glossary/glossaryTooltipPrint";
+import {
+  buildGlossaryTooltipPlaceholderHtml,
+  PLACE_MARKER_GLOSSARY_ID,
+} from "../glossary/glossaryTooltipPrint";
+import { sleevelessHelpVideoFromCatalog } from "../patterns/sleevelessCatalogHelpVideo";
 
-/** E-Wrap Cast On. Public catalog row. */
+/** E-Wrap Cast On, catalog content_id 206. */
 export const HAND_WARMER_CAST_ON_VIDEO_ID = "206";
-/** Favorite Bind off. Catalog access is still member until it is marked free. */
+/** Favorite Bind off, catalog content_id 812. */
 export const HAND_WARMER_BIND_OFF_VIDEO_ID = "812";
-/** "Marker" — "Place a marker to make seaming easier". */
-export const HAND_WARMER_PLACE_MARKER_GLOSSARY_ID = 1779219555295;
+/** Same "Place marker" entry the other pattern instructions open. */
+export const HAND_WARMER_PLACE_MARKER_GLOSSARY_ID = PLACE_MARKER_GLOSSARY_ID;
 
 const PLACE_MARKER = "Place a marker";
 
@@ -17,11 +21,23 @@ function escapeHtml(value: string): string {
     .replaceAll('"', "&quot;");
 }
 
+/**
+ * Inline instruction control for the site-wide KinCatalogVideoModal.
+ * The modal plays `data-vimeo-id` directly, so a signed-out knitter can watch.
+ * `data-vimeo-defer` keeps the Vimeo player script from replacing this button.
+ */
 function techniqueVideoLink(contentId: string, label: string): string {
-  const id = escapeHtml(contentId);
+  const video = sleevelessHelpVideoFromCatalog(contentId);
+  const visible = escapeHtml(label);
+  if (!video) return visible;
   return (
-    `<a href="/pages/videos/modal/${id}" class="pattern-video-modal-link no-print" data-video-id="${id}" data-content-id="${id}">` +
-    `<i class="fa-solid fa-play" aria-hidden="true"></i> ${escapeHtml(label)}</a>`
+    `<button type="button" class="kbm-kin-catalog-video pattern-video-modal-link"` +
+    ` data-vimeo-id="${escapeHtml(video.id)}"` +
+    ` data-video-title="${escapeHtml(video.title)}"` +
+    ` data-content-id="${escapeHtml(contentId)}"` +
+    ` data-vimeo-defer` +
+    ` aria-haspopup="dialog">` +
+    `<i class="fa-solid fa-play" aria-hidden="true"></i> ${visible}</button>`
   );
 }
 
