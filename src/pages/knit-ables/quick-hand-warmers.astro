@@ -299,13 +299,14 @@ const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate 
   .knit-able-hero {
     display: flex;
     flex-direction: column;
+    align-items: flex-start;
     gap: 1rem;
     min-width: 0;
   }
 
   .knit-able-hero__intro {
     min-width: 0;
-    max-width: 40rem;
+    max-width: none;
   }
 
   .knit-able-hero__intro p:last-child {
@@ -314,9 +315,22 @@ const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate 
 
   .knit-able-hero__figure {
     margin: 0;
-    width: 100%;
-    max-width: 52rem;
+    width: min(20rem, 68%);
+    max-width: none;
     min-width: 0;
+  }
+
+  @media (min-width: 768px) {
+    .knit-able-hero {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+      column-gap: 1.75rem;
+      align-items: start;
+    }
+
+    .knit-able-hero__figure {
+      width: 100%;
+    }
   }
 
   .knit-able-hero__figure img {

@@ -35,6 +35,9 @@ describe("Quick Hand Warmers page", () => {
     expect(pageSource).toContain("object-fit: contain");
     expect(pageSource).not.toContain("object-fit: cover");
     expect(pageSource).toContain("height: auto");
+    expect(pageSource).toContain("grid-template-columns: minmax(0, 2fr) minmax(0, 1fr)");
+    expect(pageSource).toContain("align-items: start");
+    expect(pageSource).toContain("width: min(20rem, 68%)");
     expect(QUICK_HAND_WARMERS_IMAGES.hero.alt).toBe(
       "Striped fingerless hand warmers with rolled cuffs, worn while holding a mug.",
     );
