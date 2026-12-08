@@ -162,7 +162,44 @@ describe("Quick Hand Warmers print and save", () => {
     expect(facts[0]).toBe(`Size: ${label}`);
     expect(facts.some((line) => line.startsWith("Gauge: 28 stitches and 40 rows"))).toBe(true);
     expect(facts.some((line) => line.startsWith("Finished hand circumference:"))).toBe(true);
+    expect(facts).toContain("Cast-on to thumb opening: 2.91 in");
+    expect(facts).toContain("Thumb opening length: 1.38 in");
+    expect(facts).toContain("Top of thumb opening to finger edge: 1.81 in");
+    expect(facts).toContain("Total length: 6.1 in");
+    expect(facts.some((line) => line.includes("Cast-on to finger edge"))).toBe(false);
     expect(facts.some((line) => line.includes("Fair Isle"))).toBe(true);
+  });
+
+  it("derives the top section from a saved total that has no third section", () => {
+    const legacy = {
+      patternType: "quick-hand-warmers",
+      patternSystem: "quick-hand-warmers",
+      version: 1,
+      size: "woman_sm",
+      unit: "in",
+      stitchGauge: 28,
+      rowGauge: 40,
+      measurements: {
+        handCircumferenceInches: 7,
+        fingerEdgeInches: 6.1,
+        thumbStartInches: 2.91,
+        thumbOpeningInches: 1.38,
+      },
+    };
+    const restored = quickHandWarmersSnapshotFromPattern(legacy);
+    expect(restored?.measurements.fingerTopInches).toBe(1.81);
+    expect(restored?.measurements.fingerEdgeInches).toBe(6.1);
+    const calculated = calculateHandWarmer(
+      restored!.measurements,
+      handWarmerPerInchFromSwatch(28, 40, "in"),
+    );
+    expect(calculated.ok).toBe(true);
+    if (!calculated.ok) return;
+    expect(calculated.instructions).toMatchObject({
+      lowerMarkerRow: 29,
+      upperMarkerRow: 43,
+      totalRows: 61,
+    });
   });
 
   it("keeps gauge and measurements through sign-in and restores a saved pair", () => {

@@ -138,10 +138,14 @@ const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate 
               </select>
             </div>
             <figure class="hand-warmer-sheet" data-hand-warmer-sheet aria-label="Hand warmer measurements">
+              <div class="hand-warmer-sheet__stage">
               <div class="hand-warmer-sheet__canvas" data-hand-warmer-diagram></div>
               {QUICK_HAND_WARMERS_MEASUREMENT_FIELDS.map((measure) => (
                 <label
-                  class="measurement-chip hand-warmer-chip"
+                  class:list={[
+                    "measurement-chip hand-warmer-chip",
+                    measure.readOnly && "hand-warmer-chip--readonly",
+                  ]}
                   data-hand-warmer-chip={measure.chip}
                   for={measure.id}
                 >
@@ -154,13 +158,23 @@ const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate 
                       type="text"
                       inputmode="decimal"
                       autocomplete="off"
+                      readonly={measure.readOnly}
+                      aria-readonly={measure.readOnly ? "true" : undefined}
+                      tabindex={measure.readOnly ? -1 : undefined}
                       aria-label={measure.hint ? `${measure.label}. ${measure.hint}` : measure.label}
                       data-testid={measure.id}
                     />
                     <span class="measurement-unit" data-hand-warmer-unit>in</span>
                   </span>
+                  {!measure.readOnly ? (
+                    <span class="hand-warmer-guard" id={`${measure.id}-guard`} data-hand-warmer-guard={measure.id} hidden>
+                      <span data-hand-warmer-guard-text></span>
+                      <button type="button" data-hand-warmer-use={measure.id} hidden>Use this measurement</button>
+                    </span>
+                  ) : null}
                 </label>
               ))}
+              </div>
             </figure>
             <ul class="hand-warmer-print-facts" data-hand-warmer-print-facts></ul>
             <div class="hand-warmer-actions no-print" data-hand-warmer-actions>
@@ -285,13 +299,14 @@ const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate 
   .knit-able-hero {
     display: flex;
     flex-direction: column;
+    align-items: flex-start;
     gap: 1rem;
     min-width: 0;
   }
 
   .knit-able-hero__intro {
     min-width: 0;
-    max-width: 40rem;
+    max-width: none;
   }
 
   .knit-able-hero__intro p:last-child {
@@ -300,9 +315,22 @@ const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate 
 
   .knit-able-hero__figure {
     margin: 0;
-    width: 100%;
-    max-width: 52rem;
+    width: min(20rem, 68%);
+    max-width: none;
     min-width: 0;
+  }
+
+  @media (min-width: 768px) {
+    .knit-able-hero {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+      column-gap: 1.75rem;
+      align-items: start;
+    }
+
+    .knit-able-hero__figure {
+      width: 100%;
+    }
   }
 
   .knit-able-hero__figure img {
@@ -325,7 +353,9 @@ const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate 
   .hand-warmer-builder {
     margin-top: 1.5rem;
     min-width: 0;
-    max-width: 48rem;
+    max-width: 62rem;
+    container-type: inline-size;
+    container-name: hand-warmer;
     padding: 1.15rem 1.2rem 1.2rem;
     border: 1px solid rgba(82, 104, 45, 0.18);
     border-radius: 16px;
@@ -337,11 +367,15 @@ const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate 
   }
 
   .hand-warmer-sheet {
-    position: relative;
-    container-type: inline-size;
-    width: min(100%, 40rem);
+    width: 100%;
     max-width: 100%;
     margin: 0.2rem auto 0.6rem;
+    box-sizing: border-box;
+  }
+
+  .hand-warmer-sheet__stage {
+    position: relative;
+    width: 100%;
   }
 
   .hand-warmer-sheet__canvas {
@@ -375,6 +409,38 @@ const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate 
 
   .hand-warmer-chip[data-hand-warmer-chip="hand-circ"] {
     max-width: 13rem;
+  }
+
+  .hand-warmer-chip[data-hand-warmer-chip="thumb-start"],
+  .hand-warmer-chip[data-hand-warmer-chip="thumb-opening"],
+  .hand-warmer-chip[data-hand-warmer-chip="finger-top"] {
+    width: 13rem;
+    max-width: 13rem;
+    transform: translate(0.9rem, -50%);
+  }
+
+  .hand-warmer-chip[data-hand-warmer-chip="total-length"] {
+    transform: translate(calc(-100% - 0.9rem), -50%);
+  }
+
+  @container hand-warmer (min-width: 641px) {
+    .hand-warmer-sheet {
+      padding-left: 7.75rem;
+      padding-right: 14.4rem;
+    }
+  }
+
+  .hand-warmer-chip--readonly {
+    cursor: default;
+  }
+
+  .hand-warmer-chip--readonly .measurement-chip__value {
+    background: #fff;
+    border-style: dashed;
+  }
+
+  .hand-warmer-chip--readonly .measurement-input {
+    cursor: default;
   }
 
   .hand-warmer-chip__lab,
@@ -466,6 +532,49 @@ const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate 
     line-height: 1;
     pointer-events: none;
     user-select: none;
+  }
+
+  .hand-warmer-chip--held {
+    z-index: 6;
+  }
+
+  .hand-warmer-guard {
+    display: block;
+    width: 13rem;
+    margin-top: 0.35rem;
+    padding: 0.45rem 0.55rem 0.5rem;
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 8px 22px rgba(47, 42, 24, 0.16);
+    color: #3f2a12;
+    font-size: 0.75rem;
+    font-weight: 650;
+    line-height: 1.35;
+    text-align: left;
+  }
+
+  .hand-warmer-guard[hidden] {
+    display: none;
+  }
+
+  .hand-warmer-guard button {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    margin-top: 0.45rem;
+    padding: 0.35rem 0.5rem;
+    border: 1px solid #9aa38f;
+    border-radius: 8px;
+    background: #fff;
+    color: #243018;
+    font: inherit;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .hand-warmer-guard button[hidden] {
+    display: none;
   }
 
   .hand-warmer-field {
@@ -683,14 +792,25 @@ const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate 
   }
 
   /* Phone: the drawing keeps one scale. Chips move under it so each 44px control stays on screen. */
-  @container (max-width: 640px) {
-    .hand-warmer-chip {
+  @container hand-warmer (max-width: 640px) {
+    .hand-warmer-sheet {
+      padding-left: 0;
+      padding-right: 0;
+    }
+
+    .hand-warmer-chip,
+    .hand-warmer-chip[data-hand-warmer-chip="thumb-start"],
+    .hand-warmer-chip[data-hand-warmer-chip="thumb-opening"],
+    .hand-warmer-chip[data-hand-warmer-chip="finger-top"],
+    .hand-warmer-chip[data-hand-warmer-chip="total-length"] {
       position: static;
       z-index: auto;
       transform: none;
       left: auto !important;
       top: auto !important;
       display: grid;
+      width: 100%;
+      max-width: none;
       grid-template-columns: minmax(0, 1fr) auto;
       grid-template-areas:
         "lab value"
@@ -698,8 +818,6 @@ const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate 
       align-items: center;
       column-gap: 0.75rem;
       row-gap: 0.05rem;
-      width: 100%;
-      max-width: none;
       margin: 0.35rem 0 0;
       text-align: left;
     }
@@ -715,6 +833,11 @@ const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate 
 
     .hand-warmer-chip .measurement-chip__value {
       grid-area: value;
+    }
+
+    .hand-warmer-guard {
+      grid-column: 1 / -1;
+      width: auto;
     }
   }
 
@@ -783,6 +906,10 @@ const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate 
     .hand-warmer-instructions {
       break-inside: avoid;
       page-break-inside: avoid;
+    }
+
+    .hand-warmer-guard {
+      display: none !important;
     }
   }
 </style>

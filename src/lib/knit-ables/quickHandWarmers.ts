@@ -93,13 +93,7 @@ export const QUICK_HAND_WARMERS_MEASUREMENT_FIELDS = [
     key: "handCircumferenceInches",
     label: "Finished hand circumference",
     hint: "Full measurement around the hand",
-  },
-  {
-    id: "hand-warmers-finger-edge",
-    chip: "finger-edge",
-    key: "fingerEdgeInches",
-    label: "Cast-on to finger edge",
-    hint: "",
+    readOnly: false,
   },
   {
     id: "hand-warmers-thumb-start",
@@ -107,6 +101,7 @@ export const QUICK_HAND_WARMERS_MEASUREMENT_FIELDS = [
     key: "thumbStartInches",
     label: "Cast-on to thumb opening",
     hint: "",
+    readOnly: false,
   },
   {
     id: "hand-warmers-thumb-opening",
@@ -114,5 +109,22 @@ export const QUICK_HAND_WARMERS_MEASUREMENT_FIELDS = [
     key: "thumbOpeningInches",
     label: "Thumb opening length",
     hint: "",
+    readOnly: false,
+  },
+  {
+    id: "hand-warmers-finger-top",
+    chip: "finger-top",
+    key: "fingerTopInches",
+    label: "Top of thumb opening to finger edge",
+    hint: "",
+    readOnly: false,
+  },
+  {
+    id: "hand-warmers-total-length",
+    chip: "total-length",
+    key: "fingerEdgeInches",
+    label: "Total length",
+    hint: "",
+    readOnly: true,
   },
 ] as const;

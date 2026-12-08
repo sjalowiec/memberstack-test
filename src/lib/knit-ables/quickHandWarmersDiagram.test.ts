@@ -7,7 +7,9 @@ import { handWarmerMarkerFractions, handWarmerMeasurementDiagram } from "./quick
 import {
   calculateHandWarmer,
   displayedHandWarmerMeasurementsForSize,
+  handWarmerFingerTopFromTotal,
   handWarmerPerInchFromSwatch,
+  handWarmerTotalLengthInches,
   QUICK_HAND_WARMER_DEFAULT_SIZE,
   QUICK_HAND_WARMER_EXAMPLE_ROWS_PER_4,
   QUICK_HAND_WARMER_EXAMPLE_STITCHES_PER_4,
@@ -53,22 +55,28 @@ function bodyBox(svg: string): { x: number; yTop: number; width: number; height:
   return { x, yTop, width, height, yBottom: yTop + height };
 }
 
-function lineBox(svg: string, marker: string): { length: number } {
+function lineBox(svg: string, marker: string): { x1: number; y1: number; x2: number; y2: number; length: number } {
   const group = svg.match(new RegExp(`${marker}[\\s\\S]*?<line x1="([\\d.]+)" y1="([\\d.]+)" x2="([\\d.]+)" y2="([\\d.]+)"`));
   expect(group).toBeTruthy();
   const x1 = Number(group?.[1]);
   const y1 = Number(group?.[2]);
   const x2 = Number(group?.[3]);
   const y2 = Number(group?.[4]);
-  return { length: Math.hypot(x2 - x1, y2 - y1) };
+  return { x1, y1, x2, y2, length: Math.hypot(x2 - x1, y2 - y1) };
 }
 
 function piece(width: number, length: number, thumbStart = 2.5, thumbOpening = 1.5): HandWarmerMeasurements {
+  const fingerTopInches = handWarmerFingerTopFromTotal(length, thumbStart, thumbOpening);
   return {
     handCircumferenceInches: width,
-    fingerEdgeInches: length,
     thumbStartInches: thumbStart,
     thumbOpeningInches: thumbOpening,
+    fingerTopInches,
+    fingerEdgeInches: handWarmerTotalLengthInches({
+      thumbStartInches: thumbStart,
+      thumbOpeningInches: thumbOpening,
+      fingerTopInches,
+    }),
   };
 }
 
@@ -76,9 +84,10 @@ describe("Quick Hand Warmers measurement diagram", () => {
   it("places thumb markers from the size measurements before gauge is entered", () => {
     const measurements = womanSmall();
     const fractions = handWarmerMarkerFractions(measurements, null);
-    expect(fractions?.lower).toBeCloseTo(measurements.thumbStartInches / measurements.fingerEdgeInches, 5);
+    const total = handWarmerTotalLengthInches(measurements);
+    expect(fractions?.lower).toBeCloseTo(measurements.thumbStartInches / total, 5);
     expect(fractions?.upper).toBeCloseTo(
-      (measurements.thumbStartInches + measurements.thumbOpeningInches) / measurements.fingerEdgeInches,
+      (measurements.thumbStartInches + measurements.thumbOpeningInches) / total,
       5,
     );
 
@@ -86,14 +95,16 @@ describe("Quick Hand Warmers measurement diagram", () => {
     expect(diagram.svg).not.toContain("sts");
     expect(diagram.svg).not.toContain("RC ");
     expect(diagram.svg).toContain('data-dimension="hand-circumference"');
-    expect(diagram.svg).toContain('data-dimension="finger-edge"');
+    expect(diagram.svg).toContain('data-dimension="total-length"');
     expect(diagram.svg).toContain('data-thumb-start="true"');
     expect(diagram.svg).toContain('data-thumb-opening="true"');
+    expect(diagram.svg).toContain('data-finger-top="true"');
     expect(diagram.anchors.map((anchor) => anchor.id)).toEqual([
       "hand-circ",
-      "finger-edge",
+      "total-length",
       "thumb-start",
       "thumb-opening",
+      "finger-top",
     ]);
 
     const { yTop, height, yBottom } = bodyBox(diagram.svg);
@@ -184,7 +195,7 @@ describe("Quick Hand Warmers measurement diagram", () => {
     }).svg;
     const body = bodyBox(svg);
     const widthLine = lineBox(svg, 'data-dimension="hand-circumference"');
-    const lengthLine = lineBox(svg, 'data-dimension="finger-edge"');
+    const lengthLine = lineBox(svg, 'data-dimension="total-length"');
     expect(body.width).toBeCloseTo(body.height, 2);
     expect(widthLine.length).toBeCloseTo(lengthLine.length, 2);
     expect(widthLine.length).toBeCloseTo(body.width, 2);
@@ -200,17 +211,93 @@ describe("Quick Hand Warmers measurement diagram", () => {
     const svg = handWarmerMeasurementDiagram({ measurements, instructions: null }).svg;
     const body = bodyBox(svg);
     const widthLine = lineBox(svg, 'data-dimension="hand-circumference"');
-    const lengthLine = lineBox(svg, 'data-dimension="finger-edge"');
+    const lengthLine = lineBox(svg, 'data-dimension="total-length"');
     const thumbStart = lineBox(svg, 'data-thumb-start="true"');
     const thumbOpening = lineBox(svg, 'data-thumb-opening="true"');
+    const fingerTop = lineBox(svg, 'data-finger-top="true"');
     expect(body.width / body.height).toBeCloseTo(9 / 7, 3);
     expect(widthLine.length / lengthLine.length).toBeCloseTo(9 / 7, 3);
     expect(thumbStart.length / lengthLine.length).toBeCloseTo(2.5 / 7, 3);
     expect(thumbOpening.length / lengthLine.length).toBeCloseTo(1.5 / 7, 3);
+    expect(fingerTop.length / lengthLine.length).toBeCloseTo(3 / 7, 3);
     expect(svg).toContain('data-cuff-loop="true"');
   });
 
-  it("gives the piece more of the drawing when the chips are stacked", () => {
+  it("aligns the three length brackets on one line just outside the right edge", () => {
+    const diagram = handWarmerMeasurementDiagram({
+      measurements: womanSmall(),
+      instructions: baseline(),
+    });
+    const svg = diagram.svg;
+    const body = bodyBox(svg);
+    const yLower = attr(svg, "lower-right", "cy");
+    const yUpper = attr(svg, "upper-right", "cy");
+    const thumbStart = lineBox(svg, 'data-thumb-start="true"');
+    const thumbOpening = lineBox(svg, 'data-thumb-opening="true"');
+    const fingerTop = lineBox(svg, 'data-finger-top="true"');
+    const total = lineBox(svg, 'data-dimension="total-length"');
+    const rightEdge = body.x + body.width;
+
+    for (const line of [thumbStart, thumbOpening, fingerTop]) {
+      expect(line.x1).toBeCloseTo(line.x2, 2);
+      expect(line.x1).toBeCloseTo(thumbStart.x1, 2);
+      expect(line.x1).toBeGreaterThan(rightEdge);
+      expect(line.x1 - rightEdge).toBeLessThan(28);
+    }
+    expect(Math.min(fingerTop.y1, fingerTop.y2)).toBeCloseTo(body.yTop, 2);
+    expect(Math.max(fingerTop.y1, fingerTop.y2)).toBeCloseTo(yUpper, 2);
+    expect(Math.min(thumbOpening.y1, thumbOpening.y2)).toBeCloseTo(yUpper, 2);
+    expect(Math.max(thumbOpening.y1, thumbOpening.y2)).toBeCloseTo(yLower, 2);
+    expect(Math.min(thumbStart.y1, thumbStart.y2)).toBeCloseTo(yLower, 2);
+    expect(Math.max(thumbStart.y1, thumbStart.y2)).toBeCloseTo(body.yBottom, 2);
+    expect(total.x1).toBeLessThan(body.x);
+    expect(total.x1).toBeCloseTo(total.x2, 2);
+
+    const sectionAnchors = ["thumb-start", "thumb-opening", "finger-top"].map(
+      (id) => diagram.anchors.find((anchor) => anchor.id === id)!,
+    );
+    expect(sectionAnchors[0].x).toBeCloseTo(sectionAnchors[1].x, 2);
+    expect(sectionAnchors[1].x).toBeCloseTo(sectionAnchors[2].x, 2);
+    expect(sectionAnchors[0].x).toBeGreaterThan(diagram.anchors.find((anchor) => anchor.id === "total-length")!.x);
+    const viewH = Number(svg.match(/viewBox="0 0 [\d.]+ ([\d.]+)"/)?.[1]);
+    expect(sectionAnchors.find((anchor) => anchor.id === "finger-top")!.y).toBeCloseTo(
+      (((body.yTop + yUpper) / 2) / viewH) * 100,
+      1,
+    );
+    expect(sectionAnchors.find((anchor) => anchor.id === "thumb-opening")!.y).toBeCloseTo(
+      (((yUpper + yLower) / 2) / viewH) * 100,
+      1,
+    );
+    expect(sectionAnchors.find((anchor) => anchor.id === "thumb-start")!.y).toBeCloseTo(
+      (((yLower + body.yBottom) / 2) / viewH) * 100,
+      1,
+    );
+  });
+
+  it("keeps those brackets on the edges and markers after the lengths change", () => {
+    const measurements = piece(8, 9, 3.25, 2.4);
+    const svg = handWarmerMeasurementDiagram({ measurements, instructions: null }).svg;
+    const body = bodyBox(svg);
+    const yLower = attr(svg, "lower-right", "cy");
+    const yUpper = attr(svg, "upper-right", "cy");
+    const thumbStart = lineBox(svg, 'data-thumb-start="true"');
+    const thumbOpening = lineBox(svg, 'data-thumb-opening="true"');
+    const fingerTop = lineBox(svg, 'data-finger-top="true"');
+    expect(thumbStart.x1).toBeCloseTo(thumbOpening.x1, 2);
+    expect(thumbOpening.x1).toBeCloseTo(fingerTop.x1, 2);
+    expect(thumbStart.x1).toBeGreaterThan(body.x + body.width);
+    expect(Math.min(fingerTop.y1, fingerTop.y2)).toBeCloseTo(body.yTop, 2);
+    expect(Math.max(fingerTop.y1, fingerTop.y2)).toBeCloseTo(yUpper, 2);
+    expect(Math.min(thumbOpening.y1, thumbOpening.y2)).toBeCloseTo(yUpper, 2);
+    expect(Math.max(thumbOpening.y1, thumbOpening.y2)).toBeCloseTo(yLower, 2);
+    expect(Math.min(thumbStart.y1, thumbStart.y2)).toBeCloseTo(yLower, 2);
+    expect(Math.max(thumbStart.y1, thumbStart.y2)).toBeCloseTo(body.yBottom, 2);
+    const total = handWarmerTotalLengthInches(measurements);
+    expect(thumbStart.length / lineBox(svg, 'data-dimension="total-length"').length).toBeCloseTo(3.25 / total, 3);
+    expect(thumbOpening.length / lineBox(svg, 'data-dimension="total-length"').length).toBeCloseTo(2.4 / total, 3);
+  });
+
+  it("draws the same brackets when the chips are stacked under the drawing", () => {
     const overlaid = handWarmerMeasurementDiagram({
       measurements: piece(7, 7),
       instructions: null,
@@ -226,7 +313,11 @@ describe("Quick Hand Warmers measurement diagram", () => {
     const overBody = bodyBox(overlaid);
     const compactBody = bodyBox(compact);
     expect(compactBody.width).toBeCloseTo(compactBody.height, 2);
-    expect(compactBody.width / compactView).toBeGreaterThan(overBody.width / overView);
+    expect(compactBody.width / compactView).toBeCloseTo(overBody.width / overView, 3);
+    expect(lineBox(compact, 'data-thumb-start="true"').x1).toBeCloseTo(
+      lineBox(compact, 'data-finger-top="true"').x1,
+      2,
+    );
     expect(compact).toContain('data-cuff-loop="true"');
     expect(compact.match(/data-marker="/g)).toHaveLength(4);
   });

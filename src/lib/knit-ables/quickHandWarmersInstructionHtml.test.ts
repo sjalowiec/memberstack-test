@@ -14,6 +14,7 @@ describe("Quick Hand Warmers technique links", () => {
       fingerEdgeInches: 6.1,
       thumbStartInches: 2.91,
       thumbOpeningInches: 1.38,
+      fingerTopInches: 1.81,
     },
     { stitchGaugePerInch: 7, rowGaugePerInch: 10 },
   );
