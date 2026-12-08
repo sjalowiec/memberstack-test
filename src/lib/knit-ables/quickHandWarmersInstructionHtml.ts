@@ -1,11 +1,14 @@
-import { buildGlossaryTooltipPlaceholderHtml } from "../glossary/glossaryTooltipPrint";
+import {
+  buildGlossaryTooltipPlaceholderHtml,
+  PLACE_MARKER_GLOSSARY_ID,
+} from "../glossary/glossaryTooltipPrint";
 
-/** E-Wrap Cast On. Public catalog row. */
+/** E-Wrap Cast On, the same lesson page as /videos/206. */
 export const HAND_WARMER_CAST_ON_VIDEO_ID = "206";
-/** Favorite Bind off. Catalog access is still member until it is marked free. */
+/** Favorite Bind off, the same lesson page as /videos/812. */
 export const HAND_WARMER_BIND_OFF_VIDEO_ID = "812";
-/** "Marker" — "Place a marker to make seaming easier". */
-export const HAND_WARMER_PLACE_MARKER_GLOSSARY_ID = 1779219555295;
+/** Same "Place marker" entry the other pattern instructions open. */
+export const HAND_WARMER_PLACE_MARKER_GLOSSARY_ID = PLACE_MARKER_GLOSSARY_ID;
 
 const PLACE_MARKER = "Place a marker";
 
@@ -20,7 +23,7 @@ function escapeHtml(value: string): string {
 function techniqueVideoLink(contentId: string, label: string): string {
   const id = escapeHtml(contentId);
   return (
-    `<a href="/pages/videos/modal/${id}" class="pattern-video-modal-link no-print" data-video-id="${id}" data-content-id="${id}">` +
+    `<a href="/videos/${id}" class="pattern-video-modal-link" data-video-id="${id}" data-content-id="${id}">` +
     `<i class="fa-solid fa-play" aria-hidden="true"></i> ${escapeHtml(label)}</a>`
   );
 }

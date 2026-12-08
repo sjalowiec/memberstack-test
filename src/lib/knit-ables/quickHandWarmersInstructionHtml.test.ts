@@ -27,7 +27,8 @@ describe("Quick Hand Warmers technique links", () => {
 
     expect(html).toContain(`data-video-id="${HAND_WARMER_CAST_ON_VIDEO_ID}"`);
     expect(html).toContain(`data-content-id="${HAND_WARMER_CAST_ON_VIDEO_ID}"`);
-    expect(html).toContain(`href="/pages/videos/modal/${HAND_WARMER_CAST_ON_VIDEO_ID}"`);
+    expect(html).toContain(`href="/videos/${HAND_WARMER_CAST_ON_VIDEO_ID}"`);
+    expect(html).not.toContain("/pages/videos/modal/");
     expect(html).toContain("pattern-video-modal-link");
     expect(html).toContain("cast on</a>");
 
@@ -37,7 +38,8 @@ describe("Quick Hand Warmers technique links", () => {
     expect(html.match(/Place a marker/g)?.length).toBeGreaterThanOrEqual(2);
 
     expect(html).toContain(`data-video-id="${HAND_WARMER_BIND_OFF_VIDEO_ID}"`);
-    expect(html).toContain(`href="/pages/videos/modal/${HAND_WARMER_BIND_OFF_VIDEO_ID}"`);
+    expect(html).toContain(`href="/videos/${HAND_WARMER_BIND_OFF_VIDEO_ID}"`);
+    expect(HAND_WARMER_PLACE_MARKER_GLOSSARY_ID).toBe(310);
     expect(html).toContain("Bind off</a>");
     expect(html).toContain("The bind-off adds no knitted row.");
     expect(html).toContain("49 stitches");
