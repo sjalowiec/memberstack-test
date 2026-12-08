@@ -25,3 +25,9 @@ CREATE TABLE IF NOT EXISTS watson_knit_able_email_tracking (
   campaign_url TEXT,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE watson_knit_able_homepage_settings ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE watson_knit_able_homepage_settings FROM PUBLIC, anon, authenticated, service_role;
+
+ALTER TABLE watson_knit_able_email_tracking ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE watson_knit_able_email_tracking FROM PUBLIC, anon, authenticated, service_role;

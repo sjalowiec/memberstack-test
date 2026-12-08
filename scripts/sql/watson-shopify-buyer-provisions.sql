@@ -52,3 +52,12 @@ CREATE TABLE IF NOT EXISTS watson_shopify_buyer_accounts (
   status TEXT NOT NULL CHECK (status IN ('creating', 'ready')),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE watson_shopify_buyer_provisions ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE watson_shopify_buyer_provisions FROM PUBLIC, anon, authenticated, service_role;
+
+ALTER TABLE watson_shopify_buyer_setup_emails ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE watson_shopify_buyer_setup_emails FROM PUBLIC, anon, authenticated, service_role;
+
+ALTER TABLE watson_shopify_buyer_accounts ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE watson_shopify_buyer_accounts FROM PUBLIC, anon, authenticated, service_role;

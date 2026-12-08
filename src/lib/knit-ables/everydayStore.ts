@@ -32,6 +32,14 @@ export const EVERYDAY_KNIT_ABLE_SCHEMA: SchemaStatement[] = [
 )`,
   },
   {
+    label: "rls watson_knit_able_homepage_settings",
+    sql: "ALTER TABLE watson_knit_able_homepage_settings ENABLE ROW LEVEL SECURITY",
+  },
+  {
+    label: "revoke watson_knit_able_homepage_settings",
+    sql: "REVOKE ALL ON TABLE watson_knit_able_homepage_settings FROM PUBLIC, anon, authenticated, service_role",
+  },
+  {
     label: "table watson_knit_able_email_tracking",
     sql: `CREATE TABLE IF NOT EXISTS watson_knit_able_email_tracking (
   slug TEXT PRIMARY KEY,
@@ -39,6 +47,14 @@ export const EVERYDAY_KNIT_ABLE_SCHEMA: SchemaStatement[] = [
   campaign_url TEXT,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 )`,
+  },
+  {
+    label: "rls watson_knit_able_email_tracking",
+    sql: "ALTER TABLE watson_knit_able_email_tracking ENABLE ROW LEVEL SECURITY",
+  },
+  {
+    label: "revoke watson_knit_able_email_tracking",
+    sql: "REVOKE ALL ON TABLE watson_knit_able_email_tracking FROM PUBLIC, anon, authenticated, service_role",
   },
 ];
 
