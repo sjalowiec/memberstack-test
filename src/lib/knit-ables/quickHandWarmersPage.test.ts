@@ -60,6 +60,9 @@ describe("Quick Hand Warmers page", () => {
     expect(QUICK_HAND_WARMERS_VIDEO_TRANSCRIPT).toBe("1024807662.vtt");
     expect(pageSource).toContain("data-help-hub-lesson-open");
     expect(pageSource).toContain("data-content-id={QUICK_HAND_WARMERS_VIDEO.contentId}");
+    expect(pageSource).toContain("aspect-ratio: 16 / 9");
+    expect(pageSource).toContain("flex-shrink: 0");
+    expect(pageSource).toContain("max-height: 100%");
     expect(pageSource).toContain("bootHelpHubMemberLessonGates");
     expect(pageSource).not.toContain(String(QUICK_HAND_WARMERS_VIDEO_VIMEO_ID));
     expect(pageSource).toContain("GaugeInput");
