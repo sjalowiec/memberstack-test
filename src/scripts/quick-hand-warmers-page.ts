@@ -31,8 +31,13 @@ import {
   updateCustomPatternProject,
 } from "../lib/patterns/customPatternProjectClient";
 import { readSavedPatternProjectIdFromUrl } from "../lib/patterns/savedPatternViewUrl";
-import { centimetersToCanonicalInches, inchesToCmRounded } from "../lib/patterns/patternMeasurementDisplayUnit";
+import { inchesToCmRounded } from "../lib/patterns/patternMeasurementDisplayUnit";
 import { showPublicSignupModal } from "../lib/publicSignupModal";
+import {
+  handWarmerInvalidMeasurementMessage,
+  handWarmerUnusualMeasurementMessage,
+  judgeHandWarmerMeasurement,
+} from "../lib/knit-ables/quickHandWarmersMeasurementGuard";
 import {
   calculateHandWarmer,
   convertHandWarmerSwatchDisplay,
@@ -65,6 +70,16 @@ const SECTION_IDS = [
 
 const TOTAL_LENGTH_ID = "hand-warmers-total-length";
 
+const MEASUREMENT_KEYS = {
+  "hand-warmers-hand-circ": "handCircumferenceInches",
+  "hand-warmers-thumb-start": "thumbStartInches",
+  "hand-warmers-thumb-opening": "thumbOpeningInches",
+  "hand-warmers-finger-top": "fingerTopInches",
+} as const;
+
+/** Last measurements that were accepted into the diagram, total, and instructions. */
+let committedMeasurements: HandWarmerMeasurements | null = null;
+
 function field(id: string): HTMLInputElement | HTMLSelectElement | null {
   const node = document.getElementById(id);
   return node instanceof HTMLInputElement || node instanceof HTMLSelectElement ? node : null;
@@ -82,39 +97,72 @@ function readUnit(): Unit {
   return hidden?.value === "cm" ? "cm" : "in";
 }
 
-function inchesFromField(raw: string, unit: Unit): number {
-  const value = Number(raw.trim());
-  if (!(value > 0)) return NaN;
-  return unit === "cm" ? centimetersToCanonicalInches(value) : value;
-}
-
 function showInches(inches: number, unit: Unit): string {
   if (!(inches > 0)) return "";
   if (unit === "cm") return String(inchesToCmRounded(inches));
   return formatHandWarmerInches(inches);
 }
 
-function readMeasurements(unit: Unit): HandWarmerMeasurements {
-  const thumbStartInches = inchesFromField(input("hand-warmers-thumb-start")?.value ?? "", unit);
-  const thumbOpeningInches = inchesFromField(input("hand-warmers-thumb-opening")?.value ?? "", unit);
-  const fingerTopInches = inchesFromField(input("hand-warmers-finger-top")?.value ?? "", unit);
-  return {
-    handCircumferenceInches: inchesFromField(input("hand-warmers-hand-circ")?.value ?? "", unit),
-    thumbStartInches,
-    thumbOpeningInches,
-    fingerTopInches,
-    fingerEdgeInches: handWarmerTotalLengthInches({
-      thumbStartInches,
-      thumbOpeningInches,
-      fingerTopInches,
-    }),
+function isMeasurementField(id: string): id is (typeof MEASUREMENT_IDS)[number] {
+  return (MEASUREMENT_IDS as readonly string[]).includes(id);
+}
+
+function displayedMeasurement(id: (typeof MEASUREMENT_IDS)[number], unit: Unit): string {
+  if (!committedMeasurements) return "";
+  return showInches(committedMeasurements[MEASUREMENT_KEYS[id]], unit);
+}
+
+function measurementsMatchCommitted(): boolean {
+  if (!committedMeasurements) return false;
+  const unit = readUnit();
+  return MEASUREMENT_IDS.every((id) => (input(id)?.value ?? "").trim() === displayedMeasurement(id, unit));
+}
+
+function paintMeasurementGuard(
+  id: (typeof MEASUREMENT_IDS)[number],
+  message: string | null,
+  confirm: boolean,
+): void {
+  const guard = document.querySelector<HTMLElement>(`[data-hand-warmer-guard="${id}"]`);
+  const text = guard?.querySelector<HTMLElement>("[data-hand-warmer-guard-text]");
+  const use = guard?.querySelector<HTMLButtonElement>("[data-hand-warmer-use]");
+  const measurement = input(id);
+  const chip = measurement?.closest(".hand-warmer-chip");
+  if (!(guard instanceof HTMLElement) || !text) return;
+  if (!message) {
+    guard.hidden = true;
+    text.textContent = "";
+    if (use) use.hidden = true;
+    measurement?.setAttribute("aria-invalid", "false");
+    measurement?.removeAttribute("aria-describedby");
+    chip?.classList.remove("hand-warmer-chip--held");
+    return;
+  }
+  guard.hidden = false;
+  text.textContent = message;
+  if (use) use.hidden = !confirm;
+  measurement?.setAttribute("aria-invalid", "true");
+  measurement?.setAttribute("aria-describedby", guard.id);
+  chip?.classList.add("hand-warmer-chip--held");
+}
+
+function clearMeasurementGuards(): void {
+  for (const id of MEASUREMENT_IDS) paintMeasurementGuard(id, null, false);
+}
+
+function rememberMeasurements(measurements: HandWarmerMeasurements): void {
+  committedMeasurements = {
+    ...measurements,
+    fingerEdgeInches: handWarmerTotalLengthInches(measurements),
   };
+  clearMeasurementGuards();
 }
 
 function paintTotalLength(): void {
   const node = input(TOTAL_LENGTH_ID);
-  if (!node) return;
-  const parts = SECTION_IDS.map((id) => Number((input(id)?.value ?? "").trim()));
+  if (!node || !committedMeasurements) return;
+  const unit = readUnit();
+  const parts = SECTION_IDS.map((id) => Number(displayedMeasurement(id, unit)));
   if (parts.some((value) => !(value > 0))) {
     node.value = "";
     return;
@@ -129,6 +177,7 @@ function writeMeasurements(measurements: HandWarmerMeasurements, unit: Unit): vo
     "hand-warmers-thumb-opening": measurements.thumbOpeningInches,
     "hand-warmers-finger-top": measurements.fingerTopInches,
   };
+  rememberMeasurements(measurements);
   for (const id of MEASUREMENT_IDS) {
     const node = input(id);
     if (node) node.value = showInches(values[id], unit);
@@ -185,17 +234,20 @@ function paintDiagram(
 function paintValidity(message: string): void {
   const invalidId = message ? invalidChipId(message) : null;
   for (const id of MEASUREMENT_IDS) {
-    const field = input(id);
-    const chip = field?.closest(".hand-warmer-chip");
+    const guard = document.querySelector(`[data-hand-warmer-guard="${id}"]`);
+    if (guard instanceof HTMLElement && !guard.hidden) continue;
+    const fieldNode = input(id);
+    const chip = fieldNode?.closest(".hand-warmer-chip");
     const invalid = id === invalidId;
-    field?.setAttribute("aria-invalid", invalid ? "true" : "false");
+    fieldNode?.setAttribute("aria-invalid", invalid ? "true" : "false");
     chip?.classList.toggle("hand-warmer-chip--invalid", invalid);
   }
 }
 
 function currentSnapshot(): QuickHandWarmersSnapshot | null {
+  if (!committedMeasurements || !measurementsMatchCommitted()) return null;
   const unit = readUnit();
-  const measurements = readMeasurements(unit);
+  const measurements = committedMeasurements;
   const stitchGauge = Number(input("hand-warmers-stitch-gauge")?.value ?? "");
   const rowGauge = Number(input("hand-warmers-row-gauge")?.value ?? "");
   const size = field("hand-warmers-size");
@@ -265,10 +317,10 @@ function paintPrintFacts(snapshot: QuickHandWarmersSnapshot | null): void {
 
 function render(): void {
   const output = document.getElementById("hand-warmers-instructions");
-  if (!output) return;
+  if (!output || !committedMeasurements) return;
   paintTotalLength();
   const unit = readUnit();
-  const measurements = readMeasurements(unit);
+  const measurements = committedMeasurements;
   const stitchRaw = Number(input("hand-warmers-stitch-gauge")?.value ?? "");
   const rowRaw = Number(input("hand-warmers-row-gauge")?.value ?? "");
   const hasGauge = paintPrintGaugePrompt(stitchRaw, rowRaw, false) === null;
@@ -381,9 +433,70 @@ function applySize(size: string, unit: Unit): void {
 }
 
 function convertVisibleMeasurements(fromUnit: Unit, toUnit: Unit): void {
-  if (fromUnit === toUnit) return;
-  const inches = readMeasurements(fromUnit);
-  writeMeasurements(inches, toUnit);
+  if (fromUnit === toUnit || !committedMeasurements) return;
+  const pending = MEASUREMENT_IDS.flatMap((id) => {
+    const node = input(id);
+    if (!node) return [];
+    const raw = node.value;
+    if (raw.trim() === displayedMeasurement(id, fromUnit)) return [];
+    return [{ id, raw, judgement: judgeHandWarmerMeasurement(raw, fromUnit) }];
+  });
+  writeMeasurements(committedMeasurements, toUnit);
+  for (const item of pending) {
+    const node = input(item.id);
+    if (!node) continue;
+    if (item.judgement.status === "unusual" || item.judgement.status === "ok") {
+      node.value = showInches(item.judgement.inches, toUnit);
+    } else {
+      node.value = item.raw;
+    }
+    commitMeasurementField(item.id);
+  }
+}
+
+function commitMeasurementField(id: (typeof MEASUREMENT_IDS)[number]): void {
+  const node = input(id);
+  if (!node || !committedMeasurements) return;
+  const unit = readUnit();
+  const raw = node.value.trim();
+  if (raw === displayedMeasurement(id, unit)) {
+    paintMeasurementGuard(id, null, false);
+    return;
+  }
+  const judgement = judgeHandWarmerMeasurement(raw, unit);
+  if (judgement.status === "ok" || judgement.status === "unusual") {
+    const accepted = judgement.status === "ok";
+    if (!accepted) {
+      paintMeasurementGuard(id, handWarmerUnusualMeasurementMessage(judgement.entered, unit), true);
+      return;
+    }
+    committedMeasurements = {
+      ...committedMeasurements,
+      [MEASUREMENT_KEYS[id]]: judgement.inches,
+    };
+    committedMeasurements.fingerEdgeInches = handWarmerTotalLengthInches(committedMeasurements);
+    node.value = showInches(judgement.inches, unit);
+    paintMeasurementGuard(id, null, false);
+    render();
+    return;
+  }
+  paintMeasurementGuard(id, handWarmerInvalidMeasurementMessage(id), false);
+}
+
+function confirmMeasurementField(id: (typeof MEASUREMENT_IDS)[number]): void {
+  const node = input(id);
+  if (!node || !committedMeasurements) return;
+  const unit = readUnit();
+  const judgement = judgeHandWarmerMeasurement(node.value, unit);
+  if (judgement.status === "invalid") return;
+  committedMeasurements = {
+    ...committedMeasurements,
+    [MEASUREMENT_KEYS[id]]: judgement.inches,
+  };
+  committedMeasurements.fingerEdgeInches = handWarmerTotalLengthInches(committedMeasurements);
+  node.value = showInches(judgement.inches, unit);
+  paintMeasurementGuard(id, null, false);
+  render();
 }
 
 function convertGauge(fromUnit: Unit, toUnit: Unit): void {
@@ -501,9 +614,8 @@ async function resumePendingSave(attempt = 0): Promise<void> {
 async function completePendingSave(): Promise<boolean> {
   if (!readQuickHandWarmersSavePending()) return false;
   if (!(await visitorIsSignedIn())) return false;
-  const snapshot = currentSnapshot() ?? readQuickHandWarmersDraft();
+  const snapshot = currentSnapshot();
   if (!snapshot) return false;
-  if (!currentSnapshot()) applySnapshot(snapshot);
   return commitHandWarmerSave(snapshot);
 }
 
@@ -515,7 +627,7 @@ function printHandWarmers(): void {
     focusGaugeField(invalid);
     return;
   }
-  if (!currentSnapshot()) return;
+  if (!measurementsMatchCommitted() || !currentSnapshot()) return;
   const restore = applyPatternPrintLayout(document, "instructions");
   const previousTitle = document.title;
   document.title = QUICK_HAND_WARMERS_BUILDER_HEADING;
@@ -529,6 +641,7 @@ function printHandWarmers(): void {
 }
 
 async function saveHandWarmers(): Promise<void> {
+  if (!measurementsMatchCommitted()) return;
   const snapshot = currentSnapshot();
   if (!snapshot) return;
   writeQuickHandWarmersDraft(snapshot);
@@ -572,6 +685,22 @@ export function initQuickHandWarmersPage(): void {
   root.querySelector("[data-hand-warmer-save]")?.addEventListener("click", () => {
     void saveHandWarmers();
   });
+  root.addEventListener(
+    "blur",
+    (event) => {
+      const target = event.target;
+      if (!(target instanceof HTMLInputElement) || !isMeasurementField(target.id)) return;
+      commitMeasurementField(target.id);
+    },
+    true,
+  );
+  root.querySelectorAll<HTMLButtonElement>("[data-hand-warmer-use]").forEach((button) => {
+    button.addEventListener("mousedown", (event) => event.preventDefault());
+    button.addEventListener("click", () => {
+      const id = button.dataset.handWarmerUse;
+      if (id && isMeasurementField(id)) confirmMeasurementField(id);
+    });
+  });
   const resumeSave = (): void => {
     void resumePendingSave();
   };
@@ -603,6 +732,10 @@ export function initQuickHandWarmersPage(): void {
     const target = event.target;
     if (!(target instanceof HTMLInputElement)) return;
     if (target.id === "hand-warmers-size") return;
+    if (isMeasurementField(target.id)) {
+      paintMeasurementGuard(target.id, null, false);
+      return;
+    }
     render();
   });
 

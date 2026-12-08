@@ -166,6 +166,12 @@ const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate 
                     />
                     <span class="measurement-unit" data-hand-warmer-unit>in</span>
                   </span>
+                  {!measure.readOnly ? (
+                    <span class="hand-warmer-guard" id={`${measure.id}-guard`} data-hand-warmer-guard={measure.id} hidden>
+                      <span data-hand-warmer-guard-text></span>
+                      <button type="button" data-hand-warmer-use={measure.id} hidden>Use this measurement</button>
+                    </span>
+                  ) : null}
                 </label>
               ))}
               </div>
@@ -514,6 +520,49 @@ const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate 
     user-select: none;
   }
 
+  .hand-warmer-chip--held {
+    z-index: 6;
+  }
+
+  .hand-warmer-guard {
+    display: block;
+    width: 13rem;
+    margin-top: 0.35rem;
+    padding: 0.45rem 0.55rem 0.5rem;
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 8px 22px rgba(47, 42, 24, 0.16);
+    color: #3f2a12;
+    font-size: 0.75rem;
+    font-weight: 650;
+    line-height: 1.35;
+    text-align: left;
+  }
+
+  .hand-warmer-guard[hidden] {
+    display: none;
+  }
+
+  .hand-warmer-guard button {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    margin-top: 0.45rem;
+    padding: 0.35rem 0.5rem;
+    border: 1px solid #9aa38f;
+    border-radius: 8px;
+    background: #fff;
+    color: #243018;
+    font: inherit;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .hand-warmer-guard button[hidden] {
+    display: none;
+  }
+
   .hand-warmer-field {
     display: flex;
     flex-direction: column;
@@ -771,6 +820,11 @@ const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate 
     .hand-warmer-chip .measurement-chip__value {
       grid-area: value;
     }
+
+    .hand-warmer-guard {
+      grid-column: 1 / -1;
+      width: auto;
+    }
   }
 
   .hand-warmer-gauge-message {
@@ -838,6 +892,10 @@ const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate 
     .hand-warmer-instructions {
       break-inside: avoid;
       page-break-inside: avoid;
+    }
+
+    .hand-warmer-guard {
+      display: none !important;
     }
   }
 </style>

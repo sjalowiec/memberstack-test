@@ -85,6 +85,8 @@ describe("Quick Hand Warmers page", () => {
       ),
     ).toBe(true);
     expect(pageSource).toContain("readonly={measure.readOnly}");
+    expect(pageSource).toContain("Use this measurement");
+    expect(pageSource).toContain("data-hand-warmer-guard={measure.id}");
 
     const video = findPublicCatalogVideoByContentId(
       videosPublic as Array<{
