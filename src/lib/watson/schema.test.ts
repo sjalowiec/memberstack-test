@@ -42,6 +42,8 @@ describe("schema", () => {
     expect(labels).toContain("table watson_shopify_order_items");
     expect(labels).toContain("table watson_shopify_sync_runs");
     expect(labels).toContain("table watson_dak_licenses");
+    expect(labels).toContain("table watson_dak_customer_licenses");
+    expect(labels).toContain("index idx_watson_dak_customer_licenses_member_license");
     expect(labels).toContain("table watson_legacy_customers");
     expect(labels).toContain("table watson_legacy_history");
     expect(labels).toContain("table watson_legacy_garments");

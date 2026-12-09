@@ -383,6 +383,36 @@ CREATE TABLE IF NOT EXISTS watson_dak_licenses (
 
 CREATE INDEX IF NOT EXISTS idx_watson_dak_licenses_order_number ON watson_dak_licenses (shopify_order_number);
 
+CREATE TABLE IF NOT EXISTS watson_dak_customer_licenses (
+  id TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
+  legacy_memberid TEXT NOT NULL,
+  memberstack_id TEXT NOT NULL,
+  customer_email TEXT NOT NULL,
+  customer_name TEXT,
+  first_name TEXT NOT NULL,
+  dak_version TEXT NOT NULL,
+  license_number TEXT NOT NULL,
+  license_saved_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  plan_id TEXT NOT NULL,
+  plan_status TEXT NOT NULL DEFAULT 'pending'
+    CHECK (plan_status IN ('pending', 'confirming', 'added', 'already_assigned', 'failed')),
+  plan_confirmed_at TIMESTAMPTZ,
+  plan_error TEXT,
+  email_status TEXT NOT NULL DEFAULT 'pending'
+    CHECK (email_status IN ('pending', 'sending', 'sent', 'failed')),
+  email_sent_at TIMESTAMPTZ,
+  email_provider_id TEXT,
+  email_error TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_watson_dak_customer_licenses_member_license
+ON watson_dak_customer_licenses (legacy_memberid, license_number);
+
+CREATE INDEX IF NOT EXISTS idx_watson_dak_customer_licenses_member_saved
+ON watson_dak_customer_licenses (legacy_memberid, license_saved_at);
+
 CREATE TABLE IF NOT EXISTS watson_legacy_renewal_reminders (
   id BIGSERIAL PRIMARY KEY,
   as_of_date DATE NOT NULL,

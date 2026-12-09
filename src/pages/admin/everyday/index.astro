@@ -8,7 +8,7 @@ Astro.response.headers.set("Cache-Control", "no-store");
 
 <BaseLayout
   title="Everyday Admin | Knit it Now"
-  description="Choose today's customer, sales, calendar, campaign, What's New, Knit-able, or Help Hub task."
+  description="Choose today's customer, DesignaKnit order, sales, calendar, campaign, What's New, Knit-able, or Help Hub task."
   bodyClass="admin-dash-body"
 >
   <main class="page-wrap everyday-admin" id="everyday-admin">
@@ -19,6 +19,10 @@ Astro.response.headers.set("Cache-Control", "no-store");
         <article class="everyday-admin__card">
           <h3>Customers</h3>
           <a href="/watson/customers">Find a customer</a>
+        </article>
+        <article class="everyday-admin__card">
+          <h3>Fulfill DAK Order</h3>
+          <a href="/admin/everyday/dak-orders">Save a license and send the delivery email</a>
         </article>
         <article class="everyday-admin__card">
           <h3>Sales</h3>

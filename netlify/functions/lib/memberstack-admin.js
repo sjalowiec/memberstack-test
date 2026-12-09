@@ -905,6 +905,30 @@ export function createMemberstackAdminClient({
    * @param {string} planId free plan id (starts with `pln_`)
    * @returns {Promise<Record<string, unknown> | null>}
    */
+  /**
+   * Adds one free plan without replacing the member's other plans
+   * (`POST /members/:id/add-plan`, body `{ planId }`).
+   * @param {string} memberId
+   * @param {string} planId free plan id (starts with `pln_`)
+   * @returns {Promise<Record<string, unknown> | null>}
+   */
+  async function addPlan(memberId, planId) {
+    const res = await request(
+      "POST",
+      `${baseUrl}/members/${encodeURIComponent(memberId)}/add-plan`,
+      { body: JSON.stringify({ planId }) },
+      "addPlan",
+    );
+    try {
+      const text = await res.text();
+      if (!text) return null;
+      const body = JSON.parse(text);
+      return body && typeof body === "object" && "data" in body ? body.data : body ?? null;
+    } catch {
+      return null;
+    }
+  }
+
   async function removePlan(memberId, planId) {
     const res = await request(
       "POST",
@@ -1009,6 +1033,7 @@ export function createMemberstackAdminClient({
     getMember,
     updateMember,
     updateMemberJson,
+    addPlan,
     removePlan,
     createMember,
     listMembers,

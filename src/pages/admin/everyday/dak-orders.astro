@@ -1,0 +1,132 @@
+---
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+
+export const prerender = false;
+
+Astro.response.headers.set("Cache-Control", "no-store");
+---
+
+<BaseLayout
+  title="Fulfill DAK Order | Knit it Now"
+  description="Find a DesignaKnit customer, save the license, add the free course plan, and send the delivery email."
+  bodyClass="admin-dash-body"
+>
+  <main class="page-wrap everyday-admin" id="everyday-dak-orders">
+    <p class="everyday-admin__back">
+      <a href="/admin/everyday">Everyday Admin</a>
+    </p>
+    <h1>Fulfill DAK Order</h1>
+    <form id="dak-order-form" data-lookup-url="/api/admin/everyday/dak-orders/lookup" data-fulfill-url="/api/admin/everyday/dak-orders/fulfill">
+      <label>
+        Order email
+        <input data-dak-email type="email" autocomplete="off" required />
+      </label>
+      <button data-dak-lookup type="button">Find customer</button>
+      <p data-dak-attention class="everyday-admin__alert" role="alert" hidden></p>
+      <div data-dak-match hidden>
+        <p>Watson customer: <strong data-dak-customer-name></strong></p>
+        <p>Recipient email: <strong data-dak-recipient></strong></p>
+        <label>
+          First name
+          <input data-dak-first-name type="text" autocomplete="off" />
+        </label>
+        <label>
+          DAK version
+          <input data-dak-version type="text" autocomplete="off" />
+        </label>
+        <label>
+          License number
+          <input data-dak-license type="text" autocomplete="off" />
+        </label>
+        <h2>Email preview</h2>
+        <pre data-dak-preview></pre>
+        <button data-dak-save type="button" disabled>Save and Send</button>
+        <pre data-dak-status aria-live="polite"></pre>
+      </div>
+    </form>
+  </main>
+</BaseLayout>
+
+<script>
+  import { initEverydayDakOrderForm } from "../../../scripts/everydayDakOrderForm";
+
+  const root = document.getElementById("dak-order-form");
+  if (root) initEverydayDakOrderForm(root);
+</script>
+
+<style>
+  .everyday-admin.page-wrap {
+    max-width: 720px;
+  }
+
+  .everyday-admin__back {
+    margin: 0 0 0.75rem;
+  }
+
+  .everyday-admin__back a {
+    color: #3f6212;
+    font-weight: 600;
+  }
+
+  .everyday-admin h1 {
+    margin: 0 0 1rem;
+    color: #243015;
+  }
+
+  #dak-order-form {
+    display: grid;
+    gap: 0.85rem;
+  }
+
+  #dak-order-form label {
+    display: grid;
+    gap: 0.3rem;
+    font-weight: 600;
+    color: #1e293b;
+  }
+
+  #dak-order-form input {
+    font: inherit;
+    font-weight: 400;
+    padding: 0.45rem 0.6rem;
+  }
+
+  #dak-order-form button {
+    justify-self: start;
+    font: inherit;
+    font-weight: 700;
+    color: #fff;
+    background: #3f6212;
+    border: 0;
+    border-radius: 8px;
+    padding: 0.55rem 0.9rem;
+  }
+
+  #dak-order-form button:disabled {
+    background: #94a3b8;
+  }
+
+  .everyday-admin__alert {
+    margin: 0;
+    padding: 0.75rem 0.9rem;
+    background: #fff7ed;
+    border: 1px solid #fdba74;
+    border-radius: 8px;
+  }
+
+  #dak-order-form h2 {
+    margin: 0.4rem 0 0;
+    font-size: 1.05rem;
+    color: #243015;
+  }
+
+  #dak-order-form pre {
+    margin: 0;
+    white-space: pre-wrap;
+    font-family: inherit;
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 0.9rem;
+  }
+</style>

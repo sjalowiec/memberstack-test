@@ -269,6 +269,41 @@ WHERE tracking_number IS NOT NULL AND BTRIM(tracking_number) <> ''`,
       sql: "CREATE INDEX IF NOT EXISTS idx_watson_dak_licenses_order_number ON watson_dak_licenses (shopify_order_number)",
     },
     {
+      label: "table watson_dak_customer_licenses",
+      sql: `CREATE TABLE IF NOT EXISTS watson_dak_customer_licenses (
+  id TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
+  legacy_memberid TEXT NOT NULL,
+  memberstack_id TEXT NOT NULL,
+  customer_email TEXT NOT NULL,
+  customer_name TEXT,
+  first_name TEXT NOT NULL,
+  dak_version TEXT NOT NULL,
+  license_number TEXT NOT NULL,
+  license_saved_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  plan_id TEXT NOT NULL,
+  plan_status TEXT NOT NULL DEFAULT 'pending'
+    CHECK (plan_status IN ('pending', 'confirming', 'added', 'already_assigned', 'failed')),
+  plan_confirmed_at TIMESTAMPTZ,
+  plan_error TEXT,
+  email_status TEXT NOT NULL DEFAULT 'pending'
+    CHECK (email_status IN ('pending', 'sending', 'sent', 'failed')),
+  email_sent_at TIMESTAMPTZ,
+  email_provider_id TEXT,
+  email_error TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ
+)`,
+    },
+    {
+      label: "index idx_watson_dak_customer_licenses_member_license",
+      sql: `CREATE UNIQUE INDEX IF NOT EXISTS idx_watson_dak_customer_licenses_member_license
+ON watson_dak_customer_licenses (legacy_memberid, license_number)`,
+    },
+    {
+      label: "index idx_watson_dak_customer_licenses_member_saved",
+      sql: "CREATE INDEX IF NOT EXISTS idx_watson_dak_customer_licenses_member_saved ON watson_dak_customer_licenses (legacy_memberid, license_saved_at)",
+    },
+    {
       label: "table watson_legacy_renewal_reminders",
       sql: `CREATE TABLE IF NOT EXISTS watson_legacy_renewal_reminders (
   id BIGSERIAL PRIMARY KEY,
@@ -919,6 +954,14 @@ export function getWatsonLegacyGarmentsSchemaStatements(): SchemaStatement[] {
 export function getWatsonKnitAbleScheduleSchemaStatements(): SchemaStatement[] {
   return getWatsonNativeSchemaStatements().filter(
     (statement) => statement.label === "table watson_knit_able_schedules",
+  );
+}
+
+export function getWatsonDakCustomerLicenseSchemaStatements(): SchemaStatement[] {
+  return getWatsonNativeSchemaStatements().filter(
+    (statement) =>
+      statement.label === "table watson_dak_customer_licenses" ||
+      statement.label.startsWith("index idx_watson_dak_customer_licenses"),
   );
 }
 

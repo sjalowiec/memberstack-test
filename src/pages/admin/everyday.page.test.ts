@@ -16,6 +16,9 @@ import { KNIT_ABLE_PUBLIC_HOUR_LABEL } from "../../lib/knit-ables/schedule";
 import { DEFAULT_SALES_RANGE_PRESET, resolveDayRange } from "../../lib/watson/salesReportDates";
 
 const everyday = readFileSync(resolve("src/pages/admin/everyday/index.astro"), "utf8");
+const dakOrders = readFileSync(resolve("src/pages/admin/everyday/dak-orders.astro"), "utf8");
+const dakLookup = readFileSync(resolve("src/pages/api/admin/everyday/dak-orders/lookup.ts"), "utf8");
+const dakFulfill = readFileSync(resolve("src/pages/api/admin/everyday/dak-orders/fulfill.ts"), "utf8");
 const utmTracking = readFileSync(resolve("src/pages/admin/everyday/utm-tracking.astro"), "utf8");
 const knitAbles = readFileSync(resolve("src/pages/admin/everyday/knit-ables.astro"), "utf8");
 const watson = readFileSync(resolve("src/pages/watson/knit-ables.astro"), "utf8");
@@ -30,6 +33,7 @@ const scheduleScript = readFileSync(resolve("src/scripts/watsonKnitAbleSchedule.
 
 const cardOrder = [
   'href="/watson/customers">Find a customer',
+  'href="/admin/everyday/dak-orders">Save a license and send the delivery email',
   'href="/watson/sales/report">View monthly sales report',
   'href="/admin/marketing-calendar">View marketing calendar',
   'href="/admin/everyday/utm-tracking">Review campaign traffic',
@@ -45,17 +49,32 @@ describe("Everyday Admin page", () => {
     expect(isAdminProtectedPath("/admin/everyday")).toBe(true);
     expect(isAdminProtectedPath("/admin/everyday/utm-tracking")).toBe(true);
     expect(isAdminProtectedPath("/admin/everyday/knit-ables")).toBe(true);
+    expect(isAdminProtectedPath("/admin/everyday/dak-orders")).toBe(true);
+    expect(isAdminProtectedPath("/api/admin/everyday/dak-orders/lookup")).toBe(true);
+    expect(isAdminProtectedPath("/api/admin/everyday/dak-orders/fulfill")).toBe(true);
     expect(isAdminProtectedPath("/api/admin/everyday/knit-ables/puppy-love-mittens")).toBe(true);
     expect(isAdminProtectedPath("/api/admin/everyday/knit-ables/featured")).toBe(true);
     expect(everyday).toContain("export const prerender = false");
     expect(utmTracking).toContain("export const prerender = false");
     expect(knitAbles).toContain("export const prerender = false");
+    expect(dakOrders).toContain("export const prerender = false");
+    expect(dakOrders).toContain("Fulfill DAK Order");
+    expect(dakOrders).toContain("data-dak-email");
+    expect(dakOrders).toContain("data-dak-first-name");
+    expect(dakOrders).toContain("data-dak-version");
+    expect(dakOrders).toContain("data-dak-license");
+    expect(dakOrders).toContain("data-dak-preview");
+    expect(dakOrders).toContain("Save and Send");
+    expect(dakLookup).toContain("requireAdminForRequest");
+    expect(dakFulfill).toContain("requireAdminForRequest");
+    expect(dakFulfill).toContain("fulfillDakOrder");
   });
 
   it("is a landing page with one link on each card", () => {
     expect(everyday).toContain("<h1>Everyday Admin</h1>");
     expect(everyday).toContain("What do you want to do today?");
     expect(everyday).toContain("<h3>Customers</h3>");
+    expect(everyday).toContain("<h3>Fulfill DAK Order</h3>");
     expect(everyday).toContain("<h3>Sales</h3>");
     expect(everyday).toContain("<h3>Marketing Calendar</h3>");
     expect(everyday).toContain("<h3>UTM Tracking</h3>");
