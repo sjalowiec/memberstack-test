@@ -66,6 +66,7 @@ describe("Knit-able Pacific publish dates", () => {
     expect(KNIT_ABLE_INITIAL_PUBLISH_DATES["nifty-gifty-stocking"]).toBeUndefined();
     expect(KNIT_ABLE_INITIAL_PUBLISH_DATES["puppy-love-mittens"]).toBeUndefined();
     expect(KNIT_ABLE_INITIAL_PUBLISH_DATES["quick-hand-warmers"]).toBeUndefined();
+    expect(KNIT_ABLE_INITIAL_PUBLISH_DATES["mile-a-minute-hats"]).toBeUndefined();
 
     const rows = buildKnitAbleAdminRows(KNIT_ABLE_INITIAL_PUBLISH_DATES, SEP_29_NOON_PACIFIC);
     expect(rows.map((row) => [row.slug, row.status])).toEqual([
@@ -79,6 +80,7 @@ describe("Knit-able Pacific publish dates", () => {
       ["cap-sleeve-tank", "scheduled"],
       ["teenage-kicks-socks", "published"],
       ["worsted-color-block-socks", "published"],
+      ["mile-a-minute-hats", "unpublished"],
     ]);
     expect(selectPublishedKnitAbleCards(KNIT_ABLE_INITIAL_PUBLISH_DATES, SEP_29_NOON_PACIFIC).map((card) => card.href)).toEqual([
       "/knit-ables/teenage-kicks-socks",
@@ -170,6 +172,7 @@ describe("Knit-able Pacific publish dates", () => {
     expect(knitAbleScheduleSeedSql()).not.toContain("nifty-gifty-stocking");
     expect(knitAbleScheduleSeedSql()).not.toContain("puppy-love-mittens");
     expect(knitAbleScheduleSeedSql()).not.toContain("quick-hand-warmers");
+    expect(knitAbleScheduleSeedSql()).not.toContain("mile-a-minute-hats");
     expect(sql).not.toContain("coco-loco-tank");
     expect(sql).not.toContain("vest-in-show");
     expect(sql).not.toContain("rhythmic-colour-top");

@@ -234,7 +234,9 @@ export function canCreatePatternForSystem(
   user: SleevelessUserAccess,
   systemId: PatternSystemId,
 ): boolean {
-  if (systemId === "quick-hand-warmers") return Boolean(user?.loggedIn);
+  if (systemId === "quick-hand-warmers" || systemId === "mile-a-minute-hats") {
+    return Boolean(user?.loggedIn);
+  }
   return hasPatternSystemAccess(user, systemId);
 }
 
@@ -243,7 +245,9 @@ export function canEditPatternSettingsForSystem(
   user: SleevelessUserAccess,
   systemId: PatternSystemId,
 ): boolean {
-  if (systemId === "quick-hand-warmers") return Boolean(user?.loggedIn);
+  if (systemId === "quick-hand-warmers" || systemId === "mile-a-minute-hats") {
+    return Boolean(user?.loggedIn);
+  }
   return hasPatternSystemAccess(user, systemId);
 }
 

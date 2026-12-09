@@ -114,6 +114,17 @@ describe("resolvePatternSystemFromProject (server index classifier)", () => {
     expect(patternSystemDisplayName("quick-hand-warmers")).toBe("Quick Hand Warmers");
   });
 
+  it("classifies Mile-a-Minute Hats stored under family sleeveless", () => {
+    expect(
+      resolvePatternSystemFromProject({
+        family: "sleeveless",
+        pattern: { patternType: "mile-a-minute-hats", patternSystem: "mile-a-minute-hats" },
+        customOverrides: {},
+      }),
+    ).toBe("mile-a-minute-hats");
+    expect(patternSystemDisplayName("mile-a-minute-hats")).toBe("Mile-a-Minute Hats");
+  });
+
   it("classifies Socks stored under family sleeveless by patternType/patternSystem", () => {
     expect(
       resolvePatternSystemFromProject({

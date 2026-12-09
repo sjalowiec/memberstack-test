@@ -87,9 +87,15 @@ export function isQuickHandWarmersPattern(pattern) {
   return o.patternType === "quick-hand-warmers" || o.patternSystem === "quick-hand-warmers";
 }
 
+/** @param {unknown} pattern */
+export function isMileAMinuteHatsPattern(pattern) {
+  const o = asRecord(pattern);
+  return o.patternType === "mile-a-minute-hats" || o.patternSystem === "mile-a-minute-hats";
+}
+
 /**
  * @param {{ pattern?: unknown, customOverrides?: unknown }} project
- * @returns {"sleeveless" | "drop-shoulder" | "set-in-sleeve" | "sideways-cardigan" | "hat" | "socks" | "christmas-stocking" | "triangle-scarf" | "mittens" | "quick-hand-warmers"}
+ * @returns {"sleeveless" | "drop-shoulder" | "set-in-sleeve" | "sideways-cardigan" | "hat" | "socks" | "christmas-stocking" | "triangle-scarf" | "mittens" | "quick-hand-warmers" | "mile-a-minute-hats"}
  */
 export function resolvePatternSystemFromProject(project) {
   const pattern = asRecord(project?.pattern);
@@ -104,6 +110,9 @@ export function resolvePatternSystemFromProject(project) {
   }
   if (isQuickHandWarmersPattern(pattern)) {
     return "quick-hand-warmers";
+  }
+  if (isMileAMinuteHatsPattern(pattern)) {
+    return "mile-a-minute-hats";
   }
   if (isChristmasStockingPatternBlob(pattern)) {
     return "christmas-stocking";
@@ -139,6 +148,7 @@ export const PATTERN_SYSTEM_DISPLAY_NAMES = {
   "triangle-scarf": "Weekend Triangle Scarf",
   mittens: "Mittens",
   "quick-hand-warmers": "Quick Hand Warmers",
+  "mile-a-minute-hats": "Mile-a-Minute Hats",
 };
 
 /** @param {string} systemId */

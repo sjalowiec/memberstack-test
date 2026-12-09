@@ -6,7 +6,10 @@ import {
   KNIT_ABLES_CARDS,
   KNIT_ABLES_LOGO,
   KNIT_ABLES_PATH,
+  knitAbleCardHasFreePatternBadge,
 } from "./knitAblesLanding";
+import { MILE_A_MINUTE_HATS_PATH } from "./mileAMinuteHats";
+import { QUICK_HAND_WARMERS_PATH } from "./quickHandWarmers";
 import {
   PUPPY_LOVE_MITTENS_CARD_COPY,
   PUPPY_LOVE_MITTENS_IMAGES,
@@ -119,7 +122,7 @@ describe("Knit-ables landing page cards", () => {
     expect(landingSource).toContain("publicCards.map");
     expect(landingSource).toContain("knit-ables-card-list");
     expect(landingSource).toContain("knit-ables-feature-card");
-    expect(KNIT_ABLES_CARDS).toHaveLength(10);
+    expect(KNIT_ABLES_CARDS).toHaveLength(11);
 
     const quickHandWarmers = KNIT_ABLES_CARDS[0];
     expect(quickHandWarmers?.href).toBe("/knit-ables/quick-hand-warmers");
@@ -128,8 +131,14 @@ describe("Knit-ables landing page cards", () => {
       "/images/knit-ables/quick-hand-warmers/quick-hand-warmers-mug.webp",
     );
     expect(quickHandWarmers?.image.alt).toBe(
-      "Cream and gray striped fingerless hand warmers holding a blue mug.",
+      "Striped fingerless hand warmers with rolled cuffs, worn while holding a mug.",
     );
+    expect(landingSource).toContain("knitAbleCardHasFreePatternBadge(card.href)");
+    expect(knitAbleCardHasFreePatternBadge(QUICK_HAND_WARMERS_PATH)).toBe(true);
+    expect(knitAbleCardHasFreePatternBadge(MILE_A_MINUTE_HATS_PATH)).toBe(true);
+    expect(knitAbleCardHasFreePatternBadge("/knit-ables/puppy-love-mittens")).toBe(false);
+    expect(landingSource).toContain('class="knit-ables-feature-card__free-pattern">Free Pattern');
+    expect(landingSource.split(">Free Pattern<").length - 1).toBe(1);
 
     const puppyLoveMittens = KNIT_ABLES_CARDS[1];
     expect(puppyLoveMittens?.href).toBe(PUPPY_LOVE_MITTENS_PATH);
@@ -225,5 +234,9 @@ describe("Knit-ables landing page cards", () => {
     expect(existsSync(resolve(`public${WORSTED_COLOR_BLOCK_SOCKS_IMAGES.hero.src}`))).toBe(
       true,
     );
+
+    const mileAMinuteHats = KNIT_ABLES_CARDS[10];
+    expect(mileAMinuteHats?.href).toBe("/knit-ables/mile-a-minute-hats");
+    expect(mileAMinuteHats?.title).toBe("Mile-a-Minute Hats");
   });
 });

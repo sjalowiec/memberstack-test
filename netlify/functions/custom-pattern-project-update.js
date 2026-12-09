@@ -3,7 +3,8 @@
  * Update an existing saved Custom Pattern project.
  *
  * Auth: Bearer JWT. Sweater updates still require active membership.
- * A signed-in account can update its own Quick Hand Warmers project. Client entitlement flags are ignored.
+ * A signed-in account can update its own Quick Hand Warmers or Mile-a-Minute Hats project.
+ * Client entitlement flags are ignored.
  * Ownership: blob key is scoped to the verified member id (404 if not owned).
  */
 import {
@@ -19,7 +20,7 @@ import {
   upsertProjectSummaryInIndex,
   withCors,
 } from "./lib/custom-pattern-projects-store.js";
-import { isQuickHandWarmersPattern } from "./lib/pattern-system-id.js";
+import { isMileAMinuteHatsPattern, isQuickHandWarmersPattern } from "./lib/pattern-system-id.js";
 import {
   requirePatternProjectAccess,
   requirePatternProjectIdentity,
@@ -64,11 +65,13 @@ export default async (req) => {
   if (!existing) {
     return withCors(jsonResponse({ ok: false, error: "Project not found." }, 404));
   }
+  const existingFreePattern =
+    isQuickHandWarmersPattern(existing.pattern) || isMileAMinuteHatsPattern(existing.pattern);
+  const incomingFreePattern =
+    isQuickHandWarmersPattern(body.data.pattern) || isMileAMinuteHatsPattern(body.data.pattern);
   const freeAccountMayWrite =
-    isQuickHandWarmersPattern(existing.pattern) &&
-    (isQuickHandWarmersPattern(body.data.pattern) ||
-      body.data.memberNotesOnly === true ||
-      body.data.workflowOnly === true);
+    existingFreePattern &&
+    (incomingFreePattern || body.data.memberNotesOnly === true || body.data.workflowOnly === true);
   const access = freeAccountMayWrite ? identity : await requirePatternProjectAccess(req);
   if (!access.ok) {
     return withCors(jsonResponse({ ok: false, error: access.error }, access.status));

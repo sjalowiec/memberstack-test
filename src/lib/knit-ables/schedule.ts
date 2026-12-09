@@ -14,8 +14,8 @@ export const KNIT_ABLE_PUBLIC_HOUR_LABEL = "12:00 a.m. Pacific";
  * Sock pages keep the public status they already have. The Branch Out Tank
  * (cap-sleeve-tank) waits until October 1, 2026. Quick Hand Warmers, Puppy
  * Love Mittens, Coco Loco Tank, Vest in Show, Rhythmic Colour Top, Christmas
- * Stockings, Your Way, and Nifty Gifty Stocking have no seed date, so they
- * stay unpublished until Watson saves one.
+ * Stockings, Your Way, Nifty Gifty Stocking, and Mile-a-Minute Hats have no
+ * seed date, so they stay unpublished until Watson saves one.
  * Inserts use ON CONFLICT DO NOTHING so a later Watson edit is not overwritten.
  */
 export const KNIT_ABLE_INITIAL_PUBLISH_DATES: Readonly<Record<string, string>> = {

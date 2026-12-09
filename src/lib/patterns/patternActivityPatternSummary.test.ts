@@ -50,6 +50,11 @@ describe("pattern activity pattern summary", () => {
           patternSystem: "quick-hand-warmers",
         }),
         event({
+          eventType: "pattern_opened",
+          userId: "mem_batch_hats",
+          patternSystem: "mile-a-minute-hats",
+        }),
+        event({
           eventType: "pattern_generated",
           userId: "mem_mystery",
           patternSystem: "not-a-pattern",

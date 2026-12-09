@@ -3,10 +3,12 @@ import type { CustomPatternProject } from "./customPatternProjectTypes";
 import { hasAuthoritativeDropShoulderConstruction } from "./patternConstructionIdentity";
 import { hasAuthoritativeSetInSleeveConstruction } from "./setInSleeveConstructionIdentity";
 import { hasAuthoritativeSidewaysCardiganConstruction } from "./sidewaysCardiganConstructionIdentity";
+import { MILE_A_MINUTE_HATS_PATH } from "../knit-ables/mileAMinuteHats";
 import { QUICK_HAND_WARMERS_PATH } from "../knit-ables/quickHandWarmers";
 import {
   isChristmasStockingCustomPatternProject,
   isHatCustomPatternProject,
+  isMileAMinuteHatsCustomPatternProject,
   isMittenCustomPatternProject,
   isQuickHandWarmersCustomPatternProject,
   isSockCustomPatternProject,
@@ -157,6 +159,11 @@ function handWarmerHrefForProject(
   return id ? withSavedPatternProjectId(QUICK_HAND_WARMERS_PATH, id) : QUICK_HAND_WARMERS_PATH;
 }
 
+function mileAMinuteHatsHrefForProject(project: { id?: string } | undefined): string {
+  const id = project?.id?.trim() ?? "";
+  return id ? withSavedPatternProjectId(MILE_A_MINUTE_HATS_PATH, id) : MILE_A_MINUTE_HATS_PATH;
+}
+
 function christmasStockingEditHrefForProject(
   project: Pick<CustomPatternProject, "pattern" | "customOverrides"> & { id?: string },
 ): string {
@@ -184,6 +191,9 @@ export function getContinueEditingHref(
   // route, regardless of the stored source.
   if (project && isQuickHandWarmersCustomPatternProject(project)) {
     return handWarmerHrefForProject(project);
+  }
+  if (project && isMileAMinuteHatsCustomPatternProject(project)) {
+    return mileAMinuteHatsHrefForProject(project);
   }
   if (project && isHatCustomPatternProject(project)) {
     return hatEditHrefForProject(project);
@@ -250,6 +260,7 @@ export function getOpenPatternHrefForProject(
   project: Pick<CustomPatternProject, "pattern" | "customOverrides">,
 ): string {
   if (isQuickHandWarmersCustomPatternProject(project)) return QUICK_HAND_WARMERS_PATH;
+  if (isMileAMinuteHatsCustomPatternProject(project)) return MILE_A_MINUTE_HATS_PATH;
   if (isHatCustomPatternProject(project)) return HAT_OPEN_PATTERN_HREF;
   if (isTriangleScarfCustomPatternProject(project)) return TRIANGLE_SCARF_OPEN_PATTERN_HREF;
   if (isChristmasStockingCustomPatternProject(project)) return CHRISTMAS_STOCKING_OPEN_PATTERN_HREF;
@@ -285,6 +296,9 @@ export function getSavedCustomPatternOpenHref(
   // route, regardless of the stored source.
   if (project && isQuickHandWarmersCustomPatternProject(project)) {
     return handWarmerHrefForProject(project);
+  }
+  if (project && isMileAMinuteHatsCustomPatternProject(project)) {
+    return mileAMinuteHatsHrefForProject(project);
   }
   if (project && isHatCustomPatternProject(project)) {
     return hatEditHrefForProject(project);

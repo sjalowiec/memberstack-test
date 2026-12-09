@@ -7,7 +7,10 @@ import Layout from "../../layouts/Layout.astro";
 import FavoriteStar from "../../components/favorites/FavoriteStar.astro";
 import FavoritesRuntime from "../../components/favorites/FavoritesRuntime.astro";
 import { applyKnitAbleCacheHeaders } from "../../lib/knit-ables/pageAccess";
-import { KNIT_ABLES_CANONICAL_URL } from "../../lib/knit-ables/knitAblesLanding";
+import {
+  KNIT_ABLES_CANONICAL_URL,
+  knitAbleCardHasFreePatternBadge,
+} from "../../lib/knit-ables/knitAblesLanding";
 import { listPublicKnitAbleCards } from "../../lib/knit-ables/scheduleStore";
 
 applyKnitAbleCacheHeaders(Astro.response.headers);
@@ -70,6 +73,7 @@ try {
             <div class="knit-ables-card-list">
               {publicCards.map((card) => {
                 const slug = knitAbleSlugFromPath(card.href);
+                const showFreePattern = knitAbleCardHasFreePatternBadge(card.href);
                 return (
                   <div class="knit-ables-card-wrap">
                     <a class="kbm-card knit-ables-feature-card" href={card.href}>
@@ -81,7 +85,16 @@ try {
                         loading="lazy"
                         decoding="async"
                       />
-                      <h3 class="kbm-card__title">{card.title}</h3>
+                      {
+                        showFreePattern ? (
+                          <div class="knit-ables-feature-card__title-row">
+                            <h3 class="kbm-card__title">{card.title}</h3>
+                            <p class="knit-ables-feature-card__free-pattern">Free Pattern</p>
+                          </div>
+                        ) : (
+                          <h3 class="kbm-card__title">{card.title}</h3>
+                        )
+                      }
                       <p class="kbm-card__desc">{card.description}</p>
                     </a>
                     {slug ? (
@@ -192,6 +205,36 @@ try {
 
   .knit-ables-feature-card .kbm-card__title {
     margin: 0;
+  }
+
+  .knit-ables-feature-card__title-row {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 0.7rem;
+    min-width: 0;
+  }
+
+  .knit-ables-feature-card__title-row .kbm-card__title {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+
+  .knit-ables-feature-card__free-pattern,
+  .knit-ables-feature-card:hover .knit-ables-feature-card__free-pattern,
+  .knit-ables-feature-card:visited .knit-ables-feature-card__free-pattern {
+    flex: 0 0 auto;
+    margin: 0;
+    padding: 0.12rem 0.45rem;
+    border-radius: 999px;
+    background: var(--kbm-green, #52682d);
+    color: #fff;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    line-height: 1.35;
+    white-space: nowrap;
+    text-decoration: none;
   }
 
   .knit-ables-feature-card .kbm-card__desc {
