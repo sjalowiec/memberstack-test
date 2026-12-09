@@ -24,10 +24,11 @@ export const MILE_A_MINUTE_HATS_PATTERN_COPY =
 export const MILE_A_MINUTE_HATS_PRIMARY_BUTTON = "Build Your Free Hat Pattern";
 
 export const MILE_A_MINUTE_HATS_INSTRUCTIONS = [
-  "Cast on and knit the first rectangle in your main yarn.",
+  "Cast on and knit the first hat in your main yarn.",
   "Knit a few rows of scrap yarn, then knit one row of ravel cord.",
-  "Cast on for the next hat while the knitting is still on the machine. Knit the next rectangle and repeat for as many hats as you want to make.",
+  "Cast on for the next hat while the knitting is still on the machine. Knit the next hat and repeat for as many hats as you want to make.",
   "Take the batch off the machine. Separate the hats at the ravel cord, gather the top of each hat, and sew the side seams.",
+  "Embellish the top of the hat with a pompom following the suggestions in the video.",
 ] as const;
 
 export const MILE_A_MINUTE_HATS_VIDEO_HEADING = "Watch how to knit several hats in a batch";

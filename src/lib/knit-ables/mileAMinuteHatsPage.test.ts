@@ -36,8 +36,13 @@ describe("Mile-a-Minute Hats page", () => {
     expect(MILE_A_MINUTE_HATS_INTRO).toContain("simple rectangle");
     expect(MILE_A_MINUTE_HATS_PATTERN_COPY).toContain("Use any yarn, any machine.");
     expect(MILE_A_MINUTE_HATS_PRIMARY_BUTTON).toBe("Build Your Free Hat Pattern");
-    expect(MILE_A_MINUTE_HATS_INSTRUCTIONS).toHaveLength(4);
-    expect(MILE_A_MINUTE_HATS_INSTRUCTIONS[1]).toContain("ravel cord");
+    expect(MILE_A_MINUTE_HATS_INSTRUCTIONS).toEqual([
+      "Cast on and knit the first hat in your main yarn.",
+      "Knit a few rows of scrap yarn, then knit one row of ravel cord.",
+      "Cast on for the next hat while the knitting is still on the machine. Knit the next hat and repeat for as many hats as you want to make.",
+      "Take the batch off the machine. Separate the hats at the ravel cord, gather the top of each hat, and sew the side seams.",
+      "Embellish the top of the hat with a pompom following the suggestions in the video.",
+    ]);
     expect(KNIT_ABLE_INITIAL_PUBLISH_DATES["mile-a-minute-hats"]).toBeUndefined();
     expect(pageSource).toContain("loadKnitAblePageAccess");
     expect(pageSource).toContain("KnitAblePreviewBanner");
