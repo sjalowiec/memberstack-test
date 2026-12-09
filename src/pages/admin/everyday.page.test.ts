@@ -63,7 +63,9 @@ describe("Everyday Admin page", () => {
     expect(dakOrders).toContain("data-dak-first-name");
     expect(dakOrders).toContain("data-dak-version");
     expect(dakOrders).toContain("data-dak-license");
-    expect(dakOrders).toContain("data-dak-preview");
+    expect(dakOrders).toContain("data-dak-subject");
+    expect(dakOrders).toContain("data-dak-body");
+    expect(dakOrders.match(/Save and Send/g)).toHaveLength(1);
     expect(dakOrders).toContain("Save and Send");
     expect(dakLookup).toContain("requireAdminForRequest");
     expect(dakFulfill).toContain("requireAdminForRequest");

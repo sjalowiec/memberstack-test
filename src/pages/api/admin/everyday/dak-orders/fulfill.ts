@@ -30,6 +30,8 @@ export const POST: APIRoute = async ({ request, cookies }) => {
       firstName: record.firstName,
       version: record.version,
       licenseNumber: record.licenseNumber,
+      emailSubject: record.emailSubject,
+      emailBody: record.emailBody,
     });
     const status = result.ok ? 200 : result.attention ? 409 : 500;
     return json(result, status);

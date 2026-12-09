@@ -38,8 +38,14 @@ Astro.response.headers.set("Cache-Control", "no-store");
           License number
           <input data-dak-license type="text" autocomplete="off" />
         </label>
-        <h2>Email preview</h2>
-        <pre data-dak-preview></pre>
+        <label>
+          Email subject
+          <input data-dak-subject type="text" autocomplete="off" />
+        </label>
+        <label>
+          Email message
+          <textarea data-dak-body rows="16"></textarea>
+        </label>
         <button data-dak-save type="button" disabled>Save and Send</button>
         <pre data-dak-status aria-live="polite"></pre>
       </div>
@@ -85,10 +91,17 @@ Astro.response.headers.set("Cache-Control", "no-store");
     color: #1e293b;
   }
 
-  #dak-order-form input {
+  #dak-order-form input,
+  #dak-order-form textarea {
     font: inherit;
     font-weight: 400;
     padding: 0.45rem 0.6rem;
+  }
+
+  #dak-order-form textarea {
+    width: 100%;
+    resize: vertical;
+    line-height: 1.45;
   }
 
   #dak-order-form button {

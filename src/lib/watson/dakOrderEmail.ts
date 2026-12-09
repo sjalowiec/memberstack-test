@@ -48,20 +48,21 @@ export function buildDakOrderEmailText(input: DakOrderEmailInput): string {
   ].join("\n");
 }
 
+export function dakOrderEmailHtml(text: string): string {
+  const html = escapeHtml(text).replace(/https?:\/\/[^\s<]+/g, (url) => `<a href="${url}">${url}</a>`);
+  return `<div>${html.replaceAll("\n", "<br>\n")}</div>`;
+}
+
 export function buildDakOrderEmail(input: DakOrderEmailInput): {
   subject: string;
   text: string;
   html: string;
 } {
   const text = buildDakOrderEmailText(input);
-  const html = escapeHtml(text)
-    .replaceAll(DAK_DOWNLOAD_URL, `<a href="${DAK_DOWNLOAD_URL}">${DAK_DOWNLOAD_URL}</a>`)
-    .replaceAll(DAK_COURSE_URL, `<a href="${DAK_COURSE_URL}">${DAK_COURSE_URL}</a>`)
-    .replaceAll("\n", "<br>\n");
   return {
     subject: DAK_ORDER_EMAIL_SUBJECT,
     text,
-    html: `<div>${html}</div>`,
+    html: dakOrderEmailHtml(text),
   };
 }
 
@@ -75,7 +76,7 @@ type SendOptions = {
 };
 
 export async function sendDakOrderDeliveryEmail(
-  input: DakOrderEmailInput & { to: string },
+  input: { to: string; subject: string; text: string },
   options: SendOptions = {},
 ): Promise<SendDakOrderEmailResult> {
   const config = options.config === undefined ? readResendConfig() : options.config;
@@ -88,7 +89,11 @@ export async function sendDakOrderDeliveryEmail(
     return { ok: false, error };
   }
 
-  const message = buildDakOrderEmail(input);
+  const subject = input.subject.trim();
+  const text = input.text.trim();
+  if (!input.to.trim() || !subject || !text) {
+    return { ok: false, error: "The email subject and message are required. The delivery email was not sent." };
+  }
   const fetchImpl = options.fetchImpl ?? fetch;
   try {
     const response = await fetchImpl("https://api.resend.com/emails", {
@@ -100,9 +105,9 @@ export async function sendDakOrderDeliveryEmail(
       body: JSON.stringify({
         from: config.fromAddress,
         to: input.to,
-        subject: message.subject,
-        text: message.text,
-        html: message.html,
+        subject,
+        text,
+        html: dakOrderEmailHtml(text),
       }),
     });
     if (!response.ok) {

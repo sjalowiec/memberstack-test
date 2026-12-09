@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { DAK_COURSE_URL, DAK_DOWNLOAD_URL, DAK_ORDER_EMAIL_SUBJECT, DAK_QUICK_START_PLAN_ID, buildDakOrderEmail } from "./dakOrderEmail";
-import { fulfillDakOrder, matchDakOrderCustomer, memberHasDakQuickStartPlan } from "./dakOrderFulfillment";
+import { DAK_COURSE_URL, DAK_DOWNLOAD_URL, DAK_ORDER_EMAIL_SUBJECT, DAK_QUICK_START_PLAN_ID, buildDakOrderEmail, dakOrderEmailHtml } from "./dakOrderEmail";
+import { fulfillDakOrder, matchDakOrderCustomer, memberDakQuickStartPlanIsActive, memberHasDakQuickStartPlan } from "./dakOrderFulfillment";
 import { INSERT_DAK_CUSTOMER_LICENSE_SQL, listDakLicenseNotes, type DakFulfillmentStore, type DakStoredLicense } from "./dakOrderFulfillmentStore";
 import type { LegacyEmailLinkResult } from "./customerIdentifier";
 import type { MemberstackMember } from "../membership/membershipSummary";
@@ -29,6 +29,17 @@ function legacy(memberid: string, first = "Pat", email = "pat@example.com"): Leg
     },
   };
 }
+
+const editedEmail = {
+  emailSubject: "Custom subject",
+  emailBody: "Hello Pat\n\nPlease use this edited message.",
+};
+
+const sentEmail = {
+  to: "pat@example.com",
+  subject: editedEmail.emailSubject,
+  text: editedEmail.emailBody,
+};
 
 function member(id = "mem_pat", email = "pat@example.com", plans: string[] = []): MemberstackMember {
   return {
@@ -148,6 +159,13 @@ describe("DAK order email", () => {
     expect(email.text).toContain('Course "DAK Quick Start"');
     expect(email.html).toContain(`href="${DAK_COURSE_URL}"`);
   });
+
+  it("sends the edited subject and body, with links escaped as text", () => {
+    const html = dakOrderEmailHtml('Hello <Pat>\nSee https://learndesignaknit.com/courses/8/designaknit-quick-start');
+    expect(html).toContain("Hello &lt;Pat&gt;");
+    expect(html).toContain('href="https://learndesignaknit.com/courses/8/designaknit-quick-start"');
+    expect(html).not.toContain("<Pat>");
+  });
 });
 
 describe("DAK customer match", () => {
@@ -217,10 +235,13 @@ describe("DAK fulfillment", () => {
         emailError: null,
       },
     ]);
-    const addPlan = vi.fn(async () => undefined);
+    let assigned = false;
+    const addPlan = vi.fn(async () => {
+      assigned = true;
+    });
     const sendEmail = vi.fn(async () => ({ ok: true as const, providerId: "email-1" }));
     const result = await fulfillDakOrder(
-      { orderEmail: "pat@example.com", version: "DesignaKnit 9", licenseNumber: "DK-100" },
+      { orderEmail: "pat@example.com", version: "DesignaKnit 9", licenseNumber: "DK-100", ...editedEmail },
       {
         store,
         matchCustomer: async () =>
@@ -229,7 +250,7 @@ describe("DAK fulfillment", () => {
             resolveMemberstack: async () => ({ ok: true, member: member() }),
             listLicenses: (id) => store.listForMember(id),
           }),
-        memberHasPlan: async () => false,
+        memberHasPlan: async () => assigned,
         addPlan,
         sendEmail,
       },
@@ -241,12 +262,7 @@ describe("DAK fulfillment", () => {
     expect(result.email.state).toBe("sent");
     expect(addPlan).toHaveBeenCalledTimes(1);
     expect(addPlan).toHaveBeenCalledWith("mem_pat");
-    expect(sendEmail).toHaveBeenCalledWith({
-      to: "pat@example.com",
-      firstName: "Pat",
-      version: "DesignaKnit 9",
-      licenseNumber: "DK-100",
-    });
+    expect(sendEmail).toHaveBeenCalledWith(sentEmail);
     expect(store.rows.map((row) => row.licenseNumber).sort()).toEqual(["DK-100", "DK-OLD"]);
   });
 
@@ -271,7 +287,7 @@ describe("DAK fulfillment", () => {
     };
 
     const first = await fulfillDakOrder(
-      { orderEmail: "pat@example.com", firstName: "Pat", version: "DesignaKnit 9", licenseNumber: "DK-100" },
+      { orderEmail: "pat@example.com", firstName: "Pat", version: "DesignaKnit 9", licenseNumber: "DK-100", ...editedEmail },
       deps,
     );
     expect(first.plan.state).toBe("already_assigned");
@@ -279,7 +295,7 @@ describe("DAK fulfillment", () => {
     expect(sendEmail).toHaveBeenCalledTimes(1);
 
     const second = await fulfillDakOrder(
-      { orderEmail: "pat@example.com", firstName: "Pat", version: "DesignaKnit 9", licenseNumber: "DK-100" },
+      { orderEmail: "pat@example.com", firstName: "Pat", version: "DesignaKnit 9", licenseNumber: "DK-100", ...editedEmail },
       deps,
     );
     expect(second.email.state).toBe("already_sent");
@@ -290,6 +306,7 @@ describe("DAK fulfillment", () => {
 
   it("retries from the unfinished step without a duplicate license or email", async () => {
     const store = memoryStore();
+    let assigned = false;
     const addPlan = vi.fn(async () => {
       throw new Error("Memberstack timed out");
     });
@@ -302,13 +319,13 @@ describe("DAK fulfillment", () => {
           resolveMemberstack: async () => ({ ok: true, member: member() }),
           listLicenses: (id: string) => store.listForMember(id),
         }),
-      memberHasPlan: async () => false,
+      memberHasPlan: async () => assigned,
       addPlan,
       sendEmail,
     };
 
     const failed = await fulfillDakOrder(
-      { orderEmail: "pat@example.com", version: "DesignaKnit 9", licenseNumber: "DK-100" },
+      { orderEmail: "pat@example.com", version: "DesignaKnit 9", licenseNumber: "DK-100", ...editedEmail },
       deps,
     );
     expect(failed.license.state).toBe("saved");
@@ -316,9 +333,11 @@ describe("DAK fulfillment", () => {
     expect(failed.email.state).toBe("skipped");
     expect(sendEmail).not.toHaveBeenCalled();
 
-    addPlan.mockImplementation(async () => undefined);
+    addPlan.mockImplementation(async () => {
+      assigned = true;
+    });
     const retried = await fulfillDakOrder(
-      { orderEmail: "pat@example.com", version: "DesignaKnit 9", licenseNumber: "DK-100" },
+      { orderEmail: "pat@example.com", version: "DesignaKnit 9", licenseNumber: "DK-100", ...editedEmail },
       deps,
     );
     expect(retried.ok).toBe(true);
@@ -351,7 +370,7 @@ describe("DAK fulfillment", () => {
     };
 
     const failed = await fulfillDakOrder(
-      { orderEmail: "pat@example.com", version: "DesignaKnit 9", licenseNumber: "DK-100" },
+      { orderEmail: "pat@example.com", version: "DesignaKnit 9", licenseNumber: "DK-100", ...editedEmail },
       deps,
     );
     expect(failed.license.state).toBe("saved");
@@ -359,7 +378,7 @@ describe("DAK fulfillment", () => {
     expect(store.rows).toHaveLength(1);
 
     const retried = await fulfillDakOrder(
-      { orderEmail: "pat@example.com", version: "DesignaKnit 9", licenseNumber: "DK-100" },
+      { orderEmail: "pat@example.com", version: "DesignaKnit 9", licenseNumber: "DK-100", ...editedEmail },
       deps,
     );
     expect(retried.license.state).toBe("already_saved");
@@ -393,7 +412,7 @@ describe("DAK fulfillment", () => {
     };
 
     const failed = await fulfillDakOrder(
-      { orderEmail: "pat@example.com", version: "DesignaKnit 9", licenseNumber: "DK-100" },
+      { orderEmail: "pat@example.com", version: "DesignaKnit 9", licenseNumber: "DK-100", ...editedEmail },
       deps,
     );
     expect(failed.plan.state).toBe("already_assigned");
@@ -402,7 +421,7 @@ describe("DAK fulfillment", () => {
 
     assigned = false;
     const retried = await fulfillDakOrder(
-      { orderEmail: "pat@example.com", version: "DesignaKnit 9", licenseNumber: "DK-100" },
+      { orderEmail: "pat@example.com", version: "DesignaKnit 9", licenseNumber: "DK-100", ...editedEmail },
       deps,
     );
     expect(retried.license.state).toBe("already_saved");
@@ -410,11 +429,78 @@ describe("DAK fulfillment", () => {
     expect(retried.email.state).toBe("sent");
     expect(addPlan).toHaveBeenCalledTimes(1);
     expect(sendEmail).toHaveBeenCalledTimes(2);
+    expect(sendEmail).toHaveBeenLastCalledWith(sentEmail);
+    expect(store.rows).toHaveLength(1);
+  });
+
+  it("holds the email when the subject or message is missing", async () => {
+    const store = memoryStore();
+    const sendEmail = vi.fn();
+    const result = await fulfillDakOrder(
+      { orderEmail: "pat@example.com", version: "DesignaKnit 9", licenseNumber: "DK-100", emailSubject: "Subject", emailBody: "  " },
+      {
+        store,
+        matchCustomer: async () =>
+          matchDakOrderCustomer("pat@example.com", {
+            resolveLegacy: async () => legacy("M1"),
+            resolveMemberstack: async () => ({ ok: true, member: member() }),
+          }),
+        sendEmail,
+      },
+    );
+    expect(result.ok).toBe(false);
+    expect(result.attention).toContain("email subject and message");
+    expect(result.license.state).toBe("skipped");
+    expect(result.email.state).toBe("skipped");
+    expect(sendEmail).not.toHaveBeenCalled();
+    expect(store.rows).toHaveLength(0);
+  });
+
+  it("retries a failed email with the edited text and checks the plan again", async () => {
+    const store = memoryStore();
+    let assigned = true;
+    const addPlan = vi.fn(async () => {
+      assigned = true;
+    });
+    const sendEmail = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: false as const, error: "Email service returned 401" })
+      .mockResolvedValueOnce({ ok: true as const, providerId: "email-2" });
+    const deps = {
+      store,
+      matchCustomer: async () =>
+        matchDakOrderCustomer("pat@example.com", {
+          resolveLegacy: async () => legacy("M1"),
+          resolveMemberstack: async () => ({ ok: true, member: member() }),
+          listLicenses: (id: string) => store.listForMember(id),
+        }),
+      memberHasPlan: async () => assigned,
+      addPlan,
+      sendEmail,
+    };
+    const failed = await fulfillDakOrder(
+      { orderEmail: "pat@example.com", version: "DesignaKnit 9", licenseNumber: "DK-100", ...editedEmail },
+      deps,
+    );
+    expect(failed.email.state).toBe("failed");
+    assigned = false;
+    const revised = {
+      ...editedEmail,
+      emailSubject: "Revised subject",
+      emailBody: "Revised message for the same license.",
+    };
+    const retried = await fulfillDakOrder(
+      { orderEmail: "pat@example.com", version: "DesignaKnit 9", licenseNumber: "DK-100", ...revised },
+      deps,
+    );
+    expect(retried.license.state).toBe("already_saved");
+    expect(retried.plan.state).toBe("added");
+    expect(retried.email.state).toBe("sent");
+    expect(addPlan).toHaveBeenCalledTimes(1);
     expect(sendEmail).toHaveBeenLastCalledWith({
       to: "pat@example.com",
-      firstName: "Pat",
-      version: "DesignaKnit 9",
-      licenseNumber: "DK-100",
+      subject: "Revised subject",
+      text: "Revised message for the same license.",
     });
     expect(store.rows).toHaveLength(1);
   });
@@ -422,7 +508,7 @@ describe("DAK fulfillment", () => {
   it("does not send when the customer match is blocked", async () => {
     const sendEmail = vi.fn();
     const result = await fulfillDakOrder(
-      { orderEmail: "pat@example.com", version: "DesignaKnit 9", licenseNumber: "DK-100" },
+      { orderEmail: "pat@example.com", version: "DesignaKnit 9", licenseNumber: "DK-100", ...editedEmail },
       {
         store: memoryStore(),
         matchCustomer: async () => ({ ok: false, attention: "No Watson customer has this order email." }),
@@ -437,6 +523,8 @@ describe("DAK fulfillment", () => {
   it("treats the exact free plan as already assigned and ignores other plans", () => {
     expect(memberHasDakQuickStartPlan(member("mem_pat", "pat@example.com", ["pln_other", DAK_QUICK_START_PLAN_ID]))).toBe(true);
     expect(memberHasDakQuickStartPlan(member("mem_pat", "pat@example.com", ["pln_other"]))).toBe(false);
+    expect(memberDakQuickStartPlanIsActive(member("mem_pat", "pat@example.com", [DAK_QUICK_START_PLAN_ID]))).toBe(true);
+    expect(memberDakQuickStartPlanIsActive({ planConnections: [{ planId: DAK_QUICK_START_PLAN_ID, status: "CANCELED" }] })).toBe(false);
     expect(
       memberHasDakQuickStartPlan({
         planConnections: [{ planId: DAK_QUICK_START_PLAN_ID, status: "CANCELED" }],

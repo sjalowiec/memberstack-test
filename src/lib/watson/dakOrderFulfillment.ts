@@ -83,6 +83,17 @@ export function memberHasDakQuickStartPlan(member: {
   });
 }
 
+export function memberDakQuickStartPlanIsActive(member: {
+  planConnections?: Array<PlanConnection | null> | null;
+}): boolean {
+  return (member.planConnections ?? []).some((connection) => {
+    if (planConnectionId(connection) !== DAK_QUICK_START_PLAN_ID) return false;
+    if (isCanceledConnectionStatus(connection?.status ?? "")) return false;
+    if (connection?.active === true) return true;
+    return String(connection?.status ?? "").toUpperCase() === "ACTIVE";
+  });
+}
+
 function toSummary(row: DakStoredLicense): DakLicenseSummary {
   return {
     licenseNumber: row.licenseNumber,
@@ -226,17 +237,19 @@ export async function fulfillDakOrder(
     firstName?: unknown;
     version?: unknown;
     licenseNumber?: unknown;
+    emailSubject?: unknown;
+    emailBody?: unknown;
   },
   deps: {
     matchCustomer?: (email: string) => Promise<DakMatchResult>;
     store?: DakFulfillmentStore;
     memberHasPlan?: (memberstackId: string) => Promise<boolean>;
+    memberPlanIsActive?: (memberstackId: string) => Promise<boolean>;
     addPlan?: (memberstackId: string) => Promise<void>;
     sendEmail?: (input: {
       to: string;
-      firstName: string;
-      version: string;
-      licenseNumber: string;
+      subject: string;
+      text: string;
     }) => Promise<{ ok: true; providerId: string | null } | { ok: false; error: string }>;
   } = {},
 ): Promise<DakFulfillmentResult> {
@@ -285,6 +298,17 @@ export async function fulfillDakOrder(
       match.customer,
     );
   }
+  const emailSubject = trimmed(input.emailSubject, 200);
+  const emailBody = trimmed(input.emailBody, 20000);
+  if (!emailSubject || !emailBody) {
+    return failedResult(
+      "Enter the email subject and message before sending.",
+      skipped("License not saved."),
+      skipped("Plan not checked."),
+      { ...skipped("Email stays unsent until the subject and message are ready."), sentAt: null },
+      match.customer,
+    );
+  }
 
   const saved = await store.saveLicense({
     legacyMemberid: match.customer.legacyMemberid,
@@ -304,6 +328,7 @@ export async function fulfillDakOrder(
       };
 
   const memberHasPlan = deps.memberHasPlan ?? liveMemberHasDakPlan;
+  const memberPlanIsActive = deps.memberPlanIsActive ?? deps.memberHasPlan ?? liveMemberDakPlanIsActive;
   const addPlan = deps.addPlan ?? liveAddDakPlan;
   if (!row.planConfirmedAt) {
     const claim = await store.claimPlan(row.id);
@@ -327,6 +352,18 @@ export async function fulfillDakOrder(
         const alreadyAssigned = await memberHasPlan(match.customer.memberstackId);
         if (!alreadyAssigned) {
           await addPlan(match.customer.memberstackId);
+          const verified = await memberPlanIsActive(match.customer.memberstackId);
+          if (!verified) {
+            const message = "DesignaKnit Demystified was not active on the Memberstack account after it was added.";
+            row = await store.finishPlan(row.id, "failed", message);
+            return failedResult(
+              null,
+              licenseReport,
+              { state: "failed", message },
+              { ...skipped("Email stays unsent because the plan step did not finish."), sentAt: null },
+              await refreshCustomer(match.customer, store),
+            );
+          }
         }
         row = await store.finishPlan(
           row.id,
@@ -350,9 +387,9 @@ export async function fulfillDakOrder(
       const stillAssigned = await memberHasPlan(match.customer.memberstackId);
       if (!stillAssigned) {
         await addPlan(match.customer.memberstackId);
-        const verified = await memberHasPlan(match.customer.memberstackId);
+        const verified = await memberPlanIsActive(match.customer.memberstackId);
         if (!verified) {
-          const message = "DesignaKnit Demystified was not on the Memberstack account after it was added.";
+          const message = "DesignaKnit Demystified was not active on the Memberstack account after it was added.";
           row = await store.finishPlan(row.id, "failed", message);
           return failedResult(
             null,
@@ -450,9 +487,8 @@ export async function fulfillDakOrder(
 
   const delivery = await sendEmail({
     to: row.customerEmail,
-    firstName: row.firstName,
-    version: row.dakVersion,
-    licenseNumber: row.licenseNumber,
+    subject: emailSubject,
+    text: emailBody,
   });
   if (!delivery.ok) {
     row = await store.finishEmail(row.id, "failed", null, delivery.error);
@@ -501,6 +537,15 @@ async function liveMemberHasDakPlan(memberstackId: string): Promise<boolean> {
     throw new Error("The Memberstack account could not be reloaded.");
   }
   return memberHasDakQuickStartPlan(member as MemberstackMember);
+}
+
+async function liveMemberDakPlanIsActive(memberstackId: string): Promise<boolean> {
+  const client = await liveMemberstackClient();
+  const member = await client.getMember(memberstackId);
+  if (!member) {
+    throw new Error("The Memberstack account could not be reloaded.");
+  }
+  return memberDakQuickStartPlanIsActive(member as MemberstackMember);
 }
 
 async function liveAddDakPlan(memberstackId: string): Promise<void> {
