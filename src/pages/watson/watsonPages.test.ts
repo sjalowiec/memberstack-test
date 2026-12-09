@@ -243,6 +243,12 @@ describe("Watson member search pages", () => {
     expect(detailPage).toContain("buildMemberOverviewFields");
     expect(detailPage).toContain("watsonMemberNotFoundHtml");
     expect(detailPage).toContain("Back to Search");
+    expect(detailPage).toContain("loadLegacyCustomerProfile");
+    expect(detailPage).toContain("formatMemberDetailCurrentMembership");
+    expect(detailPage).toContain("View customer profile");
+    expect(detailPage).toContain("data-customer-profile-link");
+    expect(detailPage).toContain("buildLegacyCustomerProfileUrl");
+    expect(detailPage).toContain("WatsonMemberMembership");
     expect(detailPage).toContain("WatsonMemberNotes");
     expect(detailPage).toContain("getMemberWatsonNoteCount");
     expect(detailPage).toContain("legacyNoteCount");

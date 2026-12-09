@@ -255,6 +255,28 @@
   margin: 0 1rem 0 0.35rem;
 }
 
+.watson-member__current-membership {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.85rem;
+  margin: 0.15rem 0 0.85rem;
+  color: #243015;
+  font-size: 1.05rem;
+  line-height: 1.4;
+}
+
+.watson-member__current-membership a {
+  color: #3f6212;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.watson-member__current-membership a:hover {
+  text-decoration: underline;
+}
+
 .watson__back-link {
   margin: 0;
 }

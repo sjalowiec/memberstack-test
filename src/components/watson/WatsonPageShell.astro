@@ -57,6 +57,7 @@ const adminHref = watsonAdminNavHref(Astro.url.hostname, {
         </form>
       </nav>
       <h1 class="watson__title">{heading}</h1>
+      <slot name="after-title" />
       {intro ? <p class="watson__subtitle">{intro}</p> : null}
       <slot name="head" />
     </header>
