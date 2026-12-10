@@ -90,6 +90,8 @@ export type SetInSleevePatternInstructions = {
 
 type CountLine = {
   text: string;
+  /** Screen and print body. When omitted, the text after the row-counter prefix is used. */
+  paragraphs?: string[];
   stitches?: number;
   rows?: number;
   /** Counter reading shown in the instruction column. */
@@ -559,10 +561,12 @@ function capDisplayBlock(line: CountLine): Extract<SleevelessPatternDisplayRow, 
     : line.stitches !== undefined && line.stitches > 0
       ? line.stitches
       : undefined;
+  const paragraphs =
+    line.paragraphs ?? [rcMatch ? rcMatch[2]!.split("\n")[0]! : line.text];
   return {
     kind: "block",
     ...(rc !== undefined ? { rc: formatRcColon(rc) } : {}),
-    paragraphs: [rcMatch ? rcMatch[2]! : line.text],
+    paragraphs,
     ...(stitchCount !== undefined ? { stitchCount } : {}),
   };
 }
@@ -668,7 +672,7 @@ export function buildSetInCuffUpSleevePresentation(
     ...(omitRibbing ? [] : [{ heading: "CUFF", lines: cuffLines }]),
     { heading: "SLEEVE BODY", lines: omitRibbing ? [...cuffLines, ...sleeveBodyLines] : sleeveBodyLines },
     { heading: "SLEEVE SHAPING CHART", lines: chartLines },
-    { heading: "SLEEVE CAP", lines: capLines },
+    { heading: "SLEEVE CAP", lines: [...capLines, sleeveCapHeightNote(input.cap.totals.capHeightInches)] },
     { heading: "SLEEVE CAP SHAPING CHART", lines: capModel.chartRows.map(chartLine) },
   ];
 
@@ -762,9 +766,7 @@ export function buildSetInCuffUpSleevePresentation(
   displayRows.push(...capModel.lines.map(capDisplayBlock));
   displayRows.push({
     kind: "block",
-    paragraphs: [
-      `Sleeve-cap height is ${input.cap.totals.capHeightInches.toFixed(2)} in and is not included in the cuff-to-upper-arm length.`,
-    ],
+    paragraphs: [sleeveCapHeightNote(input.cap.totals.capHeightInches)],
   });
   displayRows.push({ kind: "section", title: "SLEEVE CAP SHAPING CHART" });
   displayRows.push({
@@ -870,10 +872,6 @@ function bodyLines(result: SetInSleeveSweaterSuccess, piece: "back" | "front"): 
 }
 
 
-function zoneLabel(name: string): string {
-  return `${name[0]!.toUpperCase()}${name.slice(1)} cap`;
-}
-
 /**
  * One underarm or slope bind-off is worked at the beginning of a row, first one side, then the other.
  * The calculation does not name a carriage side.
@@ -898,16 +896,56 @@ function recordBindOffRows(
   });
 }
 
-function sleeveCapDecreaseSentence(
-  label: string,
-  stitchesEachSide: number,
-  everyRows: number,
-  times: number,
-  actionRows: readonly number[],
-): string {
+const SLEEVE_CAP_BIND_OFF_METHOD =
+  "For each shaping bind-off, bind off at the carriage edge, then knit across. Work the next shaping step at its listed row count.";
+
+function sleeveCapHeightNote(inchesTall: number): string {
+  return `Sleeve-cap height is ${inchesTall.toFixed(2)} in, measured from the end of the cuff-to-upper-arm length.`;
+}
+
+function sleeveCapDecreaseSentence(stitchesEachSide: number, everyRows: number, times: number): string {
   const interval = everyRows <= 1 ? "every row" : `every ${everyRows} rows`;
   const timesLabel = times === 1 ? "time" : "times";
-  return `${label}: Decrease ${stitchesEachSide} ${stitchWord(stitchesEachSide)} at each end ${interval}, ${times} ${timesLabel}. ${formatParentheticalRcList(actionRows)}`;
+  return `Decrease ${stitchesEachSide} ${stitchWord(stitchesEachSide)} at each end ${interval}, ${times} ${timesLabel}.`;
+}
+
+function sleeveCapCountedLine(rc: number, paragraphs: string[], stitches: number | undefined, rows: number): CountLine {
+  return {
+    text: paragraphs
+      .map((paragraph, index) => (index === 0 ? `${formatRcColon(rc)} ${paragraph}` : paragraph))
+      .join("\n"),
+    paragraphs,
+    displayRc: rc,
+    ...(stitches !== undefined ? { stitches } : {}),
+    rows,
+  };
+}
+
+/**
+ * One row-counter heading per bind-off group. The first group can carry the opening
+ * and the single bind-off method. Stitch counts stay on the line for the right-hand column.
+ */
+function appendSleeveCapBindOffs(
+  lines: CountLine[],
+  groups: SetInArmholeDisplayBlock[],
+  totalRows: number,
+  preface: string[],
+): void {
+  if (groups.length === 0) return;
+  const [first, ...rest] = groups;
+  lines.push(
+    sleeveCapCountedLine(
+      first?.rc ?? 0,
+      [...preface, ...(first?.paragraphs ?? [])],
+      first?.stitchCount,
+      rest.length === 0 ? totalRows : 0,
+    ),
+  );
+  rest.forEach((block, index) => {
+    lines.push(
+      sleeveCapCountedLine(block.rc ?? 0, block.paragraphs, block.stitchCount, index === rest.length - 1 ? totalRows : 0),
+    );
+  });
 }
 
 /**
@@ -924,25 +962,21 @@ function buildSleeveCapInstructionModel(
   const chartRows: SetInSleeveCapChartRow[] = [];
   let rc = capStartRc;
   let stitches = cap.sleeve.upperArmStitches;
-  lines.push({
-    text: `${formatRcColon(rc)} Begin the sleeve cap with the carriage on the ${firstBindOffCarriage}. That is the first bind-off side. The next bind-off is the other side. ${remain(stitches)}`,
-    stitches,
-    rows: 0,
-  });
+  const opening = `Begin with ${stitches} ${stitchWord(stitches)} and the carriage on the ${firstBindOffCarriage}.`;
+  let bindOffMethodStated = false;
 
   const underarmAmounts = [
     cap.sleeve.initialBindOffStitchesEachSide,
     ...cap.sleeve.stairStepBindOffsEachSide,
   ];
-  const bindOffs = groupedBindOffLines(rc, stitches, underarmAmounts);
+  const bindOffs = groupedBindOffLines(rc, stitches, underarmAmounts, undefined, { explainRoutine: false });
   recordBindOffRows(chartRows, rc, stitches, underarmAmounts);
-  bindOffs.lines.forEach((text, index) => {
-    lines.push({
-      text,
-      rows: index === bindOffs.lines.length - 1 ? bindOffs.rows : 0,
-      stitches: index === bindOffs.lines.length - 1 ? bindOffs.stitches : undefined,
-    });
-  });
+  if (bindOffs.blocks.length > 0) {
+    appendSleeveCapBindOffs(lines, bindOffs.blocks, bindOffs.rows, [opening, SLEEVE_CAP_BIND_OFF_METHOD]);
+    bindOffMethodStated = true;
+  } else {
+    lines.push(sleeveCapCountedLine(rc, [opening], stitches > 0 ? stitches : undefined, 0));
+  }
   rc = bindOffs.rc;
   stitches = bindOffs.stitches;
 
@@ -951,7 +985,6 @@ function buildSleeveCapInstructionModel(
     cap.workingCap.zones.middle,
     cap.workingCap.zones.upper,
   ]) {
-    const label = zoneLabel(zone.name);
     for (const step of zone.steps) {
       if (step.times <= 0 || step.everyRows <= 0 || step.stitchesEachSide <= 0) continue;
       const actionRows = shapingActionRowNumbers(rc, step.times, step.everyRows);
@@ -966,12 +999,8 @@ function buildSleeveCapInstructionModel(
         });
       }
       const rows = step.times * step.everyRows;
-      lines.push({
-        text: sleeveCapDecreaseSentence(label, step.stitchesEachSide, step.everyRows, step.times, actionRows),
-        stitches: after,
-        rows,
-        displayRc: actionRows[0] ?? rc,
-      });
+      const sentence = sleeveCapDecreaseSentence(step.stitchesEachSide, step.everyRows, step.times);
+      lines.push(sleeveCapCountedLine(actionRows[0] ?? rc, [sentence], after, rows));
       rc += rows;
       stitches = after;
     }
@@ -980,16 +1009,14 @@ function buildSleeveCapInstructionModel(
   const slopeAmounts: number[] = [];
   for (const step of cap.upperSlope.steps) slopeAmounts.push(step.stitchesEachSide);
   if (slopeAmounts.length > 0) {
-    const slope = groupedBindOffLines(rc, stitches, slopeAmounts);
+    const slope = groupedBindOffLines(rc, stitches, slopeAmounts, undefined, { explainRoutine: false });
     recordBindOffRows(chartRows, rc, stitches, slopeAmounts);
-    slope.lines[0] = `${slope.lines[0]} Upper slope.`;
-    slope.lines.forEach((text, index) => {
-      lines.push({
-        text,
-        rows: index === slope.lines.length - 1 ? slope.rows : 0,
-        stitches: index === slope.lines.length - 1 ? slope.stitches : undefined,
-      });
-    });
+    appendSleeveCapBindOffs(
+      lines,
+      slope.blocks,
+      slope.rows,
+      bindOffMethodStated ? [] : [SLEEVE_CAP_BIND_OFF_METHOD],
+    );
     rc = slope.rc;
     stitches = slope.stitches;
   }
@@ -1001,8 +1028,12 @@ function buildSleeveCapInstructionModel(
     });
     rc += cap.upperSlope.plainRows;
   }
+  const finalStitches = cap.totals.finalStitches;
+  const finalBindOff = `Bind off the remaining ${finalStitches} ${stitchWord(finalStitches)} without knitting another row.`;
   lines.push({
-    text: `${formatRcColon(rc)} Bind off the remaining ${cap.totals.finalStitches} ${stitchWord(cap.totals.finalStitches)}. This bind-off does not add a knitted row.`,
+    text: `${formatRcColon(rc)} ${finalBindOff}`,
+    paragraphs: [finalBindOff],
+    displayRc: rc,
     stitches: 0,
     rows: 0,
   });
