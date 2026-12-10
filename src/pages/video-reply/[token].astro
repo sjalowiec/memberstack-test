@@ -96,7 +96,7 @@ const pageDescription = isThankYou
         </section>
       ) : available ? (
         <section class="video-reply__card" aria-labelledby="video-reply-title">
-          <p class="video-reply__brand">Knit It Now</p>
+          <img class="video-reply__logo" src="/KINlogo.svg" alt="Knit It Now" width="72" height="72" />
           <h1 id="video-reply-title" class="video-reply__title">
             {topic}
           </h1>
@@ -112,10 +112,13 @@ const pageDescription = isThankYou
               loading="lazy"
             />
           </div>
+          <p class="video-reply__followup">
+            Did this help? If you have a follow-up question, just reply to the email I sent you. I’m happy to help!
+          </p>
         </section>
       ) : (
         <section class="video-reply__card video-reply__card--unavailable" aria-labelledby="video-reply-unavailable">
-          <p class="video-reply__brand">Knit It Now</p>
+          <img class="video-reply__logo" src="/KINlogo.svg" alt="Knit It Now" width="72" height="72" />
           <h1 id="video-reply-unavailable" class="video-reply__title">
             This video is unavailable
           </h1>
@@ -149,13 +152,6 @@ const pageDescription = isThankYou
     border-radius: 16px;
     padding: 1.5rem 1.35rem 1.75rem;
     box-shadow: 0 10px 30px rgba(36, 48, 21, 0.06);
-  }
-
-  .video-reply__brand {
-    margin: 0 0 0.35rem;
-    font-family: "Handlee", cursive;
-    font-size: 1.55rem;
-    color: #3f6212;
   }
 
   .video-reply__logo {
@@ -194,5 +190,37 @@ const pageDescription = isThankYou
     width: 100%;
     height: 100%;
     border: 0;
+  }
+
+  .video-reply__followup {
+    margin: 1rem 0 0;
+    color: #243015;
+    font-size: 1.05rem;
+    line-height: 1.55;
+  }
+
+  @media (max-width: 640px) {
+    .video-reply {
+      width: min(100% - 1.25rem, 720px);
+    }
+
+    .video-reply__card {
+      padding: 1.15rem 1rem 1.3rem;
+    }
+
+    .video-reply__logo {
+      width: 3.5rem;
+      margin-bottom: 0.65rem;
+    }
+
+    .video-reply__title {
+      font-size: 1.28rem;
+    }
+
+    .video-reply__followup {
+      margin-top: 0.9rem;
+      font-size: 1rem;
+      line-height: 1.5;
+    }
   }
 </style>
