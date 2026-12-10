@@ -55,6 +55,9 @@ const MUTED = "#4b5563";
 const GUIDE = "#bdbec0";
 const FONT = "Poppins, system-ui, Arial, sans-serif";
 const FS_NOTATION = 17;
+/** The span names two row counters, so it is set smaller to stay in the right margin. */
+const FS_ARMHOLE_SPAN = 13;
+const ARMHOLE_SPAN_LABEL = /^RC \d{3}–\d{3}$/;
 const FS_RC = 14;
 const NOTATION_GAP = 24;
 const NECK_NOTATION_GAP = 24;
@@ -546,8 +549,9 @@ export function buildSleevelessBackShapingNotationDiagramSvg(
   const armholeYs = armholePlaced.ys;
   for (const [i, entry] of armholeStack.entries()) {
     const y = armholeYs[i]!;
+    const fontSize = ARMHOLE_SPAN_LABEL.test(entry.line) ? FS_ARMHOLE_SPAN : FS_NOTATION;
     parts.push(
-      `<text data-role="${entry.role}" data-notation="${escapeXml(entry.notation)}" data-label-zone="armhole" data-stack-order="${i}" x="${fmtNum(armholeLabelX)}" y="${fmtNum(y)}" text-anchor="start" fill="${MUTED}" ${textFont(FS_NOTATION)}>${escapeXml(entry.line)}</text>`,
+      `<text data-role="${entry.role}" data-notation="${escapeXml(entry.notation)}" data-label-zone="armhole" data-stack-order="${i}" x="${fmtNum(armholeLabelX)}" y="${fmtNum(y)}" text-anchor="start" fill="${MUTED}" ${textFont(fontSize)}>${escapeXml(entry.line)}</text>`,
     );
   }
   if (armholePlaced.firstOverflow >= 0) {

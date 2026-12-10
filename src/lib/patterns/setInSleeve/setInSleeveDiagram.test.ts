@@ -6,6 +6,8 @@ import {
 } from "../sleevelessBackJapaneseNotation";
 import { buildSleevelessBackStsRowsDiagramModel } from "../sleevelessBackStsRowsDiagramModel";
 import { tryBuildLiveSleevelessBackNotationSvg } from "../sleevelessBackShapingNotationDiagramSvg";
+import { tryBuildLiveSleevelessFrontRoundNotationSvg } from "../sleevelessFrontRoundShapingNotationDiagramSvg";
+import missesSizes from "../../../../public/data/sizing_sweaters_misses.json";
 import { tryBuildLiveSleevelessFrontStsRowsDiagramSvg } from "../sleevelessFrontStsRowsDiagramSvg";
 import type { ChartRow } from "../sleevelessExpressSizeChartTypes";
 import { computeDefaultMeasurementsFromChartRow } from "../sleevelessExpressSizeChartClient";
@@ -142,7 +144,13 @@ describe("set-in sleeve diagrams use calculated shaping", () => {
       expect(notationText).toContain(formatBindOffNotation(stair));
     }
     expect(notationText).toContain(`1s-2r-${plan.decreaseStitchesEachSide}x`);
-    if (plan.straightRows > 0) expect(notationText).toContain(`${plan.straightRows}r`);
+    if (plan.straightRows > 0) {
+      const spanStart = plan.matchedBindOffRows + plan.decreaseRows;
+      const span = `RC ${String(spanStart).padStart(3, "0")}–${String(plan.totalRows).padStart(3, "0")}`;
+      expect(plan.totalRows - spanStart).toBe(plan.straightRows);
+      expect(notationText).toContain(span);
+      expect(notationText).not.toContain(`${plan.straightRows}r`);
+    }
 
     const backNotationSvg = tryBuildLiveSleevelessBackNotationSvg(result, patternData);
     expect(backNotationSvg).toContain(formatBindOffNotation(plan.initialBindOffStitchesEachSide));
@@ -195,6 +203,32 @@ describe("set-in sleeve diagrams use calculated shaping", () => {
         expect(shaping).toContain(`${step.stitchesEachSide}s-${step.everyRows}r-${step.times}x`);
       }
     }
+  });
+
+  it("names the Misses size 1 back armhole span from RC 016 to RC 077", () => {
+    const misses1 = (missesSizes as ChartRow[]).find((entry) => entry.size === 1);
+    const data = pattern({
+      audience: "misses",
+      row: misses1!,
+      stitchesPerInch: 5.5,
+      rowsPerInch: 11,
+    });
+    const result = generateSetInSleevePattern(data);
+    const notation = buildBackJapaneseNotationReplacements(result, data);
+    expect(result.setInArmholePlan?.straightRows).toBe(61);
+    expect(notation["jp-armhole-shaping"].split("\n").at(-1)).toBe("RC 016–077");
+    const svg = tryBuildLiveSleevelessBackNotationSvg(result, data) ?? "";
+    expect(svg).toContain(">RC 016–077<");
+    expect(svg).not.toContain(">61r<");
+    const span = svg.match(/<text[^>]*data-role="armhole-shaping"[^>]*>RC 016–077<\/text>/);
+    expect(span?.[0]).toContain('font-size="13"');
+    expect(span?.[0]).toContain('x="320"');
+    const even = result.displayRows.find(
+      (row) => row.kind === "block" && row.paragraphs?.includes("Knit 50 rows even."),
+    );
+    expect(even && even.kind === "block" ? even.rc : "").toBe("RC: 016");
+    const front = tryBuildLiveSleevelessFrontRoundNotationSvg(result, data) ?? "";
+    expect(front).toContain("61r");
   });
 });
 
