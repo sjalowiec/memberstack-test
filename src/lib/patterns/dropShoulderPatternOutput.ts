@@ -87,7 +87,6 @@ import {
   type SleevelessBackPatternDebug,
 } from "./sleevelessPatternOutput";
 import { hemSectionRow } from "./legoBlocks/hem";
-import { sweaterBodyHemChoiceDisplay } from "./sweaterBodyHemInstructions";
 import {
   sweaterBodyHemChoiceDisplay,
   sweaterBodyHemFrontDisplay,
