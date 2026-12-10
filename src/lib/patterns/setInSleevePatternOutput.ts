@@ -331,19 +331,13 @@ function stitchesAfterSetInShaping(start: number, plan: SetInArmholePlan, edge: 
 function knitEvenBridgeBlock(fromRc: number, untilRc: number, stitches: number): SetInArmholeDisplayBlock | null {
   const rows = untilRc - fromRc;
   if (rows <= 0) return null;
-  const endRc = fromRc + rows;
-  const shown = formatRcColon(endRc);
-  const knit =
-    rows === 1
-      ? `Knit 1 row even until the row counter shows ${shown}.`
-      : `Knit ${rows} rows even until the row counter shows ${shown}.`;
-  const timing = `That reading is before the row named ${shown}. Knit that row next. Do not mark ${shown} complete before that pass.`;
+  const knit = rows === 1 ? "Knit 1 row even." : `Knit ${rows} rows even.`;
   const noun = stitches === 1 ? "stitch" : "stitches";
   return {
     rc: fromRc,
-    paragraphs: [knit, timing],
+    paragraphs: [knit],
     stitchCount: stitches,
-    plainText: `${formatRcColon(fromRc)} ${knit} ${timing} ${stitches} ${noun} remain.`,
+    plainText: `${formatRcColon(fromRc)} ${knit} ${stitches} ${noun} remain.`,
   };
 }
 

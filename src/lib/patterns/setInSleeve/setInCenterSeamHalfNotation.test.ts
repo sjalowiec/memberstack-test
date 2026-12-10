@@ -290,7 +290,8 @@ describe("set-in center-seam half notation", () => {
     expect(frontHtml).toContain(counter);
     expect(backHtml).not.toContain("Row counter was reset to RC: 000 before this chart.");
     expect(frontHtml).not.toContain("Row counter was reset to RC: 000 before this chart.");
-    expect(backHtml).toMatch(/Knit \d+ rows even until the row counter shows RC: \d{3}/);
+    expect(backHtml).toMatch(/Knit \d+ rows even\./);
+    expect(backHtml).not.toMatch(/rows even until the row counter shows/);
     expect(backHtml).toContain("Do not mark");
     expect(backHtml).toContain("set the carriage to hold for your machine");
   });
