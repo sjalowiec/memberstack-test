@@ -652,9 +652,10 @@ describe("set-in sleeve saved patterns, print, and membership", () => {
     expect(style.construction).toBe(SET_IN_SLEEVE_CONSTRUCTION);
   });
 
-  it("keeps the catalog coming soon and prints from the pattern workspace", () => {
+  it("keeps Set-In Sleeve off the patterns page and prints from the pattern workspace", () => {
     const catalog = readFileSync("src/pages/patterns/index.astro", "utf8");
-    expect(catalog).toContain("title: 'Set-In Sleeve Sweater'");
+    expect(catalog).not.toContain("title: 'Set-In Sleeve Sweater'");
+    expect(catalog).not.toContain("/patterns/set-in-sleeve/sample/");
     expect(catalog).toContain("const comingSoonPatterns");
     const patternPage = readFileSync("src/pages/patterns/set-in-sleeve/pattern/index.astro", "utf8");
     expect(patternPage).toContain("thumbnailSrc={SET_IN_SLEEVE_PATTERN_LANDING_IMAGE_SRC}");
@@ -677,10 +678,9 @@ describe("set-in sleeve saved patterns, print, and membership", () => {
     expect(readFileSync("src/pages/patterns/set-in-sleeve/builder.astro", "utf8")).toContain(
       'data-express-review-href="/patterns/set-in-sleeve/pattern/?generated=1"',
     );
-    expect(catalog).toContain("'/images/patterns/set-in.png'");
-    expect(catalog).toContain("'/images/patterns/raglan.png'");
+    expect(catalog).not.toContain("'/images/patterns/set-in.png'");
     expect(catalog).not.toContain("set-in.webp");
-    expect(catalog).not.toContain("raglan.webp");
+    expect(catalog).toContain("'/images/patterns/raglan.webp'");
     const landing = readFileSync("src/lib/patterns/setInSleevePatternLanding.ts", "utf8");
     expect(landing).toContain("/images/patterns/set-in.png");
     expect(landing).not.toContain("set-in.webp");

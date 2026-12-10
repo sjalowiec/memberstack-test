@@ -16,10 +16,7 @@ import {
   type VerifiedMemberAccess,
 } from "../memberAccessClient";
 import { resolveSavedPatternAccessStateFromSession } from "./savedPatternAccessStateClient";
-import {
-  isHostedSetInSleeveDevTesting,
-  type HostedSetInSleeveDevTestingOptions,
-} from "./setInSleeveDevTesting";
+import { type HostedSetInSleeveDevTestingOptions } from "./setInSleeveDevTesting";
 import { waitForMemberstackDom } from "./sleevelessPatternLoginGate";
 import {
   resolveSocksLandingAction,
@@ -40,11 +37,14 @@ export function resolvePatternBuilderLandingCtaMode(
   return hasMemberAccess(memberOrPayload) ? "member" : "prospect";
 }
 
-/** Member CTA on hosted Set-In Sleeve testing. Null on every other page and host. */
+/**
+ * Set-In Sleeve landing uses the same membership CTA as the other builders.
+ * The public tester sample is a separate locked pattern, not a builder login.
+ */
 export function resolveHostedSetInLandingCtaMode(
-  options?: HostedSetInSleeveDevTestingOptions,
+  _options?: HostedSetInSleeveDevTestingOptions,
 ): Exclude<PatternBuilderLandingCtaMode, "pending"> | null {
-  return isHostedSetInSleeveDevTesting(options) ? "member" : null;
+  return null;
 }
 
 /** CTA mode from the shared verification result. Errors are not prospects. */

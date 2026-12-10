@@ -48,6 +48,7 @@ import {
 } from "./lib/watson/watsonAuth";
 import { adminGateResponse, isAdminProtectedPath } from "./lib/admin/adminPageGate";
 import { requireAdminForRequest } from "./lib/admin/requireAdminRequest";
+import { isSetInSleeveTesterSamplePath } from "./lib/patterns/setInSleeveTesterSamplePath";
 
 const devOnlyRouteEnv = {
   isViteDev: import.meta.env.DEV,
@@ -66,6 +67,10 @@ export const onRequest = defineMiddleware(async (context, next) => {
   const normalizedPathname = u.pathname.replace(/\/{2,}/g, "/");
   if (normalizedPathname !== u.pathname) {
     return context.redirect(`${normalizedPathname}${u.search}`, 301);
+  }
+
+  if (isSetInSleeveTesterSamplePath(normalizedPathname)) {
+    return context.rewrite("/patterns/set-in-sleeve/pattern/");
   }
 
   if (isAdminProtectedPath(normalizedPathname)) {

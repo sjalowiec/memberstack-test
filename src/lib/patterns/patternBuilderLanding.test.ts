@@ -289,13 +289,13 @@ describe("pattern builder landing CTA mode", () => {
 });
 
 describe("hosted Set-In Sleeve landing CTA", () => {
-  it("shows the member CTA only on kin-dev Set-In Sleeve pages", () => {
+  it("uses the normal membership CTA on Set-In Sleeve pages", () => {
     expect(
       resolveHostedSetInLandingCtaMode({
         hostname: "kin-dev.netlify.app",
         pathname: "/patterns/set-in-sleeve",
       }),
-    ).toBe("member");
+    ).toBeNull();
     expect(
       resolveHostedSetInLandingCtaMode({
         hostname: "kin-dev.netlify.app",

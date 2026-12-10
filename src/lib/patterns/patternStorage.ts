@@ -7,6 +7,7 @@
  */
 
 import { clearActiveCustomPatternProjectId } from "./customPatternProjectActiveId";
+import { readSetInSleeveTesterSampleLock } from "./setInSleeveTesterSampleLock";
 import { resolveAvailableNeedlesFromSources } from "./availableNeedlesMirrors";
 import { swatchCountFromPerInchForDisplay } from "./gaugeDisplayFormat";
 import { authoritativePerInchFromRawSwatch } from "./rawSwatchGauge";
@@ -96,7 +97,13 @@ export function getPatternStorageKey(): string {
   return PATTERN_STORAGE_KEY;
 }
 
+function cloneTesterSampleValue<T>(value: T): T {
+  return JSON.parse(JSON.stringify(value)) as T;
+}
+
 export function getPatternData(): Record<string, unknown> {
+  const sample = readSetInSleeveTesterSampleLock();
+  if (sample) return cloneTesterSampleValue(sample.builderData);
   if (typeof localStorage === "undefined") return {};
   const existing = localStorage.getItem(PATTERN_BUILDER_DATA_KEY);
   if (!existing) return {};
@@ -112,6 +119,7 @@ export function getPatternData(): Record<string, unknown> {
 }
 
 export function savePatternData(section: string, data: Record<string, unknown>): void {
+  if (readSetInSleeveTesterSampleLock()) return;
   if (typeof localStorage === "undefined") return;
   const current = getPatternData();
   const prev = current[section];
@@ -640,6 +648,8 @@ function mergeSection(
  * Returns the current draft pattern, creating one or migrating from legacy storage if needed.
  */
 export function getCurrentPattern(): SleevelessPatternRecord {
+  const sample = readSetInSleeveTesterSampleLock();
+  if (sample) return cloneTesterSampleValue(sample.record);
   if (typeof localStorage === "undefined") {
     return emptyPattern(generatePatternId());
   }
@@ -706,6 +716,7 @@ export type PatternPartial = Partial<
 };
 
 export function saveCurrentPattern(partialData: PatternPartial): SleevelessPatternRecord {
+  if (readSetInSleeveTesterSampleLock()) return getCurrentPattern();
   const current = getCurrentPattern();
   const next: SleevelessPatternRecord = {
     ...current,
@@ -754,6 +765,7 @@ export function updatePatternSection(
 }
 
 export function clearCurrentPattern(): void {
+  if (readSetInSleeveTesterSampleLock()) return;
   if (typeof localStorage === "undefined") return;
   try {
     localStorage.removeItem(PATTERN_STORAGE_KEY);

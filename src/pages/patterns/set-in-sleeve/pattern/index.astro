@@ -56,6 +56,11 @@ import "../../../../styles/patterns/pattern-errata-notice.css";
 >
   <PatternPrintFooter footerBottomLeftExtra={` · ${SET_IN_SLEEVE_PATTERN_PRINT_ORIGIN_URL}`} />
   <SleevelessPatternMemberGate>
+  <script is:inline>
+    if (location.pathname.replace(/\/+$/, "").split("?")[0] === "/patterns/set-in-sleeve/sample/womens-6x-cardigan") {
+      document.documentElement.dataset.setInSleeveTesterSample = "womens-6x-cardigan";
+    }
+  </script>
   <main class="wizard-page sleeveless-pattern-page set-in-sleeve-pattern-page sleeveless-workspace-subpage pattern-app-shell" data-pattern-print-skip-modal>
     <div id="sleeveless-pattern-top" class="wizard-container scroll-mt-[96px]">
       <div class="calculator-card hat-builder-inputs">
@@ -364,6 +369,17 @@ import "../../../../styles/patterns/pattern-errata-notice.css";
 </Layout>
 
 <style>
+  html[data-set-in-sleeve-tester-sample] [data-sl-edit-open],
+  html[data-set-in-sleeve-tester-sample] [data-pattern-workspace-library-trigger],
+  html[data-set-in-sleeve-tester-sample] [data-pattern-workspace-new-pattern-trigger],
+  html[data-set-in-sleeve-tester-sample] [data-garment-yarn-open],
+  html[data-set-in-sleeve-tester-sample] [data-saved-pattern-member-notes-open],
+  html[data-set-in-sleeve-tester-sample] [data-pattern-editable-pencil],
+  html[data-set-in-sleeve-tester-sample] .pattern-editable-pencil {
+    display: none !important;
+  }
+
+
   @media print {
     :global(#pattern-content .pattern-section),
     :global(#pattern-content .pattern-section--garment-piece),
