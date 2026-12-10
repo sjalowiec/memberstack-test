@@ -317,11 +317,21 @@ describe("set-in sleeve pattern choices", () => {
     const capStart = result.sleeveDisplayRows.findIndex(
       (row) => row.kind === "section" && row.title === "SLEEVE CAP",
     );
-    const capStitchBlock = result.sleeveDisplayRows
+    const capOpening = result.sleeveDisplayRows
       .slice(capStart + 1)
-      .find((row) => row.kind === "block" && row.stitchCount !== undefined);
-    expect(capStitchBlock && capStitchBlock.kind === "block" ? capStitchBlock.stitchCount : 0).toBe(
-      result.sleevePiece?.topSts,
+      .find(
+        (row) =>
+          row.kind === "block" &&
+          row.paragraphs?.some((paragraph) => paragraph.startsWith("Begin with")),
+      );
+    expect(capOpening && capOpening.kind === "block" ? capOpening.paragraphs[0] : "").toMatch(
+      new RegExp(
+        `^Begin with ${result.sleevePiece?.topSts} stitches and the carriage on the (left|right)\\.$`,
+      ),
+    );
+    expect(capOpening && capOpening.kind === "block" ? capOpening.rc : "").toMatch(/^RC: \d{3}$/);
+    expect(capOpening && capOpening.kind === "block" ? capOpening.stitchCount : 0).toBeLessThan(
+      result.sleevePiece?.topSts ?? 0,
     );
     const html = renderPatternDisplayRowsHtml(result.sleeveDisplayRows, { pieceSectionId: "sleeve" });
     expect(html).toContain("ns-shaping-chart__row-check");
@@ -589,7 +599,10 @@ describe("set-in sleeve pattern choices", () => {
     expectSharedWording(unsplit.displayRows, "back");
     expectSharedWording(unsplit.frontDisplayRows, "front");
     expect(armholeText(unsplit.frontDisplayRows)).toMatch(/Knit \d+ rows even\./);
-    expect(textOf(unsplit.sleeveDisplayRows)).toContain("Do not add a plain row");
+    expect(textOf(unsplit.sleeveDisplayRows)).toContain(
+      "For each shaping bind-off, bind off at the carriage edge, then knit across.",
+    );
+    expect(textOf(sectionRows(unsplit.sleeveDisplayRows, "SLEEVE CAP"))).not.toContain("stitches remain");
 
     expect(split.centerSeams?.applied).toBe(true);
     expect(split.centerSeams?.splitBack).toBe(true);
@@ -1576,7 +1589,7 @@ describe("set-in sleeve center seams", () => {
     expectCapReconciles(sixCap);
     const sixSleeve = textOf(six.sleeveDisplayRows);
     expect(sixSleeve).toContain("to RC: 165. 168 stitches remain.");
-    expect(blockRc(six.sleeveDisplayRows, "Begin the sleeve cap")).toBe("RC: 165");
+    expect(blockRc(six.sleeveDisplayRows, "Begin with 168 stitches")).toBe("RC: 165");
     expect(sixSleeve).toContain("Bind off 17 stitches");
     expect(sixSleeve).toContain("Bind off the remaining 6 stitches");
     expect(blockRc(six.sleeveDisplayRows, "Bind off the remaining 6 stitches")).toBe("RC: 265");
