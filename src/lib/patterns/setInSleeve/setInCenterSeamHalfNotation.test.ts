@@ -253,19 +253,14 @@ describe("set-in center-seam half notation", () => {
     const left = chart("left-back");
     const front = chart("right-front");
     const written = [...seamed.displayRows, ...seamed.frontDisplayRows]
-      .flatMap((row) =>
-        row.kind === "block" ? [...(row.paragraphs ?? []), ...(row.printInstructionParagraphs ?? [])] : [],
-      )
+      .flatMap((row) => (row.kind === "block" ? row.paragraphs ?? [] : []))
       .join("\n");
-    expect(written).toContain("The next row shapes the opposite edge.");
-    expect(written).toContain("Knit across by working that shaping. Do not add a plain row.");
-    expect(written).toContain("After the last row, no stitches remain. Do not knit another row.");
-    expect(written).toContain("Scrap off or bind off all remaining held neckline stitches.");
-    expect(written).toContain("If you held the shoulder stitches, bind off those held shoulder stitches.");
     expect(written).toContain("Swap Left and Right.");
-    expect(written).toContain("This is a decrease: move 1 stitch in. Do not bind it off.");
-    expect(written).not.toMatch(/knit 1 row across in pattern before shaping this edge again\. The next row shapes the opposite edge/);
-    expect(written).not.toMatch(/0 stitches remain at RC: \d{3}\.\nKnit in pattern to/);
+    expect(written).not.toContain("The next row shapes the opposite edge.");
+    expect(written).not.toContain("COR means carriage on the right.");
+    expect(left.html).toContain("Scrap off or bind off all remaining held neckline stitches.");
+    expect(left.html).toContain("If you held the shoulder stitches, bind off those held shoulder stitches.");
+    expect(front.html).toContain("If you held the shoulder stitches, bind off those held shoulder stitches.");
     expect(left.html).not.toMatch(/Knit in pattern<\/td>[\s\S]{0,80}>0</);
     expect(front.html).not.toMatch(/Knit in pattern<\/td>[\s\S]{0,80}>0</);
 
@@ -292,8 +287,10 @@ describe("set-in center-seam half notation", () => {
     expect(frontHtml).not.toContain("Row counter was reset to RC: 000 before this chart.");
     expect(backHtml).toMatch(/Knit \d+ rows even\./);
     expect(backHtml).not.toMatch(/rows even until the row counter shows/);
-    expect(backHtml).toContain("Do not mark");
-    expect(backHtml).toContain("set the carriage to hold for your machine");
+    expect(backHtml).toContain("Use the checklist below for row-by-row neckline and shoulder shaping.");
+    expect(backHtml).toContain("Work the first center-edge action with the carriage on the right, including the seam stitch.");
+    expect(backHtml).not.toContain("Do not mark");
+    expect(backHtml).not.toContain("set the carriage to hold for your machine");
   });
 
   it("keeps the one-piece armhole straight-row token on the full plan", () => {

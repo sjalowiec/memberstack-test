@@ -1,7 +1,7 @@
 /**
- * Instructions-only neckline and shoulder prose for Set-In Sleeve.
- * Built from the same checklist rows the on-screen chart renders.
- * The chart stays on screen and in Charts / Complete pattern.
+ * Neckline helpers shared by the on-screen checklist.
+ * The pattern PDF prints those screen instructions, diagrams, and checklists.
+ * It does not attach a second written-shaping essay.
  */
 
 import {

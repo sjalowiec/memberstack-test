@@ -123,7 +123,7 @@ describe("pattern print choices", () => {
     const frontHtml = renderPatternDisplayRowsHtml(result.frontDisplayRows, { pieceSectionId: "front" });
     expect(html).toContain("Use the checklist below for row-by-row neckline and shoulder shaping.");
     expect(html).toContain('class="sleeveless-pattern-line pattern-print-checklist-pointer"');
-    expect(html).toContain("pattern-print-written-shaping");
+    expect(html).not.toContain("pattern-print-written-shaping");
     expect(html).not.toContain("Work the First Shoulder and the neck edge first");
     expect(frontHtml).not.toContain("Work the First Shoulder and the neck edge first");
     const backPrint = printParagraphs(result.displayRows);
@@ -151,7 +151,7 @@ describe("pattern print choices", () => {
     expect(chartRows.length).toBeGreaterThan(0);
     const html = renderPatternDisplayRowsHtml(result.displayRows, { pieceSectionId: "back" });
     expect(html).toContain("sleeveless-body-shaping-chart");
-    expect(html).toContain("pattern-print-written-shaping");
+    expect(html).not.toContain("pattern-print-written-shaping");
     expect(html).not.toContain("A-line shaping readings");
   });
 });
