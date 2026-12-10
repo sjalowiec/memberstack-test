@@ -7,10 +7,12 @@
 import {
   armholeLocalRcActiveShoulderChecklistStart,
   armholeLocalRcFirstActiveSideNecklineShapingAction,
+  activeShoulderStartingStitchCount,
   buildActiveSideInstructionTableRows,
   buildHeldSideInstructionTableRows,
   buildSecondShoulderInstructionTableRows,
   isCenterNecklineSetupChecklistRow,
+  shoulderStartingSetupLine,
   type ActiveSideInstructionTableRow,
 } from "./neckShoulderActiveSideChecklist";
 import { CARDIGAN_FRONT_OPPOSITE_FRONT_SENTENCE } from "./neckShoulderActiveIntroCopy";
@@ -100,6 +102,8 @@ export type SetInNecklinePrintShapingOptions = {
   finishHeldNecklineAfterSecondShoulder: boolean;
   /** One piece. No mirrored shoulder list. */
   singleSide: boolean;
+  /** Back neckline: name the stitches in work before the first shaping action. */
+  shoulderStartingSetup?: boolean;
   /** Left pieces: center edge is on the right, so neckline carriage labels are mirrored. */
   invertCarriageParity?: boolean;
 };
@@ -125,6 +129,7 @@ export function setInBackPrintShapingOptions(args: {
       finishHeldNecklineAfterSecondShoulder: false,
       singleSide: true,
       invertCarriageParity: args.invertCarriageParity === true,
+      shoulderStartingSetup: true,
     };
   }
   return {
@@ -133,6 +138,7 @@ export function setInBackPrintShapingOptions(args: {
     resetRowCounterForSecondShoulder: true,
     finishHeldNecklineAfterSecondShoulder: args.shallowRound,
     singleSide: false,
+    shoulderStartingSetup: true,
   };
 }
 
@@ -555,8 +561,21 @@ export function writtenLinesFromChecklistRows(rows: readonly ActiveSideInstructi
 
 function heldShoulderStitches(chart: NeckShoulderShapingChart, heldSide: boolean): number {
   const fromComposition = heldSide ? chart.frontVNeckArmholeComposition?.heldAfterDivideRow : undefined;
-  const count = fromComposition ?? chart.rows[0]?.leftStitchCount ?? 0;
-  return Math.max(0, Math.floor(Number(count) || 0));
+  if (fromComposition !== undefined) return Math.max(0, Math.floor(Number(fromComposition) || 0));
+  const starting = activeShoulderStartingStitchCount(chart, "left");
+  if (starting > 0) return starting;
+  return Math.max(0, Math.floor(Number(chart.rows[0]?.leftStitchCount ?? 0)));
+}
+
+function shoulderSetupParagraph(
+  chart: NeckShoulderShapingChart,
+  side: "left" | "right",
+  rows: readonly ActiveSideInstructionTableRow[],
+): string | null {
+  const stitches = activeShoulderStartingStitchCount(chart, side);
+  const first = rows.find((row) => !row.rowCounterReset);
+  if (stitches <= 0 || first === undefined) return null;
+  return shoulderStartingSetupLine(first.rc, stitches);
 }
 
 function secondShoulderLead(
@@ -624,7 +643,13 @@ export function setInNecklinePrintShaping(
   if (rcStart !== undefined && shapingRc !== undefined && shapingRc !== rcStart) {
     paragraphs.push(setInChecklistTimingSentence(rcStart, shapingRc));
   }
+  const firstSide = options.invertCarriageParity ? "left" : "right";
+  const secondSide = firstSide === "left" ? "right" : "left";
   if (!singleSide) paragraphs.push("First shoulder.");
+  if (options.shoulderStartingSetup) {
+    const line = shoulderSetupParagraph(chart, firstSide, firstRows);
+    if (line) paragraphs.push(line);
+  }
   paragraphs.push(...firstCondensed.lines);
   const firstBindOff = bindOffLine(active);
   if (firstBindOff) paragraphs.push(firstBindOff);
@@ -643,6 +668,10 @@ export function setInNecklinePrintShaping(
     const startRc = options.resetRowCounterForSecondShoulder ? secondRows[0]?.rc : undefined;
     paragraphs.push(secondShoulderLead(chart, startRc, options, heldSide));
     paragraphs.push(heldSide ? "Second side." : "Second shoulder.");
+    if (options.shoulderStartingSetup && !heldSide) {
+      const line = shoulderSetupParagraph(chart, secondSide, secondRows);
+      if (line) paragraphs.push(line);
+    }
     paragraphs.push(...secondCondensed.lines);
     const secondBindOff = bindOffLine(opposite);
     if (secondBindOff) paragraphs.push(secondBindOff);

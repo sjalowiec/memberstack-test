@@ -113,6 +113,7 @@ import {
   setGarmentPatternYarnActionVisible,
 } from "./garment-pattern-yarn-drawer.ts";
 import {
+  activeShoulderStartingStitchCount,
   armholeLocalRcActiveShoulderChecklistStart,
   bindNeckShoulderShoulderTabs,
   isSleevelessPulloverVNeckFrontChart,
@@ -4392,7 +4393,7 @@ table {
     });
     const frontShapingMapNote =
       "The shoulder is at the top of this map. Neckline steps continue down to the center. The checklist uses the same row numbers, starting at the center neckline and working upward.";
-    const backShapingMapData = centerSeamApplied
+    const backShapingMapBuilt = centerSeamApplied
       ? null
       : buildSleevelessRoundNeckBackShapingMapData(
       result?.backNeckShoulderTimeline,
@@ -4401,6 +4402,19 @@ table {
         patternData: diagramPatternData,
       },
     );
+    const backShoulderStart = result.neckShoulderShapingChart
+      ? activeShoulderStartingStitchCount(result.neckShoulderShapingChart, "right")
+      : 0;
+    const backShapingMapData =
+      backShapingMapBuilt && backShoulderStart > 0
+        ? {
+            ...backShapingMapBuilt,
+            startingSpan: {
+              stitches: backShoulderStart,
+              label: `Start with ${backShoulderStart} sts`,
+            },
+          }
+        : backShapingMapBuilt;
     const frontVNeckWrittenPath = sleevelessFrontVNeckWrittenPathPresentation(
       result?.debug?.frontArmholeNecklineOverlap,
     );
@@ -4622,6 +4636,7 @@ table {
           resetRowCounterForSecondShoulder: false,
           finishHeldNecklineAfterSecondShoulder: false,
           omitOppositePieceNote: true,
+          shoulderStartingSetup: true,
           counterNote: setInBackCounterNote,
         }
       : {
@@ -4632,6 +4647,7 @@ table {
           tableHeading: "First Shoulder Checklist",
           collapsibleDefaultOpen: false,
           resetRowCounterForSecondShoulder: true,
+          shoulderStartingSetup: true,
           counterNote: setInBackCounterNote,
           finishHeldNecklineAfterSecondShoulder:
             result?.debug?.backNeckRoundNecklineStrategy === "shallow-round",

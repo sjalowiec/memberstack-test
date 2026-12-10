@@ -213,6 +213,13 @@
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
+.shaping-map-start-label {
+  fill: #111111;
+  font-size: 13px;
+  font-weight: 700;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
 .shaping-map-dimension line {
   stroke: #111111;
   stroke-width: 1.5;
@@ -505,6 +512,7 @@ button.ns-visual-guides__preview:focus-visible .ns-visual-guides__zoom {
   .shaping-map-step-label--return,
   .shaping-map-edge-label,
   .shaping-map-annotation,
+  .shaping-map-start-label,
   .shaping-map-dimension-label,
   .shaping-map-rc-reset-label,
   .shaping-map-rc-reset-dash {

@@ -58,9 +58,12 @@ import { SWEATER_BODY_HEM_TECHNIQUE_TIP_ID } from "./sweaterBodyHemInstructions"
 import { tryBuildLiveSleevelessFrontRoundNotationSvg } from "./sleevelessFrontRoundShapingNotationDiagramSvg";
 import { tryBuildLiveSleevelessBackNotationSvg } from "./sleevelessBackShapingNotationDiagramSvg";
 import {
+  activeShoulderStartingStitchCount,
   armholeLocalRcActiveShoulderChecklistStart,
   buildActiveSideInstructionTableRows,
 } from "./neckShoulderActiveSideChecklist";
+import { buildSleevelessRoundNeckBackShapingMapData } from "./sleevelessRoundNeckBackShapingSchedule";
+import { renderShapingMapSvg } from "./shapingMapSvg";
 import {
   renderActiveShoulderChartIntroHtml,
   renderNeckShoulderShapingChartTableOnlyHtml,
@@ -790,6 +793,7 @@ function backChecklistHtml(result: ReturnType<typeof generateSetInSleevePattern>
     collapsibleDefaultOpen: false,
     resetRowCounterForSecondShoulder: true,
     finishHeldNecklineAfterSecondShoulder: true,
+    shoulderStartingSetup: true,
   });
 }
 
@@ -807,6 +811,73 @@ function firstChecklistCounter(html: string, marker: string): { rc: string; side
 }
 
 describe("set-in back neckline and shoulder checklist", () => {
+  it("shows each shoulder's starting count on the diagram and both checklists", () => {
+    const size1 = (missesSizes as ChartRow[]).find((row) => row.size === 1);
+    const result = generateSetInSleevePattern(
+      pattern({ row: size1, stitchesPerInch: 7, rowsPerInch: 11 }),
+    );
+    const chart = result.neckShoulderShapingChart!;
+    const start = activeShoulderStartingStitchCount(chart, "right");
+    const secondStart = activeShoulderStartingStitchCount(chart, "left");
+    expect(start).toBe(32);
+    expect(secondStart).toBe(32);
+    const rows = buildActiveSideInstructionTableRows(chart, result.debug.backNecklineStartLocalRC ?? 0, {
+      includeCenterNecklineSetupRow: true,
+    }).filter((row) => row.edge === "Shoulder" || row.edge === "Neck");
+    expect(rows[0]).toMatchObject({
+      rc: 66,
+      action: "Bind off OR hold 4 sts",
+      stitchesRemaining: 28,
+    });
+
+    const setup = "RC 066 · Start with 32 stitches in work.";
+    const html = backChecklistHtml(result);
+    const firstSetup = html.indexOf(setup);
+    const secondSetup = html.indexOf(setup, firstSetup + setup.length);
+    expect(firstSetup).toBeGreaterThan(-1);
+    expect(secondSetup).toBeGreaterThan(firstSetup);
+    const firstChecklist = html.slice(firstSetup, secondSetup);
+    expect(firstChecklist.indexOf(setup)).toBeLessThan(firstChecklist.indexOf("Bind off OR hold 4 sts"));
+    expect(firstChecklist).toContain(">28<");
+    expect(html).toContain("return the 32 held stitches for the second shoulder to working position");
+    expect(html).not.toContain("return the 28 held stitches");
+
+    const print = renderSleevelessPrintPieceHtml(result.displayRows, "", "back");
+    expect(print.match(/RC 066 · Start with 32 stitches in work\./g)?.length).toBe(2);
+    expect(print).toContain("return the 32 held stitches for the second shoulder to working position");
+    expect(print).not.toContain("return the 28 held stitches");
+
+    const map = buildSleevelessRoundNeckBackShapingMapData(result.backNeckShoulderTimeline, {
+      firstArmholeRc: result.debug.armholeStartRow,
+    });
+    const svg = renderShapingMapSvg(
+      { ...map!, startingSpan: { stitches: start, label: `Start with ${start} sts` } },
+      { mirror: true },
+    );
+    expect(svg).toContain(">Start with 32 sts<");
+    expect(map!.paths.find((path) => path.id === "shoulder")!.steps.map((step) => step.stitches)).toEqual(
+      rows.filter((row) => row.edge === "Shoulder").map((row) => Number(/(\d+)/.exec(row.action)?.[1] ?? 0)),
+    );
+
+    const other = generateSetInSleevePattern(pattern({ row: MISSES_7 }));
+    const otherChart = other.neckShoulderShapingChart!;
+    const otherStart = activeShoulderStartingStitchCount(otherChart, "right");
+    const otherRcStart = armholeLocalRcActiveShoulderChecklistStart(otherChart, other.debug.armholeStartRow, {
+      includeCenterNecklineSetupRow: true,
+    });
+    const otherFirst = buildActiveSideInstructionTableRows(otherChart, otherRcStart, {
+      includeCenterNecklineSetupRow: true,
+    }).find((row) => row.edge === "Shoulder" || row.edge === "Neck");
+    const otherHtml = backChecklistHtml(other);
+    const otherSetup = `RC ${String(otherFirst?.rc ?? 0).padStart(3, "0")} · Start with ${otherStart} stitches in work.`;
+    expect(otherStart).not.toBe(32);
+    expect(otherFirst?.stitchesRemaining).toBeLessThan(otherStart);
+    expect(otherHtml).toContain(otherSetup);
+    expect(otherHtml).toContain(
+      `return the ${otherStart} held stitches for the second shoulder to working position`,
+    );
+  });
+
   const cases = [
     { label: "misses 7 round", options: { row: MISSES_7, neckline: "round" as const } },
     { label: "misses 7 v-neck", options: { row: MISSES_7, neckline: "v-neck" as const } },

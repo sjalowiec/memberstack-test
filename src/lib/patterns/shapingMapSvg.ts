@@ -98,6 +98,14 @@ export type ShapingMapData = {
     neck?: string;
   };
   /**
+   * Full stitch span of the shoulder being worked, drawn at the base of the map
+   * before either edge steps inward.
+   */
+  startingSpan?: {
+    stitches: number;
+    label: string;
+  };
+  /**
    * Lower even-knit rectangle drawn below the shaping grid (Skill Builder practice
    * piece). Omit on sweater Visual Guides.
    */
@@ -617,9 +625,13 @@ export function renderShapingMapSvg(
     : 0;
   const CAST_ON_BAND_PX = 28;
   const practiceHeight = hasPractice ? practiceRows * rowCell : 0;
+  const startingSpanStitches = Math.max(0, Math.floor(data.startingSpan?.stitches ?? 0));
+  const startingSpanLabel = data.startingSpan?.label?.trim() ?? "";
+  const hasStartingSpan = startingSpanStitches > 0 && startingSpanLabel.length > 0;
   const padBottom =
     (hasPractice ? CAST_ON_BAND_PX : PAD_BOTTOM) +
     (neckEdgeLabel ? EDGE_LABEL_BOTTOM_GAP : 0) +
+    (hasStartingSpan ? 28 : 0) +
     (symmetrical && centerLabelText ? SYMMETRICAL_CENTER_PAD_EXTRA_PX : 0);
 
   // Base layout width: grid plus the standard right margin that holds the row-number column.
@@ -866,6 +878,15 @@ export function renderShapingMapSvg(
       (centerStitches > 0 ? centerLabelBaseY : gridBottom + 16) + EDGE_LABEL_BOTTOM_GAP - 6;
     parts.push(
       `<text class="shaping-map-edge-label" x="${fmt(drawX(neckSideX))}" y="${fmt(neckEdgeY)}" text-anchor="${neckAnchor}">${escapeXml(neckEdgeLabel)}</text>`,
+    );
+  }
+
+  if (hasStartingSpan) {
+    const spanEnd = Math.min(startingSpanStitches, gridStitches);
+    const spanMidX = drawX(xPx(spanEnd / 2));
+    const spanLabelY = gridBottom + 18;
+    parts.push(
+      `<text class="shaping-map-start-label" x="${fmt(spanMidX)}" y="${fmt(spanLabelY)}" text-anchor="middle">${escapeXml(startingSpanLabel)}</text>`,
     );
   }
 
