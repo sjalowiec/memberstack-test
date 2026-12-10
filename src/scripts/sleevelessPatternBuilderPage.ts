@@ -1,4 +1,7 @@
 import { applySleevelessPatternOnlineProjectHeader } from "./sleevelessPatternOnlineProjectHeader.ts";
+import { buildSetInSleeveTesterSampleDraft } from "../lib/patterns/setInSleeveTesterSample.ts";
+import { engageSetInSleeveTesterSampleLock } from "../lib/patterns/setInSleeveTesterSampleLock.ts";
+import { isSetInSleeveTesterSamplePath } from "../lib/patterns/setInSleeveTesterSamplePath.ts";
 import { initSleevelessPatternBuilderPage } from "./sleevelessPatternPageShared.ts";
 import { ensureClaimedSavedPatternHydratedForView } from "../lib/patterns/loadClaimedSavedPatternForView.ts";
 import {
@@ -22,13 +25,37 @@ declare global {
   }
 }
 
+function engageTesterSampleFromLocation(): boolean {
+  if (typeof window === "undefined") return false;
+  if (!isSetInSleeveTesterSamplePath(window.location?.pathname)) return false;
+  engageSetInSleeveTesterSampleLock(buildSetInSleeveTesterSampleDraft());
+  document.documentElement.dataset.setInSleeveTesterSample = "womens-6x-cardigan";
+  try {
+    const url = new URL(window.location.href);
+    if (url.search) {
+      window.history.replaceState(window.history.state, "", `${url.pathname}${url.hash}`);
+    }
+  } catch {
+    /* Query parameters cannot change the locked sample. */
+  }
+  return true;
+}
+
 async function boot(): Promise<void> {
+  const testerSample = engageTesterSampleFromLocation();
   // Vite HMR re-executes this module; avoid duplicate tab listeners + pattern refreshes.
   if (typeof window !== "undefined" && window.__kbmSleevelessPatternBuilderBooted) {
     return;
   }
   if (typeof window !== "undefined") {
     window.__kbmSleevelessPatternBuilderBooted = true;
+  }
+
+  // The public sample ignores saved projects, builder handoff, and the visitor's draft.
+  if (testerSample) {
+    applySleevelessPatternOnlineProjectHeader();
+    void initSleevelessPatternBuilderPage();
+    return;
   }
 
   // When the URL carries an explicit `project` id (My Patterns View), that id is authoritative:

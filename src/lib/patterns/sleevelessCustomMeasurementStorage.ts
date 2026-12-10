@@ -11,6 +11,7 @@
  * {@link resolveEffectiveHemDepthInches}); other fields are stored for future use.
  */
 import { isCustomBuildPatternMode, positiveMeasurementInches } from "./customBuildEffectiveArmholeDepth";
+import { isSetInSleeveTesterSampleLocked } from "./setInSleeveTesterSampleLock";
 import { formatSwatchCountForGaugeInput } from "./gaugeDisplayFormat";
 import {
   centimetersToCanonicalInches,
@@ -316,6 +317,7 @@ export function flushCustomBuildMeasurementOverridesToCanonical(
 
 /** Returns override map (values stored as inches, string decimals). */
 export function loadMeasurementOverrides(): Record<string, string> {
+  if (isSetInSleeveTesterSampleLocked()) return {};
   if (typeof localStorage === "undefined") return {};
   const legacy = readLegacyStandalone();
   const raw = localStorage.getItem(SLEEVELESS_EXPRESS_BUILDER_STORAGE_KEY);

@@ -30,7 +30,6 @@ import {
 } from "./localPatternTesting";
 import {
   isHostedMeasurementCopyDevTesting,
-  isHostedSetInSleeveDevTesting,
   setInSleeveDevTestingAccess,
 } from "./setInSleeveDevTesting";
 import {
@@ -230,7 +229,7 @@ async function resolveAccessUncached(): Promise<SleevelessUserAccess> {
     return access;
   }
 
-  if (isHostedSetInSleeveDevTesting() || isHostedMeasurementCopyDevTesting()) {
+  if (isHostedMeasurementCopyDevTesting()) {
     const access = setInSleeveDevTestingAccess();
     recordAccessDebug({
       source: "set-in-sleeve-dev-testing",

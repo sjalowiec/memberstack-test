@@ -53,6 +53,8 @@ import {
 import { generateDropShoulderPattern } from "../lib/patterns/dropShoulderPatternOutput.ts";
 import { parseInlineMarkedLine } from "../lib/patterns/inlineRcHeading.ts";
 import { generateSetInSleevePattern } from "../lib/patterns/setInSleevePatternOutput.ts";
+import { buildSetInSleeveTesterSampleGeneratorInput } from "../lib/patterns/setInSleeveTesterSample.ts";
+import { isSetInSleeveTesterSampleLocked } from "../lib/patterns/setInSleeveTesterSampleLock.ts";
 import {
   isSetInCenterSeamChartPiece,
   renderSetInCenterSeamNeckChartHtml,
@@ -5388,15 +5390,21 @@ table {
     let effectivePatternMerged = patternMerged;
 
     try {
-      genInput = buildGeneratorPatternData(effectivePatternMerged);
-      const patternId = String(getCurrentPattern().id || "").trim();
-      const dropShoulderSleeveDirection = readDropShoulderSleeveConstruction(patternId);
-      result = isSetInSleeveGeneratorInput(genInput)
-        ? generateSetInSleevePattern(genInput)
-        : isDropShoulderGeneratorInput(genInput)
-          ? generateDropShoulderPattern(genInput, { sleeveDirection: dropShoulderSleeveDirection })
-          : generateSleevelessBackPattern(genInput);
+      if (isSetInSleeveTesterSampleLocked()) {
+        genInput = buildSetInSleeveTesterSampleGeneratorInput();
+        result = generateSetInSleevePattern(genInput);
+      } else {
+        genInput = buildGeneratorPatternData(effectivePatternMerged);
+        const patternId = String(getCurrentPattern().id || "").trim();
+        const dropShoulderSleeveDirection = readDropShoulderSleeveConstruction(patternId);
+        result = isSetInSleeveGeneratorInput(genInput)
+          ? generateSetInSleevePattern(genInput)
+          : isDropShoulderGeneratorInput(genInput)
+            ? generateDropShoulderPattern(genInput, { sleeveDirection: dropShoulderSleeveDirection })
+            : generateSleevelessBackPattern(genInput);
+      }
     } catch (err) {
+      if (isSetInSleeveTesterSampleLocked()) throw err;
       if (!allowSavedDraftFallback) throw err;
       // Fallback: ignore `patternBuilderData` entirely; render from canonical draft only.
       effectivePatternMerged = mergedPatternForDisplayFromSources(getCurrentPattern(), {});
