@@ -18,7 +18,7 @@ import {
   engageSetInSleeveTesterSampleLock,
 } from "./setInSleeveTesterSampleLock";
 import { isSetInSleeveTesterSamplePath } from "./setInSleeveTesterSamplePath";
-import { getCurrentPattern, getPatternData, saveCurrentPattern } from "./patternStorage";
+import { clearCurrentPattern, getCurrentPattern, getPatternData, saveCurrentPattern } from "./patternStorage";
 import { resolvePatternMembershipGateDecision } from "./patternMembershipPageGate";
 import { invalidateSleevelessUserAccessCache } from "./sleevelessPatternSystemAccessClient";
 
@@ -99,6 +99,22 @@ describe("Women's 6X set-in sleeve tester sample", () => {
     saveCurrentPattern({ style: { centerSeams: false, garmentStyle: "pullover" } });
     expect((getCurrentPattern().style as { centerSeams?: boolean }).centerSeams).toBe(true);
     expect(store.get("kbm_current_pattern")).toContain("visitor-draft");
+  });
+
+  it("does not create or replace a working draft before the sample lock is filled", () => {
+    const store = new Map<string, string>();
+    store.set("kbm_current_pattern", JSON.stringify({ id: "visitor-draft", style: { garmentStyle: "pullover" } }));
+    store.set("patternBuilderData", JSON.stringify({ style: { garmentStyle: "pullover" } }));
+    viLikeLocalStorage(store);
+    vi.stubGlobal("window", {
+      location: { pathname: SET_IN_SLEEVE_TESTER_SAMPLE_PATH, search: "?gauge=9" },
+    });
+    clearSetInSleeveTesterSampleLock();
+    expect(getCurrentPattern().id).toBe("set-in-sleeve-tester-sample-womens-6x-cardigan");
+    saveCurrentPattern({ style: { garmentStyle: "pullover", centerSeams: false } });
+    clearCurrentPattern();
+    expect(store.get("kbm_current_pattern")).toContain("visitor-draft");
+    expect(store.get("patternBuilderData")).toContain("pullover");
   });
 
   it("opens the sample without membership and leaves the builder locked", async () => {

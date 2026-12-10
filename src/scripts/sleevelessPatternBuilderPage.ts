@@ -119,6 +119,8 @@ async function boot(): Promise<void> {
   }
 }
 
+engageTesterSampleFromLocation();
+
 if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", () => void boot());
 } else {

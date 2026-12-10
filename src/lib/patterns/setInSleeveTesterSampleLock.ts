@@ -1,8 +1,10 @@
 /**
  * In-memory lock for the public tester sample.
- * While engaged, pattern storage reads return this draft and writes do not touch
- * the visitor's saved working draft.
+ * While the sample URL is open, pattern storage does not read or write the
+ * visitor's working draft, even if this lock has not been filled yet.
  */
+
+import { isSetInSleeveTesterSamplePath } from "./setInSleeveTesterSamplePath";
 
 export type SetInSleeveTesterSampleLockedDraft = {
   record: {
@@ -36,6 +38,17 @@ export function clearSetInSleeveTesterSampleLock(): void {
 
 export function isSetInSleeveTesterSampleLocked(): boolean {
   return locked !== null;
+}
+
+/** True on the sample URL, including before the in-memory draft has been filled. */
+export function isSetInSleeveTesterSampleActive(): boolean {
+  if (locked !== null) return true;
+  if (typeof window === "undefined") return false;
+  try {
+    return isSetInSleeveTesterSamplePath(window.location?.pathname);
+  } catch {
+    return false;
+  }
 }
 
 export function readSetInSleeveTesterSampleLock(): SetInSleeveTesterSampleLockedDraft | null {
