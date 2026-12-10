@@ -204,6 +204,11 @@ function knitInPatternTo(startRc: number, rowCount: number): string {
   return `${formatRcColon(startRc)} Knit in pattern to ${formatRcColon(startRc + rowCount)}.`;
 }
 
+function armholeKnitEvenLine(startRc: number, rows: number): string {
+  const sentence = rows === 1 ? "Knit 1 row even." : `Knit ${rows} rows even.`;
+  return `${formatRcColon(startRc)} ${sentence}`;
+}
+
 function groupEqualRows(amounts: readonly number[]): { stitches: number; rows: number }[] {
   const groups: { stitches: number; rows: number }[] = [];
   for (const stitches of amounts) {
@@ -225,6 +230,7 @@ function groupedBindOffLines(
   startStitches: number,
   stitchesEachSide: readonly number[],
   stopBeforeLocalRc?: number,
+  options?: { explainRoutine?: boolean },
 ): { lines: string[]; blocks: SetInArmholeDisplayBlock[]; rc: number; stitches: number; rows: number } {
   const lines: string[] = [];
   const blocks: SetInArmholeDisplayBlock[] = [];
@@ -241,8 +247,12 @@ function groupedBindOffLines(
     const where =
       groupRows === 1 ? "the next row" : `each of the next ${groupRows} ${rowWord(groupRows)}`;
     stitches -= group.stitches * groupRows;
+    const bindOff = `Bind off ${group.stitches} ${stitchWord(group.stitches)} at the beginning of ${where}.`;
     const each = groupRows === 1 ? "this bind-off" : "each of these bind-offs";
-    const instruction = `Bind off ${group.stitches} ${stitchWord(group.stitches)} at the beginning of ${where}. The carriage is at the edge being bound off. Take those stitches off the needle. After ${each}, knit across to the opposite edge and work the next action there. Do not add a plain row.`;
+    const instruction =
+      options?.explainRoutine === false
+        ? bindOff
+        : `${bindOff} The carriage is at the edge being bound off. Take those stitches off the needle. After ${each}, knit across to the opposite edge and work the next action there. Do not add a plain row.`;
     lines.push(`${formatRcColon(rc)} ${instruction} ${remain(stitches)}`);
     blocks.push({
       rc,
@@ -290,10 +300,7 @@ function decreaseScheduleBlock(args: {
           interval: args.everyRows,
           actionRows,
         });
-  const sentence =
-    repeated === null
-      ? null
-      : `${repeated} The carriage is at the edge you are decreasing. Knit 1 row in pattern after each decrease row when the next row is not a bind-off. This is a decrease, not a bind-off.`;
+  const sentence = repeated;
   const block =
     sentence === null
       ? null
@@ -348,6 +355,7 @@ export function setInArmholeInstructionBlocks(
     stitchesAtUnderarm,
     [armhole.bindOffStitchesEachSide, ...armhole.stairStepBindOffsEachSide],
     stopBeforeLocalRc,
+    { explainRoutine: false },
   );
   blocks.push(...bindOffs.blocks);
   let rc = bindOffs.rc;
@@ -1154,14 +1162,14 @@ export function generateSetInSleeveInstructions(
   const decreaseCompleteRc = armhole.bindOffRows + armhole.decreaseRows;
   const backNeck = [
     ...(necklineStartBack > decreaseCompleteRc
-      ? [knitInPatternTo(decreaseCompleteRc, necklineStartBack - decreaseCompleteRc)]
+      ? [armholeKnitEvenLine(decreaseCompleteRc, necklineStartBack - decreaseCompleteRc)]
       : []),
     `${formatRcColon(necklineStartBack)} Begin the back neckline. The neckline uses ${result.body.neckline.back.necklineDepthRows} ${rowWord(result.body.neckline.back.necklineDepthRows)} and finishes the armhole at ${formatRcColon(armhole.totalRows)}.`,
     ...necklineInstructionLines(result, "back", necklineStartBack),
   ];
   const frontNeck = [
     ...(necklineStartFront > decreaseCompleteRc
-      ? [knitInPatternTo(decreaseCompleteRc, necklineStartFront - decreaseCompleteRc)]
+      ? [armholeKnitEvenLine(decreaseCompleteRc, necklineStartFront - decreaseCompleteRc)]
       : []),
     `${formatRcColon(necklineStartFront)} Begin the front neckline. The neckline uses ${result.body.neckline.front.necklineDepthRows} ${rowWord(result.body.neckline.front.necklineDepthRows)} and finishes the armhole at ${formatRcColon(armhole.totalRows)}.`,
     ...necklineInstructionLines(result, "front", necklineStartFront),

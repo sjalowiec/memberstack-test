@@ -539,6 +539,84 @@ describe("set-in sleeve pattern choices", () => {
     expect(textOf(result.overviewRows)).toContain("Panel seams are not added.");
     expect(textOf(result.displayRows)).toContain("Bind off");
   });
+
+  it("keeps front and back armhole wording short on screen and in print", () => {
+    const misses1 = (missesSizes as ChartRow[]).find((entry) => entry.size === 1);
+    const plus6x = (plusSizes as ChartRow[]).find((entry) => String(entry.size) === "6x");
+    const unsplit = generateSetInSleevePattern(
+      pattern({ row: misses1, audience: "misses", stitchesPerInch: 5.5, rowsPerInch: 11 }),
+    );
+    const splitData = pattern({
+      row: plus6x,
+      audience: "plus",
+      garmentStyle: "cardigan",
+      stitchesPerInch: 5,
+      rowsPerInch: 7,
+      availableNeedles: 200,
+    });
+    const split = generateSetInSleevePattern({
+      ...splitData,
+      style: { ...(splitData.style as object), centerSeams: true },
+    });
+
+    const routine =
+      /Take those stitches off the needle|Do not add a plain row|This is a decrease, not a bind-off|until the row counter shows|Do not mark .* complete/;
+    const armholeText = (rows: typeof unsplit.displayRows) => textOf(sectionRows(rows, "ARMHOLE"));
+    const expectSharedWording = (rows: typeof unsplit.displayRows, piece: "back" | "front") => {
+      const armhole = sectionRows(rows, "ARMHOLE");
+      const screen = renderPatternDisplayRowsHtml(armhole, { pieceSectionId: piece });
+      const printHtml = renderSleevelessPrintPieceHtml(armhole, "", piece);
+      const sentences = armhole.flatMap((row) => (row.kind === "block" ? row.paragraphs ?? [] : []));
+      for (const sentence of sentences) {
+        expect(screen).toContain(sentence);
+        expect(printHtml).toContain(sentence);
+      }
+      expect(armholeText(rows)).not.toMatch(routine);
+    };
+
+    expect(unsplit.centerSeams).toBeUndefined();
+    const backEven = sectionRows(unsplit.displayRows, "ARMHOLE").find(
+      (row) => row.kind === "block" && row.rc === "RC: 016" && row.paragraphs?.includes("Knit 50 rows even."),
+    );
+    expect(backEven && backEven.kind === "block" ? backEven.paragraphs : []).toEqual(["Knit 50 rows even."]);
+    expect(backEven && backEven.kind === "block" ? backEven.stitchCount : 0).toBeGreaterThan(0);
+    const backNeck = unsplit.displayRows.find(
+      (row) => row.kind === "section" && row.title === "BACK NECKLINE & SHOULDERS",
+    );
+    const backNeckIndex = unsplit.displayRows.indexOf(backNeck!);
+    const backNeckRc = unsplit.displayRows.slice(backNeckIndex + 1).find((row) => row.kind === "block" && row.rc);
+    expect(backNeckRc && backNeckRc.kind === "block" ? backNeckRc.rc : "").toBe("RC: 066");
+    expectSharedWording(unsplit.displayRows, "back");
+    expectSharedWording(unsplit.frontDisplayRows, "front");
+    expect(armholeText(unsplit.frontDisplayRows)).toMatch(/Knit \d+ rows even\./);
+    expect(textOf(unsplit.sleeveDisplayRows)).toContain("Do not add a plain row");
+
+    expect(split.centerSeams?.applied).toBe(true);
+    expect(split.centerSeams?.splitBack).toBe(true);
+    expectSharedWording(split.displayRows, "back");
+    expectSharedWording(split.frontDisplayRows, "front");
+    const leftArmhole = armholeText(split.displayRows);
+    expect(leftArmhole).toContain("Bind off 12 stitches at the armhole edge.");
+    expect(leftArmhole).toContain(
+      "After the row-counter reset, the carriage is on the left. Work the first armhole bind-off with the carriage on the left.",
+    );
+    expect(leftArmhole).toContain("The carriage is at the armhole edge before this bind-off. Knit across.");
+    expect(leftArmhole).toMatch(/Decrease 1 stitch at the armhole edge every other row, \d+ times \(RC:/);
+    expect(textOf(split.displayRows)).toContain(SET_IN_RIGHT_BACK_REVERSE_TITLE);
+    expect(textOf(split.displayRows)).toContain(
+      "After the row-counter reset, the carriage is on the right. Bind off the armhole edge with the carriage on the right.",
+    );
+    expect(textOf(split.displayRows)).toContain("Swap Left and Right.");
+    const frontArmhole = armholeText(split.frontDisplayRows);
+    expect(frontArmhole).toContain("at the armhole edge");
+    expect(frontArmhole).toContain("The carriage is at the armhole edge before this bind-off. Knit across.");
+    expect(frontArmhole).toMatch(/Knit \d+ rows even\./);
+    const opposite = "work the opposite front, reversing the edge shaping";
+    const frontScreen = renderPatternDisplayRowsHtml(split.frontDisplayRows, { pieceSectionId: "front" });
+    const frontPrint = renderSleevelessPrintPieceHtml(split.frontDisplayRows, "", "front");
+    expect(frontScreen.toLowerCase()).toContain(opposite);
+    expect(frontPrint.toLowerCase()).toContain(opposite);
+  });
 });
 
 describe("set-in sleeve saved patterns, print, and membership", () => {
