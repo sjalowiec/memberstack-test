@@ -25,6 +25,10 @@ import {
 function stubPage(hostname: string, pathname: string): void {
   vi.stubGlobal("window", {
     location: { hostname, pathname, search: "?allowDev=1&setInDevTest=1" },
+    $memberstackDom: {
+      getCurrentMember: async () => ({ data: null }),
+      getAppAndMember: async () => ({ data: { app: {}, member: null } }),
+    },
   });
   invalidateSleevelessUserAccessCache();
 }

@@ -51,6 +51,8 @@ import {
   SET_IN_SPLIT_BACK_TIP_TITLE,
 } from "./setInSleevePatternOutput";
 import { renderSetInCenterSeamNeckChartHtml } from "./setInSleevePrintShaping";
+import { buildSleevelessRoundNeckBackShapingMapData } from "./sleevelessRoundNeckBackShapingSchedule";
+import { renderShapingMapSvg } from "./shapingMapSvg";
 import { tryBuildLiveSleevelessFrontStsRowsDiagramSvg } from "./sleevelessFrontStsRowsDiagramSvg";
 import { tryBuildLiveSleevelessFrontCardiganRoundNotationSvg } from "./sleevelessFrontCardiganRoundShapingNotationDiagramSvg";
 import { tryBuildLiveSleevelessFrontCardiganVNeckNotationSvg } from "./sleevelessFrontCardiganVNeckShapingNotationDiagramSvg";
@@ -58,6 +60,7 @@ import { SWEATER_BODY_HEM_TECHNIQUE_TIP_ID } from "./sweaterBodyHemInstructions"
 import { tryBuildLiveSleevelessFrontRoundNotationSvg } from "./sleevelessFrontRoundShapingNotationDiagramSvg";
 import { tryBuildLiveSleevelessBackNotationSvg } from "./sleevelessBackShapingNotationDiagramSvg";
 import {
+  activeShoulderStartingStitchCount,
   armholeLocalRcActiveShoulderChecklistStart,
   buildActiveSideInstructionTableRows,
 } from "./neckShoulderActiveSideChecklist";
@@ -738,6 +741,19 @@ function stripTags(html: string): string {
   return html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 }
 
+function firstChecklistCounter(html: string, marker: string): { rc: string; side: string } {
+  const start = html.indexOf(marker);
+  expect(start).toBeGreaterThanOrEqual(0);
+  const match = html
+    .slice(start)
+    .match(
+      /ns-shaping-chart__row-counter-number">([^<]+)<\/span>(?:\s*<span class="ns-shaping-chart__row-counter-side">\(([^)]+)\)<\/span>)?/,
+    );
+  expect(match?.[1]).toBeTruthy();
+  const rc = match![1].split(/\u2013|-/)[0] ?? "";
+  return { rc, side: match?.[2] ?? "" };
+}
+
 function backChecklistHtml(result: ReturnType<typeof generateSetInSleevePattern>): string {
   const chart = result.neckShoulderShapingChart;
   if (!chart) return "";
@@ -753,6 +769,7 @@ function backChecklistHtml(result: ReturnType<typeof generateSetInSleevePattern>
     collapsibleDefaultOpen: false,
     resetRowCounterForSecondShoulder: true,
     finishHeldNecklineAfterSecondShoulder: true,
+    shoulderStartingSetup: true,
   });
 }
 
@@ -919,57 +936,6 @@ describe("set-in back neckline and shoulder checklist", () => {
     });
     expect(rows.some((row) => row.edge === "Neck" && /Hold|Decrease|Bind off/.test(row.action))).toBe(true);
     expect(rows.some((row) => row.edge === "Shoulder" && /Bind off/.test(row.action))).toBe(true);
-  });
-
-  it("shows neckline and shoulder actions that fall on the same row", () => {
-    const overlapping = cases
-      .map(({ options }) => generateSetInSleevePattern(pattern(options)))
-      .find((result) =>
-        (result.neckShoulderShapingChart?.timeline ?? []).some((entry) => {
-          const neck = entry.events.some((event) => event.edge === "inner" && event.side === "right");
-          const shoulder = entry.events.some(
-            (event) => event.edge === "outer" && event.side === "right" && event.kind !== "decrease",
-          );
-          return neck && shoulder;
-        }),
-      );
-    expect(overlapping).toBeTruthy();
-    const sharedTimeline = (overlapping!.neckShoulderShapingChart?.timeline ?? []).filter((entry) => {
-      const neck = entry.events.some((event) => event.edge === "inner" && event.side === "right");
-      const shoulder = entry.events.some(
-        (event) => event.edge === "outer" && event.side === "right" && event.kind !== "decrease",
-      );
-      return neck && shoulder;
-    });
-    expect(sharedTimeline.length).toBeGreaterThan(0);
-    const rows = buildActiveSideInstructionTableRows(overlapping!.neckShoulderShapingChart!, 0, {
-      includeCenterNecklineSetupRow: true,
-      hideCenterNecklineSetupRow: true,
-    });
-    const shaping = rows.filter((row) => row.edge === "Neck" || row.edge === "Shoulder");
-    const pairs: Array<[typeof shaping[number], typeof shaping[number]]> = [];
-    for (let i = 0; i < shaping.length - 1; i += 1) {
-      const neck = shaping[i];
-      const shoulder = shaping[i + 1];
-      if (neck?.edge === "Neck" && shoulder?.edge === "Shoulder") pairs.push([neck, shoulder]);
-    }
-    expect(pairs.length).toBe(sharedTimeline.length);
-    sharedTimeline.forEach((entry, index) => {
-      const neckAmount = entry.events.find((event) => event.edge === "inner" && event.side === "right")?.amount;
-      const shoulderAmount = entry.events.find(
-        (event) => event.edge === "outer" && event.side === "right" && event.kind !== "decrease",
-      )?.amount;
-      const [neck, shoulder] = pairs[index]!;
-      expect(neck.action).toContain(String(neckAmount));
-      expect(shoulder.action).toContain(String(shoulderAmount));
-      expect(shoulder.rc).toBe(neck.rc + 1);
-      expect(neck.carriagePosition).not.toBe(shoulder.carriagePosition);
-      expect(neck.stitchesRemaining - (shoulderAmount ?? 0)).toBe(shoulder.stitchesRemaining);
-    });
-    const html = backChecklistHtml(overlapping!);
-    const firstPair = pairs[0]!;
-    expect(html.split(firstPair[0].action).length - 1).toBeGreaterThanOrEqual(2);
-    expect(html.split(firstPair[1].action).length - 1).toBeGreaterThanOrEqual(2);
   });
 
   it("tells the knitter to reset the row counter to the second shoulder's first row", () => {

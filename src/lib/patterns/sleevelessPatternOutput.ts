@@ -106,6 +106,8 @@ import {
   FRONT_VNECK_HANDOFF_BEFORE_ARMHOLE,
   FRONT_VNECK_HANDOFF_WITH_ARMHOLE,
   resolveFrontVNeckShapingTimingCase,
+  phaseLockTimelineToCarriageSide,
+  resolveFrontVNeckRowCounterDisplayPolicy,
   type FrontArmholeNecklineOverlap,
   type FrontVNeckShapingTimingCase,
 } from "./frontArmholeNecklineComposition";
@@ -1810,6 +1812,7 @@ function backNecklineShoulderSummaryParagraphs(args: {
     lines = roundNeckBackShallowSleevelessSummaryWrittenLines(args.backRoundNeckPlan, {
       bodyWidthStitches: args.stitchesAfterArmhole ?? 0,
       necklineStartRcLabel,
+      disjointHoldRanges: args.disjointHoldRanges,
     });
   } else {
     lines = ["Use the checklist below for row-by-row neckline and shoulder shaping."];
@@ -1939,6 +1942,8 @@ export function buildSleevelessBackDisplayRows(args: {
   shoulderStitches?: number;
   /** Shallow back round-neck plan for three-stage execution prose in the neckline summary. */
   backRoundNeckPlan?: RoundNecklinePlanResult | null;
+  /** Set-in sleeve: name the center hold and the opposite shoulder hold separately. */
+  disjointHoldRanges?: boolean;
   /**
    * Full-width back uses symmetric armhole bind-offs; round cardigan **left** half uses one outer
    * armhole edge only (same bind-off / decrease counts as one side of the back plan).
@@ -2396,6 +2401,7 @@ export function buildSleevelessBackDisplayRows(args: {
       backRoundNeckPlan: args.backRoundNeckPlan,
       backNecklineStartRC: args.backNecklineStartRC,
       firstArmholeRC: args.firstArmholeRC,
+      disjointHoldRanges: args.disjointHoldRanges,
     });
     rows.push(
       ...sleevelessBackNecklineSummaryWithVideoTipRows({
@@ -2423,6 +2429,7 @@ export function buildSleevelessBackDisplayRows(args: {
       backRoundNeckPlan: args.backRoundNeckPlan,
       backNecklineStartRC: args.backNecklineStartRC,
       firstArmholeRC: args.firstArmholeRC,
+      disjointHoldRanges: args.disjointHoldRanges,
     });
     rows.push(
       ...sleevelessBackNecklineSummaryWithVideoTipRows({
@@ -3711,6 +3718,19 @@ export function generateSleevelessBackPattern(
       }
     }
 
+    if (options?.useSetInArmhole === true && firstArmholeRCNum !== null && frontTimeline.length > 0) {
+      frontTimeline = phaseLockTimelineToCarriageSide(
+        frontTimeline,
+        firstArmholeRCNum,
+        resolveFrontVNeckRowCounterDisplayPolicy(frontArmholeNecklineOverlap),
+      );
+      frontLiveRows = neckShoulderChartRowsFromTimeline(frontTimeline, {
+        ...(frontArmholeNecklineOverlap
+          ? { lastArmholeGarmentRc: frontArmholeNecklineOverlap.lastArmholeGarmentRc }
+          : {}),
+      });
+    }
+
     const shoulderReferenceFrontTimeline =
       fullWidthFrontShoulderReference?.timeline ?? frontTimeline;
     const shoulderReferenceFrontRows =
@@ -3795,7 +3815,7 @@ export function generateSleevelessBackPattern(
         ? rawLiveRows
         : neckShoulderChartRowsFromTimeline(timeline);
 
-    const backTimelineForChart =
+    const backTimelineWithArmhole =
       options?.useSetInArmhole === true &&
       setInArmholePlan &&
       firstArmholeRCNum !== null &&
@@ -3811,6 +3831,14 @@ export function generateSleevelessBackPattern(
             armholeEvents: setInArmholeEvents,
           }).timeline
         : timeline;
+    const backTimelineForChart =
+      options?.useSetInArmhole === true && firstArmholeRCNum !== null && backTimelineWithArmhole.length > 0
+        ? phaseLockTimelineToCarriageSide(
+            backTimelineWithArmhole,
+            firstArmholeRCNum,
+            resolveFrontVNeckRowCounterDisplayPolicy(frontArmholeNecklineOverlap),
+          )
+        : backTimelineWithArmhole;
     const backRowsForChart =
       backTimelineForChart === timeline
         ? liveRows
@@ -4282,6 +4310,7 @@ export function generateSleevelessBackPattern(
     shoulderStitches,
     alineBodyShaping,
     backRoundNeckPlan,
+    ...(options?.useSetInArmhole === true ? { disjointHoldRanges: true } : {}),
   });
 
   const cardiganFrontAlineShaping =

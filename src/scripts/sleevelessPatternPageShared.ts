@@ -4696,6 +4696,7 @@ table {
           resetRowCounterForSecondShoulder: false,
           finishHeldNecklineAfterSecondShoulder: false,
           omitOppositePieceNote: true,
+          shoulderStartingSetup: true,
           counterNote: setInBackCounterNote,
         }
       : {
@@ -4706,6 +4707,7 @@ table {
           tableHeading: "First Shoulder Checklist",
           collapsibleDefaultOpen: false,
           resetRowCounterForSecondShoulder: true,
+          shoulderStartingSetup: true,
           counterNote: setInBackCounterNote,
           finishHeldNecklineAfterSecondShoulder:
             result?.debug?.backNeckRoundNecklineStrategy === "shallow-round",
