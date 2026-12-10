@@ -26,6 +26,7 @@ const marketingCalendar = readFileSync(resolve("src/pages/admin/marketing-calend
 const whatsNew = readFileSync(resolve("src/pages/watson/whats-new.astro"), "utf8");
 const tipOfTheWeek = readFileSync(resolve("src/pages/watson/tip-of-the-week.astro"), "utf8");
 const contactMessages = readFileSync(resolve("src/pages/watson/contact-messages/index.astro"), "utf8");
+const videoReplies = readFileSync(resolve("src/pages/watson/video-replies.astro"), "utf8");
 const scheduleScript = readFileSync(resolve("src/scripts/watsonKnitAbleSchedule.ts"), "utf8");
 
 const cardOrder = [
@@ -38,6 +39,7 @@ const cardOrder = [
   'href="/admin/help-hub">Manage Help Hub',
   'href="/watson/tip-of-the-week">Tip of the Week Editor',
   'href="/watson/contact-messages">Contact Messages',
+  'href="/watson/video-replies">Customer Video Replies',
 ];
 
 describe("Everyday Admin page", () => {
@@ -64,8 +66,10 @@ describe("Everyday Admin page", () => {
     expect(everyday).toContain("<h3>Help Hub</h3>");
     expect(everyday).toContain("<h3>Tip of the Week Editor</h3>");
     expect(everyday).toContain("<h3>Contact Messages</h3>");
+    expect(everyday).toContain("<h3>Customer Video Replies</h3>");
     expect(tipOfTheWeek).toContain('heading="Tip of the Week"');
     expect(contactMessages).toContain('heading="Contact Messages"');
+    expect(videoReplies).toContain('heading="Video Replies"');
     expect(marketingCalendar).toContain("<h1>Marketing calendar</h1>");
     expect(marketingCalendar).toContain("KIN marketing calendar");
     expect(whatsNew).toContain('heading="What’s New"');
