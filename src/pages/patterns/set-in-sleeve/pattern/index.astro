@@ -136,7 +136,7 @@ import "../../../../styles/patterns/pattern-errata-notice.css";
                   <i class="fas fa-pen" aria-hidden="true"></i> Edit Pattern
                 </button>
               </SavedPatternStickyNav>
-              <div class="sleeveless-pattern-mount" data-sleeveless-mount>
+              <div class="sleeveless-pattern-mount pattern-print-keep-charts" data-sleeveless-mount>
                 <p class="sleeveless-pattern-boot-msg">Loading pattern…</p>
               </div>
             </div>
@@ -392,18 +392,6 @@ import "../../../../styles/patterns/pattern-errata-notice.css";
       width: 100% !important;
       break-inside: auto !important;
       page-break-inside: auto !important;
-    }
-
-    :global(html[data-pattern-print-choice="instructions"] .set-in-sleeve-pattern-page .pattern-print-written-shaping) {
-      display: block !important;
-    }
-
-    :global(html[data-pattern-print-choice="instructions"] .set-in-sleeve-pattern-page .sleeveless-pattern-row:has(.pattern-print-written-shaping) .pattern-print-checklist-pointer),
-    :global(html[data-pattern-print-choice="instructions"] .set-in-sleeve-pattern-page .print-inst-row:has(.pattern-print-written-shaping) .pattern-print-checklist-pointer),
-    :global(html[data-pattern-print-choice="instructions"] .set-in-sleeve-pattern-page #sg-front-ns-written-intro .pattern-print-checklist-pointer),
-    :global(html[data-pattern-print-choice="instructions"] .set-in-sleeve-pattern-page .sleeveless-pattern-row:has(.pattern-print-written-shaping) .pattern-print-summary-line),
-    :global(html[data-pattern-print-choice="instructions"] .set-in-sleeve-pattern-page .print-inst-row:has(.pattern-print-written-shaping) .pattern-print-summary-line) {
-      display: none !important;
     }
 
     :global(#pattern-content .sleeveless-pattern-diagram-tabs__panel),

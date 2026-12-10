@@ -61,12 +61,6 @@ import {
 } from "./sweaterBodyHemInstructions";
 import { withSetInSleeveConstructionAuthored } from "./setInSleeveConstructionIdentity";
 import {
-  attachSetInNecklinePrintShaping,
-  setInBackPrintShapingOptions,
-  setInFrontPrintShapingOptions,
-  setInNecklinePrintShapingParagraphs,
-} from "./setInSleevePrintShaping";
-import {
   SET_IN_NECKLINE_ORIENTATION_TIP_ID,
   setInBackArmholeBindOffTrickTip,
   setInNecklineOrientationTipBlock,
@@ -1012,51 +1006,7 @@ function prepareCenterSeamHalf(
   } else {
     rows = applyCastOnCarriageCue(rows, startCarriage, armholeSide);
   }
-  const chart = half.frontNeckShoulderShapingChart;
-  const armholeStart = half.debug.armholeStartRow;
-  if (piece === "back") {
-    return attachSetInNecklinePrintShaping(
-      rows,
-      setInNecklinePrintShapingParagraphs(
-        chart,
-        armholeStart,
-        setInBackPrintShapingOptions({
-          centerSeamHalf: true,
-          shallowRound: false,
-          invertCarriageParity: side === "left",
-        }),
-      ),
-    );
-  }
-  if (vNeck) {
-    return attachSetInNecklinePrintShaping(
-      rows,
-      setInNecklinePrintShapingParagraphs(
-        chart,
-        armholeStart,
-        setInFrontPrintShapingOptions({
-          splitFront: true,
-          roundNeck: false,
-          centerBindOff: 0,
-          invertCarriageParity: side === "left",
-        }),
-      ),
-      /Decrease 1 stitch at the center edge/,
-    );
-  }
-  return attachSetInNecklinePrintShaping(
-    rows,
-    setInNecklinePrintShapingParagraphs(
-      chart,
-      armholeStart,
-      setInFrontPrintShapingOptions({
-        splitFront: true,
-        roundNeck: true,
-        centerBindOff: Number(half.debug.frontCenterNeckBindOffStitches) || 0,
-        invertCarriageParity: side === "left",
-      }),
-    ),
-  );
+  return rows;
 }
 
 /**
@@ -1540,39 +1490,12 @@ export function generateSetInSleevePattern(
 
   const backRows = rewriteSetInDisplayRows(applySetInBackOpening(displayRows, debug.hemRows));
   const frontRows = rewriteSetInDisplayRows(frontDisplayRows);
-  const shapedBack = options?.halfPiece
-    ? backRows
-    : attachSetInNecklinePrintShaping(
-        backRows,
-        setInNecklinePrintShapingParagraphs(
-          body.neckShoulderShapingChart,
-          debug.armholeStartRow,
-          setInBackPrintShapingOptions({
-            centerSeamHalf: false,
-            shallowRound: debug.backNeckRoundNecklineStrategy === "shallow-round",
-          }),
-        ),
-      );
-  const shapedFront = options?.halfPiece
-    ? frontRows
-    : attachSetInNecklinePrintShaping(
-        frontRows,
-        setInNecklinePrintShapingParagraphs(
-          body.frontNeckShoulderShapingChart,
-          debug.armholeStartRow,
-          setInFrontPrintShapingOptions({
-            splitFront: false,
-            roundNeck: !vNeck,
-            centerBindOff: Number(debug.frontCenterNeckBindOffStitches) || 0,
-          }),
-        ),
-      );
 
   return {
     ...body,
     warnings,
-    displayRows: shapedBack,
-    frontDisplayRows: shapedFront,
+    displayRows: backRows,
+    frontDisplayRows: frontRows,
     isSetInSleeve: true,
     sleeveDisplayRows: rewriteSetInDisplayRows(sleeveDisplayRows),
     overviewRows,

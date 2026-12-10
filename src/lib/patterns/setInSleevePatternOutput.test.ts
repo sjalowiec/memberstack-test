@@ -627,11 +627,11 @@ describe("set-in sleeve pattern choices", () => {
     expect(frontArmhole).toContain("at the armhole edge");
     expect(frontArmhole).toContain("The carriage is at the armhole edge before this bind-off. Knit across.");
     expect(frontArmhole).toMatch(/Knit \d+ rows even\./);
-    const opposite = "work the opposite front, reversing the edge shaping";
     const frontScreen = renderPatternDisplayRowsHtml(split.frontDisplayRows, { pieceSectionId: "front" });
     const frontPrint = renderSleevelessPrintPieceHtml(split.frontDisplayRows, "", "front");
-    expect(frontScreen.toLowerCase()).toContain(opposite);
-    expect(frontPrint.toLowerCase()).toContain(opposite);
+    expect(frontScreen).toContain("Use the checklist below for row-by-row neckline and shoulder shaping.");
+    expect(frontPrint).toContain("Use the checklist below for row-by-row neckline and shoulder shaping.");
+    expect(frontPrint).not.toContain("COR means carriage on the right.");
   });
 });
 
@@ -843,9 +843,12 @@ describe("set-in back neckline and shoulder checklist", () => {
     expect(html).not.toContain("return the 28 held stitches");
 
     const print = renderSleevelessPrintPieceHtml(result.displayRows, "", "back");
-    expect(print.match(/RC 066 · Start with 32 stitches in work\./g)?.length).toBe(2);
-    expect(print).toContain("return the 32 held stitches for the second shoulder to working position");
-    expect(print).not.toContain("return the 28 held stitches");
+    expect(print).toContain("Use the checklist below for row-by-row neckline and shoulder shaping.");
+    expect(print).not.toContain("RC 066 · Start with 32 stitches in work.");
+    expect(print).not.toContain("COR means carriage on the right.");
+    expect(html.match(/RC 066 · Start with 32 stitches in work\./g)?.length).toBe(2);
+    expect(html).toContain("return the 32 held stitches for the second shoulder to working position");
+    expect(html).not.toContain("return the 28 held stitches");
 
     const map = buildSleevelessRoundNeckBackShapingMapData(result.backNeckShoulderTimeline, {
       firstArmholeRc: result.debug.armholeStartRow,
