@@ -53,7 +53,7 @@ import {
 import { generateDropShoulderPattern } from "../lib/patterns/dropShoulderPatternOutput.ts";
 import { generateSetInSleevePattern } from "../lib/patterns/setInSleevePatternOutput.ts";
 import { buildSetInSleeveTesterSampleGeneratorInput } from "../lib/patterns/setInSleeveTesterSample.ts";
-import { isSetInSleeveTesterSampleLocked } from "../lib/patterns/setInSleeveTesterSampleLock.ts";
+import { isSetInSleeveTesterSampleActive } from "../lib/patterns/setInSleeveTesterSampleLock.ts";
 import {
   isSetInCenterSeamChartPiece,
   renderSetInCenterSeamNeckChartHtml,
@@ -5334,7 +5334,7 @@ table {
     let effectivePatternMerged = patternMerged;
 
     try {
-      if (isSetInSleeveTesterSampleLocked()) {
+      if (isSetInSleeveTesterSampleActive()) {
         genInput = buildSetInSleeveTesterSampleGeneratorInput();
         result = generateSetInSleevePattern(genInput);
       } else {
@@ -5348,7 +5348,7 @@ table {
             : generateSleevelessBackPattern(genInput);
       }
     } catch (err) {
-      if (isSetInSleeveTesterSampleLocked()) throw err;
+      if (isSetInSleeveTesterSampleActive()) throw err;
       if (!allowSavedDraftFallback) throw err;
       // Fallback: ignore `patternBuilderData` entirely; render from canonical draft only.
       effectivePatternMerged = mergedPatternForDisplayFromSources(getCurrentPattern(), {});
