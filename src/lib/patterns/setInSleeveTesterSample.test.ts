@@ -38,6 +38,7 @@ describe("Misses size 3 set-in sleeve tester sample", () => {
     expect(isSetInSleeveTesterSamplePath("/patterns/set-in-sleeve/pattern/")).toBe(false);
     expect(isSetInSleeveTesterSamplePath("/patterns/set-in-sleeve/builder")).toBe(false);
     expect(isSetInSleeveTesterSamplePath("/patterns/set-in-sleeve/sample/other")).toBe(false);
+    expect(isSetInSleeveTesterSamplePath("/patterns/set-in-sleeve/sample/welcome")).toBe(false);
   });
 
   it("uses the Misses size 3 cardigan inputs and generates both back halves", () => {

@@ -1,6 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { handleContactPost, handler } from "../contact.js";
+import {
+  SET_IN_SLEEVE_TESTER_FEEDBACK_SOURCE,
+  SET_IN_SLEEVE_TESTER_FEEDBACK_SUBJECT,
+  SET_IN_SLEEVE_TESTER_NO_FOLLOW_UP_EMAIL,
+} from "../../../src/lib/patterns/setInSleeveTesterSampleFeedback.ts";
 import { TURNSTILE_VERIFY_URL } from "../lib/turnstile.js";
 import {
   MAX_CONTACT_IMAGE_BYTES,
@@ -312,6 +317,56 @@ describe("contact submission handler", () => {
     expect(missingMessage.status).toBe(400);
     expect(persistence.messages).toHaveLength(0);
     expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it("stores set-in sleeve sample feedback without a follow-up email", async () => {
+    const res = await handleContactPost(
+      makeContactRequest({
+        name: "Set-in sleeve sample tester",
+        email: "",
+        subject: "something else",
+        message: "Set-in sleeve sample feedback\n\nWhat I noticed was: The sleeve cap was clear.",
+        form_source: SET_IN_SLEEVE_TESTER_FEEDBACK_SOURCE,
+        page_url: "https://kin-dev.netlify.app/patterns/set-in-sleeve/sample/welcome",
+        "bot-field": "",
+      }),
+      null,
+      deps(),
+    );
+
+    expect(res.status).toBe(200);
+    expect(persistence.messages).toHaveLength(1);
+    expect(persistence.messages[0]).toMatchObject({
+      name: "Set-in sleeve sample tester",
+      email: SET_IN_SLEEVE_TESTER_NO_FOLLOW_UP_EMAIL,
+      subject: SET_IN_SLEEVE_TESTER_FEEDBACK_SUBJECT,
+      source: SET_IN_SLEEVE_TESTER_FEEDBACK_SOURCE,
+      message: expect.stringContaining("What I noticed was: The sleeve cap was clear."),
+    });
+    const payload = resendPayload(fetchImpl);
+    expect(payload.to).toBe("sue@knititnow.com");
+    expect(payload.subject).toBe(SET_IN_SLEEVE_TESTER_FEEDBACK_SUBJECT);
+    expect(payload.text).toContain("Email: not provided");
+    expect(payload.text).toContain(SET_IN_SLEEVE_TESTER_FEEDBACK_SUBJECT);
+    expect(payload.reply_to).toBeUndefined();
+  });
+
+  it("keeps a follow-up email on set-in sleeve sample feedback", async () => {
+    const res = await handleContactPost(
+      makeContactRequest({
+        name: "Set-in sleeve sample tester",
+        email: "ada@example.com",
+        message: "What I noticed was: The row numbers were easy to follow.",
+        form_source: SET_IN_SLEEVE_TESTER_FEEDBACK_SOURCE,
+        "bot-field": "",
+      }),
+      null,
+      deps(),
+    );
+
+    expect(res.status).toBe(200);
+    expect(persistence.messages[0].email).toBe("ada@example.com");
+    expect(resendPayload(fetchImpl).reply_to).toBe("ada@example.com");
   });
 
   it("does not store honeypot submissions", async () => {

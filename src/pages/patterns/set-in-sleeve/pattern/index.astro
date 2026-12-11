@@ -27,6 +27,7 @@ import {
   SET_IN_SLEEVE_PATTERN_PRINT_ORIGIN_URL,
 } from "../../../../lib/patterns/setInSleevePatternLanding";
 import {
+  SET_IN_SLEEVE_TESTER_FEEDBACK_HREF,
   SET_IN_SLEEVE_TESTER_SAMPLE_ID,
   SET_IN_SLEEVE_TESTER_SAMPLE_PATH,
 } from "../../../../lib/patterns/setInSleeveTesterSamplePath";
@@ -63,6 +64,10 @@ import "../../../../styles/patterns/pattern-errata-notice.css";
   <script is:inline define:vars={{ SET_IN_SLEEVE_TESTER_SAMPLE_ID, SET_IN_SLEEVE_TESTER_SAMPLE_PATH }}>
     if (location.pathname.replace(/\/+$/, "").split("?")[0] === SET_IN_SLEEVE_TESTER_SAMPLE_PATH) {
       document.documentElement.dataset.setInSleeveTesterSample = SET_IN_SLEEVE_TESTER_SAMPLE_ID;
+      document.addEventListener("DOMContentLoaded", function () {
+        var link = document.querySelector("[data-set-in-tester-feedback]");
+        if (link) link.hidden = false;
+      });
     }
   </script>
   <main class="wizard-page sleeveless-pattern-page set-in-sleeve-pattern-page sleeveless-workspace-subpage pattern-app-shell" data-pattern-print-skip-modal>
@@ -144,6 +149,14 @@ import "../../../../styles/patterns/pattern-errata-notice.css";
                 >
                   <i class="fas fa-pen" aria-hidden="true"></i> Edit Pattern
                 </button>
+                <a
+                  class="sleeveless-pattern-print-action set-in-tester-feedback no-print"
+                  data-set-in-tester-feedback
+                  href={SET_IN_SLEEVE_TESTER_FEEDBACK_HREF}
+                  hidden
+                >
+                  Send Sue Feedback
+                </a>
               </SavedPatternStickyNav>
               <div class="sleeveless-pattern-mount pattern-print-keep-charts" data-sleeveless-mount>
                 <p class="sleeveless-pattern-boot-msg">Loading pattern…</p>
