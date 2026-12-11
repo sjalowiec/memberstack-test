@@ -1,9 +1,11 @@
 /**
  * Printable mitten design worksheet.
  *
- * Two portrait letter pages. The mitten fills page 1. The thumb is on page 2
- * at the same cell size. Each cell is one stitch by one row and stays in the
- * entered gauge proportion. The outline, thumb placement, and shaping come from the same stitch and row counts as the
+ * Portrait letter pages. The mitten stays on one sheet when each cell is still
+ * large enough to mark with a pencil. A taller chart continues on the next
+ * sheet at the same cell size, and the thumb is always the last sheet. Each
+ * cell is one stitch by one row and stays in the entered gauge proportion.
+ * The outline, thumb placement, and shaping come from the same stitch and row counts as the
  * written instructions. The grid inside the outline stays blank.
  */
 
@@ -85,6 +87,18 @@ export type WorksheetPlacement = {
   bottom: number;
 };
 
+/** Row boundaries [start, end] drawn on one mitten sheet. Row numbers stay absolute. */
+export type WorksheetRowSpan = {
+  start: number;
+  end: number;
+};
+
+/**
+ * Smallest cell kept on one sheet. About 2.3 mm, large enough for a pencil mark.
+ * A chart that would print smaller continues on the next sheet instead.
+ */
+export const MITTEN_WORKSHEET_PENCIL_IN = 0.09;
+
 export type MittenWorksheetModel = {
   cellWidthIn: number;
   cellHeightIn: number;
@@ -99,6 +113,7 @@ export type MittenWorksheetModel = {
   thumb: WorksheetGrid;
   mittenPlacement: WorksheetPlacement;
   thumbPlacement: WorksheetPlacement;
+  mittenSpans: WorksheetRowSpan[];
   /** Gored charts name neither return side. The grid follows the builder schedule. */
   goreFirstReturnSide: "left" | null;
 };
@@ -121,9 +136,73 @@ export function worksheetAxisLabels(count: number): number[] {
   return [...keep].sort((a, b) => a - b);
 }
 
+/** Axis numbers for one continued sheet. The first and last visible rows stay labeled. */
+export function worksheetRangeLabels(first: number, last: number): number[] {
+  if (last < first) return [];
+  const keep = new Set<number>([first, last]);
+  const startTen = Math.ceil(first / 10) * 10;
+  for (let n = startTen; n < last; n += 10) keep.add(n);
+  for (const n of keep) {
+    if (n !== first && n !== last && (n - first < 5 || last - n < 5)) keep.delete(n);
+  }
+  return [...keep].sort((a, b) => a - b);
+}
+
+function gridBudget(pageWidthIn: number, pageHeightIn: number): {
+  availH: number;
+  availW: number;
+  originX: number;
+  bottom: number;
+} {
+  const { headerH, stitchLabelH, bottomLabelH, rowLabelW, edgePad } = MITTEN_WORKSHEET_LAYOUT;
+  return {
+    availH: Math.max(pageHeightIn - headerH - stitchLabelH - bottomLabelH - edgePad, 0.1),
+    availW: Math.max(pageWidthIn - edgePad * 2 - rowLabelW, 0.1),
+    originX: edgePad + rowLabelW,
+    bottom: pageHeightIn - edgePad - bottomLabelH,
+  };
+}
+
+function cellForRows(
+  columns: number,
+  rows: number,
+  availW: number,
+  availH: number,
+  aspect: number,
+): { cellWidthIn: number; cellHeightIn: number } {
+  let cellH = availH / Math.max(rows, 1);
+  let cellW = cellH * aspect;
+  if (columns * cellW > availW) {
+    cellW = availW / Math.max(columns, 1);
+    cellH = cellW / aspect;
+  }
+  return { cellWidthIn: cellW, cellHeightIn: cellH };
+}
+
+/** Split on a row boundary, preferring a multiple of 5 so a heavy grid line is the join. */
+export function splitWorksheetRows(totalRows: number, maxRowsPerSheet: number): WorksheetRowSpan[] {
+  const total = Math.max(0, Math.floor(totalRows));
+  const maxRows = Math.max(1, Math.floor(maxRowsPerSheet));
+  if (total <= maxRows) return [{ start: 0, end: total }];
+  const spans: WorksheetRowSpan[] = [];
+  let start = 0;
+  while (start < total) {
+    let end = Math.min(total, start + maxRows);
+    if (end < total) {
+      const snapped = end - (end % 5);
+      if (snapped > start) end = snapped;
+    }
+    if (end <= start) end = Math.min(total, start + maxRows);
+    spans.push({ start, end });
+    start = end;
+  }
+  return spans;
+}
+
 /**
- * Largest gauge-proportioned cell that fits the mitten on one portrait page.
- * The thumb page uses that same cell size.
+ * Largest gauge-proportioned cell that stays pencil-markable.
+ * One mitten sheet when that cell fits. Otherwise the same cell continues
+ * across later sheets, split on a row boundary. The thumb uses that cell too.
  */
 export function fitWorksheetCells(input: {
   mittenColumns: number;
@@ -134,26 +213,31 @@ export function fitWorksheetCells(input: {
   rowGaugePerInch: number;
   pageWidthIn: number;
   pageHeightIn: number;
-}): { cellWidthIn: number; cellHeightIn: number; mittenX: number; thumbX: number; bottom: number } {
-  const { headerH, stitchLabelH, bottomLabelH, rowLabelW, edgePad } = MITTEN_WORKSHEET_LAYOUT;
+}): {
+  cellWidthIn: number;
+  cellHeightIn: number;
+  mittenX: number;
+  thumbX: number;
+  bottom: number;
+  mittenSpans: WorksheetRowSpan[];
+} {
   const aspect = input.rowGaugePerInch / input.stitchGaugePerInch;
-  const rows = Math.max(input.mittenRows, 1);
+  const budget = gridBudget(input.pageWidthIn, input.pageHeightIn);
   const columns = Math.max(input.mittenColumns, 1);
-  const availH = Math.max(input.pageHeightIn - headerH - stitchLabelH - bottomLabelH - edgePad, 0.1);
-  const availW = Math.max(input.pageWidthIn - edgePad * 2 - rowLabelW, 0.1);
-  let cellH = availH / rows;
-  let cellW = cellH * aspect;
-  if (columns * cellW > availW) {
-    cellW = availW / columns;
-    cellH = cellW / aspect;
-  }
-  const originX = edgePad + rowLabelW;
+  const rows = Math.max(input.mittenRows, 1);
+  const onePage = cellForRows(columns, rows, budget.availW, budget.availH, aspect);
+  const oneSheet =
+    onePage.cellWidthIn + 1e-9 >= MITTEN_WORKSHEET_PENCIL_IN &&
+    onePage.cellHeightIn + 1e-9 >= MITTEN_WORKSHEET_PENCIL_IN;
+  const fitted = oneSheet ? onePage : cellForRows(columns, 1, budget.availW, budget.availH, aspect);
+  const maxRows = Math.max(1, Math.floor((budget.availH + 1e-9) / fitted.cellHeightIn));
   return {
-    cellWidthIn: cellW,
-    cellHeightIn: cellH,
-    mittenX: originX,
-    thumbX: originX,
-    bottom: input.pageHeightIn - edgePad - bottomLabelH,
+    cellWidthIn: fitted.cellWidthIn,
+    cellHeightIn: fitted.cellHeightIn,
+    mittenX: budget.originX,
+    thumbX: budget.originX,
+    bottom: budget.bottom,
+    mittenSpans: oneSheet ? [{ start: 0, end: rows }] : splitWorksheetRows(rows, maxRows),
   };
 }
 
@@ -746,12 +830,16 @@ export function buildMittenWorksheetModel(calc: MittenCalc, meta: MittenWorkshee
     sizeLabel: meta.measurementsEdited ? `${meta.sizeLabel} (measurements edited)` : meta.sizeLabel,
     gaugeLabel,
     cellLabel,
-    printLabel: "Two portrait letter pages. The thumb uses the mitten's cell size.",
+    printLabel:
+      fit.mittenSpans.length > 1
+        ? "Portrait letter pages. The mitten continues on the next sheet at the same cell size. The thumb is the last sheet."
+        : "Portrait letter pages. The mitten fits on one sheet. The thumb is the last sheet.",
     patternName: meta.patternName,
     mitten,
     thumb: thumbBuilt.grid,
     mittenPlacement: { gridId: "mitten", x: fit.mittenX, bottom: fit.bottom },
     thumbPlacement: { gridId: "thumb", x: fit.thumbX, bottom: fit.bottom },
+    mittenSpans: fit.mittenSpans,
     goreFirstReturnSide: thumbBuilt.goreFirstReturnSide,
   };
 }
@@ -763,13 +851,17 @@ function landmarkName(mark: WorksheetMark): string {
   return "";
 }
 
-function labelBox(x: number, y: number, text: string, anchor: "start" | "middle" | "end"): string {
-  const width = Math.max(0.28, text.length * 0.062);
-  const height = 0.12;
-  const left = anchor === "middle" ? x - width / 2 : anchor === "end" ? x - width : x;
+function labelText(x: number, y: number, text: string, anchor: "start" | "middle" | "end"): string {
+  return `<text class="mitten-ws-mark" x="${fmt(x)}" y="${fmt(y)}" font-size="0.09" text-anchor="${anchor}" fill="#000000">${escapeXml(text)}</text>`;
+}
+
+function alignmentMark(x: number, y: number, row: number, place: "start" | "end"): string {
+  const arm = 0.045;
   return (
-    `<rect class="mitten-ws-label-plate" x="${fmt(left)}" y="${fmt(y - 0.09)}" width="${fmt(width)}" height="${fmt(height)}" fill="#ffffff"/>` +
-    `<text class="mitten-ws-mark" x="${fmt(x)}" y="${fmt(y)}" font-size="0.09" text-anchor="${anchor}">${escapeXml(text)}</text>`
+    `<g class="mitten-ws-align" data-align="${place}" data-align-row="${row}">` +
+    `<line x1="${fmt(x - arm)}" y1="${fmt(y)}" x2="${fmt(x + arm)}" y2="${fmt(y)}" stroke="#000000" stroke-width="0.012"/>` +
+    `<line x1="${fmt(x)}" y1="${fmt(y - arm)}" x2="${fmt(x)}" y2="${fmt(y + arm)}" stroke="#000000" stroke-width="0.012"/>` +
+    `</g>`
   );
 }
 
@@ -778,16 +870,19 @@ function renderGrid(
   grid: WorksheetGrid,
   originX: number,
   bottom: number,
+  rowStart = 0,
+  rowEnd = grid.rows.length,
+  clipSuffix = grid.id,
 ): string {
   const cellW = model.cellWidthIn;
   const cellH = model.cellHeightIn;
   const outline = traceRowOutline(grid.rows.map(segmentOf));
   const xOf = (stitch: number) => originX + stitch * cellW;
-  const yOf = (boundary: number) => bottom - boundary * cellH;
-  const clipId = `ws-${grid.id}`;
+  const yOf = (boundary: number) => bottom - (boundary - rowStart) * cellH;
+  const clipId = `ws-${clipSuffix}`;
   const outlinePoints = outline.map((point) => `${fmt(xOf(point.x))},${fmt(yOf(point.y))}`).join(" ");
   const parts: string[] = [];
-  const top = yOf(grid.rows.length);
+  const top = yOf(rowEnd);
   parts.push(
     `<text class="mitten-ws-grid-title" x="${fmt(originX)}" y="${fmt(top - 0.22)}" font-size="0.11">${escapeXml(grid.title)}</text>`,
   );
@@ -799,18 +894,18 @@ function renderGrid(
     );
   }
   if (grid.id === "mitten") {
-    const cuffBottom = yOf(0);
+    const sheetBottom = yOf(rowStart);
     for (const stitch of worksheetAxisLabels(grid.columns)) {
       const x = (xOf(stitch - 1) + xOf(stitch)) / 2;
       const endpoint = stitch === 1 || stitch === grid.columns ? "true" : "false";
       parts.push(
-        `<text class="mitten-ws-stitch" data-axis="stitch" data-stitch="${stitch}" data-endpoint="${endpoint}" data-place="bottom" x="${fmt(x)}" y="${fmt(cuffBottom + 0.16)}" font-size="0.1" text-anchor="middle">${stitch}</text>`,
+        `<text class="mitten-ws-stitch" data-axis="stitch" data-stitch="${stitch}" data-endpoint="${endpoint}" data-place="bottom" x="${fmt(x)}" y="${fmt(sheetBottom + 0.16)}" font-size="0.1" text-anchor="middle">${stitch}</text>`,
       );
     }
   }
-  for (const rowNumber of worksheetAxisLabels(grid.rows.length)) {
+  for (const rowNumber of worksheetRangeLabels(rowStart + 1, rowEnd)) {
     const y = (yOf(rowNumber - 1) + yOf(rowNumber)) / 2;
-    const endpoint = rowNumber === 1 || rowNumber === grid.rows.length ? "true" : "false";
+    const endpoint = rowNumber === rowStart + 1 || rowNumber === rowEnd ? "true" : "false";
     parts.push(
       `<text class="mitten-ws-row" data-axis="row" data-row="${rowNumber}" data-endpoint="${endpoint}" x="${fmt(originX - 0.05)}" y="${fmt(y + 0.03)}" font-size="0.1" text-anchor="end">${rowNumber}</text>`,
     );
@@ -819,35 +914,48 @@ function renderGrid(
   const minor: string[] = [];
   const major: string[] = [];
   for (let stitch = 0; stitch <= grid.columns; stitch++) {
-    const line = `<line data-stitch-line="${stitch}" x1="${fmt(xOf(stitch))}" y1="${fmt(yOf(0))}" x2="${fmt(xOf(stitch))}" y2="${fmt(yOf(grid.rows.length))}"/>`;
+    const line = `<line data-stitch-line="${stitch}" x1="${fmt(xOf(stitch))}" y1="${fmt(yOf(rowStart))}" x2="${fmt(xOf(stitch))}" y2="${fmt(yOf(rowEnd))}"/>`;
     (stitch % 5 === 0 ? major : minor).push(line);
   }
-  for (let boundary = 0; boundary <= grid.rows.length; boundary++) {
+  for (let boundary = rowStart; boundary <= rowEnd; boundary++) {
     const line = `<line data-row-line="${boundary}" x1="${fmt(xOf(0))}" y1="${fmt(yOf(boundary))}" x2="${fmt(xOf(grid.columns))}" y2="${fmt(yOf(boundary))}"/>`;
     (boundary % 5 === 0 ? major : minor).push(line);
   }
   parts.push(`<clipPath id="${clipId}-outline"><polygon points="${outlinePoints}"/></clipPath>`);
   parts.push(
-    `<g clip-path="url(#${clipId}-outline)">` +
+    `<clipPath id="${clipId}-window"><rect x="0" y="${fmt(top)}" width="${fmt(model.pageWidthIn)}" height="${fmt(Math.max(rowEnd - rowStart, 0) * cellH)}"/></clipPath>`,
+  );
+  parts.push(
+    `<g clip-path="url(#${clipId}-window)">` +
+      `<g clip-path="url(#${clipId}-outline)">` +
       `<g class="mitten-ws-grid-minor" stroke="#c8c8c8" stroke-width="0.004">${minor.join("")}</g>` +
       `<g class="mitten-ws-grid-major" stroke="#333333" stroke-width="0.012">${major.join("")}</g>` +
       `</g>` +
-      `<polygon class="mitten-ws-outline" points="${outlinePoints}" fill="none" stroke="#000000" stroke-width="0.02"/>`,
+      `<polygon class="mitten-ws-outline" points="${outlinePoints}" fill="none" stroke="#000000" stroke-width="0.02"/>` +
+      `</g>`,
   );
 
   for (const mark of grid.marks) {
-    const drawn = renderMark(mark, xOf, yOf, grid.columns, grid.rows.length);
+    const drawn = renderMark(mark, xOf, yOf, grid.columns, grid.rows.length, rowStart, rowEnd);
     if (drawn) parts.push(drawn);
   }
+  const right = Math.min(xOf(grid.columns) + 0.08, model.pageWidthIn - 0.03);
+  parts.push(alignmentMark(right, yOf(rowStart), rowStart, "start"));
+  parts.push(alignmentMark(right, yOf(rowEnd), rowEnd, "end"));
   if (grid.notes.length > 0) {
     parts.push(`<desc>${escapeXml(grid.notes.join(" "))}</desc>`);
   }
   return (
     `<g data-grid="${grid.id}" data-columns="${grid.columns}" data-rows="${grid.rows.length}" ` +
+    `data-row-start="${rowStart}" data-row-end="${rowEnd}" ` +
     `data-cell-width-in="${exactIn(cellW)}" data-cell-height-in="${exactIn(cellH)}">` +
     parts.join("") +
     `</g>`
   );
+}
+
+function clampBoundary(boundary: number, rowStart: number, rowEnd: number): number {
+  return Math.min(rowEnd, Math.max(rowStart, boundary));
 }
 
 function renderMark(
@@ -856,27 +964,32 @@ function renderMark(
   yOf: (boundary: number) => number,
   columns: number,
   rowCount: number,
+  rowStart: number,
+  rowEnd: number,
 ): string {
   const name = landmarkName(mark);
   const open =
     `<g class="${name ? "mitten-ws-landmark" : "mitten-ws-mark-line"}" data-mark="${escapeXml(mark.id)}" data-label="${escapeXml(mark.label)}">` +
     `<title>${escapeXml(mark.label)}</title>`;
   const close = `</g>`;
-  const yTop = yOf(Math.max(mark.row, mark.rowEnd));
-  const yBottom = yOf(Math.min(mark.row, mark.rowEnd));
+  const markTop = Math.max(mark.row, mark.rowEnd);
+  const markBottom = Math.min(mark.row, mark.rowEnd);
+  if (markTop < rowStart || markBottom > rowEnd) return "";
+  const yTop = yOf(clampBoundary(markTop, rowStart, rowEnd));
+  const yBottom = yOf(clampBoundary(markBottom, rowStart, rowEnd));
   if (mark.side === "both") {
     const lines = [
       `<line x1="${fmt(xOf(0) - 0.03)}" y1="${fmt(yTop)}" x2="${fmt(xOf(0) - 0.03)}" y2="${fmt(yBottom)}" stroke="#000000" stroke-width="0.016"/>`,
       `<line x1="${fmt(xOf(columns) + 0.03)}" y1="${fmt(yTop)}" x2="${fmt(xOf(columns) + 0.03)}" y2="${fmt(yBottom)}" stroke="#000000" stroke-width="0.016"/>`,
     ];
-    if (name) lines.push(labelBox(xOf(columns) - 0.04, (yTop + yBottom) / 2, name, "end"));
+    if (name) lines.push(labelText(xOf(columns) - 0.06, (yTop + yBottom) / 2, name, "end"));
     return open + lines.join("") + close;
   }
   if (mark.id === "center") {
     const x = (xOf(mark.stitchStart) + xOf(mark.stitchEnd)) / 2;
     return (
       open +
-      `<line x1="${fmt(x)}" y1="${fmt(yOf(mark.row))}" x2="${fmt(x)}" y2="${fmt(yOf(mark.rowEnd))}" stroke="#000000" stroke-width="0.012" stroke-dasharray="0.05 0.035"/>` +
+      `<line x1="${fmt(x)}" y1="${fmt(yTop)}" x2="${fmt(x)}" y2="${fmt(yBottom)}" stroke="#000000" stroke-width="0.012" stroke-dasharray="0.05 0.035"/>` +
       close
     );
   }
@@ -890,7 +1003,7 @@ function renderMark(
     );
   }
   const boundary = mark.row;
-  if (boundary < 0 || boundary > rowCount) return "";
+  if (boundary < rowStart || boundary > rowEnd || boundary < 0 || boundary > rowCount) return "";
   const y = yOf(boundary);
   const x1 = xOf(Math.max(0, Math.min(mark.stitchStart, columns)));
   const x2 = xOf(Math.max(0, Math.min(mark.stitchEnd, columns)));
@@ -898,7 +1011,7 @@ function renderMark(
   const dash = dashed ? ` stroke-dasharray="0.06 0.04"` : "";
   const weight = name ? "0.02" : "0.01";
   const label = name
-    ? labelBox(mark.id === "thumb" ? (x1 + x2) / 2 : x1 + 0.28, y - 0.1, name, mark.id === "thumb" ? "middle" : "start")
+    ? labelText(mark.id === "thumb" ? (x1 + x2) / 2 : x1 + 0.28, y - 0.1, name, mark.id === "thumb" ? "middle" : "start")
     : "";
   return (
     open +
@@ -914,12 +1027,24 @@ function worksheetPageSvg(
   originX: number,
   bottom: number,
   pageNumber: number,
+  pageCount: number,
+  rowStart = 0,
+  rowEnd = grid.rows.length,
 ): string {
   const thumbWord = model.thumb.rows.some((row) => row.sectionId === "gore") ? "Gored thumb" : "Slotted thumb";
   const title = model.patternName ? `Design Worksheet — ${model.patternName}` : "Design Worksheet";
+  const sheetName = grid.id === "thumb" ? "Thumb" : model.mittenSpans.length > 1 ? `Mitten ${pageNumber} of ${model.mittenSpans.length}` : "Mitten";
+  const continuation =
+    grid.id === "mitten" && rowStart > 0
+      ? `Rows ${rowStart + 1}–${rowEnd}, continued. Align row ${rowStart} with the previous sheet.`
+      : grid.id === "mitten" && rowEnd < grid.rows.length
+        ? `Rows 1–${rowEnd}. Align row ${rowEnd} with the next sheet.`
+        : grid.id === "thumb"
+          ? "Thumb sheet. Skip this page to print the mitten only."
+          : `Rows 1–${rowEnd}.`;
   const header = [
-    `${title} · ${model.sizeLabel} · ${thumbWord} · Page ${pageNumber} of 2`,
-    `${model.gaugeLabel} Each cell is one stitch by one row.`,
+    `${title} · ${model.sizeLabel} · ${thumbWord} · ${sheetName} · Page ${pageNumber} of ${pageCount}`,
+    `${model.gaugeLabel} Each cell is one stitch by one row. ${continuation}`,
   ];
   const headerText = header
     .map(
@@ -930,21 +1055,41 @@ function worksheetPageSvg(
   return (
     `<svg class="mitten-worksheet-svg" width="${fmt(model.pageWidthIn)}in" height="${fmt(model.pageHeightIn)}in" ` +
     `viewBox="0 0 ${fmt(model.pageWidthIn)} ${fmt(model.pageHeightIn)}" ` +
-    `data-page="${pageNumber}" data-page-count="2" data-orientation="portrait" ` +
+    `data-page="${pageNumber}" data-page-count="${pageCount}" data-orientation="portrait" ` +
+    `data-row-start="${rowStart}" data-row-end="${rowEnd}" ` +
     `data-cell-width-in="${exactIn(model.cellWidthIn)}" data-cell-height-in="${exactIn(model.cellHeightIn)}" ` +
     `font-family="Arial, Helvetica, sans-serif" role="img" aria-label="${escapeXml(`${grid.title} design worksheet page ${pageNumber}`)}">` +
-    `<rect class="mitten-ws-paper" x="0" y="0" width="${fmt(model.pageWidthIn)}" height="${fmt(model.pageHeightIn)}" fill="#ffffff"/>` +
+    `<rect class="mitten-ws-paper" x="0" y="0" width="${fmt(model.pageWidthIn)}" height="${fmt(model.pageHeightIn)}" fill="#ffffff" stroke="none"/>` +
     headerText +
-    renderGrid(model, grid, originX, bottom) +
+    renderGrid(model, grid, originX, bottom, rowStart, rowEnd, `${grid.id}-${pageNumber}`) +
     `</svg>`
   );
 }
 
 export function buildMittenDesignWorksheetHtml(calc: MittenCalc, meta: MittenWorksheetMeta): string {
   const model = buildMittenWorksheetModel(calc, meta);
+  const pageCount = model.mittenSpans.length + 1;
   const pages = [
-    worksheetPageSvg(model, model.mitten, model.mittenPlacement.x, model.mittenPlacement.bottom, 1),
-    worksheetPageSvg(model, model.thumb, model.thumbPlacement.x, model.thumbPlacement.bottom, 2),
+    ...model.mittenSpans.map((span, index) =>
+      worksheetPageSvg(
+        model,
+        model.mitten,
+        model.mittenPlacement.x,
+        model.mittenPlacement.bottom,
+        index + 1,
+        pageCount,
+        span.start,
+        span.end,
+      ),
+    ),
+    worksheetPageSvg(
+      model,
+      model.thumb,
+      model.thumbPlacement.x,
+      model.thumbPlacement.bottom,
+      pageCount,
+      pageCount,
+    ),
   ];
   return (
     `<div class="mitten-design-worksheet__pages" data-design-worksheet data-thumb-style="${calc.thumbStyle}" ` +

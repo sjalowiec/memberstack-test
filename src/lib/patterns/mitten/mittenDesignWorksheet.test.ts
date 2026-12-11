@@ -13,6 +13,7 @@ import {
   fitWorksheetCells,
   goredThumbGridRows,
   MITTEN_WORKSHEET_LAYOUT,
+  MITTEN_WORKSHEET_PENCIL_IN,
   mittenWorksheetMetaFromDraft,
   mittenWorksheetSheetSize,
   traceRowOutline,
@@ -239,7 +240,11 @@ describe("mitten design worksheet", () => {
     expect(buildMittenPatternHtml(calc)).not.toContain("data-design-worksheet");
     expect(buildMittenPatternHtml(calc)).not.toContain("Print at Actual Size / 100%");
     expect(worksheetCss).toContain("size: letter portrait");
+    expect(worksheetCss).toContain("background: #ffffff !important");
+    expect(worksheetCss).toContain("stroke: none !important");
+    expect(worksheetCss).toContain("print-color-adjust: exact");
     expect(worksheetCss).toContain("max-width: none !important");
+    expect(html).not.toContain("mitten-ws-label-plate");
     expect(worksheetCss).toContain("body.pattern-print-global-footer.mitten-worksheet-print");
     expect(html).toContain('data-design-worksheet');
     expect(html).not.toContain("data-print-source");
@@ -326,7 +331,7 @@ describe("worksheet gauge and thumb constructions", () => {
     expect(model.thumb.notes.join(" ")).not.toContain("slot stitches");
   });
 
-  it("keeps a large mitten and its thumb at one cell size on two portrait pages", () => {
+  it("continues a large mitten on the next sheet and keeps the thumb last", () => {
     const row = mittenSizingRow("man_lg");
     expect(row).toBeTruthy();
     if (!row) return;
@@ -350,16 +355,36 @@ describe("worksheet gauge and thumb constructions", () => {
     const html = buildMittenDesignWorksheetHtml(result.calc, mittenWorksheetMetaFromDraft(draft));
     expect(model.cellWidthIn / model.cellHeightIn).toBeCloseTo(12 / 8, 6);
     expect(model.sizeLabel).toContain("measurements edited");
-    expect(html.match(/<svg /g)).toHaveLength(2);
-    expect(html).toContain('data-page-count="2"');
-    expect(html).toContain('data-grid="mitten"');
-    expect(html).toContain('data-grid="thumb"');
+    expect(model.mittenSpans.length).toBeGreaterThan(1);
+    expect(model.mittenSpans[0]?.start).toBe(0);
+    expect(model.mittenSpans.at(-1)?.end).toBe(model.mitten.rows.length);
+    for (let index = 1; index < model.mittenSpans.length; index += 1) {
+      expect(model.mittenSpans[index]?.start).toBe(model.mittenSpans[index - 1]?.end);
+    }
+    expect(html.match(/<svg /g)).toHaveLength(model.mittenSpans.length + 1);
+    expect(html).toContain(`data-page-count="${model.mittenSpans.length + 1}"`);
+    expect(html).toContain("Align row");
+    expect(html).toContain('data-align="start"');
+    expect(html).toContain('data-align="end"');
+    const mittenGroups = html.split('<g data-grid="mitten"').slice(1);
+    expect(mittenGroups).toHaveLength(model.mittenSpans.length);
+    const thumbAt = html.indexOf('<g data-grid="thumb"');
+    expect(thumbAt).toBeGreaterThan(html.lastIndexOf('<g data-grid="mitten"'));
     const page = mittenWorksheetSheetSize();
     const { headerH, stitchLabelH, bottomLabelH, rowLabelW, edgePad } = MITTEN_WORKSHEET_LAYOUT;
-    const usedH = headerH + stitchLabelH + bottomLabelH + edgePad + model.mitten.rows.length * model.cellHeightIn;
+    for (const span of model.mittenSpans) {
+      const usedH = headerH + stitchLabelH + bottomLabelH + edgePad + (span.end - span.start) * model.cellHeightIn;
+      expect(usedH).toBeLessThanOrEqual(page.heightIn + 1e-6);
+    }
     const usedW = edgePad * 2 + rowLabelW + model.mitten.columns * model.cellWidthIn;
-    expect(usedH).toBeLessThanOrEqual(page.heightIn + 1e-6);
     expect(usedW).toBeLessThanOrEqual(page.widthIn + 1e-6);
+    expect(html).toContain('data-grid="mitten" data-columns=');
+    expect(html).toContain('data-row-start="0"');
+    expect(html).toContain(`data-row-end="${model.mitten.rows.length}"`);
+    const drawnBoundaries = [...html.matchAll(/data-row-line="(\d+)"/g)].map((match) => Number(match[1]));
+    expect(drawnBoundaries).toContain(0);
+    expect(drawnBoundaries).toContain(model.mitten.rows.length);
+    expect(model.cellHeightIn).toBeGreaterThan(MITTEN_WORKSHEET_PENCIL_IN * 0.5);
   });
 
   it("steps the outline out at the cuff and in at the shaped half", () => {
