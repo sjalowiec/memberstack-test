@@ -26,6 +26,10 @@ import {
   SET_IN_SLEEVE_PATTERN_LANDING_IMAGE_SRC,
   SET_IN_SLEEVE_PATTERN_PRINT_ORIGIN_URL,
 } from "../../../../lib/patterns/setInSleevePatternLanding";
+import {
+  SET_IN_SLEEVE_TESTER_SAMPLE_ID,
+  SET_IN_SLEEVE_TESTER_SAMPLE_PATH,
+} from "../../../../lib/patterns/setInSleeveTesterSamplePath";
 
 import "../../../../styles/ns-shaping-chart.css";
 import "../../../../styles/shaping-map.css";
@@ -56,9 +60,9 @@ import "../../../../styles/patterns/pattern-errata-notice.css";
 >
   <PatternPrintFooter footerBottomLeftExtra={` · ${SET_IN_SLEEVE_PATTERN_PRINT_ORIGIN_URL}`} />
   <SleevelessPatternMemberGate>
-  <script is:inline>
-    if (location.pathname.replace(/\/+$/, "").split("?")[0] === "/patterns/set-in-sleeve/sample/womens-6x-cardigan") {
-      document.documentElement.dataset.setInSleeveTesterSample = "womens-6x-cardigan";
+  <script is:inline define:vars={{ SET_IN_SLEEVE_TESTER_SAMPLE_ID, SET_IN_SLEEVE_TESTER_SAMPLE_PATH }}>
+    if (location.pathname.replace(/\/+$/, "").split("?")[0] === SET_IN_SLEEVE_TESTER_SAMPLE_PATH) {
+      document.documentElement.dataset.setInSleeveTesterSample = SET_IN_SLEEVE_TESTER_SAMPLE_ID;
     }
   </script>
   <main class="wizard-page sleeveless-pattern-page set-in-sleeve-pattern-page sleeveless-workspace-subpage pattern-app-shell" data-pattern-print-skip-modal>

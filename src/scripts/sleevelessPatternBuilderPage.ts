@@ -1,7 +1,10 @@
 import { applySleevelessPatternOnlineProjectHeader } from "./sleevelessPatternOnlineProjectHeader.ts";
 import { buildSetInSleeveTesterSampleDraft } from "../lib/patterns/setInSleeveTesterSample.ts";
 import { engageSetInSleeveTesterSampleLock } from "../lib/patterns/setInSleeveTesterSampleLock.ts";
-import { isSetInSleeveTesterSamplePath } from "../lib/patterns/setInSleeveTesterSamplePath.ts";
+import {
+  isSetInSleeveTesterSamplePath,
+  SET_IN_SLEEVE_TESTER_SAMPLE_ID,
+} from "../lib/patterns/setInSleeveTesterSamplePath.ts";
 import { initSleevelessPatternBuilderPage } from "./sleevelessPatternPageShared.ts";
 import { ensureClaimedSavedPatternHydratedForView } from "../lib/patterns/loadClaimedSavedPatternForView.ts";
 import {
@@ -29,7 +32,7 @@ function engageTesterSampleFromLocation(): boolean {
   if (typeof window === "undefined") return false;
   if (!isSetInSleeveTesterSamplePath(window.location?.pathname)) return false;
   engageSetInSleeveTesterSampleLock(buildSetInSleeveTesterSampleDraft());
-  document.documentElement.dataset.setInSleeveTesterSample = "womens-6x-cardigan";
+  document.documentElement.dataset.setInSleeveTesterSample = SET_IN_SLEEVE_TESTER_SAMPLE_ID;
   try {
     const url = new URL(window.location.href);
     if (url.search) {
