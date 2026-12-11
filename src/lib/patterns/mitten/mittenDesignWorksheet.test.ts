@@ -237,6 +237,7 @@ describe("mitten design worksheet", () => {
     );
     expect(patternScript).toContain("mountMittenDesignWorksheetButton(patternActions, result.ok)");
     expect(worksheetSource).toContain("button.disabled = !enabled");
+    expect(worksheetSource).toContain('button.className = "sleeveless-pattern-edit-action no-print"');
     expect(buildMittenPatternHtml(calc)).not.toContain("data-design-worksheet");
     expect(buildMittenPatternHtml(calc)).not.toContain("Print at Actual Size / 100%");
     expect(worksheetCss).toContain("size: letter portrait");

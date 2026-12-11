@@ -756,7 +756,8 @@
     outline-offset: 2px;
   }
 
-  .sleeveless-pattern-page .sleeveless-pattern-edit-action .fa-pen {
+  .sleeveless-pattern-page .sleeveless-pattern-edit-action .fa-pen,
+  .sleeveless-pattern-page .sleeveless-pattern-edit-action .fa-print {
     font-size: 0.78rem;
     opacity: 0.9;
   }

@@ -1132,7 +1132,7 @@ export function mountMittenDesignWorksheetButton(host: ParentNode | null, enable
     button = document.createElement("button");
     button.type = "button";
     button.id = "mitten-print-worksheet-btn";
-    button.className = "sleeveless-pattern-print-action no-print";
+    button.className = "sleeveless-pattern-edit-action no-print";
     button.dataset.testid = "button-print-design-worksheet";
     button.setAttribute("data-testid", "button-print-design-worksheet");
     button.setAttribute("aria-label", "Print Design Worksheet");
