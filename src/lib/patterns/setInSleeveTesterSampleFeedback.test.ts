@@ -43,7 +43,7 @@ describe("set-in sleeve sample welcome", () => {
     expect(welcome.indexOf('class="sample-welcome__columns"')).toBeLessThan(
       welcome.indexOf('class="sample-welcome__feedback"'),
     );
-    expect(welcome).toContain("src={SET_IN_SLEEVE_PATTERN_LANDING_IMAGE_SRC}");
+    expect(welcome).toContain("src={`${SET_IN_SLEEVE_PATTERN_LANDING_IMAGE_SRC}?v=3`}");
     expect(welcome).toContain("height: auto;");
     expect(welcome).toContain("Tell me what you found");
     expect(welcome).toContain("I looked at the pattern · On screen / In print / Both");
