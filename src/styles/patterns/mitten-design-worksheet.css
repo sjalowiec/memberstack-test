@@ -1,6 +1,6 @@
 /*
  * Mitten design worksheet. A separate print layout from the pattern instructions.
- * Two portrait letter pages. Cells keep the gauge proportion.
+ * Portrait letter pages. Cells keep the gauge proportion. The thumb is the last page.
  */
 
 @page mitten_design_worksheet {
@@ -23,6 +23,11 @@
   body.pattern-print-global-footer.mitten-worksheet-print {
     page: mitten_design_worksheet;
     margin: 0 !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    color-scheme: light;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
   }
 
   body.mitten-worksheet-print > *:not(#mitten-design-worksheet) {
@@ -36,10 +41,26 @@
     padding: 0 !important;
   }
 
+  body.mitten-worksheet-print #mitten-design-worksheet,
+  body.mitten-worksheet-print #mitten-design-worksheet .mitten-design-worksheet__pages,
+  body.mitten-worksheet-print #mitten-design-worksheet svg.mitten-worksheet-svg {
+    background: #ffffff !important;
+    color: #000000 !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
   body.mitten-worksheet-print #mitten-design-worksheet svg.mitten-worksheet-svg {
     max-width: none !important;
     width: var(--mitten-ws-w, 7.86in) !important;
     height: var(--mitten-ws-h, 10.36in) !important;
+  }
+
+  /* Pattern print strokes every svg rect. One worksheet unit is one inch, so that stroke becomes a black bar. */
+  body.mitten-worksheet-print #mitten-design-worksheet svg rect {
+    fill: #ffffff !important;
+    stroke: none !important;
+    stroke-width: 0 !important;
   }
 
   body.mitten-worksheet-print #mitten-design-worksheet .mitten-ws-grid-minor line {
@@ -56,7 +77,8 @@
   }
 
   body.mitten-worksheet-print #mitten-design-worksheet .mitten-ws-landmark line,
-  body.mitten-worksheet-print #mitten-design-worksheet .mitten-ws-mark-line line {
+  body.mitten-worksheet-print #mitten-design-worksheet .mitten-ws-mark-line line,
+  body.mitten-worksheet-print #mitten-design-worksheet .mitten-ws-align line {
     stroke: #000000 !important;
   }
 
