@@ -1,0 +1,80 @@
+/*
+ * Mitten design worksheet. A separate print layout from the pattern instructions.
+ * Two portrait letter pages. Cells keep the gauge proportion.
+ */
+
+@page mitten_design_worksheet {
+  size: letter portrait;
+  margin: 0.3in;
+}
+
+#mitten-design-worksheet {
+  display: none;
+}
+
+.mitten-pattern-page .sleeveless-pattern-inpage-nav__actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  row-gap: 0.35rem;
+}
+
+@media print {
+  body.mitten-worksheet-print,
+  body.pattern-print-global-footer.mitten-worksheet-print {
+    page: mitten_design_worksheet;
+    margin: 0 !important;
+  }
+
+  body.mitten-worksheet-print > *:not(#mitten-design-worksheet) {
+    display: none !important;
+  }
+
+  body.mitten-worksheet-print #mitten-design-worksheet,
+  body.mitten-worksheet-print #mitten-design-worksheet .mitten-design-worksheet__pages {
+    display: block !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  body.mitten-worksheet-print #mitten-design-worksheet svg.mitten-worksheet-svg {
+    max-width: none !important;
+    width: var(--mitten-ws-w, 7.86in) !important;
+    height: var(--mitten-ws-h, 10.36in) !important;
+  }
+
+  body.mitten-worksheet-print #mitten-design-worksheet .mitten-ws-grid-minor line {
+    stroke: #c8c8c8 !important;
+  }
+
+  body.mitten-worksheet-print #mitten-design-worksheet .mitten-ws-grid-major line {
+    stroke: #333333 !important;
+  }
+
+  body.mitten-worksheet-print #mitten-design-worksheet .mitten-ws-outline {
+    fill: none !important;
+    stroke: #000000 !important;
+  }
+
+  body.mitten-worksheet-print #mitten-design-worksheet .mitten-ws-landmark line,
+  body.mitten-worksheet-print #mitten-design-worksheet .mitten-ws-mark-line line {
+    stroke: #000000 !important;
+  }
+
+  body.mitten-worksheet-print #mitten-design-worksheet text {
+    fill: #000000 !important;
+  }
+
+  body.mitten-worksheet-print .mitten-worksheet-page {
+    break-before: avoid;
+    break-after: page;
+    page-break-before: avoid;
+    page-break-after: always;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  body.mitten-worksheet-print .mitten-worksheet-page:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+}
