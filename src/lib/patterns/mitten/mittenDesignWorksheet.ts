@@ -1135,8 +1135,8 @@ export function mountMittenDesignWorksheetButton(host: ParentNode | null, enable
     button.className = "sleeveless-pattern-edit-action no-print";
     button.dataset.testid = "button-print-design-worksheet";
     button.setAttribute("data-testid", "button-print-design-worksheet");
-    button.setAttribute("aria-label", "Print Design Worksheet");
-    button.innerHTML = `<i class="fas fa-print" aria-hidden="true"></i> Print Design Worksheet`;
+    button.setAttribute("aria-label", "Design Worksheet");
+    button.innerHTML = `<i class="fas fa-print" aria-hidden="true"></i> Design Worksheet`;
     const printBtn = host.querySelector("#print-btn");
     if (printBtn) host.insertBefore(button, printBtn);
     else host.appendChild(button);
