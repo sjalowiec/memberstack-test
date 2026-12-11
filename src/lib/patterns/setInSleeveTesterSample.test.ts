@@ -8,10 +8,7 @@ import {
   buildSetInSleeveDiagramModel,
   setInSleeveCapOutlineMarks,
 } from "./setInSleeve/setInSleeveDiagram";
-import {
-  generateSetInSleevePattern,
-  SET_IN_RIGHT_BACK_REVERSE_TITLE,
-} from "./setInSleevePatternOutput";
+import { generateSetInSleevePattern } from "./setInSleevePatternOutput";
 import {
   buildSetInSleeveTesterSampleDraft,
   buildSetInSleeveTesterSampleGeneratorInput,
@@ -41,13 +38,13 @@ describe("Misses size 3 set-in sleeve tester sample", () => {
     expect(isSetInSleeveTesterSamplePath("/patterns/set-in-sleeve/sample/welcome")).toBe(false);
   });
 
-  it("uses the Misses size 3 cardigan inputs and generates both back halves", () => {
+  it("uses the Misses size 3 cardigan inputs and knits the back in one piece", () => {
     const input = buildSetInSleeveTesterSampleGeneratorInput();
     const style = input.style as Record<string, unknown>;
     const fit = input.fit as Record<string, unknown>;
     const gauge = input.yarnGaugeMachine as Record<string, unknown>;
     expect(style.garmentStyle).toBe("cardigan");
-    expect(style.centerSeams).toBe(true);
+    expect(style.centerSeams).toBe(false);
     expect(style.neckline).toBe("round");
     expect(style.bodyShape).toBe("straight");
     expect(style.sleeveLength).toBe("long");
@@ -61,20 +58,36 @@ describe("Misses size 3 set-in sleeve tester sample", () => {
     expect(gauge.availableNeedles).toBe(200);
 
     const result = generateSetInSleevePattern(input);
-    const text = [...result.displayRows, ...result.overviewRows]
+    const text = [...result.displayRows, ...result.frontDisplayRows, ...result.sleeveDisplayRows, ...result.overviewRows]
       .map((row) => (row.kind === "block" ? (row.paragraphs ?? []).join(" ") : row.title ?? ""))
       .join("\n");
-    expect(result.centerSeams?.applied).toBe(true);
-    expect(result.centerSeams?.splitBack).toBe(true);
-    expect(result.centerSeams?.splitFront).toBe(false);
-    expect(text.indexOf("LEFT BACK")).toBeGreaterThan(-1);
-    expect(text.indexOf("LEFT BACK")).toBeLessThan(text.indexOf(SET_IN_RIGHT_BACK_REVERSE_TITLE));
-    expect(text).toContain("The right back uses the same stitch counts and row numbers as the left back.");
-    expect(text).toContain("Swap Left and Right.");
+    expect(result.centerSeams).toBeUndefined();
+    expect(text).not.toContain("LEFT BACK");
+    expect(text).not.toContain("RIGHT BACK");
+    expect(text).not.toContain("center-back seam");
+    expect(text).toContain("Bind off 5 stitches at the beginning of each of the next 2 rows.");
+    expect(text).toContain("Bind off 3 stitches at the beginning of each of the next 2 rows.");
+    expect(text).toContain("Bind off 2 stitches at the beginning of each of the next 2 rows.");
+    expect(text).toContain("Decrease 1 stitch at each armhole edge every other row, 4 times (RC: 006, 008, 010, 012).");
+    expect(text).toContain("Knit 30 rows even.");
+    expect(result.setInArmholePlan).toMatchObject({
+      initialBindOffStitchesEachSide: 5,
+      stairStepBindOffsEachSide: [3, 2],
+      decreaseStitchesEachSide: 4,
+      decreaseRows: 8,
+      straightRows: 37,
+      totalRows: 51,
+    });
+    expect(result.sleeveCap).toMatchObject({
+      sleeve: { upperArmStitches: 62 },
+      totals: { finalStitches: 4, capRows: 31 },
+      armhole: { straightRows: 37, sewingStraightRows: 30 },
+    });
     const finishing = sleevelessFinishingFromPattern(input, result.debug);
     const html = buildSleevelessFinishingPrintListHtml(finishing);
-    expect(html).toContain("center-back seam");
+    expect(html).not.toContain("center-back seam");
     expect(html).not.toContain("center-front seam");
+    expect(html).toContain("Join shoulders");
   });
 
   it("draws a rounded sleeve cap that follows the written cap shaping", () => {
@@ -128,7 +141,7 @@ describe("Misses size 3 set-in sleeve tester sample", () => {
     expect(actual).toBeGreaterThan(straight + 0.2);
   });
 
-  it("shows Misses size 3, cardigan, the 4-inch gauge, and the center-back seam", () => {
+  it("shows Misses size 3, cardigan, and the 4-inch gauge without a center-back seam", () => {
     const draft = buildSetInSleeveTesterSampleDraft();
     const merged = mergedPatternForDisplayFromSources(
       draft.record as unknown as Record<string, unknown>,
@@ -140,8 +153,7 @@ describe("Misses size 3 set-in sleeve tester sample", () => {
     expect(html).not.toContain("Chart size 6X");
     expect(html).toContain("Cardigan");
     expect(html).toContain('20 sts / 28 rows over 4"');
-    expect(html).toContain("Center back seam");
-    expect(html).toContain("On");
+    expect(html).not.toContain("Center back seam");
     expect(validatePatternBuilderRequired(merged).ok).toBe(true);
   });
 
@@ -151,13 +163,13 @@ describe("Misses size 3 set-in sleeve tester sample", () => {
     viLikeLocalStorage(store);
     engageSetInSleeveTesterSampleLock(buildSetInSleeveTesterSampleDraft());
     expect(getCurrentPattern().patternProject?.title).toBe("Misses Size 3 set-in sleeve cardigan");
-    expect((getCurrentPattern().style as { centerSeams?: boolean }).centerSeams).toBe(true);
+    expect((getCurrentPattern().style as { centerSeams?: boolean }).centerSeams).toBe(false);
     expect(getPatternData().yarnGaugeMachine).toMatchObject({
       gaugeStitchesPerInch: 5,
       gaugeRowsPerInch: 7,
     });
-    saveCurrentPattern({ style: { centerSeams: false, garmentStyle: "pullover" } });
-    expect((getCurrentPattern().style as { centerSeams?: boolean }).centerSeams).toBe(true);
+    saveCurrentPattern({ style: { centerSeams: true, garmentStyle: "pullover" } });
+    expect((getCurrentPattern().style as { centerSeams?: boolean }).centerSeams).toBe(false);
     expect(store.get("kbm_current_pattern")).toContain("visitor-draft");
   });
 
