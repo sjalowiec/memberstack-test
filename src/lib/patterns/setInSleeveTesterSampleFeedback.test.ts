@@ -39,6 +39,12 @@ describe("set-in sleeve sample welcome", () => {
     expect(welcome).toContain("One specific comment is plenty.");
     expect(welcome).toContain("Open the Sample Pattern");
     expect(welcome).toContain(`href={SET_IN_SLEEVE_TESTER_SAMPLE_PATH}`);
+    expect(welcome.indexOf("<h1>")).toBeLessThan(welcome.indexOf('class="sample-welcome__columns"'));
+    expect(welcome.indexOf('class="sample-welcome__columns"')).toBeLessThan(
+      welcome.indexOf('class="sample-welcome__feedback"'),
+    );
+    expect(welcome).toContain("src={SET_IN_SLEEVE_PATTERN_LANDING_IMAGE_SRC}");
+    expect(welcome).toContain("height: auto;");
     expect(welcome).toContain("Tell me what you found");
     expect(welcome).toContain("I looked at the pattern · On screen / In print / Both");
     expect(welcome).toContain("I was in · Section, step, row counter number, or printed page");

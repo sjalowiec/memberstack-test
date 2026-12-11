@@ -9,6 +9,7 @@ import {
   SET_IN_SLEEVE_TESTER_FEEDBACK_SUBJECT,
   SET_IN_SLEEVE_TESTER_FEEDBACK_SUCCESS,
 } from "../../../../lib/patterns/setInSleeveTesterSampleFeedback";
+import { SET_IN_SLEEVE_PATTERN_LANDING_IMAGE_SRC } from "../../../../lib/patterns/setInSleevePatternLanding";
 import { SET_IN_SLEEVE_TESTER_SAMPLE_PATH } from "../../../../lib/patterns/setInSleeveTesterSamplePath";
 
 const pageTitle = "Help me test the set-in sleeve cardigan pattern";
@@ -22,28 +23,43 @@ const pageTitle = "Help me test the set-in sleeve cardigan pattern";
   <article class="sample-welcome page-wrap">
     <h1>{pageTitle}</h1>
 
-    <div class="sample-welcome__intro">
-      <p>
-        Pick one section and read it as if you were sitting at your knitting machine, ready to knit.
-        If you’re short on time, start with the sleeve cap. You can read the sample on screen or print
-        it. Everyone is looking at the same sample, so I can find the exact spot you’re talking about.
-      </p>
-      <p>
-        Let me know if you had to reread a step, guess what to do next, or look somewhere else for a
-        number. If you compare the diagram with the written instructions, tell me if anything is hard
-        to match up. I’d also love to hear what was easy to follow.
-      </p>
-      <p>
-        One specific comment is plenty. You’re welcome to knit from the sample, but a read-through is
-        enough for this round.
-      </p>
-    </div>
+    <div class="sample-welcome__columns">
+      <div class="sample-welcome__copy">
+        <div class="sample-welcome__intro">
+          <p>
+            Pick one section and read it as if you were sitting at your knitting machine, ready to knit.
+            If you’re short on time, start with the sleeve cap. You can read the sample on screen or print
+            it. Everyone is looking at the same sample, so I can find the exact spot you’re talking about.
+          </p>
+          <p>
+            Let me know if you had to reread a step, guess what to do next, or look somewhere else for a
+            number. If you compare the diagram with the written instructions, tell me if anything is hard
+            to match up. I’d also love to hear what was easy to follow.
+          </p>
+          <p>
+            One specific comment is plenty. You’re welcome to knit from the sample, but a read-through is
+            enough for this round.
+          </p>
+        </div>
 
-    <p class="sample-welcome__open">
-      <a class="kbm-btn kbm-btn-primary" href={SET_IN_SLEEVE_TESTER_SAMPLE_PATH}>
-        Open the Sample Pattern
-      </a>
-    </p>
+        <p class="sample-welcome__open">
+          <a class="kbm-btn kbm-btn-primary" href={SET_IN_SLEEVE_TESTER_SAMPLE_PATH}>
+            Open the Sample Pattern
+          </a>
+        </p>
+      </div>
+
+      <figure class="sample-welcome__figure">
+        <img
+          src={SET_IN_SLEEVE_PATTERN_LANDING_IMAGE_SRC}
+          alt="Set-in sleeve sweaters with a V-neck, a round neck, and a cardigan"
+          width="1254"
+          height="1254"
+          loading="eager"
+          decoding="async"
+        />
+      </figure>
+    </div>
 
     <section
       class="sample-welcome__feedback"
@@ -114,8 +130,10 @@ const pageTitle = "Help me test the set-in sleeve cardigan pattern";
 </Layout>
 
 <style>
-  .sample-welcome {
-    max-width: 42rem;
+  .sample-welcome.page-wrap {
+    /* main.site-content already clears the fixed header. */
+    max-width: 1040px;
+    padding-top: 12px;
     padding-bottom: 3rem;
   }
 
@@ -133,6 +151,13 @@ const pageTitle = "Help me test the set-in sleeve cardigan pattern";
     color: var(--kbm-green, #52682d);
   }
 
+  .sample-welcome__columns {
+    display: grid;
+    gap: 1.5rem;
+    align-items: start;
+    margin: 0 0 2.5rem;
+  }
+
   .sample-welcome__intro p {
     margin: 0 0 1rem;
     font-size: 1.05rem;
@@ -140,7 +165,24 @@ const pageTitle = "Help me test the set-in sleeve cardigan pattern";
   }
 
   .sample-welcome__open {
-    margin: 0.25rem 0 2.5rem;
+    margin: 0.35rem 0 0;
+  }
+
+  .sample-welcome__figure {
+    margin: 0;
+  }
+
+  .sample-welcome__figure img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  @media (min-width: 768px) {
+    .sample-welcome__columns {
+      grid-template-columns: minmax(0, 1.15fr) minmax(16rem, 0.85fr);
+      gap: 2rem;
+    }
   }
 
   .sample-welcome__feedback {
