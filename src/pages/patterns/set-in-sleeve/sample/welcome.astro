@@ -1,0 +1,257 @@
+---
+export const prerender = true;
+
+import Layout from "../../../../layouts/Layout.astro";
+import TurnstileWidget from "../../../../components/TurnstileWidget.astro";
+import {
+  SET_IN_SLEEVE_TESTER_FEEDBACK_SECTION_ID,
+  SET_IN_SLEEVE_TESTER_FEEDBACK_SOURCE,
+  SET_IN_SLEEVE_TESTER_FEEDBACK_SUBJECT,
+  SET_IN_SLEEVE_TESTER_FEEDBACK_SUCCESS,
+} from "../../../../lib/patterns/setInSleeveTesterSampleFeedback";
+import { SET_IN_SLEEVE_PATTERN_LANDING_IMAGE_SRC } from "../../../../lib/patterns/setInSleevePatternLanding";
+import { SET_IN_SLEEVE_TESTER_SAMPLE_PATH } from "../../../../lib/patterns/setInSleeveTesterSamplePath";
+
+const pageTitle = "Help me test the set-in sleeve cardigan pattern";
+---
+
+<Layout
+  title={`${pageTitle} | Knit it Now`}
+  description="Read the set-in sleeve cardigan sample and send Sue one note about what was clear or what made you pause."
+  bodyClass="page--tight-header"
+>
+  <article class="sample-welcome page-wrap">
+    <h1>{pageTitle}</h1>
+
+    <div class="sample-welcome__columns">
+      <div class="sample-welcome__copy">
+        <div class="sample-welcome__intro">
+          <p>
+            Pick one section and read it as if you were sitting at your knitting machine, ready to knit.
+            If you’re short on time, start with the sleeve cap. You can read the sample on screen or print
+            it. Everyone is looking at the same sample, so I can find the exact spot you’re talking about.
+          </p>
+          <p>
+            Let me know if you had to reread a step, guess what to do next, or look somewhere else for a
+            number. If you compare the diagram with the written instructions, tell me if anything is hard
+            to match up. I’d also love to hear what was easy to follow.
+          </p>
+          <p>
+            One specific comment is plenty. You’re welcome to knit from the sample, but a read-through is
+            enough for this round.
+          </p>
+        </div>
+
+        <p class="sample-welcome__open">
+          <a class="kbm-btn kbm-btn-primary" href={SET_IN_SLEEVE_TESTER_SAMPLE_PATH}>
+            Open the Sample Pattern
+          </a>
+        </p>
+      </div>
+
+      <figure class="sample-welcome__figure">
+        <img
+          src={SET_IN_SLEEVE_PATTERN_LANDING_IMAGE_SRC}
+          alt="Set-in sleeve sweaters with a V-neck, a round neck, and a cardigan"
+          width="1254"
+          height="1254"
+          loading="eager"
+          decoding="async"
+        />
+      </figure>
+    </div>
+
+    <section
+      class="sample-welcome__feedback"
+      id={SET_IN_SLEEVE_TESTER_FEEDBACK_SECTION_ID}
+      aria-labelledby="sample-feedback-heading"
+    >
+      <h2 id="sample-feedback-heading">Tell me what you found</h2>
+
+      <p id="sample-feedback-thanks" class="sample-welcome__thanks" hidden role="status">
+        {SET_IN_SLEEVE_TESTER_FEEDBACK_SUCCESS}
+      </p>
+
+      <form
+        id="set-in-sample-feedback"
+        class="contact-form"
+        method="POST"
+        action="/.netlify/functions/contact"
+        enctype="multipart/form-data"
+        netlify-honeypot="bot-field"
+      >
+        <p class="sample-welcome__honeypot">
+          <label>Don’t fill this out: <input name="bot-field" tabindex="-1" autocomplete="off" /></label>
+        </p>
+        <input type="hidden" name="form_source" value={SET_IN_SLEEVE_TESTER_FEEDBACK_SOURCE} />
+        <input type="hidden" name="subject" value={SET_IN_SLEEVE_TESTER_FEEDBACK_SUBJECT} />
+        <input type="hidden" name="name" value="Set-in sleeve sample tester" />
+        <input type="hidden" name="page_url" id="set-in-sample-feedback-page" />
+        <input type="hidden" name="submitted_at" id="set-in-sample-feedback-time" />
+        <textarea name="message" hidden></textarea>
+
+        <fieldset class="sample-welcome__choices">
+          <legend>I looked at the pattern · On screen / In print / Both</legend>
+          <label><input type="radio" name="looked_at" value="On screen" /> On screen</label>
+          <label><input type="radio" name="looked_at" value="In print" /> In print</label>
+          <label><input type="radio" name="looked_at" value="Both" /> Both</label>
+        </fieldset>
+
+        <label class="contact-form__field">
+          <span>I was in · Section, step, row counter number, or printed page</span>
+          <input type="text" name="where_i_was" maxlength="500" autocomplete="off" />
+        </label>
+
+        <label class="contact-form__field">
+          <span>What I noticed was · What made you pause, or what was especially clear?</span>
+          <textarea name="noticed" rows="5" required maxlength="4000"></textarea>
+        </label>
+
+        <label class="contact-form__field">
+          <span>What would have helped me is · Optional</span>
+          <textarea name="would_have_helped" rows="3" maxlength="4000"></textarea>
+        </label>
+
+        <label class="contact-form__field">
+          <span>My email, if you’d like to follow up · Optional</span>
+          <input type="email" name="email" maxlength="320" autocomplete="email" />
+        </label>
+
+        <TurnstileWidget id="turnstile-set-in-sample-feedback" />
+
+        <p id="set-in-sample-feedback-error" class="contact-form__error" hidden role="alert"></p>
+
+        <button type="submit" class="contact-form__submit" id="set-in-sample-feedback-submit">
+          Send Sue Feedback
+        </button>
+      </form>
+    </section>
+  </article>
+</Layout>
+
+<style>
+  .sample-welcome.page-wrap {
+    /* main.site-content already clears the fixed header. */
+    max-width: 1040px;
+    padding-top: 12px;
+    padding-bottom: 3rem;
+  }
+
+  .sample-welcome h1 {
+    margin: 0 0 1.25rem;
+    font-size: clamp(1.75rem, 4vw, 2.15rem);
+    line-height: 1.25;
+    color: var(--kbm-green, #52682d);
+  }
+
+  .sample-welcome h2 {
+    margin: 0 0 1rem;
+    font-size: clamp(1.25rem, 3vw, 1.5rem);
+    line-height: 1.3;
+    color: var(--kbm-green, #52682d);
+  }
+
+  .sample-welcome__columns {
+    display: grid;
+    gap: 1.5rem;
+    align-items: start;
+    margin: 0 0 2.5rem;
+  }
+
+  .sample-welcome__intro p {
+    margin: 0 0 1rem;
+    font-size: 1.05rem;
+    line-height: 1.6;
+  }
+
+  .sample-welcome__open {
+    margin: 0.35rem 0 0;
+  }
+
+  .sample-welcome__figure {
+    margin: 0;
+  }
+
+  .sample-welcome__figure img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  @media (min-width: 768px) {
+    .sample-welcome__columns {
+      grid-template-columns: minmax(0, 1.15fr) minmax(16rem, 0.85fr);
+      gap: 2rem;
+    }
+  }
+
+  .sample-welcome__feedback {
+    scroll-margin-top: 7rem;
+    padding-top: 0.25rem;
+  }
+
+  .sample-welcome__thanks {
+    margin: 0;
+    font-size: 1.05rem;
+    line-height: 1.6;
+  }
+
+  .sample-welcome__thanks[hidden],
+  .sample-welcome__honeypot {
+    display: none;
+  }
+
+  .sample-welcome__choices {
+    margin: 0 0 1.25rem;
+    padding: 0;
+    border: 0;
+  }
+
+  .sample-welcome__choices legend {
+    font-weight: 600;
+    color: #2c3a57;
+    margin-bottom: 0.65rem;
+    font-size: 0.95rem;
+    line-height: 1.45;
+  }
+
+  .sample-welcome__choices label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0 1.25rem 0.5rem 0;
+    font-size: 1rem;
+  }
+
+  .sample-welcome .contact-form__field textarea {
+    min-height: 0;
+  }
+</style>
+
+<script>
+  import { wireContactFormSubmit } from "../../../../scripts/contactFormSubmit";
+  import { applySetInSleeveTesterFeedbackToForm } from "../../../../lib/patterns/setInSleeveTesterSampleFeedback";
+
+  const form = document.getElementById("set-in-sample-feedback");
+  const thanks = document.getElementById("sample-feedback-thanks");
+  if (form instanceof HTMLFormElement) {
+    form.addEventListener(
+      "submit",
+      () => {
+        applySetInSleeveTesterFeedbackToForm(form);
+      },
+      true,
+    );
+    wireContactFormSubmit({
+      form,
+      submitBtn: document.getElementById("set-in-sample-feedback-submit") as HTMLButtonElement | null,
+      submitErrorEl: document.getElementById("set-in-sample-feedback-error"),
+      pageUrlInput: document.getElementById("set-in-sample-feedback-page") as HTMLInputElement | null,
+      submittedAtInput: document.getElementById("set-in-sample-feedback-time") as HTMLInputElement | null,
+      onSuccess() {
+        form.hidden = true;
+        if (thanks instanceof HTMLElement) thanks.hidden = false;
+      },
+    });
+  }
+</script>

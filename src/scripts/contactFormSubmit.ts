@@ -19,6 +19,8 @@ export type ContactFormSubmitOptions = {
   /** Defaults to ISO-8601 (contact page, Help Hub). */
   formatSubmittedAt?: () => string;
   thanksUrl?: string;
+  /** Stay on the page after a 2xx response. The form fields are left as entered. */
+  onSuccess?: () => void;
 };
 
 /** Locale date/time string used by Contact Sue modal. */
@@ -48,6 +50,7 @@ export function wireContactFormSubmit(options: ContactFormSubmitOptions) {
     submittedAtInput: submittedAtInputOption,
     formatSubmittedAt,
     thanksUrl = DEFAULT_THANKS_URL,
+    onSuccess,
   } = options;
 
   const pageUrlInput =
@@ -180,6 +183,10 @@ export function wireContactFormSubmit(options: ContactFormSubmitOptions) {
         });
 
         if (res.status >= 200 && res.status < 300) {
+          if (onSuccess) {
+            onSuccess();
+            return;
+          }
           window.location.href = thanksUrl;
           return;
         }

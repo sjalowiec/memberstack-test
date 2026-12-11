@@ -19,6 +19,11 @@ import {
   validateContactImageBatch,
 } from "../../src/lib/contact/contactImages.ts";
 import { resolveContactFromAddress } from "../../src/lib/email/resendConfig.ts";
+import {
+  SET_IN_SLEEVE_TESTER_FEEDBACK_SOURCE,
+  SET_IN_SLEEVE_TESTER_FEEDBACK_SUBJECT,
+  SET_IN_SLEEVE_TESTER_NO_FOLLOW_UP_EMAIL,
+} from "../../src/lib/patterns/setInSleeveTesterSampleFeedback.ts";
 
 const CONTACT_UPLOADS_STORE = "contact-uploads";
 
@@ -227,12 +232,22 @@ export async function handleContactPost(req, event, deps = {}) {
 
     // --- Validate and normalize required fields (prevents empty spam) ---
     const submittedAt = (formData.get("submitted_at") || "").toString().trim();
+    const formSourceRaw = (formData.get("form_source") || formData.get("form-name") || "")
+      .toString()
+      .trim();
+    const sampleFeedback = formSourceRaw === SET_IN_SLEEVE_TESTER_FEEDBACK_SOURCE;
+    let emailField = (formData.get("email") || "").toString();
+    if (sampleFeedback && !emailField.trim()) {
+      emailField = SET_IN_SLEEVE_TESTER_NO_FOLLOW_UP_EMAIL;
+    }
     const submission = normalizeContactSubmission({
       name: formData.get("name") || formData.get("firstName") || "",
-      email: formData.get("email") || "",
-      subject: formData.get("subject") || "",
+      email: emailField,
+      subject: sampleFeedback
+        ? SET_IN_SLEEVE_TESTER_FEEDBACK_SUBJECT
+        : formData.get("subject") || "",
       message: formData.get("message") || formData.get("question") || "",
-      source: formData.get("form_source") || formData.get("form-name") || "",
+      source: formSourceRaw,
       pageUrl: formData.get("page_url") || "",
     });
 
@@ -354,16 +369,25 @@ export async function handleContactPost(req, event, deps = {}) {
     const fromResult = resolveHandlerFromAddress(deps);
     const contactFrom = fromResult.ok ? fromResult.fromAddress : "";
 
-    const emailSubject =
-      formSource === "help-hub"
+    const sampleFeedbackNotice = formSource === SET_IN_SLEEVE_TESTER_FEEDBACK_SOURCE;
+    const emailSubject = sampleFeedbackNotice
+      ? SET_IN_SLEEVE_TESTER_FEEDBACK_SUBJECT
+      : formSource === "help-hub"
         ? "New Help Hub Question – Knit it Now"
         : "New Contact Message – Knit it Now";
+    const noticeHeading = sampleFeedbackNotice
+      ? SET_IN_SLEEVE_TESTER_FEEDBACK_SUBJECT
+      : "New contact form submission";
+    const noticeEmail =
+      email === SET_IN_SLEEVE_TESTER_NO_FOLLOW_UP_EMAIL ? "not provided" : email;
+    const replyTo =
+      email && email !== SET_IN_SLEEVE_TESTER_NO_FOLLOW_UP_EMAIL ? email : undefined;
     const attachmentNames = uniqueAttachmentFilenames(submittedImages);
     const textBody =
-`New contact form submission
+`${noticeHeading}
 
 Name: ${name}
-Email: ${email}
+Email: ${noticeEmail}
 Subject: ${subject || ""}
 Source: ${formSource || ""}
 IP: ${ip}
@@ -376,9 +400,9 @@ ${submittedImages.length > 0 ? imagesTextSection(submittedImages, imageStorages,
 `;
 
     const htmlBody = `
-      <h2>New contact form submission</h2>
+      <h2>${escapeHtml(noticeHeading)}</h2>
       <p><strong>Name:</strong> ${escapeHtml(name)}</p>
-      <p><strong>Email:</strong> ${escapeHtml(email)}</p>
+      <p><strong>Email:</strong> ${escapeHtml(noticeEmail)}</p>
       ${subject ? `<p><strong>Subject:</strong> ${escapeHtml(subject)}</p>` : ""}
       ${formSource ? `<p><strong>Source:</strong> ${escapeHtml(formSource)}</p>` : ""}
       <p><strong>IP:</strong> ${escapeHtml(ip)}</p>
@@ -443,7 +467,7 @@ ${submittedImages.length > 0 ? imagesTextSection(submittedImages, imageStorages,
             subject: emailSubject,
             text: textBody,
             html: htmlBody,
-            reply_to: email || undefined,
+            reply_to: replyTo,
           };
           if (emailAttachments.length > 0) {
             emailPayload.attachments = emailAttachments;

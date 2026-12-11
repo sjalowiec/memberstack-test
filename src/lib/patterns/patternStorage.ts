@@ -11,6 +11,7 @@ import {
   isSetInSleeveTesterSampleActive,
   readSetInSleeveTesterSampleLock,
 } from "./setInSleeveTesterSampleLock";
+import { SET_IN_SLEEVE_TESTER_SAMPLE_ID } from "./setInSleeveTesterSamplePath";
 import { resolveAvailableNeedlesFromSources } from "./availableNeedlesMirrors";
 import { swatchCountFromPerInchForDisplay } from "./gaugeDisplayFormat";
 import { authoritativePerInchFromRawSwatch } from "./rawSwatchGauge";
@@ -658,7 +659,7 @@ export function getCurrentPattern(): SleevelessPatternRecord {
   const sample = readSetInSleeveTesterSampleLock();
   if (sample) return cloneTesterSampleValue(sample.record);
   if (isSetInSleeveTesterSampleActive()) {
-    return emptyPattern("set-in-sleeve-tester-sample-womens-6x-cardigan");
+    return emptyPattern(`set-in-sleeve-tester-sample-${SET_IN_SLEEVE_TESTER_SAMPLE_ID}`);
   }
   if (typeof localStorage === "undefined") {
     return emptyPattern(generatePatternId());

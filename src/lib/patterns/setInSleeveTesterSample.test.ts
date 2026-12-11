@@ -5,9 +5,10 @@ import { buildSleevelessScreenBasicsSummaryDlHtml } from "./sleevelessPrintBasic
 import { validatePatternBuilderRequired } from "./patternBuilderValidation";
 import { mergedPatternForDisplayFromSources } from "./sleevelessPatternBuilderMerge";
 import {
-  generateSetInSleevePattern,
-  SET_IN_RIGHT_BACK_REVERSE_TITLE,
-} from "./setInSleevePatternOutput";
+  buildSetInSleeveDiagramModel,
+  setInSleeveCapOutlineMarks,
+} from "./setInSleeve/setInSleeveDiagram";
+import { generateSetInSleevePattern } from "./setInSleevePatternOutput";
 import {
   buildSetInSleeveTesterSampleDraft,
   buildSetInSleeveTesterSampleGeneratorInput,
@@ -27,61 +28,132 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("Women's 6X set-in sleeve tester sample", () => {
+describe("Misses size 3 set-in sleeve tester sample", () => {
   it("accepts only the fixed sample path", () => {
     expect(isSetInSleeveTesterSamplePath(SET_IN_SLEEVE_TESTER_SAMPLE_PATH)).toBe(true);
     expect(isSetInSleeveTesterSamplePath(`${SET_IN_SLEEVE_TESTER_SAMPLE_PATH}/`)).toBe(true);
     expect(isSetInSleeveTesterSamplePath("/patterns/set-in-sleeve/pattern/")).toBe(false);
     expect(isSetInSleeveTesterSamplePath("/patterns/set-in-sleeve/builder")).toBe(false);
     expect(isSetInSleeveTesterSamplePath("/patterns/set-in-sleeve/sample/other")).toBe(false);
+    expect(isSetInSleeveTesterSamplePath("/patterns/set-in-sleeve/sample/welcome")).toBe(false);
   });
 
-  it("uses the DEV 6X cardigan inputs and generates both back halves", () => {
+  it("uses the Misses size 3 cardigan inputs and knits the back in one piece", () => {
     const input = buildSetInSleeveTesterSampleGeneratorInput();
     const style = input.style as Record<string, unknown>;
     const fit = input.fit as Record<string, unknown>;
     const gauge = input.yarnGaugeMachine as Record<string, unknown>;
     expect(style.garmentStyle).toBe("cardigan");
-    expect(style.centerSeams).toBe(true);
+    expect(style.centerSeams).toBe(false);
     expect(style.neckline).toBe("round");
     expect(style.bodyShape).toBe("straight");
     expect(style.sleeveLength).toBe("long");
-    expect(fit.sizingChart).toBe("plus");
+    expect(fit.sizingChart).toBe("misses");
+    expect((input.style as { recipientCategory?: string }).recipientCategory).toBe("misses");
+    const measurements = fit.selectedMeasurements as Record<string, number>;
+    expect(measurements.finished_bust_chest).toBe(36.5);
     expect(fit.easeChoice).toBe("standard");
     expect(gauge.gaugeStitchesPerInch).toBe(5);
     expect(gauge.gaugeRowsPerInch).toBe(7);
     expect(gauge.availableNeedles).toBe(200);
 
     const result = generateSetInSleevePattern(input);
-    const text = [...result.displayRows, ...result.overviewRows]
+    const text = [...result.displayRows, ...result.frontDisplayRows, ...result.sleeveDisplayRows, ...result.overviewRows]
       .map((row) => (row.kind === "block" ? (row.paragraphs ?? []).join(" ") : row.title ?? ""))
       .join("\n");
-    expect(result.centerSeams?.applied).toBe(true);
-    expect(result.centerSeams?.splitBack).toBe(true);
-    expect(result.centerSeams?.splitFront).toBe(false);
-    expect(text.indexOf("LEFT BACK")).toBeGreaterThan(-1);
-    expect(text.indexOf("LEFT BACK")).toBeLessThan(text.indexOf(SET_IN_RIGHT_BACK_REVERSE_TITLE));
-    expect(text).toContain("The right back uses the same stitch counts and row numbers as the left back.");
-    expect(text).toContain("Swap Left and Right.");
+    expect(result.centerSeams).toBeUndefined();
+    expect(text).not.toContain("LEFT BACK");
+    expect(text).not.toContain("RIGHT BACK");
+    expect(text).not.toContain("center-back seam");
+    expect(text).toContain("Bind off 5 stitches at the beginning of each of the next 2 rows.");
+    expect(text).toContain("Bind off 3 stitches at the beginning of each of the next 2 rows.");
+    expect(text).toContain("Bind off 2 stitches at the beginning of each of the next 2 rows.");
+    expect(text).toContain("Decrease 1 stitch at each armhole edge every other row, 4 times (RC: 006, 008, 010, 012).");
+    expect(text).toContain("Knit 30 rows even.");
+    expect(result.setInArmholePlan).toMatchObject({
+      initialBindOffStitchesEachSide: 5,
+      stairStepBindOffsEachSide: [3, 2],
+      decreaseStitchesEachSide: 4,
+      decreaseRows: 8,
+      straightRows: 37,
+      totalRows: 51,
+    });
+    expect(result.sleeveCap).toMatchObject({
+      sleeve: { upperArmStitches: 62 },
+      totals: { finalStitches: 4, capRows: 31 },
+      armhole: { straightRows: 37, sewingStraightRows: 30 },
+    });
     const finishing = sleevelessFinishingFromPattern(input, result.debug);
     const html = buildSleevelessFinishingPrintListHtml(finishing);
-    expect(html).toContain("center-back seam");
+    expect(html).not.toContain("center-back seam");
     expect(html).not.toContain("center-front seam");
+    expect(html).toContain("Join shoulders");
   });
 
-  it("shows Women's 6X, cardigan, the 4-inch gauge, and the center-back seam", () => {
+  it("draws a rounded sleeve cap that follows the written cap shaping", () => {
+    const result = generateSetInSleevePattern(buildSetInSleeveTesterSampleGeneratorInput());
+    const cap = result.sleeveCap;
+    expect(cap).toBeTruthy();
+    if (!cap) return;
+    const writtenCounts = sleeveCapStitchCounts(result.sleeveDisplayRows);
+    const marks = setInSleeveCapOutlineMarks(cap);
+    expect(marks[0]).toEqual({ rowsFromCapStart: 0, stitches: cap.sleeve.upperArmStitches });
+    expect(marks.at(-1)?.stitches).toBe(cap.totals.finalStitches);
+    expect(marks.at(-1)?.rowsFromCapStart).toBe(cap.totals.capRows);
+    for (const count of writtenCounts) {
+      expect(marks.some((mark) => mark.stitches === count)).toBe(true);
+    }
+
+    const model = buildSetInSleeveDiagramModel({
+      sleevePiece: result.sleevePiece,
+      sleeveCap: cap,
+      stitchesPerInch: 5,
+    });
+    expect(model).toBeTruthy();
+    if (!model) return;
+    expect(model.stitchesPerInch).toBeCloseTo(cap.sleeve.upperArmStitches / cap.sleeve.finishedUpperArmInches);
+    expect(model.rowsPerInch).toBeCloseTo(cap.totals.capRows / cap.totals.capHeightInches);
+    expect(model.capHeightInches).toBeLessThan(model.upperArmInches * 0.45);
+
+    const outline = marks.map((mark) => ({
+      height: mark.rowsFromCapStart / model.rowsPerInch,
+      halfWidth: mark.stitches / model.stitchesPerInch / 2,
+    }));
+    const shoulder = outline.findIndex((point, index) => {
+      const next = outline[index + 1];
+      return Boolean(next && next.height > point.height && next.halfWidth < point.halfWidth);
+    });
+    const start = outline[shoulder];
+    const end = outline.at(-1);
+    expect(start).toBeTruthy();
+    expect(end).toBeTruthy();
+    if (!start || !end) return;
+    const midHeight = (start.height + end.height) / 2;
+    const before = [...outline].reverse().find((point) => point.height <= midHeight);
+    const after = outline.find((point) => point.height >= midHeight);
+    expect(before && after).toBeTruthy();
+    if (!before || !after || after.height === before.height) return;
+    const span = (midHeight - before.height) / (after.height - before.height);
+    const actual = before.halfWidth + (after.halfWidth - before.halfWidth) * span;
+    const straight =
+      start.halfWidth +
+      ((end.halfWidth - start.halfWidth) * (midHeight - start.height)) / (end.height - start.height);
+    expect(actual).toBeGreaterThan(straight + 0.2);
+  });
+
+  it("shows Misses size 3, cardigan, and the 4-inch gauge without a center-back seam", () => {
     const draft = buildSetInSleeveTesterSampleDraft();
     const merged = mergedPatternForDisplayFromSources(
       draft.record as unknown as Record<string, unknown>,
       draft.builderData,
     );
     const html = buildSleevelessScreenBasicsSummaryDlHtml(merged, draft.builderData);
-    expect(html).toContain("Women's");
-    expect(html).toContain("Chart size 6X");
+    expect(html).toContain("Misses");
+    expect(html).toContain("Chart size 3");
+    expect(html).not.toContain("Chart size 6X");
     expect(html).toContain("Cardigan");
     expect(html).toContain('20 sts / 28 rows over 4"');
-    expect(html).toContain("Center back seam");
-    expect(html).toContain("On");
+    expect(html).not.toContain("Center back seam");
     expect(validatePatternBuilderRequired(merged).ok).toBe(true);
   });
 
@@ -90,14 +162,14 @@ describe("Women's 6X set-in sleeve tester sample", () => {
     store.set("kbm_current_pattern", JSON.stringify({ id: "visitor-draft", style: { garmentStyle: "pullover" } }));
     viLikeLocalStorage(store);
     engageSetInSleeveTesterSampleLock(buildSetInSleeveTesterSampleDraft());
-    expect(getCurrentPattern().patternProject?.title).toBe("Women's 6X set-in sleeve cardigan");
-    expect((getCurrentPattern().style as { centerSeams?: boolean }).centerSeams).toBe(true);
+    expect(getCurrentPattern().patternProject?.title).toBe("Misses Size 3 set-in sleeve cardigan");
+    expect((getCurrentPattern().style as { centerSeams?: boolean }).centerSeams).toBe(false);
     expect(getPatternData().yarnGaugeMachine).toMatchObject({
       gaugeStitchesPerInch: 5,
       gaugeRowsPerInch: 7,
     });
-    saveCurrentPattern({ style: { centerSeams: false, garmentStyle: "pullover" } });
-    expect((getCurrentPattern().style as { centerSeams?: boolean }).centerSeams).toBe(true);
+    saveCurrentPattern({ style: { centerSeams: true, garmentStyle: "pullover" } });
+    expect((getCurrentPattern().style as { centerSeams?: boolean }).centerSeams).toBe(false);
     expect(store.get("kbm_current_pattern")).toContain("visitor-draft");
   });
 
@@ -110,7 +182,7 @@ describe("Women's 6X set-in sleeve tester sample", () => {
       location: { pathname: SET_IN_SLEEVE_TESTER_SAMPLE_PATH, search: "?gauge=9" },
     });
     clearSetInSleeveTesterSampleLock();
-    expect(getCurrentPattern().id).toBe("set-in-sleeve-tester-sample-womens-6x-cardigan");
+    expect(getCurrentPattern().id).toBe("set-in-sleeve-tester-sample-misses-size-3-cardigan");
     saveCurrentPattern({ style: { garmentStyle: "pullover", centerSeams: false } });
     clearCurrentPattern();
     expect(store.get("kbm_current_pattern")).toContain("visitor-draft");
@@ -145,6 +217,24 @@ describe("Women's 6X set-in sleeve tester sample", () => {
     vi.unstubAllGlobals();
   });
 });
+
+function sleeveCapStitchCounts(
+  rows: { kind: string; title?: string; stitchCount?: number; paragraphs?: string[] }[],
+): number[] {
+  const counts: number[] = [];
+  let inCap = false;
+  for (const row of rows) {
+    if (row.kind === "section") {
+      inCap = row.title === "SLEEVE CAP";
+      continue;
+    }
+    if (!inCap || row.kind !== "block") continue;
+    const begin = (row.paragraphs ?? []).join(" ").match(/Begin with (\d+) stitches/);
+    if (begin) counts.push(Number(begin[1]));
+    if (typeof row.stitchCount === "number") counts.push(row.stitchCount);
+  }
+  return counts;
+}
 
 function viLikeLocalStorage(store: Map<string, string>): void {
   vi.stubGlobal("localStorage", {
