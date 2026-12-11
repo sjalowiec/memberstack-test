@@ -682,8 +682,8 @@ describe("set-in sleeve saved patterns, print, and membership", () => {
     expect(catalog).not.toContain("set-in.webp");
     expect(catalog).toContain("'/images/patterns/raglan.webp'");
     const landing = readFileSync("src/lib/patterns/setInSleevePatternLanding.ts", "utf8");
-    expect(landing).toContain("/images/patterns/set-in.png");
-    expect(landing).not.toContain("set-in.webp");
+    expect(landing).toContain("/images/patterns/set-in.webp");
+    expect(landing).not.toContain("/images/patterns/set-in.png");
     expect(readFileSync("src/pages/patterns/set-in-sleeve/index.astro", "utf8")).toContain(
       "SET_IN_SLEEVE_PATTERN_BUILDER_LANDING",
     );
