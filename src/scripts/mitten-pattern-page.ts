@@ -52,6 +52,7 @@ import { ensureUrlRequestedSavedPatternHydrated } from "../lib/patterns/ensureUr
 import { SAVED_PATTERN_UNAVAILABLE_BODY } from "../lib/patterns/savedPatternAccessState";
 import { mountPatternPrintAction, syncPatternInpageNav } from "../lib/patterns/patternInpageNav";
 import { applyPatternPrintPersonalizationToDom, triggerPatternPrint } from "./patternPrintPersonalization";
+import { mountMittenDesignWorksheetButton } from "../lib/patterns/mitten/mittenDesignWorksheet";
 import type { PublicVideoRow } from "../lib/lessonVideo";
 
 function mittenPageVideoCatalog(): PublicVideoRow[] | undefined {
@@ -362,13 +363,15 @@ export async function initMittenPatternPage(): Promise<void> {
   }
   const nav = document.querySelector("[data-saved-pattern-sticky-nav]");
   if (nav instanceof HTMLElement) nav.hidden = false;
+  const patternActions = document.querySelector("[data-mitten-pattern-actions]");
   mountPatternPrintAction({
-    host: document.querySelector("[data-mitten-pattern-actions]"),
+    host: patternActions,
     visible: true,
     onPrint: (button) => {
       triggerPatternPrint(button, {});
     },
   });
+  mountMittenDesignWorksheetButton(patternActions, result.ok);
   const notes = document.querySelector("[data-saved-pattern-member-notes-open]");
   if (notes instanceof HTMLButtonElement) {
     const { refreshSavedPatternMemberNotes } = await import("./savedPatternMemberNotes");
