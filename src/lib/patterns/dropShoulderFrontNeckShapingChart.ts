@@ -24,6 +24,11 @@ import {
 import { cardiganFrontInitialNeckBindOffStitches, cardiganFrontNeckOpeningStitches } from "./roundNeckNotation";
 import { neckDecreaseStitchesPerSideFromOpening } from "./legoBlocks/vNeckline";
 import {
+  straightShoulderBackShortRowActionCount,
+  straightShoulderBackShortRowExecutionRows,
+} from "./legoBlocks/straightShoulderBackShortRowNeck";
+import {
+  calculateBackRoundNecklinePlan,
   calculateRoundNecklinePlan,
   isShallowHoldRoundPlan,
 } from "./legoBlocks/roundNeckline";
@@ -486,11 +491,18 @@ export function buildDropShoulderBackNeckShapingTimeline(
   }
 
   const shoulderBindoffRows = Math.max(1, Math.round(rowsPerInch));
+  const measuredDepthRows = Math.max(1, backNeckDepthRows);
+  const groupPlan = calculateBackRoundNecklinePlan({
+    necklineStitches: backNeckSts,
+    necklineDepthRows: measuredDepthRows,
+  });
+  const shortRowActions = straightShoulderBackShortRowActionCount(groupPlan);
+  const shortRowSpan = straightShoulderBackShortRowExecutionRows(shortRowActions);
   const patternNumbers: NeckShoulderShapingPatternNumbers = {
     firstShapingRow: backNecklineStartRC,
     shoulderStitchesPerSide: shoulderStsEach,
     centerNeckBindOff: backNeckSts,
-    neckDepthRows: backNeckDepthRows,
+    neckDepthRows: shortRowSpan > 0 ? shortRowSpan : measuredDepthRows,
     neckProfile: "back",
     stitchesAfterArmhole: bustBodySts,
     shoulderBindoffRows,
@@ -498,6 +510,9 @@ export function buildDropShoulderBackNeckShapingTimeline(
 
   let timeline = buildNeckShoulderTimelineAndChartRows(patternNumbers, {
     straightShoulders: true,
+    ...(shortRowSpan > 0
+      ? { straightShoulderBackShortRowNeck: { groupDepthRows: measuredDepthRows } }
+      : {}),
   }).timeline;
   if (timeline.length === 0) return null;
 

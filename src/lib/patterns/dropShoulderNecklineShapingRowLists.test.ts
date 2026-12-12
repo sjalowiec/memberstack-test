@@ -105,23 +105,15 @@ function frontBlockParagraphs(rows: SleevelessPatternDisplayRow[]): string[] {
 }
 
 describe("drop-shoulder neckline shaping row lists", () => {
-  it("back shallow hold bullets include every-other-row local RC lists after reset", () => {
+  it("back short-row holds start after two setup rows and finish two rows after the last hold", () => {
     const result = generateDropShoulderPattern(DROP_SHOULDER_PATTERN);
-    const plan = calculateBackRoundNecklinePlan({
-      necklineStitches: result.debug.necklineStitches!,
-      necklineDepthRows: result.debug.backNeckDepthRows!,
-    });
-    const rightSegments = compressHoldGroupsToSegments(plan.right.holdGroups);
-    let rc = 0;
-    for (const seg of rightSegments) {
-      const expected = formatParentheticalShapingRowNumbers(
-        shapingActionRowNumbers(rc, seg.repeatCount, 2),
-      );
-      expect(blockText(result.displayRows)).toContain(
-        `Put ${seg.stitchCount} needles into hold every other row ${seg.repeatCount} time${seg.repeatCount === 1 ? "" : "s"}. ${expected}`,
-      );
-      rc += 2 * seg.repeatCount;
-    }
+    const text = blockText(result.displayRows);
+    expect(text).toContain("Knit 41 stitches on needles");
+    expect(text).toContain("RC: 002");
+    expect(text).toContain("opposite the carriage, put 3 additional needles into hold.");
+    expect(text).toContain("RC: 010");
+    expect(text).toContain("32 stitches remaining.");
+    expect(text).not.toContain("Put 3 needles into hold every other row");
   });
 
   it("pullover round front shaping lines include local row lists in the neckline section", () => {

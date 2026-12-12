@@ -11,6 +11,7 @@
  * V-neck and other non-round back necklines return `null`.
  */
 
+import { straightShoulderBackShortRowMapLeadsWithEvenRows } from "./legoBlocks/straightShoulderBackShortRowNeck";
 import { isSleevelessVNeckChoice } from "./sleevelessFrontDiagramSrc.ts";
 import type { RowEntry, ShapingEvent } from "./shapingTimeline";
 import type { ShapingMapData, ShapingMapStep } from "./shapingMapSvg";
@@ -328,7 +329,10 @@ export function backShapingScheduleToMapData(
       const localHighestNeckRow = toLocal(neck.startRow);
       const knitEvenGap = Math.max(0, localEnd - localHighestNeckRow);
       const neckSteps: ShapingMapStep[] = [];
-      if (knitEvenGap > 0) {
+      // Straight-shoulder back short rows knit two rows after the last hold.
+      // Shaped shoulders keep the path that starts on the last hold.
+      const leadWithEvenRows = straightShoulderBackShortRowMapLeadsWithEvenRows(schedule);
+      if (leadWithEvenRows && knitEvenGap > 0) {
         neckSteps.push({ stitches: 0, rows: knitEvenGap, label: "" });
       }
       neckSteps.push(...neck.steps);
@@ -340,7 +344,7 @@ export function backShapingScheduleToMapData(
         rowDirection: "down",
         startX: shoulderWidth,
         startRow: localEnd,
-        steps: neck.steps,
+        steps: leadWithEvenRows ? neckSteps : neck.steps,
       });
     }
   } else if (neck.steps.length > 0) {

@@ -120,10 +120,11 @@ function formatRowsLengthLabel(
   rows: number,
   rowsPerInch: number,
   unit: DropShoulderDiagramUnit,
+  inchRows = rows,
 ): string {
   const rowN = Math.max(0, Math.round(rows));
   if (rowN <= 0) return "";
-  const fromRows = lengthFromRowsForDiagram(rowN, rowsPerInch, unit);
+  const fromRows = lengthFromRowsForDiagram(Math.max(0, Math.round(inchRows)) || rowN, rowsPerInch, unit);
   if (fromRows === undefined) return `${rowN} rows`;
   return `${rowN} rows / ${formatLength(fromRows, unit)}`;
 }
@@ -156,10 +157,19 @@ export function buildDropShoulderBackStitchesRowsModel(
   const hemRows = positiveInt(d.hemRows);
   const bodyRowsToArmhole = positiveInt(d.bodyRows);
   const backNeckDepthRows = positiveInt(d.backNeckDepthRows || d.reservedNecklineShoulderRows);
+  const finalRc = positiveInt(d.finalRC || d.totalCalculatedRows);
+  const neckStart = isFiniteNumber(d.backNecklineStartRC)
+    ? Math.max(0, Math.floor(d.backNecklineStartRC))
+    : undefined;
+  const knittedNeckRows =
+    neckStart !== undefined && finalRc > neckStart ? finalRc - neckStart : backNeckDepthRows;
 
   if (hemStitches <= 0 || bodyWidthStitches <= 0) return null;
 
-  const necklineRowsInsideArmhole = Math.min(backNeckDepthRows, armholeRows);
+  const necklineRowsInsideArmhole = Math.min(
+    knittedNeckRows > 0 ? knittedNeckRows : backNeckDepthRows,
+    armholeRows,
+  );
   const armholeEvenRows = Math.max(0, armholeRows - necklineRowsInsideArmhole);
   const backWidthInches = storedInches(d.finishedBustChest);
   const pieceWidthInches = backWidthInches !== undefined ? backWidthInches / 2 : undefined;
@@ -194,7 +204,12 @@ export function buildDropShoulderBackStitchesRowsModel(
     hemDepthLabel: formatRowsLengthLabel(hemRows, rpi, unit),
     bodyLengthLabel: formatRowsLengthLabel(bodyRowsToArmhole, rpi, unit),
     armholeDepthLabel: formatRowsLengthLabel(armholeRows, rpi, unit),
-    necklineDepthLabel: formatRowsLengthLabel(necklineRowsInsideArmhole, rpi, unit),
+    necklineDepthLabel: formatRowsLengthLabel(
+      necklineRowsInsideArmhole,
+      rpi,
+      unit,
+      backNeckDepthRows,
+    ),
   };
 }
 

@@ -75,6 +75,10 @@ import {
 import { cardiganFrontInitialNeckBindOffStitches } from "./roundNeckNotation";
 import { dropShoulderShoulderBindOffVideoRow } from "./dropShoulderShoulderBindOffVideo";
 import { dropShoulderRoundNecklineVideoRow } from "./dropShoulderRoundNecklineVideoTip";
+import {
+  straightShoulderBackNecklineStartRc,
+  straightShoulderBackShortRowNeckWrittenLines,
+} from "./legoBlocks/straightShoulderBackShortRowNeck";
 import { attachNecklinePrintInstructions } from "./patternPrintWrittenShaping";
 import { roundBackNecklineShapingVideoRow } from "./roundBackNecklineShapingVideoTip";
 import {
@@ -794,7 +798,12 @@ function buildBackRows(args: {
   const hasBackNeckPlan = args.backRoundNeckPlan !== null && args.backNeckSts > 0;
   const neckStartRc =
     hasBackNeckPlan && args.backNeckDepthRows > 0
-      ? Math.max(args.armholeMarkerRc, args.totalRows - args.backNeckDepthRows)
+      ? straightShoulderBackNecklineStartRc({
+          totalRows: args.totalRows,
+          armholeMarkerRc: args.armholeMarkerRc,
+          measuredDepthRows: args.backNeckDepthRows,
+          plan: args.backRoundNeckPlan,
+        })
       : args.totalRows;
   const straightAboveMarkerRows = Math.max(0, neckStartRc - args.armholeMarkerRc);
 
@@ -825,13 +834,18 @@ function buildBackRows(args: {
       args.totalRows,
     );
     const necklineWrittenStartRc = dropShoulderNecklineWrittenStartRc(true, neckStartRc)!;
-    const executionLines = roundNeckBackShallowExecutionWrittenLines(plan, {
-      bodyWidthStitches: args.bodyWidthSts,
-      rc: {
-        necklineStartRc: necklineWrittenStartRc,
-        shoulderCompleteRc: necklineLocalTotalRows,
-      },
-    });
+    const executionLines =
+      plan.strategy === "shallow-round"
+        ? straightShoulderBackShortRowNeckWrittenLines(plan, args.bodyWidthSts, {
+            shoulderCompleteRc: necklineLocalTotalRows,
+          })
+        : roundNeckBackShallowExecutionWrittenLines(plan, {
+            bodyWidthStitches: args.bodyWidthSts,
+            rc: {
+              necklineStartRc: necklineWrittenStartRc,
+              shoulderCompleteRc: necklineLocalTotalRows,
+            },
+          });
     // Isolated, hardcoded explainer video shown immediately before the shoulder
     // bind-off instructions. See `dropShoulderShoulderBindOffVideo.ts`.
     rows.push(dropShoulderShoulderBindOffVideoRow());
@@ -1696,7 +1710,12 @@ export function generateDropShoulderPattern(
 
   const backNecklineStartRC =
     backRoundNeckPlan && backNeckDepthRows > 0
-      ? Math.max(armholeMarkerRc, totalRows - backNeckDepthRows)
+      ? straightShoulderBackNecklineStartRc({
+          totalRows,
+          armholeMarkerRc,
+          measuredDepthRows: backNeckDepthRows,
+          plan: backRoundNeckPlan,
+        })
       : totalRows;
 
   let frontNecklineStartRC = dropShoulderFrontNecklineStartRc(totalRows, frontNeckDepthRows);

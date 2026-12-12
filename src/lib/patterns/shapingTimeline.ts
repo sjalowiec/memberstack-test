@@ -9,6 +9,12 @@ import {
   type RoundNecklineShapingResult,
   type RoundNecklineSidePlan,
 } from "./legoBlocks/roundNeckline";
+import { computeShallowBackNeckNeedleLayout } from "./legoBlocks/shallowBackNeckNeedleLayout";
+import {
+  straightShoulderBackShortRowHoldIndex,
+  type StraightShoulderBackShortRowNeckOption,
+} from "./legoBlocks/straightShoulderBackShortRowNeck";
+import { alignShallowHoldGroupsToShoulderSections } from "./straightShoulderShallowRoundNeck";
 import { distributeTotalAcrossRows } from "./distributeTotalAcrossRows";
 
 export { distributeTotalAcrossRows };
@@ -161,6 +167,12 @@ function backInnerNeckRow(
   stairRowCount: number,
   neckInnerRowSpan: number,
   shallowHold: boolean,
+  /**
+   * Straight-shoulder back short rows. Setup rows have no neck-edge hold.
+   * Additional holds are on the rows from {@link straightShoulderBackShortRowHoldIndex}.
+   * Kind stays hold. Other patterns leave this off.
+   */
+  shortRowHoldsOppositeCarriage = false,
 ): { events: ShapingEvent[]; innerNetL: number; innerNetR: number } {
   const events: ShapingEvent[] = [];
   let innerNetL = 0;
@@ -199,6 +211,25 @@ function backInnerNeckRow(
     if (si < neckPlan.right.singleDecreaseCount) {
       events.push({ kind: "decrease", side: "right", edge: "inner", amount: 1 });
       innerNetR += 1;
+    }
+    return { events, innerNetL, innerNetR };
+  }
+
+  // Straight-shoulder back: two setup rows, then holds opposite the carriage.
+  if (shallowHold && shortRowHoldsOppositeCarriage) {
+    const si = straightShoulderBackShortRowHoldIndex(i + 1);
+    if (si === null) {
+      return { events, innerNetL, innerNetR };
+    }
+    const lb = neckPlan.left.holdGroups[si] ?? 0;
+    const rb = neckPlan.right.holdGroups[si] ?? 0;
+    if (lb > 0) {
+      events.push({ kind: "hold", side: "left", edge: "inner", amount: lb });
+      innerNetL += lb;
+    }
+    if (rb > 0) {
+      events.push({ kind: "hold", side: "right", edge: "inner", amount: rb });
+      innerNetR += rb;
     }
     return { events, innerNetL, innerNetR };
   }
@@ -715,6 +746,13 @@ export type BuildTimelineOptions = {
    */
   straightShoulders?: boolean;
   /**
+   * Straight-shoulder back short rows. Hold groups are sized from `groupDepthRows`
+   * (the measured neck depth). The timeline span is `neckDepthRows`, the execution
+   * length from the straight-shoulder back short-row block. Shaped-shoulder patterns
+   * leave this unset.
+   */
+  straightShoulderBackShortRowNeck?: StraightShoulderBackShortRowNeckOption;
+  /**
    * Place any shoulder stitches that did not fit an earlier action row on the last in-budget row.
    * Keeps the shoulder from gaining a row past the armhole.
    */
@@ -809,11 +847,15 @@ export function buildTimeline(inputs: ShapingTimelineInputs, options?: BuildTime
           necklineDepthRows: neckDepthRows,
         })
       : null;
-  const neckPlan: RoundNecklineShapingResult =
+  let neckPlan: RoundNecklineShapingResult =
     inputs.neckProfile === "back"
       ? calculateDocumentedShallowRoundNecklineShaping({
           necklineStitches: N,
-          necklineDepthRows: neckDepthRows,
+          necklineDepthRows:
+            options?.straightShoulderBackShortRowNeck != null
+              ? normalizeRoundNecklineDepthRows(options.straightShoulderBackShortRowNeck.groupDepthRows) ||
+                neckDepthRows
+              : neckDepthRows,
         })
       : {
           necklineStitches: frontRoundPlan!.necklineStitches,
@@ -825,19 +867,45 @@ export function buildTimeline(inputs: ShapingTimelineInputs, options?: BuildTime
   const centerBindOffAmount = neckPlan.centerBindOff;
   const shallowHold =
     inputs.neckProfile === "back" || frontRoundPlan!.strategy === "shallow-round";
+  const backShortRowHolds =
+    inputs.neckProfile === "back" &&
+    shallowHold &&
+    options?.straightShoulderBackShortRowNeck != null;
+  if (backShortRowHolds) {
+    const aligned = alignShallowHoldGroupsToShoulderSections(
+      B,
+      centerBindOffAmount,
+      neckPlan.left.holdGroups,
+      neckPlan.right.holdGroups,
+    );
+    neckPlan = {
+      ...neckPlan,
+      left: { ...neckPlan.left, holdGroups: aligned.leftGroups },
+      right: { ...neckPlan.right, holdGroups: aligned.rightGroups },
+    };
+  }
 
   const leftStair = neckPlan.left.stairSteps;
   const rightStair = neckPlan.right.stairSteps;
   const stairRowCount = Math.max(leftStair.length, rightStair.length);
-  const neckInnerRowSpan = neckInnerRowSpanForPlan(neckPlan, stairRowCount);
+  const neckInnerRowSpan = backShortRowHolds
+    ? workRows
+    : neckInnerRowSpanForPlan(neckPlan, stairRowCount);
 
   const C = centerBindOffAmount;
   const shoulderBandTotal = B - N;
   const neckOpeningRemainingAfterBo = N - C;
-  const leftStart =
+  let leftStart =
     Math.floor(shoulderBandTotal / 2) + Math.floor(neckOpeningRemainingAfterBo / 2);
-  const rightStart =
+  let rightStart =
     Math.ceil(shoulderBandTotal / 2) + Math.ceil(neckOpeningRemainingAfterBo / 2);
+  if (backShortRowHolds) {
+    const layout = computeShallowBackNeckNeedleLayout(B, centerBindOffAmount);
+    if (layout.stitchCounts.leftShoulder > 0 && layout.stitchCounts.rightShoulder > 0) {
+      leftStart = layout.stitchCounts.leftShoulder;
+      rightStart = layout.stitchCounts.rightShoulder;
+    }
+  }
 
   const shoulderBindoffRowsIn = Math.max(1, Math.floor(shoulderBindoffRowsRaw));
   const leftShoulderTotal = Math.floor(shoulderBandTotal / 2);
@@ -907,6 +975,7 @@ export function buildTimeline(inputs: ShapingTimelineInputs, options?: BuildTime
       stairRowCount,
       neckInnerRowSpan,
       shallowHold,
+      backShortRowHolds,
     );
     plannedInnerLPerRow.push(Math.max(0, planned.innerNetL));
     plannedInnerRPerRow.push(Math.max(0, planned.innerNetR));
@@ -969,6 +1038,7 @@ export function buildTimeline(inputs: ShapingTimelineInputs, options?: BuildTime
       stairRowCount,
       neckInnerRowSpan,
       shallowHold,
+      backShortRowHolds,
     );
     events.push(...inner.events);
     innerNetL = inner.innerNetL;
