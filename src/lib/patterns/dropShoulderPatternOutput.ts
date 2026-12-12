@@ -77,6 +77,10 @@ import { dropShoulderShoulderBindOffVideoRow } from "./dropShoulderShoulderBindO
 import { dropShoulderRoundNecklineVideoRow } from "./dropShoulderRoundNecklineVideoTip";
 import { dropShoulderHoldPositionVideoRow } from "./dropShoulderHoldPositionVideoTip";
 import { straightShoulderShallowRoundNeckWrittenLines } from "./straightShoulderShallowRoundNeck";
+import {
+  dropShoulderBackNecklineStartRc,
+  dropShoulderBackShortRowNeckWrittenLines,
+} from "./dropShoulderBackShortRowNeck";
 import { straightShoulderDeepRoundNeckWrittenLines } from "./straightShoulderDeepRoundNeck";
 import { attachNecklinePrintInstructions } from "./patternPrintWrittenShaping";
 import { roundBackNecklineShapingVideoRow } from "./roundBackNecklineShapingVideoTip";
@@ -865,10 +869,15 @@ function buildBackRows(args: {
 
   rows.push({ kind: "section", title: "ABOVE ARMHOLE MARKERS" });
   const hasBackNeckPlan = args.backRoundNeckPlan !== null && args.backNeckSts > 0;
-  const neckStartRc =
-    hasBackNeckPlan && args.backNeckDepthRows > 0
-      ? Math.max(args.armholeMarkerRc, args.totalRows - args.backNeckDepthRows)
-      : args.totalRows;
+  const neckStartRc = hasBackNeckPlan
+    ? dropShoulderBackNecklineStartRc({
+        totalRows: args.totalRows,
+        armholeMarkerRc: args.armholeMarkerRc,
+        measuredDepthRows: args.backNeckDepthRows,
+        plan: args.backRoundNeckPlan,
+        shortRowShoulders: args.shortRowShoulders,
+      })
+    : args.totalRows;
   const straightAboveMarkerRows = Math.max(0, neckStartRc - args.armholeMarkerRc);
 
   const garmentRcBeforeNecklineReset = hasBackNeckPlan ? neckStartRc : args.totalRows;
@@ -899,18 +908,22 @@ function buildBackRows(args: {
     );
     const necklineWrittenStartRc = dropShoulderNecklineWrittenStartRc(true, neckStartRc)!;
     const executionLines =
-      plan.strategy === "shallow-round"
-        ? straightShoulderShallowRoundNeckWrittenLines(plan, args.bodyWidthSts, {
-            necklineStartRc: necklineWrittenStartRc,
+      plan.strategy === "shallow-round" && !args.shortRowShoulders
+        ? dropShoulderBackShortRowNeckWrittenLines(plan, args.bodyWidthSts, {
             shoulderCompleteRc: necklineLocalTotalRows,
           })
-        : roundNeckBackShallowExecutionWrittenLines(plan, {
-            bodyWidthStitches: args.bodyWidthSts,
-            rc: {
+        : plan.strategy === "shallow-round"
+          ? straightShoulderShallowRoundNeckWrittenLines(plan, args.bodyWidthSts, {
               necklineStartRc: necklineWrittenStartRc,
               shoulderCompleteRc: necklineLocalTotalRows,
-            },
-          });
+            })
+          : roundNeckBackShallowExecutionWrittenLines(plan, {
+              bodyWidthStitches: args.bodyWidthSts,
+              rc: {
+                necklineStartRc: necklineWrittenStartRc,
+                shoulderCompleteRc: necklineLocalTotalRows,
+              },
+            });
     // Isolated, hardcoded explainer video shown immediately before the shoulder
     // bind-off instructions. See `dropShoulderShoulderBindOffVideo.ts`.
     rows.push(dropShoulderShoulderBindOffVideoRow());
@@ -1938,10 +1951,15 @@ export function generateDropShoulderPattern(
     warnings.push(...frontRoundNeckPlan.warnings);
   }
 
-  const backNecklineStartRC =
-    backRoundNeckPlan && backNeckDepthRows > 0
-      ? Math.max(armholeMarkerRc, totalRows - backNeckDepthRows)
-      : totalRows;
+  const backNecklineStartRC = backRoundNeckPlan
+    ? dropShoulderBackNecklineStartRc({
+        totalRows,
+        armholeMarkerRc,
+        measuredDepthRows: backNeckDepthRows,
+        plan: backRoundNeckPlan,
+        shortRowShoulders,
+      })
+    : totalRows;
 
   let frontNecklineStartRC = dropShoulderFrontNecklineStartRc(totalRows, frontNeckDepthRows);
   let cardiganVNeckScheduleRows = frontNeckDepthRows;

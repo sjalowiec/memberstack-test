@@ -33,6 +33,10 @@ import {
   shortRowShoulderGroups,
 } from "./shallowNeckShortRowShoulder";
 import {
+  dropShoulderBackShortRowActionCount,
+  dropShoulderBackShortRowExecutionRows,
+} from "./dropShoulderBackShortRowNeck";
+import {
   evenShapingGarmentRowNumbers,
   evenShapingSchedule,
   shapingActionRowNumbers,
@@ -511,11 +515,18 @@ export function buildDropShoulderBackNeckShapingTimeline(
   }
 
   const shoulderBindoffRows = Math.max(1, Math.round(rowsPerInch));
+  const measuredDepthRows = Math.max(1, backNeckDepthRows);
+  const groupPlan = calculateBackRoundNecklinePlan({
+    necklineStitches: backNeckSts,
+    necklineDepthRows: measuredDepthRows,
+  });
+  const shortRowActions = dropShoulderBackShortRowActionCount(groupPlan);
+  const shortRowSpan = dropShoulderBackShortRowExecutionRows(shortRowActions);
   const patternNumbers: NeckShoulderShapingPatternNumbers = {
     firstShapingRow: backNecklineStartRC,
     shoulderStitchesPerSide: shoulderStsEach,
     centerNeckBindOff: backNeckSts,
-    neckDepthRows: backNeckDepthRows,
+    neckDepthRows: shortRowSpan > 0 ? shortRowSpan : measuredDepthRows,
     neckProfile: "back",
     stitchesAfterArmhole: bustBodySts,
     shoulderBindoffRows,
@@ -523,7 +534,9 @@ export function buildDropShoulderBackNeckShapingTimeline(
 
   let timeline = buildNeckShoulderTimelineAndChartRows(patternNumbers, {
     straightShoulders: true,
-    straightShoulderShallowNeckEdge: true,
+    ...(shortRowSpan > 0
+      ? { dropShoulderBackShortRowNeck: { groupDepthRows: measuredDepthRows } }
+      : { straightShoulderShallowNeckEdge: true as const }),
   }).timeline;
   if (timeline.length === 0) return null;
 

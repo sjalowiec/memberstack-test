@@ -281,9 +281,16 @@ function pathStepsBottomUp(
  * Convert a back schedule into {@link ShapingMapData} for {@link renderShapingMapSvg}.
  * The displayed map traces the **first shoulder** (right edge); the second shoulder mirrors it.
  */
+function isDropShoulderConstruction(patternData: unknown): boolean {
+  if (!patternData || typeof patternData !== "object") return false;
+  const style = (patternData as { style?: { construction?: unknown; constructionAuthored?: unknown } }).style;
+  const construction = String(style?.constructionAuthored ?? style?.construction ?? "");
+  return construction === "drop-shoulder";
+}
+
 export function backShapingScheduleToMapData(
   schedule: SleevelessRoundNeckBackShapingSchedule,
-  options?: { title?: string; firstArmholeRc?: number | null },
+  options?: { title?: string; firstArmholeRc?: number | null; patternData?: unknown },
 ): ShapingMapData {
   const neckPoints = opsToPoints(schedule.neckOps);
   const neckTrailing = schedule.neckOps[schedule.neckOps.length - 1]?.rowInterval ?? DEFAULT_ROW_INTERVAL;
@@ -348,11 +355,14 @@ export function backShapingScheduleToMapData(
       steps: shoulderSteps,
     });
 
-    if (neck.steps.length > 0) {
+      if (neck.steps.length > 0) {
       const localHighestNeckRow = toLocal(neck.startRow);
       const knitEvenGap = Math.max(0, localEnd - localHighestNeckRow);
       const neckSteps: ShapingMapStep[] = [];
-      if (knitEvenGap > 0) {
+      // Drop Shoulder back knits two rows after the last hold before the shoulder.
+      // Other constructions keep the previous path, which starts on the last hold.
+      const leadWithEvenRows = isDropShoulderConstruction(options?.patternData);
+      if (leadWithEvenRows && knitEvenGap > 0) {
         neckSteps.push({ stitches: 0, rows: knitEvenGap, label: "" });
       }
       neckSteps.push(...neck.steps);
@@ -364,7 +374,7 @@ export function backShapingScheduleToMapData(
         rowDirection: "down",
         startX: shoulderWidth,
         startRow: localEnd,
-        steps: neck.steps,
+        steps: leadWithEvenRows ? neckSteps : neck.steps,
       });
     }
   } else if (neck.steps.length > 0) {
@@ -426,5 +436,6 @@ export function buildSleevelessRoundNeckBackShapingMapData(
   return backShapingScheduleToMapData(schedule, {
     ...(options?.title ? { title: options.title } : {}),
     ...(options?.firstArmholeRc !== undefined ? { firstArmholeRc: options.firstArmholeRc } : {}),
+    ...(options?.patternData !== undefined ? { patternData: options.patternData } : {}),
   });
 }

@@ -106,35 +106,29 @@ function frontBlockParagraphs(rows: SleevelessPatternDisplayRow[]): string[] {
 }
 
 describe("drop-shoulder neckline shaping row lists", () => {
-  it("back shallow neck-edge actions use odd local RC lists after the setup row", () => {
+  it("back short-row holds start after two setup rows and include two rows after the last hold", () => {
     const result = generateDropShoulderPattern(DROP_SHOULDER_PATTERN);
     const plan = calculateBackRoundNecklinePlan({
       necklineStitches: result.debug.necklineStitches!,
       necklineDepthRows: result.debug.backNeckDepthRows!,
     });
-    const bodyWidth =
-      (result.debug.shoulderStitches ?? 0) * 2 + (result.debug.necklineStitches ?? 0);
-    const aligned = alignShallowHoldGroupsToShoulderSections(
-      bodyWidth,
-      plan.centerBindOff,
-      plan.left.holdGroups,
-      plan.right.holdGroups,
-    );
-    const rightSegments = compressHoldGroupsToSegments(aligned.rightGroups);
-    let rc = 1;
-    for (const seg of rightSegments) {
-      const expected = formatParentheticalShapingRowNumbers(
-        shapingActionRowNumbers(rc, seg.repeatCount, 2),
+    const actions = plan.right.holdGroups.filter((group) => group > 0).length;
+    const span = 2 * (actions + 1);
+    expect(result.debug.backNecklineStartRC).toBe(result.debug.finalRC! - span);
+    const text = blockText(result.displayRows);
+    expect(text).not.toMatch(/Bind off \d+ stitches every other row/i);
+    let rc = 2;
+    for (const group of plan.right.holdGroups) {
+      if (group <= 0) continue;
+      expect(text).toContain(`RC: ${String(rc).padStart(3, "0")}`);
+      expect(text).toContain(
+        `At the neck edge, opposite the carriage, put ${group} additional ${group === 1 ? "needle" : "needles"} into hold.`,
       );
-      const times = `${seg.repeatCount} time${seg.repeatCount === 1 ? "" : "s"}`;
-      const instruction =
-        seg.stitchCount === 1
-          ? `Decrease 1 stitch at the neck edge, fully fashioned, every other row ${times}.`
-          : `Bind off ${seg.stitchCount} stitches every other row ${times}.`;
-      expect(blockText(result.displayRows)).toContain(`${instruction} ${expected}`);
-      rc += 2 * seg.repeatCount;
+      rc += 2;
     }
-    expect(rc - 2).toBe(result.debug.backNeckDepthRows! - 1);
+    expect(rc).toBe(span);
+    expect(text).toContain(`RC: ${String(span).padStart(3, "0")}`);
+    expect(text).toContain("stitches remaining.");
   });
 
   it("pullover round front shaping lines include local row lists in the neckline section", () => {
