@@ -1,11 +1,17 @@
 import { describe, expect, it } from "vitest";
 import {
-  LEGACY_KIN_LK150_PATTERNING_PLAN_ID,
+  homeStudyPlaybackHref,
+  homeStudyPlaybackTitle,
+  verifiedHomeStudyPlaybackCourse,
+} from "../../config/homeStudyCourseMap";
+import {
   LK150_PATTERNING_COURSE_PLAN_ID,
   LK150_PATTERNING_COURSE_SLUG,
 } from "../../config/legacyCourseEntitlements";
 import { MEMBER_PLAN_IDS, COURSE_ACCESS_PLAN_IDS } from "../../config/memberships";
+import { hasVerifiedHomeStudyCourseAccess } from "../courseAccess";
 import { readCourseContentFile } from "../legacy_kin/courseContentAdmin";
+import { accountCourseForHomeStudyId } from "./homeStudyPurchaseAccess";
 import { courseCheckoutPriceId } from "./coursePurchase";
 
 describe("Course 34 LK150 Patterning entitlement", () => {
@@ -40,7 +46,25 @@ describe("Course 34 LK150 Patterning entitlement", () => {
     expect(courseCheckoutPriceId("34")).toBe("prc_kin-lk150-patternining-nd9008k0");
     expect(MEMBER_PLAN_IDS).not.toContain(LK150_PATTERNING_COURSE_PLAN_ID);
     expect(COURSE_ACCESS_PLAN_IDS).not.toContain(LK150_PATTERNING_COURSE_PLAN_ID);
-    expect(MEMBER_PLAN_IDS).not.toContain(LEGACY_KIN_LK150_PATTERNING_PLAN_ID);
-    expect(COURSE_ACCESS_PLAN_IDS).not.toContain(LEGACY_KIN_LK150_PATTERNING_PLAN_ID);
+  });
+
+  it("does not treat Home Study course 34 as this player", () => {
+    expect(verifiedHomeStudyPlaybackCourse(34)).toBeNull();
+    expect(verifiedHomeStudyPlaybackCourse("34")).toBeNull();
+    expect(verifiedHomeStudyPlaybackCourse(LK150_PATTERNING_COURSE_SLUG)).toBeNull();
+    expect(homeStudyPlaybackHref(34)).toBeNull();
+    expect(homeStudyPlaybackTitle(34)).toBeNull();
+    expect(verifiedHomeStudyPlaybackCourse(86)?.courseId).toBe(86);
+    expect(verifiedHomeStudyPlaybackCourse(87)?.courseId).toBe(87);
+    expect(verifiedHomeStudyPlaybackCourse(111)?.courseId).toBe(111);
+    expect(
+      hasVerifiedHomeStudyCourseAccess(LK150_PATTERNING_COURSE_SLUG, [34]),
+    ).toBe(false);
+    expect(accountCourseForHomeStudyId(34)).toEqual({
+      courseId: 34,
+      title: "Home Study course 34",
+      href: null,
+      availability: "not_on_site",
+    });
   });
 });

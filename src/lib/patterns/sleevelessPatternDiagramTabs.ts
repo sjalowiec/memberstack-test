@@ -32,6 +32,10 @@ export const SLEEVELESS_DIAGRAM_TAB_LABELS: Record<SleevelessDiagramTabId, strin
 
 export const SLEEVELESS_DIAGRAM_PANEL_TITLE = "Garment Dimensions";
 
+/** Shown once on a center-seam diagram, not on each dimension label. */
+export const CENTER_SEAM_DIAGRAM_NOTE =
+  "Each half includes one center seam stitch. Full cross-shoulder measurements exclude the center seam stitches.";
+
 export const SLEEVELESS_SHAPING_NOTATION_HELP_LABEL = "How to Read Shaping Notation";
 export const SLEEVELESS_SHAPING_NOTATION_HELP_VIMEO_ID = SHAPING_NOTATION_CHART_HELP_VIMEO_ID;
 
@@ -73,6 +77,8 @@ export type BuildSleevelessDiagramHostOptions = {
   src: string;
   alt: string;
   cardiganHalfSide?: "left" | "right";
+  /** Marks a center-seam half so hydration uses that half's generated shaping. */
+  centerSeamDiagramKey?: string;
 };
 
 /**
@@ -122,11 +128,13 @@ export function buildSleevelessPatternDiagramHostHtml(
   const half = options.cardiganHalfSide;
   const halfAttr =
     half === "left" || half === "right" ? ` data-sleeveless-cardigan-half="${half}"` : "";
+  const seamKey = options.centerSeamDiagramKey?.trim() ?? "";
+  const seamAttr = seamKey ? ` data-center-seam-diagram="${escapeHtml(seamKey)}"` : "";
 
   return buildSleevelessPatternDiagramEnlargeHostHtml({
     alt: options.alt,
     innerHostHtml:
-      `<div class="sleeveless-piece-split__diagram-svg sleeveless-pattern-diagram-panel__svg" data-sleeveless-diagram ${hostAttr} data-src="${src}" data-alt="${alt}"${pieceModeAttr}${halfAttr}>` +
+      `<div class="sleeveless-piece-split__diagram-svg sleeveless-pattern-diagram-panel__svg" data-sleeveless-diagram ${hostAttr} data-src="${src}" data-alt="${alt}"${pieceModeAttr}${halfAttr}${seamAttr}>` +
       `<p class="sleeveless-pattern-boot-msg">Loading diagram…</p>` +
       `</div>`,
   });
@@ -139,6 +147,7 @@ export type BuildSleevelessPatternDiagramTabsOptions = {
   shapingSrc: string;
   shapingAlt: string;
   cardiganHalfSide?: "left" | "right";
+  centerSeamDiagramKey?: string;
 };
 
 /**
@@ -148,7 +157,9 @@ export type BuildSleevelessPatternDiagramTabsOptions = {
 export function buildSleevelessPatternDiagramTabsShellHtml(
   options: BuildSleevelessPatternDiagramTabsOptions,
 ): string {
-  const idPrefix = `sleeveless-${options.piece}-diagram`;
+  const idPrefix = options.centerSeamDiagramKey
+    ? `sleeveless-${options.centerSeamDiagramKey}-diagram`
+    : `sleeveless-${options.piece}-diagram`;
   const tablistLabel =
     options.piece === "back"
       ? "Back diagram view"
@@ -156,8 +167,11 @@ export function buildSleevelessPatternDiagramTabsShellHtml(
         ? "Sleeve diagram view"
         : "Front diagram view";
   const helpHtml = buildSleevelessShapingNotationHelpHtml();
+  const seamNote = options.centerSeamDiagramKey
+    ? `<p class="sleeveless-pattern-diagram-seam-note">${escapeHtml(CENTER_SEAM_DIAGRAM_NOTE)}</p>`
+    : "";
 
-  return buildPatternDiagramTabsShellHtml({
+  return seamNote + buildPatternDiagramTabsShellHtml({
     idPrefix,
     tablistLabel,
     extraRootClass: "sleeveless-pattern-diagram-tabs",
@@ -181,6 +195,7 @@ export function buildSleevelessPatternDiagramTabsShellHtml(
           src: options.stsRowsSrc,
           alt: options.stsRowsAlt,
           cardiganHalfSide: options.cardiganHalfSide,
+          centerSeamDiagramKey: options.centerSeamDiagramKey,
         }),
       },
       {
@@ -194,6 +209,7 @@ export function buildSleevelessPatternDiagramTabsShellHtml(
             src: options.shapingSrc,
             alt: options.shapingAlt,
             cardiganHalfSide: options.cardiganHalfSide,
+            centerSeamDiagramKey: options.centerSeamDiagramKey,
           }),
       },
     ],

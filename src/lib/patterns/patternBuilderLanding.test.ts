@@ -12,6 +12,7 @@ import {
 } from "./patternBuilderLanding";
 import {
   applyPatternBuilderLandingCtaMode,
+  resolveHostedSetInLandingCtaMode,
   landingCtaModeForVerifiedAccess,
   resolvePatternBuilderLandingCtaMode,
 } from "./patternBuilderLandingCta";
@@ -128,9 +129,8 @@ describe("pattern builder landing content model", () => {
     expect(pageComponent).toContain("hasPatternBuilderLandingKnitAble(content.knitAble)");
     expect(pageComponent).toContain("hasPatternBuilderLandingMembership(content.cta)");
     expect(pageComponent).toContain("{why ? <PatternBuilderLandingWhy section={why} /> : null}");
-    expect(pageComponent).toContain(
-      "{choices ? <PatternBuilderLandingChoices section={choices} /> : null}",
-    );
+    expect(pageComponent).toContain("<PatternBuilderLandingChoices section={choices}>");
+    expect(pageComponent).toContain('<slot name="choices-extra" slot="extra" />');
     expect(pageComponent).toContain(
       "{howItWorks ? <PatternBuilderLandingHowItWorks section={howItWorks} /> : null}",
     );
@@ -285,6 +285,29 @@ describe("pattern builder landing CTA mode", () => {
     expect(member.hidden).toBe(false);
     expect(prospect.hidden).toBe(true);
     expect(membership.hidden).toBe(true);
+  });
+});
+
+describe("hosted Set-In Sleeve landing CTA", () => {
+  it("uses the normal membership CTA on Set-In Sleeve pages", () => {
+    expect(
+      resolveHostedSetInLandingCtaMode({
+        hostname: "kin-dev.netlify.app",
+        pathname: "/patterns/set-in-sleeve",
+      }),
+    ).toBeNull();
+    expect(
+      resolveHostedSetInLandingCtaMode({
+        hostname: "kin-dev.netlify.app",
+        pathname: "/patterns/sleeveless",
+      }),
+    ).toBeNull();
+    expect(
+      resolveHostedSetInLandingCtaMode({
+        hostname: "knititnow.com",
+        pathname: "/patterns/set-in-sleeve",
+      }),
+    ).toBeNull();
   });
 });
 

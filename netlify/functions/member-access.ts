@@ -4,16 +4,17 @@
  * GET /.netlify/functions/member-access
  *
  * Auth: requireMember (Bearer JWT). Combines Admin plan connections with Watson
- * paid-through. Paid plans grant access and still load Watson. A null date is
- * "not found" only when legacyPaidThroughLookup is "not_found". The free
- * Memberstack legacy plan is not required. A failed Watson lookup sets
- * `legacyLookupFailed` when access was not otherwise granted.
+ * paid-through for logged-in members without an active paid plan. Paid members
+ * skip Watson. The free Memberstack legacy plan is not required.
+ * A failed Watson lookup sets `legacyLookupFailed` (unconfirmed), never a
+ * plain "no access" answer.
  */
 import { requireMember } from "./lib/member-auth.js";
 import { jsonResponse, withCors } from "./lib/custom-pattern-projects-store.js";
 import { getMemberstackAdminClient } from "./lib/memberstack-admin.js";
 import { evaluateMemberAccessForRecord } from "../../src/lib/memberAccessServer";
 import { getViewerAccessState } from "../../src/lib/memberAccess";
+import { loadHomeStudyPurchasesForMemberstackRecord } from "../../src/lib/kinCourse/homeStudyPurchaseAccess";
 
 export default async (req: Request): Promise<Response> => {
   if (req.method === "OPTIONS") {
@@ -53,32 +54,46 @@ export default async (req: Request): Promise<Response> => {
         hasMemberAccess: false,
         viewerAccessState: getViewerAccessState(null),
         legacyPaidThroughYmd: null,
-        legacyPaidThroughLookup: "not_loaded",
         complimentaryThroughYmd: null,
-        legacyLookupFailed: false,
-        serverConfirmedPaidAccess: false,
-        serverConfirmedPaidBillingInterval: null,
-        serverConfirmedPaidRenewsLabel: null,
       }),
     );
   }
 
   try {
     const evaluated = await evaluateMemberAccessForRecord(record);
+    let homeStudy = {
+      verifiedCourseIds: [] as number[],
+      accountCourses: [] as Array<{
+        courseId: number;
+        title: string;
+        href: string | null;
+        availability: "available" | "not_on_site";
+      }>,
+    };
+    try {
+      const purchases = await loadHomeStudyPurchasesForMemberstackRecord(record);
+      homeStudy = {
+        verifiedCourseIds: purchases.accountCourses
+          .filter((course) => course.availability === "available")
+          .map((course) => course.courseId),
+        accountCourses: purchases.accountCourses,
+      };
+    } catch {
+      console.error("member-access: home study purchase lookup failed");
+    }
     return withCors(
       jsonResponse({
         ok: true,
         hasMemberAccess: evaluated.hasMemberAccess,
         viewerAccessState: evaluated.viewerAccessState,
         legacyPaidThroughYmd: evaluated.legacyPaidThroughYmd,
-        legacyPaidThroughLookup: evaluated.legacyPaidThroughLookup,
         complimentaryThroughYmd: evaluated.complimentaryThroughYmd,
-        // Watson was unreachable for the paid-through date and nothing else
-        // granted access: membership is unconfirmed. The browser offers Try again.
+        verifiedHomeStudyCourseIds: homeStudy.verifiedCourseIds,
+        homeStudyAccountCourses: homeStudy.accountCourses,
+        // Watson was unreachable for the paid-through date: membership is
+        // unconfirmed (not "no membership"). Kept as a flag rather than a 503
+        // so Home Study course purchases above still reach the browser.
         legacyLookupFailed: evaluated.legacyLookupFailed,
-        serverConfirmedPaidAccess: evaluated.serverConfirmedPaidAccess,
-        serverConfirmedPaidBillingInterval: evaluated.serverConfirmedPaidBillingInterval,
-        serverConfirmedPaidRenewsLabel: evaluated.serverConfirmedPaidRenewsLabel,
       }),
     );
   } catch (err) {

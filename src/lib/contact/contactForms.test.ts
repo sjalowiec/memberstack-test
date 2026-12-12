@@ -5,6 +5,13 @@ import { describe, expect, it } from "vitest";
 
 const forms = [
   {
+    name: "set-in sleeve sample welcome",
+    file: "src/pages/patterns/set-in-sleeve/sample/welcome.astro",
+    fields: ['name="email"', 'name="message"', 'name="noticed"'],
+    source: 'name="form_source" value={SET_IN_SLEEVE_TESTER_FEEDBACK_SOURCE}',
+    submit: "wireContactFormSubmit",
+  },
+  {
     name: "contact page",
     file: "src/pages/contact/index.astro",
     fields: ['name="name"', 'name="email"', 'name="message"', 'name="images"', "multiple", "data-contact-image-list"],

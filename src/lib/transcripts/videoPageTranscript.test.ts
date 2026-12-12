@@ -11,6 +11,10 @@ describe("videos/[id] phase-1 English transcript", () => {
     expect(page).toContain('from "../../data/transcripts/generated/public.json"');
     expect(page).toContain('from "../../lib/transcripts/catalogTranscriptData"');
     expect(page).toContain("paragraphsForVimeoId");
+    expect(page).toContain('loadDisplayedTranscriptParagraphs("public"');
+    expect(page).not.toContain('loadDisplayedTranscriptParagraphs("member"');
+    expect(page).not.toContain("loadDisplayedTranscriptArtifact");
+    expect(page).not.toContain("loadStoredGeneratedTranscriptTexts");
     expect(page).not.toContain("generated/member");
     expect(page).not.toContain("import.meta.glob");
     expect(page).not.toContain("englishTranscript");

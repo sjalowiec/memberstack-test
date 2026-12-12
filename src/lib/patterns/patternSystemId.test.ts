@@ -5,6 +5,11 @@ import {
   withDropShoulderConstructionAuthored,
 } from "./patternConstructionIdentity";
 import {
+  SET_IN_SLEEVE_CONSTRUCTION,
+  stampSetInSleeveWorkingDraftFromPage,
+} from "./setInSleeveConstructionIdentity";
+import { buildFreshPatternHrefForPage } from "./startNewCustomPatternWorkflow";
+import {
   resolvePatternSystemForBuilderGate,
   resolvePatternSystemForEntitlement,
   resolvePatternSystemFromPage,
@@ -22,8 +27,8 @@ import { stubLocalStorage, stubSessionStorage } from "./test/stubLocalStorage";
 import { writeActiveCustomPatternProjectId } from "./customPatternProjectActiveId";
 import { writeHydratedConstructionBaseline } from "./customPatternProjectConstructionBaseline";
 
-function stubPathname(pathname: string): Document {
-  const doc = stubDocument(pathname);
+function stubPathname(pathname: string, expressConstruction?: string): Document {
+  const doc = stubDocument(pathname, expressConstruction);
   vi.stubGlobal("window", { location: { pathname, href: `http://localhost${pathname}` } });
   vi.stubGlobal("document", doc);
   return doc;
@@ -83,6 +88,12 @@ describe("resolvePatternSystemFromPage", () => {
     expect(resolvePatternSystemFromPage(stubPathname("/patterns/hat/summary/"))).toBe("hat");
   });
 
+  it("uses the mitten pathname for the builder, summary, and pattern", () => {
+    expect(resolvePatternSystemFromPage(stubPathname("/patterns/mittens/builder"))).toBe("mittens");
+    expect(resolvePatternSystemFromPage(stubPathname("/patterns/mittens/summary/"))).toBe("mittens");
+    expect(resolvePatternSystemFromPage(stubPathname("/patterns/mittens/pattern/"))).toBe("mittens");
+  });
+
   it("uses socks pathname for future sock builder and pattern pages", () => {
     expect(resolvePatternSystemFromPage(stubPathname("/patterns/socks/builder"))).toBe("socks");
     expect(resolvePatternSystemFromPage(stubPathname("/patterns/socks/pattern/"))).toBe("socks");
@@ -119,6 +130,44 @@ describe("resolvePatternSystemForBuilderGate", () => {
   it("uses drop-shoulder pathname for the drop-shoulder builder", () => {
     const doc = stubPathname("/patterns/drop-shoulder/builder");
     expect(resolvePatternSystemForBuilderGate(doc)).toBe("drop-shoulder");
+  });
+
+  it("opens a new Set-In Sleeve pattern on the set-in builder", () => {
+    const doc = stubPathname("/patterns/set-in-sleeve/pattern/");
+    expect(buildFreshPatternHrefForPage(doc)).toBe("/patterns/set-in-sleeve/builder?new=1");
+  });
+
+  it("keeps New Pattern on the sleeveless, drop-shoulder, and sideways builders", () => {
+    expect(buildFreshPatternHrefForPage(stubPathname("/patterns/sleeveless/pattern/"))).toBe(
+      "/patterns/sleeveless-express?new=1",
+    );
+    expect(buildFreshPatternHrefForPage(stubPathname("/patterns/drop-shoulder/pattern/"))).toBe(
+      "/patterns/drop-shoulder/builder?new=1",
+    );
+    expect(buildFreshPatternHrefForPage(stubPathname("/patterns/sideways-cardigan/pattern/"))).toBe(
+      "/patterns/sideways-cardigan/builder?new=1",
+    );
+  });
+
+  it("uses the set-in sleeve pathname and does not keep a stale drop-shoulder draft", () => {
+    seedDropShoulderWorkingDraft();
+    const doc = stubPathname("/patterns/set-in-sleeve/builder");
+    expect(resolvePatternSystemForBuilderGate(doc)).toBe("set-in-sleeve");
+    expect(resolvePatternSystemFromPage(stubPathname("/patterns/set-in-sleeve/pattern/"))).toBe(
+      "set-in-sleeve",
+    );
+  });
+
+  it("stamps a cuff-up set-in draft from the builder page", () => {
+    seedDropShoulderWorkingDraft();
+    stubPathname("/patterns/set-in-sleeve/builder", SET_IN_SLEEVE_CONSTRUCTION);
+    stampSetInSleeveWorkingDraftFromPage("elbow");
+    const style = getCurrentPattern().style as Record<string, unknown>;
+    expect(style.construction).toBe(SET_IN_SLEEVE_CONSTRUCTION);
+    expect(style[CONSTRUCTION_AUTHORED_KEY]).toBe(SET_IN_SLEEVE_CONSTRUCTION);
+    expect(style.sleeveDirection).toBe("cuff-up");
+    expect(style.sleeveLength).toBe("elbow");
+    expect(resolvePatternSystemFromWorkingSession()).toBe("set-in-sleeve");
   });
 
   it("uses data-express-construction without falling back to a stale sleeveless draft", () => {
@@ -238,6 +287,16 @@ describe("resolvePatternSystemFromProject", () => {
     expect(resolvePatternSystemFromProject(hat)).toBe("hat");
     expect(resolvePatternSystemFromProject(sock)).toBe("socks");
     expect(patternSystemDisplayName("socks")).toBe("Socks");
+    expect(
+      resolvePatternSystemFromProject({
+        pattern: {
+          patternType: "mittens",
+          patternSystem: "mittens",
+        } as CustomPatternProject["pattern"],
+        customOverrides: {},
+      }),
+    ).toBe("mittens");
+    expect(patternSystemDisplayName("mittens")).toBe("Mittens");
   });
 
   it("classifies sideways-cardigan saved projects separately from drop-shoulder and sleeveless", () => {

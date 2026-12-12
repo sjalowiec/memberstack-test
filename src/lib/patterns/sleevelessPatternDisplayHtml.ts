@@ -9,7 +9,11 @@ import { rowCounterResetBlockHtml } from "./rowCounterReset";
 import { renderDropShoulderSleeveShapingChartHtml } from "./dropShoulderSleeveShapingChart";
 import { renderSleevelessBodyShapingChartHtml } from "./sleevelessBodyShapingChartHtml";
 import { patternTipWrapperHtml, type SleevelessPatternDisplayRow } from "./sleevelessPatternOutput";
-import { instructionParagraphClass } from "./patternPrintWrittenShaping";
+import {
+  instructionParagraphClass,
+  patternPrintSummaryLineClass,
+  printWrittenShapingBlockHtml,
+} from "./patternPrintWrittenShaping";
 
 export function escapePatternDisplayHtml(s: string): string {
   return String(s)
@@ -61,6 +65,7 @@ export function renderPatternDisplayBlockHtml(
   if (row.rc) {
     leftBits.push(`<p class="sleeveless-pattern-rc">${escapePatternDisplayHtml(row.rc)}</p>`);
   }
+  const hasWrittenShaping = (row.printInstructionParagraphs?.length ?? 0) > 0;
   const trusted = row.trustedParagraphs;
   if (trusted && trusted.length > 0) {
     for (const p of trusted) {
@@ -77,17 +82,29 @@ export function renderPatternDisplayBlockHtml(
         leftBits.push(t);
         continue;
       }
-      leftBits.push(`<p class="${instructionParagraphClass(p, "sleeveless-pattern-line")}">${p}</p>`);
+      leftBits.push(
+        `<p class="${instructionParagraphClass(p, "sleeveless-pattern-line")}${patternPrintSummaryLineClass(p, hasWrittenShaping)}">${p}</p>`,
+      );
     }
   } else {
     for (const p of row.paragraphs) {
       const t = String(p).trim();
       if (t) {
         leftBits.push(
-          `<p class="${instructionParagraphClass(t, "sleeveless-pattern-line")}">${escapePatternDisplayHtml(t)}</p>`,
+          `<p class="${instructionParagraphClass(t, "sleeveless-pattern-line")}${patternPrintSummaryLineClass(t, hasWrittenShaping)}">${escapePatternDisplayHtml(t)}</p>`,
         );
       }
     }
+  }
+  if (hasWrittenShaping) {
+    leftBits.push(
+      printWrittenShapingBlockHtml(
+        row.printInstructionParagraphs,
+        escapePatternDisplayHtml,
+        "sleeveless-pattern-line",
+        { omitHidden: true },
+      ),
+    );
   }
   if (row.bodyShapingChartRows && row.bodyShapingChartRows.length > 0) {
     leftBits.push(
@@ -95,15 +112,20 @@ export function renderPatternDisplayBlockHtml(
         chartId:
           row.bodyShapingChartId ||
           `sleeveless-body-shaping-chart-${pieceSectionId}`,
+        ...(row.bodyShapingChartTitle ? { title: row.bodyShapingChartTitle } : {}),
         completedRowsSwitchLabel: row.bodyShapingChartCompletedRowsLabel,
+        counterNote: row.chartCounterNote,
       }),
     );
   }
   if (row.sleeveShapingChartRows && row.sleeveShapingChartRows.length > 0) {
     leftBits.push(
       renderDropShoulderSleeveShapingChartHtml(row.sleeveShapingChartRows, {
-        chartId: `drop-shoulder-sleeve-shaping-chart-${pieceSectionId}`,
+        chartId: row.sleeveShapingChartId
+          ? `${row.sleeveShapingChartId}-${pieceSectionId}`
+          : `drop-shoulder-sleeve-shaping-chart-${pieceSectionId}`,
         showTitle: false,
+        counterNote: row.chartCounterNote,
       }),
     );
   }
@@ -154,6 +176,7 @@ export function renderPatternDisplayRowsHtml(
   const parts: string[] = [];
   let openSectionSlugSource: string | null = null;
   let openSectionDisplayHeading: string | null = null;
+  let openSectionClassName = "";
   let openSectionParts: string[] = [];
 
   function flushOpenSection() {
@@ -163,16 +186,18 @@ export function renderPatternDisplayRowsHtml(
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/(^-|-$)/g, "");
     const headingHtml = openSectionDisplayHeading ?? openSectionSlugSource;
+    const extraClass = openSectionClassName ? ` ${openSectionClassName}` : "";
     parts.push(
       wrapPatternSectionHtml(
         `sg-${pieceSectionId}-${sectionSlug || "section"}`,
         headingHtml,
         openSectionParts.join(""),
-        { defaultCollapsed: false, sectionClassName: "pattern-subsection" },
+        { defaultCollapsed: false, sectionClassName: `pattern-subsection${extraClass}` },
       ),
     );
     openSectionSlugSource = null;
     openSectionDisplayHeading = null;
+    openSectionClassName = "";
     openSectionParts = [];
   }
 
@@ -191,6 +216,8 @@ export function renderPatternDisplayRowsHtml(
       const trustedTitleHtml =
         typeof row.titleHtml === "string" && row.titleHtml.trim() ? row.titleHtml : null;
       openSectionDisplayHeading = trustedTitleHtml ?? openSectionSlugSource;
+      const extraClass = typeof row.sectionClassName === "string" ? row.sectionClassName.trim() : "";
+      openSectionClassName = /^[a-z0-9-]+$/.test(extraClass) ? extraClass : "";
       continue;
     }
     if (row.kind !== "block") continue;

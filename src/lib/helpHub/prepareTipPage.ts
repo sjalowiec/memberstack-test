@@ -17,12 +17,15 @@ import {
 } from "./memberResources";
 import { isMemberOnlyToolPath } from "../tools/toolMembership";
 import { helpHubRelatedToolButton, type HelpHubRelatedToolButton } from "./adminForm";
-import { canonicalHelpHubSolutionHtml } from "./solutionHtml";
+import { resolveHelpHubWatchAndLearn, type HelpHubWatchAndLearnVideo } from "./watchAndLearn";
 import { resolveHelpHubPublicVideo } from "./publicVideo";
 import {
   helpHubRelatedToolModal,
   type HelpHubRelatedToolModal,
 } from "./relatedToolModal";
+import { renderHelpHubExplanation, solutionHtmlWithLoadableImages } from "./solutionHtml";
+
+export { solutionHtmlWithLoadableImages };
 
 export type HelpHubTryThis = {
   quickActionTitle?: string;
@@ -73,6 +76,8 @@ export type HelpHubPageTip = {
   tryImageCaption?: string;
   relatedLessons?: (string | number)[];
   relatedLibraryVideos?: unknown;
+  /** Related catalog videos shown after Try This. Titles and access come from the catalog. */
+  watchAndLearn?: unknown;
   memberResourceOrder?: unknown;
   relatedToolEyebrow?: string;
   relatedToolTitle?: string;
@@ -81,23 +86,6 @@ export type HelpHubPageTip = {
   relatedToolUrl?: string;
   jumpLinks?: { label: string; href: string }[];
 };
-
-/**
- * Display-only repair. An unquoted image address that ends with a quotation
- * mark is requested as `file.png%22` and never loads. Stored Help Hub text is
- * left unchanged.
- */
-export function solutionHtmlWithLoadableImages(html: string): string {
-  return html.replace(
-    /(<img\b[^>]*?\bsrc\s*=\s*)(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi,
-    (full, prefix: string, doubleQuoted?: string, singleQuoted?: string, unquoted?: string) => {
-      const raw = doubleQuoted ?? singleQuoted ?? unquoted ?? "";
-      const cleaned = raw.replace(/(?:&quot;|%22|")+$/i, "");
-      if (!cleaned || cleaned === raw) return full;
-      return `${prefix}"${cleaned}"`;
-    },
-  );
-}
 
 function helpHubRelatedToolView(tip: HelpHubPageTip): HelpHubRelatedToolView | null {
   const button = helpHubRelatedToolButton(tip);
@@ -148,7 +136,7 @@ export function prepareHelpHubTipPage(
       : typeof tip.bridge === "string" && tip.bridge.trim() !== ""
         ? tip.bridge.trim()
         : "";
-  const whyBodyRaw = solutionHtmlWithLoadableImages(canonicalHelpHubSolutionHtml(whyBodySource));
+  const whyBodyRaw = renderHelpHubExplanation(whyBodySource);
   const appliesToList = Array.isArray(tip.appliesTo)
     ? tip.appliesTo.map((item) => (typeof item === "string" ? item.trim() : "")).filter(Boolean)
     : [];
@@ -203,6 +191,9 @@ export function prepareHelpHubTipPage(
     memberResourceCards,
     memberLessonsSectionTitle:
       memberResourceCards.length === 1 ? "Member Lesson" : "Member Lessons",
+    watchAndLearnVideos: resolveHelpHubWatchAndLearn(tip.watchAndLearn, catalogVideosHelpHub, {
+      tipSlug,
+    }) satisfies HelpHubWatchAndLearnVideo[],
     whyBody: whyBodyRaw,
     publicVideo: resolveHelpHubPublicVideo(tip),
     tipJumpLinks: Array.isArray(tip.jumpLinks)

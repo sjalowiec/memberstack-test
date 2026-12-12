@@ -177,7 +177,8 @@ export function hasPatternSystemAccess(
 function hasAnyPatternBuilderSystemAccess(access: SleevelessUserAccess): boolean {
   return (
     hasPatternSystemAccess(access, "sleeveless") ||
-    hasPatternSystemAccess(access, "drop-shoulder")
+    hasPatternSystemAccess(access, "drop-shoulder") ||
+    hasPatternSystemAccess(access, "set-in-sleeve")
   );
 }
 
@@ -233,6 +234,9 @@ export function canCreatePatternForSystem(
   user: SleevelessUserAccess,
   systemId: PatternSystemId,
 ): boolean {
+  if (systemId === "quick-hand-warmers" || systemId === "mile-a-minute-hats") {
+    return Boolean(user?.loggedIn);
+  }
   return hasPatternSystemAccess(user, systemId);
 }
 
@@ -241,6 +245,9 @@ export function canEditPatternSettingsForSystem(
   user: SleevelessUserAccess,
   systemId: PatternSystemId,
 ): boolean {
+  if (systemId === "quick-hand-warmers" || systemId === "mile-a-minute-hats") {
+    return Boolean(user?.loggedIn);
+  }
   return hasPatternSystemAccess(user, systemId);
 }
 

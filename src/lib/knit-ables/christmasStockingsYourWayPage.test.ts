@@ -92,11 +92,11 @@ describe("Christmas Stockings, Your Way Knit-able page", () => {
     expect(KNIT_ABLE_INITIAL_PUBLISH_DATES["christmas-stockings-your-way"]).toBeUndefined();
     expect(CHRISTMAS_STOCKINGS_YOUR_WAY_PAGE.lessons).toBeUndefined();
     expect(CHRISTMAS_STOCKINGS_YOUR_WAY_PAGE.palette).toBeUndefined();
-    expect(KNIT_ABLES_CARDS[0]?.href).toBe(CHRISTMAS_STOCKINGS_YOUR_WAY_PATH);
-    expect(KNIT_ABLES_CARDS[0]?.title).toBe(CHRISTMAS_STOCKINGS_YOUR_WAY_TITLE);
-    expect(KNIT_ABLES_CARDS[0]?.description).toBe(CHRISTMAS_STOCKINGS_YOUR_WAY_CARD_COPY);
-    expect(KNIT_ABLES_CARDS[0]?.image.src).toBe(CHRISTMAS_STOCKINGS_YOUR_WAY_IMAGES.hero.src);
-    expect(KNIT_ABLES_CARDS[0]?.image).toMatchObject({
+    expect(KNIT_ABLES_CARDS[2]?.href).toBe(CHRISTMAS_STOCKINGS_YOUR_WAY_PATH);
+    expect(KNIT_ABLES_CARDS[2]?.title).toBe(CHRISTMAS_STOCKINGS_YOUR_WAY_TITLE);
+    expect(KNIT_ABLES_CARDS[2]?.description).toBe(CHRISTMAS_STOCKINGS_YOUR_WAY_CARD_COPY);
+    expect(KNIT_ABLES_CARDS[2]?.image.src).toBe(CHRISTMAS_STOCKINGS_YOUR_WAY_IMAGES.hero.src);
+    expect(KNIT_ABLES_CARDS[2]?.image).toMatchObject({
       width: CHRISTMAS_STOCKINGS_YOUR_WAY_IMAGES.hero.width,
       height: CHRISTMAS_STOCKINGS_YOUR_WAY_IMAGES.hero.height,
     });

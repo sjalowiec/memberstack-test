@@ -2,6 +2,8 @@
 import {
   getCurrentPattern,
   getPatternData,
+  saveCurrentPattern,
+  savePatternData,
   PATTERN_BUILDER_DATA_KEY,
   getPatternStorageKey,
   SLEEVELESS_CHART_AUDIENCE_LABELS,
@@ -49,11 +51,31 @@ import {
   patternTipWrapperHtml,
 } from "../lib/patterns/sleevelessPatternOutput.ts";
 import { generateDropShoulderPattern } from "../lib/patterns/dropShoulderPatternOutput.ts";
-import { parseInlineMarkedLine } from "../lib/patterns/inlineRcHeading.ts";
+import { generateSetInSleevePattern } from "../lib/patterns/setInSleevePatternOutput.ts";
+import { buildSetInSleeveTesterSampleGeneratorInput } from "../lib/patterns/setInSleeveTesterSample.ts";
+import { isSetInSleeveTesterSampleActive } from "../lib/patterns/setInSleeveTesterSampleLock.ts";
 import {
-  DROP_SHOULDER_SLEEVE_CONSTRUCTION_CHOICE_TIP_ID,
-  dropShoulderSleeveConstructionChoiceQuickTipInnerHtml,
+  isSetInCenterSeamChartPiece,
+  renderSetInCenterSeamNeckChartHtml,
+} from "../lib/patterns/setInSleevePrintShaping.ts";
+import { buildSetInSleeveNeedleCapacityHtml } from "../lib/patterns/centerSeamConstruction.ts";
+import {
+  setInBackNecklineMachineHelpCardHtml,
+  setInFrontNecklineMachineHelpCardHtml,
+} from "../lib/patterns/setInSleeveLearningResources.ts";
+import {
+  hasAuthoritativeSetInSleeveConstruction,
+  isActiveSetInSleeveConstruction,
+  withSetInSleeveConstructionFamily,
+} from "../lib/patterns/setInSleeveConstructionIdentity.ts";
+import { setInSleeveAdultChartLabel } from "../lib/patterns/setInSleeveSizeCharts.ts";
+import {
+  renderPatternDisplayBlockHtml,
+  wrapPatternSectionHtml,
+} from "../lib/patterns/sleevelessPatternDisplayHtml.ts";
+import {
   readDropShoulderSleeveConstruction,
+  renderSleeveConstructionChoiceHtml,
   writeDropShoulderSleeveConstruction,
   type DropShoulderSleeveDirection,
 } from "../lib/patterns/dropShoulderSleeveConstruction.ts";
@@ -92,8 +114,8 @@ import {
   initGarmentPatternYarnDrawer,
   setGarmentPatternYarnActionVisible,
 } from "./garment-pattern-yarn-drawer.ts";
-import { rowCounterResetBlockHtml } from "../lib/patterns/rowCounterReset.ts";
 import {
+  activeShoulderStartingStitchCount,
   armholeLocalRcActiveShoulderChecklistStart,
   bindNeckShoulderShoulderTabs,
   isSleevelessPulloverVNeckFrontChart,
@@ -103,15 +125,15 @@ import {
 } from "../lib/patterns/neckShoulderShapingChartHtml.ts";
 import { buildPatternVisualGuidesHtml } from "../lib/patterns/patternVisualGuides.ts";
 import {
+  resolveFrontVNeckRowCounterDisplayPolicy,
   sleevelessFrontVNeckWrittenPathPresentation,
 } from "../lib/patterns/frontArmholeNecklineComposition.ts";
+import { setInNecklineChartCounterNote } from "../lib/patterns/chartCounterHeader.ts";
 import {
   renderSleevelessPatternTabFrontChartTableHtml,
   renderSleevelessPatternTabFrontWrittenIntroHtml,
   sleevelessPatternTabFrontChartTableOptions,
 } from "../lib/patterns/sleevelessFrontChartIntroHtml.ts";
-import { renderSleevelessBodyShapingChartHtml } from "../lib/patterns/sleevelessBodyShapingChartHtml.ts";
-import { renderDropShoulderSleeveShapingChartHtml } from "../lib/patterns/dropShoulderSleeveShapingChart.ts";
 import { renderBustDartCustomizationScreenHtml } from "../lib/patterns/bustDartFrontSlotHtml.ts";
 import { buildDropShoulderMountShapingMapData } from "../lib/patterns/dropShoulderMountVisualGuides.ts";
 import {
@@ -169,9 +191,16 @@ import { tryBuildLiveSleevelessFrontVNeckNotationSvg } from "../lib/patterns/sle
 import { tryBuildLiveSleevelessFrontRoundNotationSvg } from "../lib/patterns/sleevelessFrontRoundShapingNotationDiagramSvg.ts";
 import { tryBuildLiveSleevelessFrontCardiganVNeckNotationSvg } from "../lib/patterns/sleevelessFrontCardiganVNeckShapingNotationDiagramSvg.ts";
 import { tryBuildLiveSleevelessFrontCardiganRoundNotationSvg } from "../lib/patterns/sleevelessFrontCardiganRoundShapingNotationDiagramSvg.ts";
-import { tryBuildLiveSleevelessFrontStsRowsDiagramSvg } from "../lib/patterns/sleevelessFrontStsRowsDiagramSvg.ts";
+import {
+  mirrorStsRowsDiagramHorizontally,
+  tryBuildLiveSleevelessFrontStsRowsDiagramSvg,
+} from "../lib/patterns/sleevelessFrontStsRowsDiagramSvg.ts";
 import { tryBuildLiveSleevelessBackStsRowsDiagramSvg } from "../lib/patterns/sleevelessBackStsRowsDiagramSvg.ts";
 import { tryBuildLiveSleevelessBackNotationSvg } from "../lib/patterns/sleevelessBackShapingNotationDiagramSvg.ts";
+import {
+  tryBuildSetInSleeveShapingNotationSvg,
+  tryBuildSetInSleeveStitchesRowsSvg,
+} from "../lib/patterns/setInSleeve/setInSleeveDiagram.ts";
 import {
   buildSleevelessPrintBasicsSummaryDlHtml,
   buildSleevelessScreenBasicsSummaryDlHtml,
@@ -405,12 +434,20 @@ const AUDIENCE_LABELS = SLEEVELESS_CHART_AUDIENCE_LABELS;
     return hasAuthoritativeDropShoulderConstruction(section(genInput?.style));
   }
 
+  function isSetInSleeveGeneratorInput(genInput) {
+    return hasAuthoritativeSetInSleeveConstruction(section(genInput?.style));
+  }
+
   function audienceLabelFromPattern(st, ft) {
     const raw =
       (typeof st.recipientCategory === "string" && st.recipientCategory.trim()) ||
       (typeof ft.sizingChart === "string" && ft.sizingChart.trim()) ||
       "";
     const key = raw.toLowerCase();
+    if (hasAuthoritativeSetInSleeveConstruction(st)) {
+      const setInLabel = setInSleeveAdultChartLabel(key);
+      if (setInLabel) return setInLabel;
+    }
     if (key && AUDIENCE_LABELS[key]) return AUDIENCE_LABELS[key];
     if (raw) return raw.charAt(0).toUpperCase() + raw.slice(1).toLowerCase();
     return "";
@@ -565,7 +602,15 @@ const AUDIENCE_LABELS = SLEEVELESS_CHART_AUDIENCE_LABELS;
    * @param {boolean} [shouldersShaped=true] When false (drop shoulder: straight shoulders), the
    *   reverse-shaping intro copy mentions only the neckline shaping.
    */
-  function neckShoulderChartHelpRowHtml(startRowLabel, chart, _piece, showNotationPreview, shouldersShaped = true) {
+  function neckShoulderChartHelpRowHtml(
+    startRowLabel,
+    chart,
+    _piece,
+    showNotationPreview,
+    shouldersShaped = true,
+    omitRepeatedNecklineSetup = false,
+    machineHelpCardHtml,
+  ) {
     const notationPreviewPiece =
       showNotationPreview === true && (_piece === "front" || _piece === "back")
         ? _piece
@@ -578,10 +623,13 @@ const AUDIENCE_LABELS = SLEEVELESS_CHART_AUDIENCE_LABELS;
       wrapperClass: "pattern-shaping-intro",
       layout: "labeled",
       includeWorkflowSteps: true,
+      omitRepeatedNecklineSetup,
       notationPreview: notationPreviewPiece,
       notationPreviewConstruction: "sleeveless",
     });
-    return `${intro}\n${necklineChartMachineHelpCardHtml()}`;
+    const card =
+      typeof machineHelpCardHtml === "string" ? machineHelpCardHtml : necklineChartMachineHelpCardHtml();
+    return card ? `${intro}\n${card}` : intro;
   }
 
   /**
@@ -631,7 +679,7 @@ const AUDIENCE_LABELS = SLEEVELESS_CHART_AUDIENCE_LABELS;
         visualGuidesPlaced = true;
       }
       targetParts.push(
-        wrapPatternSection(
+        wrapPatternSectionHtml(
           `sg-${pieceSectionId}-${sectionSlug || "section"}`,
           headingHtml,
           sectionInner,
@@ -653,59 +701,9 @@ const AUDIENCE_LABELS = SLEEVELESS_CHART_AUDIENCE_LABELS;
      * @param {Extract<(typeof list)[number], { kind: "block" }>} row
      */
     function instructionRowHtml(row) {
-      const showStitch = row.stitchCount !== undefined;
-
-      const leftBits = [];
-      if (row.rowCounterReset) {
-        leftBits.push(rowCounterResetBlockHtml(row.rowCounterResetGarmentRc ?? 0));
-      }
-      if (row.rc) {
-        leftBits.push(`<p class="sleeveless-pattern-rc">${escapeHtml(row.rc)}</p>`);
-      }
-      const trusted = row.trustedParagraphs;
-      if (trusted && trusted.length > 0) {
-        for (const p of trusted) {
-          const t = String(p).trim();
-          if (!t) continue;
-          const marked = parseInlineMarkedLine(t);
-          if (marked) {
-            const cls =
-              marked.kind === "rc-heading" ? "sleeveless-pattern-rc" : "sleeveless-pattern-subhead";
-            leftBits.push(`<p class="${cls}">${escapeHtml(marked.text)}</p>`);
-            continue;
-          }
-          leftBits.push(`<p class="sleeveless-pattern-line">${p}</p>`);
-        }
-      } else {
-        for (const p of row.paragraphs) {
-          const t = String(p).trim();
-          if (t) leftBits.push(`<p class="sleeveless-pattern-line">${escapeHtml(t)}</p>`);
-        }
-      }
-      if (row.bodyShapingChartRows && row.bodyShapingChartRows.length > 0) {
-        leftBits.push(
-          renderSleevelessBodyShapingChartHtml(row.bodyShapingChartRows, {
-            chartId: `sleeveless-body-shaping-chart-${pieceSectionId || "back"}`,
-          })
-        );
-      }
-      if (row.sleeveShapingChartRows && row.sleeveShapingChartRows.length > 0) {
-        leftBits.push(
-          renderDropShoulderSleeveShapingChartHtml(row.sleeveShapingChartRows, {
-            chartId: `drop-shoulder-sleeve-shaping-chart-${pieceSectionId || "sleeve"}`,
-            showTitle: false,
-          }),
-        );
-      }
-      if (row.tipHtml) {
-        leftBits.push(patternTipWrapperHtml(row));
-      }
-      const leftHtml = `<div class="sleeveless-pattern-left">${leftBits.join("")}</div>`;
-      const rightHtml = showStitch
-        ? `<div class="sleeveless-pattern-sts">${row.stitchCount} sts</div>`
-        : "";
-      const rowClass = rightHtml ? "sleeveless-pattern-row" : "sleeveless-pattern-row sleeveless-pattern-row--full";
-      return `<div class="${rowClass}">${leftHtml}${rightHtml}</div>`;
+      return renderPatternDisplayBlockHtml(row, {
+        pieceSectionId: pieceSectionId || "back",
+      });
     }
 
     for (const row of list) {
@@ -733,7 +731,9 @@ const AUDIENCE_LABELS = SLEEVELESS_CHART_AUDIENCE_LABELS;
             : /^\s*armhole\s*$/i.test(rawTitle)
               ? escapeHtml("BACK ARMHOLE")
               : openSectionSlugSource;
-        openSectionIsPost = NECK_SHOULDER_SECTION_RE.test(rawTitle);
+        // Reverse-shaping notes follow the written half's neckline, immediately before the next piece.
+        openSectionIsPost =
+          NECK_SHOULDER_SECTION_RE.test(rawTitle) || /reverse the shaping/i.test(rawTitle);
         continue;
       }
       if (row.kind === "neckShoulderChartTableMount") {
@@ -742,8 +742,16 @@ const AUDIENCE_LABELS = SLEEVELESS_CHART_AUDIENCE_LABELS;
         const printIntro = intro
           ? intro.charAt(0).toUpperCase() + intro.slice(1)
           : "Custom sleeveless sweater pattern based on your saved builder choices.";
-        const chartAreaId =
-          pieceSectionId === "front"
+        const chartPiece = typeof row.chartPiece === "string" ? row.chartPiece : "";
+        const chartHostId = chartPiece
+          ? `sg-neck-shoulder-chart-table-${chartPiece}`
+          : String(chartTableMountId || "");
+        const chartPieceAttr = chartPiece
+          ? ` data-set-in-neck-chart="${escapeHtml(chartPiece)}"`
+          : "";
+        const chartAreaId = chartPiece
+          ? `neckline-shoulder-chart-print-area-${chartPiece}`
+          : pieceSectionId === "front"
             ? "front-neckline-shoulder-chart-print-area"
             : "neckline-shoulder-chart-print-area";
         const chartAreaOpen = `<div id="${chartAreaId}" data-second-shoulder-scope>`;
@@ -752,7 +760,7 @@ const AUDIENCE_LABELS = SLEEVELESS_CHART_AUDIENCE_LABELS;
     <p class="neckline-chart-print-only-header-title">${escapeHtml(printPatternTitle)}</p>
     <p class="neckline-chart-print-only-header-intro">Custom pattern for ${escapeHtml(printIntro)}</p>
   </div>
-  <div class="sg-pattern-output sg-neck-chart-print-block" id="${escapeHtml(chartTableMountId)}"></div>
+  <div class="sg-pattern-output sg-neck-chart-print-block" id="${escapeHtml(chartHostId)}"${chartPieceAttr}></div>
   <p class="neckline-chart-print-only-footer">Created by Knit It Now · Printed <span data-neckline-chart-print-date></span></p>
 </div>`;
         // Visual Guides at the neckline chart mount. Overlap V-neck Front keeps the written
@@ -875,14 +883,23 @@ const AUDIENCE_LABELS = SLEEVELESS_CHART_AUDIENCE_LABELS;
     const sleeveModeToggle = diagramOpts?.sleeveDiagramModeToggle === true;
     const enableVisualWorkspace = diagramOpts?.enableVisualWorkspace === true;
     const workspacePiece = backModeToggle ? "back" : sleeveModeToggle ? "sleeve" : "front";
-    const backDiagramAttrs = backModeToggle
-      ? ' data-sleeveless-back-diagram data-sleeveless-back-diagram-mode="sts-rows"'
-      : "";
+    const backDiagramAttrs =
+      backModeToggle || diagramOpts?.centerSeamBackHost === true
+        ? ' data-sleeveless-back-diagram data-sleeveless-back-diagram-mode="sts-rows"'
+        : "";
     const frontDiagramAttrs = frontModeToggle
       ? ' data-sleeveless-front-diagram data-sleeveless-front-diagram-mode="sts-rows"'
       : "";
     const diagramModeAttrs = `${backDiagramAttrs}${frontDiagramAttrs}`;
-    const diagramTriggerHtml = `<button type="button" class="sleeveless-piece-split__diagram-trigger" data-sleeveless-diagram-trigger aria-label="Open larger diagram: ${alt}">
+    const centerSeamDiagramKey =
+      typeof diagramOpts?.centerSeamDiagramKey === "string" ? diagramOpts.centerSeamDiagramKey : "";
+    const diagramTriggerHtml = centerSeamDiagramKey
+      ? `<button type="button" class="sleeveless-piece-split__diagram-trigger" data-sleeveless-diagram-trigger aria-label="Open larger diagram: ${alt}">
+        <div class="sleeveless-piece-split__diagram-svg" data-sleeveless-diagram data-center-seam-diagram="${escapeHtml(centerSeamDiagramKey)}" data-alt="${alt}">
+          <p class="sleeveless-pattern-boot-msg">Loading diagram…</p>
+        </div>
+      </button>`
+      : `<button type="button" class="sleeveless-piece-split__diagram-trigger" data-sleeveless-diagram-trigger aria-label="Open larger diagram: ${alt}">
         <div class="sleeveless-piece-split__diagram-svg" data-sleeveless-diagram data-src="${src}" data-alt="${alt}"${halfAttr}${diagramModeAttrs}>
           <p class="sleeveless-pattern-boot-msg">Loading diagram…</p>
         </div>
@@ -907,6 +924,7 @@ const AUDIENCE_LABELS = SLEEVELESS_CHART_AUDIENCE_LABELS;
               ? "Drop shoulder sleeve shaping notation diagram"
               : FRONT_DIAGRAM_NOTATION_ALT),
           cardiganHalfSide: half === "left" || half === "right" ? half : undefined,
+          centerSeamDiagramKey: centerSeamDiagramKey || undefined,
         })}`
       : `${workspaceTitle}${diagramCardHtml}`;
     return `<div class="sleeveless-piece-layout">
@@ -1261,7 +1279,13 @@ const AUDIENCE_LABELS = SLEEVELESS_CHART_AUDIENCE_LABELS;
     hostEl.innerHTML = svg.outerHTML;
   }
 
-  async function inlineFrontJapaneseNotationSvg(hostEl, result, patternData, hydrateGeneration) {
+  function mirrorNotationForLeftHalf(svgText, centerSeamLabel) {
+    if (!svgText || centerSeamLabel?.centerEdge !== "right") return svgText;
+    const width = Number(String(svgText).match(/viewBox="0 0 ([0-9.]+)/)?.[1]);
+    return mirrorStsRowsDiagramHorizontally(svgText, Number.isFinite(width) && width > 0 ? width : 400);
+  }
+
+  async function inlineFrontJapaneseNotationSvg(hostEl, result, patternData, hydrateGeneration, centerSeamLabel) {
     if (!(hostEl instanceof HTMLElement)) return;
     const hydrateGen =
       hydrateGeneration === undefined || hydrateGeneration === null
@@ -1269,11 +1293,13 @@ const AUDIENCE_LABELS = SLEEVELESS_CHART_AUDIENCE_LABELS;
         : String(hydrateGeneration);
     if (hydrateGen) hostEl.dataset.sleevelessHydrateGen = hydrateGen;
 
-    const generatedSvg =
+    const generatedSvg = mirrorNotationForLeftHalf(
       tryBuildLiveSleevelessFrontVNeckNotationSvg(result, patternData) ||
-      tryBuildLiveSleevelessFrontRoundNotationSvg(result, patternData) ||
-      tryBuildLiveSleevelessFrontCardiganVNeckNotationSvg(result, patternData) ||
-      tryBuildLiveSleevelessFrontCardiganRoundNotationSvg(result, patternData);
+        tryBuildLiveSleevelessFrontRoundNotationSvg(result, patternData) ||
+        tryBuildLiveSleevelessFrontCardiganVNeckNotationSvg(result, patternData) ||
+        tryBuildLiveSleevelessFrontCardiganRoundNotationSvg(result, patternData),
+      centerSeamLabel,
+    );
     if (generatedSvg) {
       mountFrontNotationSvgMarkup(hostEl, generatedSvg, hydrateGen);
       return;
@@ -1287,7 +1313,10 @@ const AUDIENCE_LABELS = SLEEVELESS_CHART_AUDIENCE_LABELS;
       });
       if (!res.ok) throw new Error(`Failed to load SVG: ${notationSrc} (${res.status})`);
       const jpReplacements = buildFrontJapaneseNotationReplacements(result, patternData);
-      const svgText = applyJapaneseNotationSvgReplacements(await res.text(), jpReplacements);
+      const svgText = mirrorNotationForLeftHalf(
+        applyJapaneseNotationSvgReplacements(await res.text(), jpReplacements),
+        centerSeamLabel,
+      );
       mountFrontNotationSvgMarkup(hostEl, svgText, hydrateGen);
     } catch (err) {
       console.warn("[sleeveless] Front shaping notation diagram failed:", err);
@@ -1307,7 +1336,13 @@ const AUDIENCE_LABELS = SLEEVELESS_CHART_AUDIENCE_LABELS;
   ) {
     if (!(el instanceof HTMLElement)) return;
     if (mode === "shaping-notation") {
-      await inlineFrontJapaneseNotationSvg(el, result, patternData, hydrateGeneration);
+      await inlineFrontJapaneseNotationSvg(
+        el,
+        result,
+        patternData,
+        hydrateGeneration,
+        guideOpts?.centerSeamLabel,
+      );
       return;
     }
     const hydrateGen =
@@ -1315,7 +1350,12 @@ const AUDIENCE_LABELS = SLEEVELESS_CHART_AUDIENCE_LABELS;
         ? null
         : String(hydrateGeneration);
     if (hydrateGen) el.dataset.sleevelessHydrateGen = hydrateGen;
-    const generatedSvg = tryBuildLiveSleevelessFrontStsRowsDiagramSvg(result, patternData);
+    const generatedSvg = tryBuildLiveSleevelessFrontStsRowsDiagramSvg(
+      result,
+      patternData,
+      unit,
+      guideOpts?.centerSeamLabel,
+    );
     if (generatedSvg) {
       mountFrontStsRowsSvgMarkup(el, generatedSvg, hydrateGen);
       return;
@@ -1354,7 +1394,7 @@ const AUDIENCE_LABELS = SLEEVELESS_CHART_AUDIENCE_LABELS;
         ? null
         : String(hydrateGeneration);
     if (hydrateGen) el.dataset.sleevelessHydrateGen = hydrateGen;
-    const generatedSvg = tryBuildLiveSleevelessBackStsRowsDiagramSvg(result, patternData);
+    const generatedSvg = tryBuildLiveSleevelessBackStsRowsDiagramSvg(result, patternData, unit);
     if (generatedSvg) {
       mountBackStsRowsSvgMarkup(el, generatedSvg, hydrateGen);
       return;
@@ -1454,6 +1494,8 @@ const AUDIENCE_LABELS = SLEEVELESS_CHART_AUDIENCE_LABELS;
     const jobs = [];
     hosts.forEach((el) => {
       if (!(el instanceof HTMLElement)) return;
+      if (el.hasAttribute("data-center-seam-diagram")) return;
+      if (el.hasAttribute("data-sleeveless-sleeve-diagram")) return;
       if (el.hasAttribute("data-sleeveless-back-diagram")) {
         const mode =
           el.dataset.sleevelessBackDiagramMode === "shaping-notation"
@@ -2265,6 +2307,17 @@ const AUDIENCE_LABELS = SLEEVELESS_CHART_AUDIENCE_LABELS;
         font-size: 1rem;
         font-weight: 700;
       }
+      .ns-shaping-chart__counter-note,
+      .ns-shaping-chart__counter-note--print {
+        display: block !important;
+        margin: 0 0 0.45rem;
+        font-size: 0.92rem;
+        font-weight: 700;
+        line-height: 1.4;
+      }
+      .ns-shaping-chart__counter-note--summary {
+        display: none !important;
+      }
       .ns-shaping-chart__intro {
         margin: 0 0 0.55rem;
       }
@@ -2621,23 +2674,7 @@ table {
   }
 
   function wrapPatternSection(sectionId, title, innerHtml, opts) {
-    const sid = String(sectionId).replace(/[^a-zA-Z0-9_-]/g, "");
-    const defaultCollapsed = opts?.defaultCollapsed === true;
-    const sectionClassName =
-      typeof opts?.sectionClassName === "string" && opts.sectionClassName.trim()
-        ? ` ${opts.sectionClassName.trim()}`
-        : "";
-    const collapsedClass = defaultCollapsed ? " is-collapsed" : "";
-    const checkedAttr = defaultCollapsed ? " checked" : "";
-    return `<section id="${sid}" class="pattern-section${sectionClassName}${collapsedClass}" data-section-id="${sid}">
-  <div class="pattern-section__header">
-    <label class="pattern-section__collapse-label">
-      <input type="checkbox" class="pattern-section__collapse" data-section-id="${sid}" aria-label="Collapse this section"${checkedAttr} />
-    </label>
-    <div class="pattern-section__heading"><h2>${title}</h2></div>
-  </div>
-  <div class="pattern-section__content">${innerHtml}</div>
-</section>`;
+    return wrapPatternSectionHtml(sectionId, title, innerHtml, opts);
   }
 
   function setPatternSectionCollapsed(section, collapsed) {
@@ -2749,10 +2786,12 @@ table {
     return buildSleevelessFinishingStepsHtml({
       isCardigan: finishing.isCardigan,
       isDropShoulder: finishing.isDropShoulder,
+      isSetInSleeve: finishing.isSetInSleeve,
       dropShoulderSleeveDirection: finishing.isDropShoulder ? dropShoulderSleeveDirection : undefined,
       cardiganFrontEdgeFinishingMode: finishing.cardiganFrontEdgeFinishingMode,
       frontEdgePickupSts: finishing.frontEdgePickupSts,
       neckbandPickup: finishing.neckbandPickup,
+      centerSeams: finishing.centerSeams,
       deps: {
         escapeHtml,
         glossaryTooltip,
@@ -2911,6 +2950,14 @@ table {
       getCurrentPattern().style && typeof getCurrentPattern().style === "object"
         ? /** @type {Record<string, unknown>} */ (getCurrentPattern().style)
         : {};
+    if (isSetInSleeveGeneratorInput(generatorPatternData)) {
+      const capacity = result?.needleCapacity;
+      if (capacity?.shouldBlock) {
+        renderSetInNeedleCapacityStop(capacity);
+        return true;
+      }
+      return false;
+    }
     const failSafe = evaluateExpressNeedleFailSafeBeforeRender(result, {
       patternData,
       patternMerged,
@@ -3016,6 +3063,7 @@ table {
 
   /** @type {{ result: import("../lib/patterns/sleevelessPatternOutput").SleevelessBackPatternResult; unit: string; hydrateGeneration: number; sleeveDirection: DropShoulderSleeveDirection } | null} */
   let dropShoulderSleeveDiagramHydrateContext = null;
+  let setInSleeveDiagramHydrateContext = null;
 
   /** @type {{ result: import("../lib/patterns/sleevelessPatternOutput").SleevelessBackPatternResult; unit: string; diagramPatternData: unknown; generatorPatternData: unknown; hydrateGeneration: number } | null} */
   let dropShoulderBodyDiagramHydrateContext = null;
@@ -3504,23 +3552,9 @@ table {
   }
 
   function renderDropShoulderSleeveConstructionToggleHtml(direction) {
-    const cuffUpActive = direction !== "top-down";
-    const constructionTipHtml = patternTipWrapperHtml({
-      tipHtml: dropShoulderSleeveConstructionChoiceQuickTipInnerHtml(),
-      tipHtmlIsFull: true,
-      tipPresentation: "quick-tip",
-      tipId: DROP_SHOULDER_SLEEVE_CONSTRUCTION_CHOICE_TIP_ID,
+    return renderSleeveConstructionChoiceHtml({
+      direction: direction === "top-down" ? "top-down" : "cuff-up",
     });
-    return `<div class="drop-shoulder-sleeve-construction-wrap no-print">
-      <div class="drop-shoulder-sleeve-construction" role="group" aria-label="Sleeve construction">
-        <span class="drop-shoulder-sleeve-construction__label">Sleeve construction</span>
-        <div class="sleeveless-back-diagram-mode drop-shoulder-sleeve-construction__options">
-          <button type="button" class="sleeveless-back-diagram-mode__btn${cuffUpActive ? " is-active" : ""}" data-drop-shoulder-sleeve-construction="cuff-up" aria-pressed="${cuffUpActive ? "true" : "false"}">Bottom-up</button>
-          <button type="button" class="sleeveless-back-diagram-mode__btn${!cuffUpActive ? " is-active" : ""}" data-drop-shoulder-sleeve-construction="top-down" aria-pressed="${!cuffUpActive ? "true" : "false"}">Top-down</button>
-        </div>
-      </div>
-      ${constructionTipHtml}
-    </div>`;
   }
 
   function updateDropShoulderSleeveConstructionUi(root, direction) {
@@ -4023,9 +4057,18 @@ table {
       result?.debug?.frontNecklineStartRC,
       result?.debug?.armholeStartRow,
     );
+    const frontNeckStartRc = result?.debug?.frontNecklineStartRC;
+    const frontArmholeMarkerRc = result?.debug?.armholeStartRow;
+    const armholeMarkerDuringNeckline =
+      typeof frontNeckStartRc === "number" &&
+      typeof frontArmholeMarkerRc === "number" &&
+      frontNeckStartRc < frontArmholeMarkerRc
+        ? frontArmholeMarkerRc
+        : undefined;
     const frontChartTableOptions = dropShoulderFrontNeckChartTableOptions(
       frontActiveSideRcStart,
       result.frontNeckShoulderShapingChart,
+      armholeMarkerDuringNeckline,
     );
     const frontChartTableHost = mount.querySelector("#sg-neck-shoulder-chart-table-front");
     if (frontChartTableHost && result.frontNeckShoulderChartUsesLiveRows) {
@@ -4094,7 +4137,674 @@ table {
     syncSleevelessPatternInpageNav();
   }
 
+  const SET_IN_SLEEVE_DIAGRAM_STS_ROWS_ALT = "Set-in sleeve stitches and rows";
+  const SET_IN_SLEEVE_DIAGRAM_NOTATION_ALT = "Set-in sleeve shaping notation";
+
+  function setInSleeveDiagramAltForMode(mode) {
+    return mode === "shaping-notation"
+      ? SET_IN_SLEEVE_DIAGRAM_NOTATION_ALT
+      : SET_IN_SLEEVE_DIAGRAM_STS_ROWS_ALT;
+  }
+
+  function updateSetInSleeveDiagramModeUi(root, mode) {
+    if (!root) return;
+    const sleeveSection = root.querySelector("#sg-sleeve");
+    if (!sleeveSection) return;
+    sleeveSection.querySelectorAll("[data-sleeveless-sleeve-diagram-mode-btn]").forEach((btn) => {
+      if (!(btn instanceof HTMLButtonElement)) return;
+      const btnMode = btn.getAttribute("data-sleeveless-sleeve-diagram-mode-btn");
+      const active = btnMode === mode;
+      btn.classList.toggle("is-active", active);
+      btn.classList.toggle("is-selected", active);
+      btn.setAttribute("aria-selected", active ? "true" : "false");
+      btn.tabIndex = active ? 0 : -1;
+    });
+    syncGarmentDiagramTabSelection(sleeveSection, mode);
+    const trigger = sleeveSection.querySelector("[data-sleeveless-diagram-trigger]");
+    if (trigger instanceof HTMLElement) {
+      trigger.setAttribute("aria-label", `Open larger diagram: ${setInSleeveDiagramAltForMode(mode)}`);
+    }
+  }
+
+  function hydrateSetInSleeveDiagram(host, mode, result, hydrateGeneration) {
+    if (!(host instanceof HTMLElement)) return;
+    const hydrateGen =
+      hydrateGeneration === undefined || hydrateGeneration === null ? null : String(hydrateGeneration);
+    if (hydrateGen) host.dataset.sleevelessHydrateGen = hydrateGen;
+    const finished = result?.sleeveFinishedInches;
+    const diagramInput = {
+      sleevePiece: result?.sleevePiece,
+      sleeveCap: result?.sleeveCap,
+      unit: setInSleeveDiagramHydrateContext?.unit === "cm" ? "cm" : "in",
+      stitchesPerInch: result?.debug?.stitchesPerInch,
+      wristInches: finished?.wristInches,
+      cuffDepthInches: finished?.cuffDepthInches,
+      sleeveLengthInches: finished?.sleeveLengthInches,
+    };
+    const svg =
+      mode === "shaping-notation"
+        ? tryBuildSetInSleeveShapingNotationSvg(diagramInput)
+        : tryBuildSetInSleeveStitchesRowsSvg(diagramInput);
+    const alt = setInSleeveDiagramAltForMode(mode);
+    if (svg && mountDropShoulderStsRowsSvgMarkup(host, svg, hydrateGen, alt)) return;
+    if (hydrateGen && host.dataset.sleevelessHydrateGen !== hydrateGen) return;
+    host.innerHTML = '<p class="sleeveless-pattern-boot-msg">Diagram unavailable.</p>';
+  }
+
+  function bindSetInSleeveDiagramMode(root) {
+    if (!root || root.dataset.setInSleeveDiagramModeBound === "true") return;
+    root.dataset.setInSleeveDiagramModeBound = "true";
+    root.addEventListener("click", (e) => {
+      const target = e.target;
+      if (!(target instanceof Element)) return;
+      const btn = target.closest("[data-sleeveless-sleeve-diagram-mode-btn]");
+      if (!(btn instanceof HTMLButtonElement)) return;
+      const mode = btn.getAttribute("data-sleeveless-sleeve-diagram-mode-btn");
+      if (mode !== "sts-rows" && mode !== "shaping-notation") return;
+      const sleeveHost = root.querySelector(
+        `[data-sleeveless-sleeve-diagram][data-sleeveless-sleeve-diagram-mode="${mode}"]`,
+      );
+      if (!(sleeveHost instanceof HTMLElement)) return;
+      const ctx = setInSleeveDiagramHydrateContext;
+      if (!ctx || ctx.hydrateGeneration !== sleevelessRenderMountSeq) return;
+      updateSetInSleeveDiagramModeUi(root, mode);
+      void hydrateSetInSleeveDiagram(sleeveHost, mode, ctx.result, sleevelessRenderMountSeq);
+    });
+  }
+
+  function centerSeamHalfKey(title) {
+    const match = /^(LEFT|RIGHT) (BACK|FRONT)$/.exec(String(title || "").trim());
+    if (!match) return "";
+    return `${match[1].toLowerCase()}-${match[2].toLowerCase()}`;
+  }
+
+  function wrapCenterSeamHalfLayouts(
+    rows,
+    pieceSectionId,
+    chartTableMountId,
+    patternIntroSentence,
+    neckChartStartRow,
+  ) {
+    const chunks = [];
+    let current = null;
+    for (const row of Array.isArray(rows) ? rows : []) {
+      const key = row && row.kind === "section" ? centerSeamHalfKey(row.title) : "";
+      if (key) {
+        if (current) chunks.push(current);
+        current = { key, title: row.title, rows: [row] };
+      } else if (current) {
+        current.rows.push(row);
+      }
+    }
+    if (current) chunks.push(current);
+    return chunks
+      .map((chunk) => {
+        const rendered = renderSleevelessDisplayHtml(
+          chunk.rows,
+          chartTableMountId,
+          pieceSectionId,
+          patternIntroSentence,
+          neckChartStartRow,
+          { omitPieceBanner: true },
+        );
+        const piece = chunk.key.endsWith("front") ? "front" : "back";
+        return wrapSleevelessPieceSplit(rendered.splitInner, "", chunk.title, rendered.postSplit, {
+          centerSeamDiagramKey: chunk.key,
+          enableVisualWorkspace: true,
+          ...(piece === "back"
+            ? { backDiagramModeToggle: true }
+            : { frontDiagramModeToggle: true }),
+          shapingSrc: "",
+          shapingAlt:
+            piece === "back"
+              ? "Set-in sleeve back shaping notation"
+              : "Set-in sleeve front shaping notation",
+        });
+      })
+      .join("");
+  }
+
+  function centerSeamHalfCounts(seams, key) {
+    if (key === "left-back") return { hem: seams.backHem, bust: seams.backBust, after: seams.backAfter };
+    if (key === "right-back") {
+      return { hem: seams.backRightHem, bust: seams.backRightBust, after: seams.backRightAfter };
+    }
+    if (key === "left-front") return { hem: seams.frontHem, bust: seams.frontBust, after: seams.frontAfter };
+    if (key === "right-front") {
+      return { hem: seams.frontRightHem, bust: seams.frontRightBust, after: seams.frontRightAfter };
+    }
+    return null;
+  }
+
+  async function hydrateCenterSeamHalfDiagrams(mount, result, unit, diagramPatternData, renderSeq) {
+    const seams = result?.centerSeams;
+    if (!seams?.applied || !mount) return;
+    const hosts = mount.querySelectorAll("[data-center-seam-diagram]");
+    if (!hosts.length) return;
+    const fit = diagramPatternData.fit && typeof diagramPatternData.fit === "object" ? diagramPatternData.fit : {};
+    const measurements =
+      fit.selectedMeasurements && typeof fit.selectedMeasurements === "object" ? fit.selectedMeasurements : {};
+    const backDepth = measurements.back_neck_depth ?? measurements.backNeckDepth;
+    const backPatternData = {
+      ...diagramPatternData,
+      style: {
+        ...(diagramPatternData.style && typeof diagramPatternData.style === "object"
+          ? diagramPatternData.style
+          : {}),
+        garmentStyle: "cardigan",
+        frontStyle: "open",
+        neckline: "round",
+      },
+      fit: {
+        ...fit,
+        selectedMeasurements: {
+          ...measurements,
+          ...(backDepth !== undefined ? { front_neck_depth: backDepth, frontNeckDepth: backDepth } : {}),
+        },
+      },
+    };
+    const pieces = result.centerSeamPieces;
+    for (const host of hosts) {
+      if (!(host instanceof HTMLElement)) continue;
+      const key = host.dataset.centerSeamDiagram || "";
+      const counts = centerSeamHalfCounts(seams, key);
+      if (!counts?.hem && !pieces) continue;
+      const piece = key.endsWith("front") ? "front" : "back";
+      const side = key.startsWith("right") ? "right" : "left";
+      const pieceResult =
+        pieces && key === "left-back"
+          ? pieces.leftBack
+          : pieces && key === "right-back"
+            ? pieces.rightBack
+            : pieces && key === "left-front"
+              ? pieces.leftFront
+              : pieces && key === "right-front"
+                ? pieces.rightFront
+                : null;
+      const diagramResult = pieceResult
+        ? pieceResult
+        : {
+            ...result,
+            debug: {
+              ...result.debug,
+              cardiganHalfLeftCastOnSts: counts.hem,
+              cardiganHalfLeftBustBodySts: counts.bust,
+              cardiganHalfLeftStitchesAfterArmhole: counts.after,
+              cardiganFrontPostArmholeSts: counts.after,
+            },
+          };
+      const patternData =
+        piece === "back"
+          ? pieces?.backPatternData || backPatternData
+          : pieces?.frontPatternData || diagramPatternData;
+      const mode =
+        host.dataset.sleevelessBackDiagramMode === "shaping-notation" ||
+        host.dataset.sleevelessFrontDiagramMode === "shaping-notation"
+          ? "shaping-notation"
+          : "sts-rows";
+      await hydrateSleevelessFrontDiagram(host, mode, diagramResult, unit, patternData, renderSeq, {
+        centerSeamLabel: {
+          pieceLabel: `${side.toUpperCase()} ${piece.toUpperCase()}`,
+          centerEdge: side === "left" ? "right" : "left",
+        },
+      });
+    }
+  }
+
+  async function renderSetInSleeveMount(patternMerged, result, unit, generatorPatternData) {
+    const mount = document.querySelector("[data-sleeveless-mount]");
+    if (!mount) return;
+    if (tryExpressNeedleFailSafeBlock(result, patternMerged, generatorPatternData)) return;
+
+    const renderSeq = ++sleevelessRenderMountSeq;
+    const patternIntroSentence = buildPatternIntroSentence(patternMerged, generatorPatternData);
+    let diagramPatternData = buildSleevelessGarmentDiagramPatternData(
+      patternMerged,
+      generatorPatternData,
+    );
+    if (result.centerSeams?.applied && result.centerSeams.splitFront) {
+      const style =
+        diagramPatternData.style && typeof diagramPatternData.style === "object"
+          ? diagramPatternData.style
+          : {};
+      diagramPatternData = {
+        ...diagramPatternData,
+        style: { ...style, garmentStyle: "cardigan", frontStyle: "open" },
+      };
+    }
+    const centerSeamApplied = result.centerSeams?.applied === true;
+    const backNotationSupported = centerSeamApplied
+      ? false
+      : isBackJapaneseNotationSupported(diagramPatternData, result);
+    const frontNotationSupported = isFrontJapaneseNotationSupported(diagramPatternData, result);
+    const frontShapingMapData = buildSleevelessRoundNeckShapingMapData(
+      result?.frontNeckShoulderTimeline,
+      { firstArmholeRc: result?.debug?.armholeStartRow },
+    );
+    const frontIsRoundNeck = !!frontShapingMapData;
+    const setInFrontContinuousGarmentRc =
+      (isSleevelessVNeckChoice(patternMerged) || isSleevelessVNeckChoice(generatorPatternData)) &&
+      resolveFrontVNeckRowCounterDisplayPolicy(result?.debug?.frontArmholeNecklineOverlap) ===
+        "continuous-garment-rc";
+    const setInBackCounterNote = setInNecklineChartCounterNote({
+      necklineStartLocalRc: result?.debug?.backNecklineStartLocalRC,
+    });
+    const setInFrontCounterNote = setInNecklineChartCounterNote({
+      necklineStartLocalRc: result?.debug?.frontNecklineStartLocalRC,
+      continuousGarmentRc: setInFrontContinuousGarmentRc,
+    });
+    const frontShapingMapNote =
+      "The shoulder is at the top of this map. Neckline steps continue down to the center. The checklist uses the same row numbers, starting at the center neckline and working upward.";
+    const backShapingMapBuilt = centerSeamApplied
+      ? null
+      : buildSleevelessRoundNeckBackShapingMapData(
+      result?.backNeckShoulderTimeline,
+      {
+        firstArmholeRc: result?.debug?.armholeStartRow,
+        patternData: diagramPatternData,
+      },
+    );
+    const backShoulderStart = result.neckShoulderShapingChart
+      ? activeShoulderStartingStitchCount(result.neckShoulderShapingChart, "right")
+      : 0;
+    const backShapingMapData =
+      backShapingMapBuilt && backShoulderStart > 0
+        ? {
+            ...backShapingMapBuilt,
+            startingSpan: {
+              stitches: backShoulderStart,
+              label: `Start with ${backShoulderStart} sts`,
+            },
+          }
+        : backShapingMapBuilt;
+    const frontVNeckWrittenPath = sleevelessFrontVNeckWrittenPathPresentation(
+      result?.debug?.frontArmholeNecklineOverlap,
+    );
+    const frontDiagramResolution = resolveSleevelessFrontDiagram(diagramPatternData, {
+      devForceCardiganHalfLeft: false,
+    });
+    const frontCardiganHalfSide =
+      isSleevelessCardiganHalfFrontDiagramType(frontDiagramResolution.diagramType) &&
+      frontDiagramResolution.diagramType !== "cardiganHalfFrontV" &&
+      frontDiagramResolution.frontPieceType === "leftFront"
+        ? "left"
+        : isSleevelessCardiganHalfFrontDiagramType(frontDiagramResolution.diagramType) &&
+            frontDiagramResolution.frontPieceType === "rightFront"
+          ? "right"
+          : undefined;
+    const renderPiece = (rows, pieceId, chartTableMountId, neckChartStartRow) =>
+      renderSleevelessDisplayHtml(
+        rows ?? [],
+        chartTableMountId ?? "",
+        pieceId,
+        patternIntroSentence,
+        neckChartStartRow,
+        { omitPieceBanner: true },
+      );
+    const back = renderSleevelessDisplayHtml(
+      result.displayRows,
+      "sg-neck-shoulder-chart-table-back",
+      "back",
+      patternIntroSentence,
+      result?.neckShoulderShapingChart?.rows?.[0]?.row,
+      {
+        omitPieceBanner: true,
+        visualGuides: backShapingMapData
+          ? {
+              enabled: true,
+              piece: "back",
+              notationSupported: false,
+              construction: "sleeveless",
+              patternData: diagramPatternData,
+              shapingMapData: backShapingMapData,
+              counterNote: setInBackCounterNote,
+            }
+          : undefined,
+      },
+    );
+    const front = renderSleevelessDisplayHtml(
+      result.frontDisplayRows ?? [],
+      "sg-neck-shoulder-chart-table-front",
+      "front",
+      patternIntroSentence,
+      result?.frontNeckShoulderShapingChart?.rows?.[0]?.row,
+      {
+        omitPieceBanner: true,
+        visualGuides: frontShapingMapData
+          ? {
+              enabled: true,
+              piece: "front",
+              notationSupported: false,
+              construction: "sleeveless",
+              patternData: diagramPatternData,
+              shapingMapData: frontShapingMapData,
+              shapingMapNote: frontShapingMapNote,
+              counterNote: setInFrontCounterNote,
+              frontRoundNeckLayout: frontIsRoundNeck,
+              checklistBeforeVisualGuides:
+                result?.debug?.frontVNeckShapingTimingCase != null ||
+                frontVNeckWrittenPath.visualGuidesAfterChecklist,
+            }
+          : undefined,
+      },
+    );
+    const sleeve = renderPiece(result.sleeveDisplayRows, "sleeve", "", undefined);
+    const backWrapped = centerSeamApplied
+      ? wrapCenterSeamHalfLayouts(
+          result.displayRows,
+          "back",
+          "sg-neck-shoulder-chart-table-back",
+          patternIntroSentence,
+          result?.neckShoulderShapingChart?.rows?.[0]?.row,
+        )
+      : wrapSleevelessPieceSplit(
+          back.splitInner,
+          resolveSleevelessBackDiagramSrc("sts-rows", diagramPatternData),
+          "Set-in sleeve back stitches and rows",
+          back.postSplit,
+          backNotationSupported
+            ? {
+                backDiagramModeToggle: true,
+                enableVisualWorkspace: true,
+                shapingSrc: resolveSleevelessBackDiagramSrc("shaping-notation", diagramPatternData),
+                shapingAlt: "Set-in sleeve back shaping notation",
+              }
+            : undefined,
+        );
+    const frontWrapped =
+      centerSeamApplied && result.centerSeams?.splitFront
+        ? wrapCenterSeamHalfLayouts(
+            result.frontDisplayRows ?? [],
+            "front",
+            "sg-neck-shoulder-chart-table-front",
+            patternIntroSentence,
+            result?.frontNeckShoulderShapingChart?.rows?.[0]?.row,
+          )
+        : wrapSleevelessPieceSplit(
+            front.splitInner,
+            frontNotationSupported
+              ? resolveSleevelessFrontDiagramSrc("sts-rows", diagramPatternData)
+              : frontDiagramResolution.src,
+            "Set-in sleeve front stitches and rows",
+            front.postSplit,
+            frontNotationSupported
+              ? {
+                  frontDiagramModeToggle: true,
+                  enableVisualWorkspace: true,
+                  shapingSrc: resolveSleevelessFrontDiagramSrc("shaping-notation", diagramPatternData),
+                  shapingAlt: "Set-in sleeve front shaping notation",
+                  cardiganHalfSide: frontCardiganHalfSide,
+                }
+              : frontCardiganHalfSide
+                ? { cardiganHalfSide: frontCardiganHalfSide }
+                : undefined,
+          );
+    const sleeveWrapped = wrapSleevelessPieceSplit(
+      sleeve.splitInner,
+      "/images/patterns/set-in-sleeve-diagram.svg",
+      SET_IN_SLEEVE_DIAGRAM_STS_ROWS_ALT,
+      sleeve.postSplit,
+      {
+        sleeveDiagramModeToggle: true,
+        enableVisualWorkspace: true,
+        shapingSrc: "/images/patterns/set-in-sleeve-notation.svg",
+        shapingAlt: SET_IN_SLEEVE_DIAGRAM_NOTATION_ALT,
+      },
+    );
+    mount.innerHTML =
+      wrapPatternSection("sg-back", centerSeamApplied ? "BACK HALVES" : "BACK", backWrapped, {
+        defaultCollapsed: false,
+        sectionClassName: "pattern-section--garment-piece",
+      }) +
+      wrapPatternSection("sg-front", result.centerSeams?.splitFront ? "FRONT HALVES" : "FRONT", frontWrapped, {
+        defaultCollapsed: false,
+        sectionClassName: "pattern-section--garment-piece",
+      }) +
+      wrapPatternSection("sg-sleeve", "SLEEVES", sleeveWrapped, {
+        defaultCollapsed: false,
+        sectionClassName: "pattern-section--garment-piece",
+      }) +
+      wrapPatternSection("sg-finishing", "Finishing", buildFinishingHtml(patternMerged, result.debug), {
+        defaultCollapsed: true,
+      });
+
+    sleevelessBackDiagramHydrateContext = {
+      result,
+      unit,
+      diagramPatternData,
+      hydrateGeneration: renderSeq,
+    };
+    sleevelessFrontDiagramHydrateContext = frontNotationSupported
+      ? {
+          result,
+          unit,
+          diagramPatternData,
+          hydrateGeneration: renderSeq,
+        }
+      : null;
+    setInSleeveDiagramHydrateContext = {
+      result,
+      unit,
+      hydrateGeneration: renderSeq,
+    };
+
+    await hydrateSleevelessDiagrams(mount, result, unit, diagramPatternData, {
+      frontResolution: frontDiagramResolution,
+      hydrateGeneration: renderSeq,
+    });
+    if (renderSeq !== sleevelessRenderMountSeq) return;
+    mount.querySelectorAll("[data-sleeveless-sleeve-diagram]").forEach((host) => {
+      if (!(host instanceof HTMLElement)) return;
+      const mode =
+        host.dataset.sleevelessSleeveDiagramMode === "shaping-notation" ? "shaping-notation" : "sts-rows";
+      hydrateSetInSleeveDiagram(host, mode, result, renderSeq);
+    });
+    if (centerSeamApplied) {
+      await hydrateCenterSeamHalfDiagrams(mount, result, unit, diagramPatternData, renderSeq);
+    }
+
+    hydrateGlossaryTooltipPlaceholders(mount);
+    ensureSleevelessDiagramModal();
+    bindSleevelessDiagramZoom(mount);
+    bindSleevelessBackDiagramMode(mount);
+    bindSleevelessFrontDiagramMode(mount);
+    bindSetInSleeveDiagramMode(mount);
+    initSleevelessPatternDiagramTabs(mount);
+    initPatternDiagramTabs(mount);
+    bindNecklineNotationPreview(mount);
+    bindShapingMapEnlarge(mount);
+    bindPatternNotationEnlarge(mount);
+    ensureSleevelessVideoModal();
+    const videoHelpRoot = document.getElementById("sleeveless-pattern-tips-scope") || mount;
+    bindSleevelessVideoHelp(videoHelpRoot);
+
+    const backArmholeLocalChartStartRc = Number.isFinite(result?.debug?.backNecklineStartLocalRC)
+      ? Math.max(0, Math.floor(result.debug.backNecklineStartLocalRC))
+      : 0;
+    const backChecklistOptions = { includeCenterNecklineSetupRow: true };
+    const backActiveSideRcStart = armholeLocalRcActiveShoulderChecklistStart(
+      result.neckShoulderShapingChart,
+      result?.debug?.armholeStartRow,
+      backChecklistOptions,
+    );
+    const backChecklistTableOptions = centerSeamApplied
+      ? {
+          activeSideOnly: true,
+          activeSideRcStart: backActiveSideRcStart,
+          includeCenterNecklineSetupRow: false,
+          hideCenterNecklineSetupRow: true,
+          tableHeading: "Left back neckline and shoulder",
+          collapsibleDefaultOpen: false,
+          resetRowCounterForSecondShoulder: false,
+          finishHeldNecklineAfterSecondShoulder: false,
+          omitOppositePieceNote: true,
+          shoulderStartingSetup: true,
+          counterNote: setInBackCounterNote,
+        }
+      : {
+          activeSideOnly: true,
+          activeSideRcStart: backActiveSideRcStart,
+          includeCenterNecklineSetupRow: true,
+          hideCenterNecklineSetupRow: true,
+          tableHeading: "First Shoulder Checklist",
+          collapsibleDefaultOpen: false,
+          resetRowCounterForSecondShoulder: true,
+          shoulderStartingSetup: true,
+          counterNote: setInBackCounterNote,
+          finishHeldNecklineAfterSecondShoulder:
+            result?.debug?.backNeckRoundNecklineStrategy === "shallow-round",
+        };
+    const backChartStartLabel = `RC:${String(backArmholeLocalChartStartRc).padStart(3, "0")}`;
+    const setInFrontIsVNeck =
+      isSleevelessVNeckChoice(patternMerged) || isSleevelessVNeckChoice(generatorPatternData);
+    const setInBackNeckHelpCard = setInBackNecklineMachineHelpCardHtml();
+    const setInFrontNeckHelpCard = setInFrontNecklineMachineHelpCardHtml(setInFrontIsVNeck);
+    const taggedNeckCharts = mount.querySelectorAll("[data-set-in-neck-chart]");
+    const usePieceNeckCharts = taggedNeckCharts.length > 0 && result.centerSeamPieces;
+    if (usePieceNeckCharts) {
+      taggedNeckCharts.forEach((host) => {
+        const key = host.getAttribute("data-set-in-neck-chart") || "";
+        if (!isSetInCenterSeamChartPiece(key)) return;
+        const source =
+          key === "left-back"
+            ? result.centerSeamPieces.leftBack
+            : key === "right-back"
+              ? result.centerSeamPieces.rightBack
+              : key === "left-front"
+                ? result.centerSeamPieces.leftFront
+                : result.centerSeamPieces.rightFront;
+        const chart = source?.frontNeckShoulderShapingChart;
+        if (!source || !chart) return;
+        host.innerHTML = renderSetInCenterSeamNeckChartHtml({
+          piece: key,
+          chart,
+          armholeStartRow: source.debug?.armholeStartRow,
+          helpCardHtml: key.endsWith("back") ? setInBackNeckHelpCard : setInFrontNeckHelpCard,
+        });
+      });
+    }
+    const backChartTableHost = mount.querySelector("#sg-neck-shoulder-chart-table-back");
+    if (!usePieceNeckCharts && backChartTableHost && result.neckShoulderShapingChart) {
+      backChartTableHost.innerHTML = renderNeckShoulderShapingChartTableOnlyHtml(
+        result.neckShoulderShapingChart,
+        "ns-shaping-chart-back",
+        neckShoulderChartHelpRowHtml(
+          backChartStartLabel,
+          result.neckShoulderShapingChart,
+          "back",
+          false,
+          true,
+          true,
+          setInBackNeckHelpCard,
+        ),
+        backChecklistTableOptions,
+      );
+    }
+    const frontUsesShoulderTabs = isSleevelessPulloverVNeckFrontChart(
+      result.frontNeckShoulderShapingChart,
+    );
+    const frontSecondSideLabel = frontUsesShoulderTabs ? "side" : "shoulder";
+    const frontSecondShoulderMapHtml = frontShapingMapData
+      ? `<div class="shaping-map shaping-map--second-shoulder">
+      <p class="shaping-map__note">Second ${frontSecondSideLabel}: same shaping schedule, mirror-image orientation (worked in the opposite carriage direction).</p>
+      <div class="shaping-map__scroll">${renderShapingMapSvg(frontShapingMapData, { mirror: false })}</div>
+      <div class="ns-visual-guides__actions no-print">
+        <button type="button" class="ns-visual-guides__enlarge" data-shaping-map-enlarge aria-label="Enlarge second ${frontSecondSideLabel} shaping map"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Enlarge</button>
+      </div>
+    </div>`
+      : "";
+    const frontHelpCardHtml = setInFrontNeckHelpCard;
+    const frontWrittenIntroHtml = renderSleevelessPatternTabFrontWrittenIntroHtml(
+      result,
+      frontHelpCardHtml,
+    );
+    const frontChartTableHost = mount.querySelector("#sg-neck-shoulder-chart-table-front");
+    if (!usePieceNeckCharts && frontChartTableHost && result.frontNeckShoulderShapingChart) {
+      frontChartTableHost.innerHTML = renderSleevelessPatternTabFrontChartTableHtml(result, {
+        relocateIntro: frontIsRoundNeck && !result.centerSeams?.splitFront,
+        introSuffix: frontHelpCardHtml,
+        secondShoulderExtraHtml: result.centerSeams?.splitFront ? "" : frontSecondShoulderMapHtml,
+        counterNote: setInFrontCounterNote,
+        resetRowCounterForSecondShoulder: !result.centerSeams?.splitFront,
+        finishHeldNecklineAfterSecondShoulder:
+          !result.centerSeams?.splitFront &&
+          frontIsRoundNeck &&
+          Number(result?.debug?.frontCenterNeckBindOffStitches) > 0,
+        omitOppositePieceNote: result.centerSeams?.splitFront === true,
+      });
+    }
+    if (frontIsRoundNeck && !usePieceNeckCharts) {
+      const frontWrittenIntroHost = mount.querySelector("#sg-front-ns-written-intro");
+      if (frontWrittenIntroHost instanceof HTMLElement) {
+        const frontCarriageTip = renderCarriagePositionPatternTipHtml({ activeSideOnly: true });
+        frontWrittenIntroHost.innerHTML = `${frontWrittenIntroHtml}${
+          frontCarriageTip ? `\n${frontCarriageTip}` : ""
+        }`;
+      }
+    }
+    window.kbmNeckShoulderChartPrintContext = {
+      back: {
+        chart: result.neckShoulderShapingChart,
+        idPrefix: "ns-shaping-chart-back",
+        introHtml: neckShoulderChartHelpRowHtml(
+          backChartStartLabel,
+          result.neckShoulderShapingChart,
+          "back",
+          false,
+          true,
+          true,
+          setInBackNeckHelpCard,
+        ),
+        options: backChecklistTableOptions,
+      },
+      front: {
+        chart: result.frontNeckShoulderShapingChart,
+        idPrefix: "ns-shaping-chart-front",
+        introHtml: frontWrittenIntroHtml,
+        options: sleevelessPatternTabFrontChartTableOptions(result, {
+          relocateIntro: frontIsRoundNeck && !result.centerSeams?.splitFront,
+          secondShoulderExtraHtml: result.centerSeams?.splitFront ? "" : frontSecondShoulderMapHtml,
+          counterNote: setInFrontCounterNote,
+          resetRowCounterForSecondShoulder: !result.centerSeams?.splitFront,
+          finishHeldNecklineAfterSecondShoulder:
+            !result.centerSeams?.splitFront &&
+            frontIsRoundNeck &&
+            Number(result?.debug?.frontCenterNeckBindOffStitches) > 0,
+        }),
+      },
+    };
+    hydrateGlossaryTooltipPlaceholders(mount);
+    mountNecklineChartPrintInHeader(
+      "neckline-shoulder-chart-print-area",
+      "neckline-shoulder-chart-print-btn",
+    );
+    mountNecklineChartPrintInHeader(
+      "front-neckline-shoulder-chart-print-area",
+      "front-neckline-shoulder-chart-print-btn",
+    );
+    setupNecklineChartPrint(
+      "neckline-shoulder-chart-print-btn",
+      "neckline-shoulder-chart-print-area",
+      "Back Neckline / Shoulder Shaping Chart",
+    );
+    setupNecklineChartPrint(
+      "front-neckline-shoulder-chart-print-btn",
+      "front-neckline-shoulder-chart-print-area",
+      "Front Neckline / Shoulder Shaping Chart",
+    );
+    bindSecondShoulderChecklistToggles(mount);
+    bindNeckShoulderShoulderTabs(mount);
+    initChartProgressTracking({ patternId: getCurrentPattern().id, root: mount });
+    applyPatternSectionCollapseState(mount);
+    bindPatternSectionCollapsePersistence(mount);
+    syncSleevelessPatternInpageNav();
+  }
+
   async function renderMount(patternMerged, result, unit, generatorPatternData, dropShoulderSleeveDirection) {
+    if (result && result.isSetInSleeve) {
+      await renderSetInSleeveMount(patternMerged, result, unit, generatorPatternData);
+      return;
+    }
     if (result && result.isDropShoulder) {
       await renderDropShoulderMount(
         patternMerged,
@@ -4483,9 +5193,14 @@ table {
     try {
       const pattern = getCurrentPattern();
       const dropShoulder = isActiveDropShoulderConstruction();
+      const setInSleeve = isActiveSetInSleeveConstruction();
       const project = {
         pattern,
-        customOverrides: dropShoulder ? withDropShoulderConstructionFamily({}) : {},
+        customOverrides: setInSleeve
+          ? withSetInSleeveConstructionFamily({})
+          : dropShoulder
+            ? withDropShoulderConstructionFamily({})
+            : {},
       };
       return getSavedPatternNeedleAdjustHref(
         readActiveCustomPatternProjectId(),
@@ -4495,6 +5210,36 @@ table {
     } catch {
       return null;
     }
+  }
+
+  function renderSetInNeedleCapacityStop(capacity) {
+    const mount = document.querySelector("[data-sleeveless-mount]");
+    const adjustHref = resolveExpressNeedleAdjustHref() || "/patterns/set-in-sleeve/builder";
+    if (mount) {
+      mount.innerHTML = buildSetInSleeveNeedleCapacityHtml(capacity, adjustHref);
+      const button = mount.querySelector("[data-set-in-center-seams='continue']");
+      if (button instanceof HTMLButtonElement) {
+        button.addEventListener("click", () => {
+          saveCurrentPattern({ style: { centerSeams: true } });
+          savePatternData("style", { centerSeams: true });
+          if (typeof window.kbmInvalidateSleevelessPatternRender === "function") {
+            window.kbmInvalidateSleevelessPatternRender();
+          }
+          if (typeof window.kbmRefreshSleevelessPattern === "function") {
+            window.kbmRefreshSleevelessPattern();
+          }
+        });
+      }
+    }
+    if (resultsVisibilityConfig.actionBarSelector) {
+      const actionBar = document.querySelector(resultsVisibilityConfig.actionBarSelector);
+      if (actionBar instanceof HTMLElement) actionBar.style.display = "none";
+    }
+    if (resultsVisibilityConfig.printFooterSelector) {
+      const printFooter = document.querySelector(resultsVisibilityConfig.printFooterSelector);
+      if (printFooter instanceof HTMLElement) printFooter.style.display = "none";
+    }
+    syncSleevelessPatternInpageNav();
   }
 
   function renderExpressNeedleHardStop(needleCheck) {
@@ -4569,7 +5314,15 @@ table {
       updateSleevelessPrintBasicsSummarySlot(patternMerged, patternData, false);
       if (resultsEl) resultsEl.style.display = "none";
       const mount = document.querySelector("[data-sleeveless-mount]");
-      if (mount) mount.innerHTML = "";
+      const bootMsg = mount?.querySelector(":scope > .sleeveless-pattern-boot-msg");
+      if (bootMsg) {
+        const labels = validation.missingItems.map((item) => item.label).filter(Boolean);
+        bootMsg.textContent = labels.length
+          ? `${labels.join(". ")}.`
+          : "Pattern data is incomplete.";
+      } else if (mount) {
+        mount.innerHTML = "";
+      }
       syncSleevelessPatternInpageNav();
       setPatternTabsReadiness(tabsRoot, false);
       clearGarmentPatternYarnAction();
@@ -4581,22 +5334,32 @@ table {
     let effectivePatternMerged = patternMerged;
 
     try {
-      genInput = buildGeneratorPatternData(effectivePatternMerged);
-      const patternId = String(getCurrentPattern().id || "").trim();
-      const dropShoulderSleeveDirection = readDropShoulderSleeveConstruction(patternId);
-      result = isDropShoulderGeneratorInput(genInput)
-        ? generateDropShoulderPattern(genInput, { sleeveDirection: dropShoulderSleeveDirection })
-        : generateSleevelessBackPattern(genInput);
+      if (isSetInSleeveTesterSampleActive()) {
+        genInput = buildSetInSleeveTesterSampleGeneratorInput();
+        result = generateSetInSleevePattern(genInput);
+      } else {
+        genInput = buildGeneratorPatternData(effectivePatternMerged);
+        const patternId = String(getCurrentPattern().id || "").trim();
+        const dropShoulderSleeveDirection = readDropShoulderSleeveConstruction(patternId);
+        result = isSetInSleeveGeneratorInput(genInput)
+          ? generateSetInSleevePattern(genInput)
+          : isDropShoulderGeneratorInput(genInput)
+            ? generateDropShoulderPattern(genInput, { sleeveDirection: dropShoulderSleeveDirection })
+            : generateSleevelessBackPattern(genInput);
+      }
     } catch (err) {
+      if (isSetInSleeveTesterSampleActive()) throw err;
       if (!allowSavedDraftFallback) throw err;
       // Fallback: ignore `patternBuilderData` entirely; render from canonical draft only.
       effectivePatternMerged = mergedPatternForDisplayFromSources(getCurrentPattern(), {});
       genInput = buildCustomBuildEffectivePatternInput({ patternBuilderData: {} });
       const patternId = String(getCurrentPattern().id || "").trim();
       const dropShoulderSleeveDirection = readDropShoulderSleeveConstruction(patternId);
-      result = isDropShoulderGeneratorInput(genInput)
-        ? generateDropShoulderPattern(genInput, { sleeveDirection: dropShoulderSleeveDirection })
-        : generateSleevelessBackPattern(genInput);
+      result = isSetInSleeveGeneratorInput(genInput)
+        ? generateSetInSleevePattern(genInput)
+        : isDropShoulderGeneratorInput(genInput)
+          ? generateDropShoulderPattern(genInput, { sleeveDirection: dropShoulderSleeveDirection })
+          : generateSleevelessBackPattern(genInput);
     }
 
     setPatternTabsReadiness(tabsRoot, true);

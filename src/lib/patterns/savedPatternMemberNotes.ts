@@ -7,9 +7,11 @@
 import { readActiveCustomPatternProjectId } from "./customPatternProjectActiveId";
 import { readSockActiveProjectId as readStockingActiveProjectId } from "./christmasStocking/sockSavedProject";
 import { readHatActiveProjectId } from "./hat/hatSavedProject";
+import { readTriangleScarfActiveProjectId } from "./triangleScarf/triangleScarfSavedProject";
 import { pathnameFromHref } from "./savedPatternViewRoute";
 import { readSavedPatternProjectIdFromUrl } from "./savedPatternViewUrl";
 import { readSockActiveProjectId } from "./sock/sockSavedProject";
+import { readMittenActiveProjectId } from "./mitten/mittenSavedProject";
 
 export const MEMBER_NOTES_MAX_LENGTH = 8000;
 
@@ -20,9 +22,11 @@ export type SavedPatternMemberNotesTarget = {
 
 export type SavedPatternMemberNotesActiveIds = {
   hat: string;
+  triangleScarf: string;
   socks: string;
   stocking: string;
   sweater: string;
+  mittens: string;
 };
 
 export type MemberNotesLoadResult =
@@ -39,10 +43,12 @@ export type MemberNotesFeedback = {
   tone: "neutral" | "error" | "saved";
 };
 
-type NotesViewKind = "hat" | "socks" | "stocking" | "sweater";
+type NotesViewKind = "hat" | "triangle-scarf" | "socks" | "stocking" | "sweater" | "mittens";
 
 function notesViewKind(pathname: string): NotesViewKind | null {
   if (/^\/patterns\/hat\/pattern\/?$/.test(pathname)) return "hat";
+  if (/^\/patterns\/mittens\/pattern\/?$/.test(pathname)) return "mittens";
+  if (/^\/patterns\/triangle-scarf\/pattern\/?$/.test(pathname)) return "triangle-scarf";
   if (/^\/patterns\/socks\/pattern\/?$/.test(pathname)) return "socks";
   if (/^\/patterns\/christmas-stocking\/pattern\/?$/.test(pathname)) return "stocking";
   if (
@@ -180,7 +186,11 @@ export function resolveSavedPatternMemberNotesTarget(
   const fallback =
     kind === "hat"
       ? activeIds.hat
-      : kind === "socks"
+      : kind === "triangle-scarf"
+        ? activeIds.triangleScarf
+        : kind === "mittens"
+          ? activeIds.mittens
+        : kind === "socks"
         ? activeIds.socks
         : kind === "stocking"
           ? activeIds.stocking
@@ -196,9 +206,11 @@ export function readSavedPatternMemberNotesTarget(
   if (!href) return null;
   return resolveSavedPatternMemberNotesTarget(href, {
     hat: readHatActiveProjectId(),
+    triangleScarf: readTriangleScarfActiveProjectId(),
     socks: readSockActiveProjectId(),
     stocking: readStockingActiveProjectId(),
     sweater: readActiveCustomPatternProjectId(),
+    mittens: readMittenActiveProjectId(),
   });
 }
 

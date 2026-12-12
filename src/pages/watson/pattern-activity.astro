@@ -13,9 +13,9 @@ const defaultSource =
 
 <WatsonPageShell
   title="Pattern Activity | Watson"
-  description="How many people built each pattern on Production or DEV."
+  description="Read-only pattern generation and save activity for Production or DEV."
   heading="Pattern Activity"
-  intro="How many people built each pattern in the selected date range. Production is the live site. This page only reads events."
+  intro="Who generated and saved patterns. Production is the live member site. This page only reads events."
 >
   <section class="watson__panel" aria-labelledby="pattern-activity-filters-heading">
     <h2 id="pattern-activity-filters-heading" class="watson__panel-title">Filters</h2>
@@ -45,6 +45,12 @@ const defaultSource =
         To
         <input type="date" data-pa-to />
       </label>
+      <label>
+        Pattern
+        <select data-pa-system>
+          <option value="">All patterns</option>
+        </select>
+      </label>
       <label class="pa-check">
         <input type="checkbox" data-pa-include-sue />
         Include Sue’s activity
@@ -57,79 +63,47 @@ const defaultSource =
     </p>
   </section>
 
-  <section class="watson__panel" aria-labelledby="pattern-activity-builds-heading">
-    <h2 id="pattern-activity-builds-heading" class="watson__panel-title">People who built a pattern</h2>
-    <p class="pa-note">
-      People who built counts stored identities with a generation event for that pattern.
-      Someone who only started, opened, saved, edited, or printed is not included.
-      Patterns generated counts every generation event, so a repeat build does not add another person.
-    </p>
-    <p class="pa-note">
-      Signed-in people are account ids. These events do not reliably record a paid membership at the time of the build, so this is not a count of paying members.
-      Hat guest identities are stored guest ids. Each guest id is not assumed to be a different person.
-    </p>
-    <p data-pa-pattern-notice></p>
-    <div class="pa-table-wrap">
-      <table class="watson-table">
-        <thead>
-          <tr>
-            <th scope="col">Pattern</th>
-            <th scope="col">People who built</th>
-            <th scope="col">Patterns generated</th>
-          </tr>
-        </thead>
-        <tbody data-pa-pattern-rows>
-          <tr data-pa-row="hat-guest">
-            <th scope="row">Hat — guest identities</th>
-            <td data-pa-people>—</td>
-            <td data-pa-generated>—</td>
-          </tr>
-          <tr data-pa-row="hat-signed-in">
-            <th scope="row">Hat — signed-in people</th>
-            <td data-pa-people>—</td>
-            <td data-pa-generated>—</td>
-          </tr>
-          <tr data-pa-row="sleeveless">
-            <th scope="row">Sleeveless</th>
-            <td data-pa-people>—</td>
-            <td data-pa-generated>—</td>
-          </tr>
-          <tr data-pa-row="drop-shoulder">
-            <th scope="row">Drop Shoulder</th>
-            <td data-pa-people>—</td>
-            <td data-pa-generated>—</td>
-          </tr>
-          <tr data-pa-row="socks">
-            <th scope="row">Socks</th>
-            <td data-pa-people>—</td>
-            <td data-pa-generated>—</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-    <div data-pa-extra></div>
+  <section class="watson__panel" aria-labelledby="pattern-activity-totals-heading">
+    <h2 id="pattern-activity-totals-heading" class="watson__panel-title">Totals</h2>
+    <dl class="pa-stats">
+      <div><dt>People who generated or saved</dt><dd data-pa-people>—</dd></div>
+      <div><dt>Total generations</dt><dd data-pa-generated>—</dd></div>
+      <div><dt>Distinct saved projects</dt><dd data-pa-saved>—</dd></div>
+      <div><dt>Opens</dt><dd data-pa-opens>—</dd></div>
+      <div><dt>Edits</dt><dd data-pa-edits>—</dd></div>
+      <div><dt>Prints</dt><dd data-pa-prints>—</dd></div>
+    </dl>
+  </section>
+
+  <section class="watson__panel" aria-labelledby="pattern-activity-people-heading">
+    <h2 id="pattern-activity-people-heading" class="watson__panel-title">Members</h2>
+    <div data-pa-people-list></div>
+  </section>
+
+  <section class="watson__panel" aria-labelledby="pattern-activity-anon-heading">
+    <h2 id="pattern-activity-anon-heading" class="watson__panel-title">Anonymous visitors</h2>
+    <p>Visitors without a member account. A captured email is shown when the event stored one. Guest ids are not shown as names.</p>
+    <div data-pa-anon-list></div>
   </section>
 </WatsonPageShell>
 
 <script>
   import type { PatternActivityEvent } from "../../lib/patterns/patternActivityLog";
   import {
-    eventMatchesDateRange,
+    patternActivityEventLabel,
+    patternActivitySystemLabel,
+    patternActivitySystemFilterOptions,
     watsonPatternActivityDateRange,
     patternActivityErrorMessage,
     patternActivityReadyMessage,
-    PATTERN_ACTIVITY_EMPTY_MESSAGE,
     PATTERN_ACTIVITY_ERROR_LIST_MESSAGE,
     PATTERN_ACTIVITY_LOADING_MESSAGE,
     type PatternActivityDatePreset,
     type PatternActivityLoadState,
   } from "../../lib/patterns/patternActivityReport";
   import {
-    buildPatternBuildReport,
-    excludeSuePatternActivity,
-    filterPatternActivityUsageEvents,
-    type PatternBuildReport,
-    type PatternBuildRow,
+    buildWatsonPatternActivityReport,
+    type PatternActivityPersonUsage,
   } from "../../lib/patterns/patternActivityUsage";
 
   const statusEl = document.querySelector("[data-pa-status]");
@@ -150,64 +124,45 @@ const defaultSource =
     return value === "dev" ? "DEV — kin-dev" : "Production — live site";
   }
 
-  function setRow(key: string, people: string, generated: string): void {
-    const row = document.querySelector(`[data-pa-row="${key}"]`);
-    if (!(row instanceof HTMLElement)) return;
-    const peopleCell = row.querySelector("[data-pa-people]");
-    const generatedCell = row.querySelector("[data-pa-generated]");
-    if (peopleCell) peopleCell.textContent = people;
-    if (generatedCell) generatedCell.textContent = generated;
+  function renderNotice(host: Element | null, message: string): void {
+    if (!host) return;
+    host.replaceChildren();
+    const note = document.createElement("p");
+    note.textContent = message;
+    host.appendChild(note);
   }
 
-  function clearNumbers(): void {
-    for (const row of document.querySelectorAll("[data-pa-row]")) {
-      if (!(row instanceof HTMLElement)) continue;
-      const key = row.dataset.paRow;
-      if (!key) continue;
-      setRow(key, "—", "—");
+  function renderPeople(host: Element | null, people: PatternActivityPersonUsage[]): void {
+    if (!host) return;
+    host.replaceChildren();
+    if (people.length === 0) {
+      renderNotice(host, "None in this filter.");
+      return;
     }
-    const extra = document.querySelector("[data-pa-extra]");
-    if (extra) extra.replaceChildren();
-  }
-
-  function renderNotice(message: string): void {
-    const note = document.querySelector("[data-pa-pattern-notice]");
-    if (note) note.textContent = message;
-  }
-
-  function appendExtra(row: PatternBuildRow): void {
-    const host = document.querySelector("[data-pa-extra]");
-    if (!(host instanceof HTMLElement)) return;
-    let table = host.querySelector("table");
-    if (!(table instanceof HTMLTableElement)) {
-      table = document.createElement("table");
-      table.className = "watson-table";
-      const body = document.createElement("tbody");
-      table.appendChild(body);
-      host.appendChild(table);
+    for (const person of people) {
+      const article = document.createElement("article");
+      article.className = "pa-person";
+      const heading = document.createElement("h3");
+      heading.textContent = person.label;
+      article.appendChild(heading);
+      const meta = document.createElement("p");
+      const bits = [
+        person.memberId ? `Member ID ${person.memberId}` : "",
+        person.patterns.length ? `Patterns: ${person.patterns.join(", ")}` : "",
+      ].filter(Boolean);
+      meta.textContent = bits.join(" · ");
+      article.appendChild(meta);
+      const list = document.createElement("ul");
+      for (const action of person.actions) {
+        const item = document.createElement("li");
+        const when = new Date(action.createdAt);
+        const stamp = Number.isNaN(when.getTime()) ? action.createdAt : when.toLocaleString();
+        item.textContent = `${stamp} — ${patternActivityEventLabel(action.eventType)} — ${patternActivitySystemLabel(action.patternSystem)} — ${action.patternTitle || action.patternId || "Pattern"}`;
+        list.appendChild(item);
+      }
+      article.appendChild(list);
+      host.appendChild(article);
     }
-    const body = table.querySelector("tbody");
-    if (!body) return;
-    const tr = document.createElement("tr");
-    const label = document.createElement("th");
-    label.scope = "row";
-    label.textContent = row.label;
-    const people = document.createElement("td");
-    people.textContent = String(row.peopleWhoBuilt);
-    const generated = document.createElement("td");
-    generated.textContent = String(row.patternsGenerated);
-    tr.append(label, people, generated);
-    body.appendChild(tr);
-  }
-
-  function renderReport(report: PatternBuildReport): void {
-    for (const row of report.rows) {
-      setRow(row.key, String(row.peopleWhoBuilt), String(row.patternsGenerated));
-    }
-    const extra = document.querySelector("[data-pa-extra]");
-    if (extra) extra.replaceChildren();
-    if (report.hatIdentityNotEstablished) appendExtra(report.hatIdentityNotEstablished);
-    for (const row of report.otherPatterns) appendExtra(row);
   }
 
   async function loadActivity(): Promise<void> {
@@ -217,8 +172,9 @@ const defaultSource =
       if (el instanceof HTMLElement) el.hidden = selected("[data-pa-date]") !== "custom";
     });
     setStatus(PATTERN_ACTIVITY_LOADING_MESSAGE, "loading");
-    clearNumbers();
-    renderNotice("");
+    clearTotals();
+    document.querySelector("[data-pa-people-list]")?.replaceChildren();
+    document.querySelector("[data-pa-anon-list]")?.replaceChildren();
     const preset = (selected("[data-pa-date]") || "month") as PatternActivityDatePreset;
     const customFrom = selected("[data-pa-from]");
     const customTo = selected("[data-pa-to]");
@@ -230,72 +186,98 @@ const defaultSource =
     const params = new URLSearchParams({ environment });
     if (range.fromIso) params.set("from", range.fromIso);
     if (range.toIso) params.set("to", range.toIso);
-    const events: PatternActivityEvent[] = [];
-    let offset = 0;
-    let total = Number.POSITIVE_INFINITY;
+    let data: { ok?: boolean; events?: PatternActivityEvent[]; error?: string };
     try {
-      while (events.length < total) {
-        const pageParams = new URLSearchParams(params);
-        if (offset > 0) pageParams.set("offset", String(offset));
-        const res = await fetch(`/api/watson/pattern-activity?${pageParams}`, {
-          credentials: "same-origin",
-          headers: { Accept: "application/json" },
-        });
-        const text = await res.text();
-        let data: { ok?: boolean; events?: PatternActivityEvent[]; error?: string; total?: number };
-        try {
-          data = JSON.parse(text) as { ok?: boolean; events?: PatternActivityEvent[]; error?: string; total?: number };
-        } catch {
-          showLoadError(
-            res.ok
-              ? "Pattern activity returned a page instead of data."
-              : `Pattern activity failed (${res.status}). The report did not finish.`,
-          );
-          return;
-        }
-        if (!res.ok || !data.ok || !Array.isArray(data.events)) {
-          showLoadError(data.error || `Could not load pattern activity (${res.status}).`);
-          return;
-        }
-        events.push(...data.events);
-        total = typeof data.total === "number" ? data.total : events.length;
-        if (data.events.length === 0) break;
-        offset += data.events.length;
+      const res = await fetch(`/api/watson/pattern-activity?${params}`, {
+        credentials: "same-origin",
+        headers: { Accept: "application/json" },
+      });
+      const text = await res.text();
+      try {
+        data = JSON.parse(text) as { ok?: boolean; events?: PatternActivityEvent[]; error?: string };
+      } catch {
+        showLoadError(
+          res.ok
+            ? "Pattern activity returned a page instead of data."
+            : `Pattern activity failed (${res.status}). The report did not finish.`,
+        );
+        return;
+      }
+      if (!res.ok || !data.ok || !Array.isArray(data.events)) {
+        showLoadError(data.error || `Could not load pattern activity (${res.status}).`);
+        return;
       }
     } catch {
       showLoadError("Could not load pattern activity. The request did not finish.");
       return;
     }
-    // Include Sue is only changed by its checkbox. Date and environment do not reset it.
+    const system = selected("[data-pa-system]");
+    const options = patternActivitySystemFilterOptions(data.events);
+    const select = document.querySelector("[data-pa-system]");
+    if (select instanceof HTMLSelectElement && select.options.length <= 1) {
+      for (const option of options) {
+        const node = document.createElement("option");
+        node.value = option.value;
+        node.textContent = option.label;
+        select.appendChild(node);
+      }
+      if ([...select.options].some((option) => option.value === system)) select.value = system;
+    }
+    // Include Sue is only changed by its checkbox. Date, pattern, and environment do not reset it.
     const includeSue =
       document.querySelector<HTMLInputElement>("[data-pa-include-sue]")?.checked === true;
-    const ranged = events.filter((event) => eventMatchesDateRange(event, range));
-    const filtered = filterPatternActivityUsageEvents(
-      ranged,
+    const { report } = buildWatsonPatternActivityReport(
+      data.events,
       {
-        datePreset: "all",
-        patternSystem: "",
-        excludeSue: excludeSuePatternActivity(includeSue),
+        datePreset: preset,
+        customFrom,
+        customTo,
+        patternSystem: selected("[data-pa-system]"),
+        includeSue,
       },
       now,
     );
-    const report = buildPatternBuildReport(
-      filtered,
-      { datePreset: "all", patternSystem: "", excludeSue: false },
-      now,
+    const set = (selector: string, value: number) => {
+      const el = document.querySelector(selector);
+      if (el) el.textContent = String(value);
+    };
+    set("[data-pa-people]", report.peopleWhoGeneratedOrSaved);
+    set("[data-pa-generated]", report.totalGenerations);
+    set("[data-pa-saved]", report.distinctSavedProjects);
+    set("[data-pa-opens]", report.opens);
+    set("[data-pa-edits]", report.edits);
+    set("[data-pa-prints]", report.prints);
+    renderPeople(document.querySelector("[data-pa-people-list]"), report.people);
+    renderPeople(document.querySelector("[data-pa-anon-list]"), report.anonymous);
+    const shown = [...report.people, ...report.anonymous].reduce(
+      (sum, person) => sum + person.actions.length,
+      0,
     );
-    renderReport(report);
-    renderNotice(filtered.length === 0 ? PATTERN_ACTIVITY_EMPTY_MESSAGE : "");
     setStatus(
-      patternActivityReadyMessage(filtered.length, environmentLabel(environment)),
-      filtered.length === 0 ? "empty" : "ready",
+      patternActivityReadyMessage(shown, environmentLabel(environment)),
+      shown === 0 ? "empty" : "ready",
     );
   }
 
+  function clearTotals(): void {
+    for (const selector of [
+      "[data-pa-people]",
+      "[data-pa-generated]",
+      "[data-pa-saved]",
+      "[data-pa-opens]",
+      "[data-pa-edits]",
+      "[data-pa-prints]",
+    ]) {
+      const el = document.querySelector(selector);
+      if (el) el.textContent = "—";
+    }
+  }
+
   function showLoadError(detail: string): void {
-    clearNumbers();
-    renderNotice(PATTERN_ACTIVITY_ERROR_LIST_MESSAGE);
+    clearTotals();
     setStatus(patternActivityErrorMessage(detail), "error");
+    renderNotice(document.querySelector("[data-pa-people-list]"), PATTERN_ACTIVITY_ERROR_LIST_MESSAGE);
+    renderNotice(document.querySelector("[data-pa-anon-list]"), PATTERN_ACTIVITY_ERROR_LIST_MESSAGE);
   }
 
   document.querySelector("[data-pa-apply]")?.addEventListener("click", () => {
@@ -330,25 +312,40 @@ const defaultSource =
     align-items: center;
     gap: 0.4rem;
   }
-  .pa-source,
-  .pa-status[data-pa-state="empty"] {
+  .pa-source {
     font-weight: 700;
-  }
-  .pa-note {
-    margin: 0.75rem 0 0;
-    max-width: 46rem;
   }
   .pa-status[data-pa-state="error"] {
     color: #9f1239;
     font-weight: 700;
   }
-  .pa-table-wrap,
-  [data-pa-extra] {
-    overflow-x: auto;
-    margin-top: 0.75rem;
+  .pa-status[data-pa-state="empty"] {
+    font-weight: 700;
   }
-  .pa-table-wrap td,
-  [data-pa-extra] td {
-    text-align: right;
+  .pa-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+    gap: 0.75rem;
+  }
+  .pa-stats div {
+    margin: 0;
+  }
+  .pa-stats dd {
+    margin: 0.15rem 0 0;
+    font-size: 1.4rem;
+    font-weight: 700;
+  }
+  .pa-person {
+    margin: 0 0 1rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid #e5e7eb;
+  }
+  .pa-person h3 {
+    margin: 0 0 0.25rem;
+    font-size: 1rem;
+  }
+  .pa-person ul {
+    margin: 0.35rem 0 0;
+    padding-left: 1.1rem;
   }
 </style>

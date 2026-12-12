@@ -57,7 +57,13 @@ const membership = hasPatternBuilderLandingMembership(content.cta) ? content.cta
 >
   <PatternBuilderLandingHero content={content} />
   {why ? <PatternBuilderLandingWhy section={why} /> : null}
-  {choices ? <PatternBuilderLandingChoices section={choices} /> : null}
+  {
+    choices ? (
+      <PatternBuilderLandingChoices section={choices}>
+        <slot name="choices-extra" slot="extra" />
+      </PatternBuilderLandingChoices>
+    ) : null
+  }
   {howItWorks ? <PatternBuilderLandingHowItWorks section={howItWorks} /> : null}
   <slot name="creates">
     {creates ? <PatternBuilderLandingCreates section={creates} /> : null}

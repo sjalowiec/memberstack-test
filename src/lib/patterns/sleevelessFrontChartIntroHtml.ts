@@ -69,7 +69,9 @@ export type SleevelessFrontChartIntroVariant = "page" | "print";
  * (`page`) or dedicated print route (`print`).
  */
 export function renderSleevelessFrontChartIntroHtml(
-  result: Pick<SleevelessBackPatternResult, "debug" | "frontNeckShoulderShapingChart">,
+  result: Pick<SleevelessBackPatternResult, "debug" | "frontNeckShoulderShapingChart"> & {
+    isSetInSleeve?: boolean;
+  },
   variant: SleevelessFrontChartIntroVariant = "page",
 ): string {
   const chart = result.frontNeckShoulderShapingChart;
@@ -84,6 +86,7 @@ export function renderSleevelessFrontChartIntroHtml(
     wrapperClass: variant === "print" ? "print-chart-intro" : "pattern-shaping-intro",
     layout: variant === "print" ? "compact" : "labeled",
     includeWorkflowSteps: variant === "page",
+    omitRepeatedNecklineSetup: result.isSetInSleeve === true,
   });
 }
 
@@ -101,6 +104,14 @@ export type SleevelessPatternTabFrontChartRenderOptions = {
   /** Optional machine-help card (no-print) appended after the intro. */
   introSuffix?: string;
   secondShoulderExtraHtml?: string;
+  /** Set-in sleeve: reset the row counter to the second shoulder or second side's first RC. */
+  resetRowCounterForSecondShoulder?: boolean;
+  /** Set-in round neck: scrap off the held center neckline after the Second Shoulder checklist. */
+  finishHeldNecklineAfterSecondShoulder?: boolean;
+  /** Split Set-In front: the left-front note replaces the opposite-front sentence. */
+  omitOppositePieceNote?: boolean;
+  /** Set-in neckline chart header naming the row counter. Sleeveless leaves this unset. */
+  counterNote?: string;
 };
 
 /**
@@ -126,7 +137,7 @@ export function sleevelessPatternTabFrontChartTableOptions(
   result: SleevelessPatternTabFrontResult,
   options?: Pick<
     SleevelessPatternTabFrontChartRenderOptions,
-    "secondShoulderExtraHtml" | "relocateIntro"
+    "secondShoulderExtraHtml" | "relocateIntro" | "resetRowCounterForSecondShoulder" | "finishHeldNecklineAfterSecondShoulder" | "omitOppositePieceNote" | "counterNote"
   >,
 ): NeckShoulderChartRenderOptions {
   const chart = result.frontNeckShoulderShapingChart;
@@ -147,6 +158,14 @@ export function sleevelessPatternTabFrontChartTableOptions(
     ...(options?.secondShoulderExtraHtml
       ? { secondShoulderExtraHtml: options.secondShoulderExtraHtml }
       : {}),
+    ...(options?.resetRowCounterForSecondShoulder === true
+      ? { resetRowCounterForSecondShoulder: true }
+      : {}),
+    ...(options?.finishHeldNecklineAfterSecondShoulder === true
+      ? { finishHeldNecklineAfterSecondShoulder: true }
+      : {}),
+    ...(options?.omitOppositePieceNote === true ? { omitOppositePieceNote: true } : {}),
+    ...(options?.counterNote ? { counterNote: options.counterNote } : {}),
     suppressCarriagePositionTip: relocateIntro,
     ...(frontUsesShoulderTabs
       ? necklineShapingTwoSideTabPresentation()

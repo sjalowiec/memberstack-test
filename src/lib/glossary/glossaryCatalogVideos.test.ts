@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import glossary from "../../data/glossary.json";
+import videosPublic from "../../data/videos-public.json";
 import {
   buildGlossaryRelatedVideosHtml,
   effectiveCatalogVideoAccess,
@@ -137,7 +139,48 @@ describe("buildGlossaryRelatedVideosHtml", () => {
     ];
     const html = buildGlossaryRelatedVideosHtml({ vimeoIds: ["812"] }, catalog);
     expect(html).toContain('href="/videos/812"');
+    expect(html).toContain("Watch the member video");
     expect(html).toContain("Members only");
     expect(html).not.toContain("kbm-kin-catalog-video");
+    expect(html).not.toContain("player.vimeo.com");
+  });
+});
+
+describe("Duplicate Stitch glossary video", () => {
+  const entry = (glossary as Array<Record<string, unknown>>).find(
+    (row) => String(row.english ?? "").replace(/<[^>]*>/g, "").trim() === "Duplicate Stitch",
+  );
+
+  it("keeps one public entry and does not add a separate Swiss Darning record", () => {
+    const names = (glossary as Array<Record<string, unknown>>).map((row) =>
+      String(row.english ?? "")
+        .replace(/<[^>]*>/g, "")
+        .trim()
+        .toLowerCase(),
+    );
+    expect(entry).toBeDefined();
+    expect(names.filter((name) => name === "duplicate stitch")).toEqual(["duplicate stitch"]);
+    expect(names.filter((name) => name === "swiss darning")).toEqual([]);
+    expect(entry?.active).toBe(true);
+    expect(entry?.image).toBe("/images/glossary/duplicate-stitch.webp");
+    expect(entry?.vimeoIds).toEqual([]);
+    expect(entry?.videoIds).toEqual(["425"]);
+  });
+
+  it("links catalog 425 to the member video page without a public player", () => {
+    const catalog = videosPublic as PublicVideoRow[];
+    const resolved = resolveGlossaryCatalogVideos(entry ?? {}, catalog);
+    expect(resolved).toEqual([
+      expect.objectContaining({
+        contentId: "425",
+        access: "member",
+        useModal: false,
+      }),
+    ]);
+    const html = buildGlossaryRelatedVideosHtml(entry ?? {}, catalog);
+    expect(html).toContain('href="/videos/425"');
+    expect(html).toContain("Watch the member video");
+    expect(html).not.toContain("player.vimeo.com");
+    expect(html).not.toContain("151857750");
   });
 });

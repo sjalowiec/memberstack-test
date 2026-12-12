@@ -3,6 +3,7 @@
  * Chart numbers stay in the page; this only shows, hides, and orders them.
  */
 
+import { resolveChartCounterHeader } from "./chartCounterHeader";
 import type { PatternPrintChoice } from "./patternPrintChoice";
 
 const CHART_SELECTOR = [
@@ -11,6 +12,47 @@ const CHART_SELECTOR = [
   ".shaping-map",
   "[data-heel-toe-shaping-map]",
 ].join(", ");
+
+const SET_IN_SLEEVE_PRINT_DIAGRAM_PANEL =
+  ".set-in-sleeve-pattern-page #pattern-content [data-pattern-diagram-panel]";
+
+export type SetInSleevePrintDiagramPanel = {
+  hasAttribute(name: string): boolean;
+  removeAttribute(name: string): void;
+  setAttribute(name: string, value: string): void;
+};
+
+/**
+ * The inactive diagram tab uses the hidden attribute. Browser print keeps that
+ * panel out even when print CSS sets display:block. Every Set-In Sleeve print
+ * choice needs both drawings, so the attribute is cleared until printing ends.
+ */
+export function revealHiddenPrintDiagramPanels(
+  panels: Iterable<SetInSleevePrintDiagramPanel>,
+): () => void {
+  const restore: Array<() => void> = [];
+  for (const panel of panels) {
+    if (!panel.hasAttribute("hidden")) continue;
+    panel.removeAttribute("hidden");
+    restore.push(() => panel.setAttribute("hidden", ""));
+  }
+  return () => {
+    for (const undo of restore.reverse()) undo();
+  };
+}
+
+function revealSetInSleevePrintDiagrams(
+  doc: Document,
+  choice: PatternPrintChoice,
+  cleanups: Array<() => void>,
+): void {
+  if (choice !== "instructions" && choice !== "charts" && choice !== "both") return;
+  if (!doc.querySelector(".set-in-sleeve-pattern-page")) return;
+  const restore = revealHiddenPrintDiagramPanels(
+    doc.querySelectorAll<HTMLElement>(SET_IN_SLEEVE_PRINT_DIAGRAM_PANEL),
+  );
+  cleanups.push(restore);
+}
 
 function chartRoots(root: ParentNode): HTMLElement[] {
   const all = [...root.querySelectorAll<HTMLElement>(CHART_SELECTOR)];
@@ -68,21 +110,30 @@ function chartLabel(chart: HTMLElement, project: string, nameOverride?: string):
       .trim() ||
     "";
   const name = ownName || sectionName || "Shaping chart";
-  const reset = rowCounterResetBefore(chart);
-  const counter = reset
-    ? "Row counter was reset to RC: 000 before this chart. Readings use that counter."
-    : "RC is the row counter for this piece.";
+  const explicitNote = chart.querySelector("[data-chart-counter-note]")?.textContent ?? "";
+  const counter = resolveChartCounterHeader({
+    explicitNote,
+    resetBeforeChart: rowCounterResetBefore(chart) !== null,
+  });
   return [project, piece, name, counter].filter((part) => part.length > 0).join(" · ");
 }
 
 function stampChart(chart: HTMLElement, project: string, cleanups: Array<() => void>): void {
-  const banner = chart.ownerDocument.createElement("p");
-  banner.className = "pattern-print-chart-banner";
-  banner.textContent = chartLabel(chart, project);
-  chart.insertBefore(banner, chart.firstChild);
-  cleanups.push(() => banner.remove());
+  const tables = [...chart.querySelectorAll("table")].filter((table) => table.querySelector("thead"));
+  /**
+   * A checklist table repeats its title and counter sentence in the header.
+   * Cards without a table still need the one-line banner above the card.
+   */
+  if (tables.length === 0) {
+    const banner = chart.ownerDocument.createElement("p");
+    banner.className = "pattern-print-chart-banner";
+    banner.textContent = chartLabel(chart, project);
+    chart.insertBefore(banner, chart.firstChild);
+    cleanups.push(() => banner.remove());
+    return;
+  }
 
-  chart.querySelectorAll("table").forEach((table) => {
+  tables.forEach((table) => {
     const head = table.querySelector("thead");
     if (!head) return;
     const panel = table.closest(".ns-shaping-chart__tabpanel, .ns-shaping-chart--second-shoulder, .ns-shaping-chart__print-lead");
@@ -176,6 +227,7 @@ export function applyPatternPrintLayout(
   const includeTips = options?.includeTips === true && choice !== "charts";
   root.dataset.patternPrintIncludeTips = includeTips ? "true" : "false";
   const cleanups: Array<() => void> = [];
+  revealSetInSleevePrintDiagrams(doc, choice, cleanups);
   if (includeTips) {
     doc.querySelectorAll<HTMLDetailsElement>(".pattern-tip details").forEach((details) => {
       if (details.closest(".pattern-tip.no-print, .pattern-tips-control-box")) return;

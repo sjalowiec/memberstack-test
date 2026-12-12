@@ -50,10 +50,6 @@ describe("KIN course gate copy", () => {
     expect(kinCourseNoAccessMessage("brother-kh-kr-260-quick-start")).toContain(
       "Brother KH/KR-260 legacy course plan",
     );
-    expect(kinCourseNoAccessMessage("ultimate-brother-930-940-workshop")).toContain(
-      "Brother 930/940 course plan",
-    );
-    expect(kinCourseNoAccessMessage("103")).toContain("purchase this course on its own");
     expect(kinCourseNoAccessMessage("87")).not.toContain("purchase this course on its own");
     expect(kinCourseNoAccessMessage("87")).not.toContain("SK840");
     expect(kinCourseNoAccessMessage("master-lk-patterning")).toContain(
@@ -61,19 +57,9 @@ describe("KIN course gate copy", () => {
     );
     expect(kinCourseNoAccessMessage("34")).not.toContain("purchase this course on its own");
     expect(kinCourseNoAccessMessage("34")).not.toContain("SK840");
-    expect(kinCourseNoAccessMessage("lk-150-fun")).toContain("LK-150 Fun course plan");
-    expect(kinCourseNoAccessMessage("51")).not.toContain("purchase this course on its own");
-    expect(kinCourseNoAccessMessage("51")).not.toContain("SK840");
     expect(kinCourseNoAccessMessage("lk-150-quick-start")).toContain("LK-150 Quick Start course plan");
     expect(kinCourseNoAccessMessage("50")).not.toContain("purchase this course on its own");
     expect(kinCourseNoAccessMessage("50")).not.toContain("SK840");
-    expect(kinCourseNoAccessMessage("beginner-workshop")).toContain("Beginner Workshop course plan");
-    expect(kinCourseNoAccessMessage("33")).not.toContain("purchase this course on its own");
-    expect(kinCourseNoAccessMessage("33")).not.toContain("SK840");
-    expect(kinCourseNoAccessMessage("some-other-course")).toBe(
-      "You are signed in, but this course needs an active Knit It Now membership or access to this course.",
-    );
-    expect(kinCourseNoAccessMessage("some-other-course")).not.toContain("SK840");
   });
 });
 

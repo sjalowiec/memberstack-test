@@ -18,6 +18,7 @@ import {
   generateDropShoulderPattern,
 } from "./dropShoulderPatternOutput";
 import type { SleevelessPatternDisplayRow } from "./sleevelessPatternOutput";
+import { renderPatternDisplayRowsHtml } from "./sleevelessPatternDisplayHtml";
 import { renderSleevelessPrintPieceHtml } from "./sleevelessPatternPrintRender";
 import { SCRAP_OFF_GLOSSARY_ID } from "./neckShoulderActiveIntroCopy";
 import { sleeveEvenShapingSchedule } from "./evenShapingSchedule";
@@ -330,7 +331,9 @@ describe("buildDropShoulderSleeveDisplayRows", () => {
       .flatMap((r) => r.trustedParagraphs ?? [])
       .find((p) => /Increase 1 stitch at each side/i.test(p));
 
-    expect(text).toContain("Cast on 40 stitches for the sleeve cuff.");
+    expect(text).toContain("Cast on 40 stitches in the ribbing needle arrangement of your choice");
+    expect(text).toContain("knit 20 rows of ribbing, then transfer");
+    expect(text).toContain("for 40 rows so the hem can be folded.");
     expect(preShaping.straightRows).toBe(4);
     expect(bodyBlocks).toHaveLength(2);
     expect(blockParagraphText(bodyBlocks[0]!)).toContain("Knit 4 rows even.");
@@ -367,7 +370,10 @@ describe("buildDropShoulderSleeveDisplayRows", () => {
     expect(shapingLine).toContain(formatParentheticalRcList(chartRcs));
     expect(shapingRcListFromWrittenLine(shapingLine ?? "")).toEqual(chartRcs);
     expect(text).not.toContain("according to the sleeve shaping sequence");
-    expect(text).toContain("cuff/wrist edge");
+    expect(text).toContain("Choose one way to finish:");
+    expect(text).toContain("knit 20 rows of ribbing in the needle arrangement of your choice, then bind off.");
+    expect(text).toContain("for 40 rows so the hem can be folded.");
+    expect(text).not.toContain("Reset row counter to RC 000.");
   });
 
   it("states one straight row before shaping when the schedule interval is 1", () => {
@@ -419,15 +425,18 @@ describe("buildDropShoulderSleeveDisplayRows", () => {
     const rows = buildDropShoulderSleeveDisplayRows({ ...CUFF_UP_SAMPLE, valid: true });
     const preShaping = dropShoulderSleevePreShapingSpan(CUFF_UP_SAMPLE);
     const chartRcs = dropShoulderSleeveShapingRcSequence(CUFF_UP_SAMPLE);
+    const screen = renderPatternDisplayRowsHtml(rows, { pieceSectionId: "sleeve" });
     const printHtml = renderSleevelessPrintPieceHtml(rows, "", "sleeve");
 
-    expect(printHtml).toContain(`RC: ${String(preShaping.bodyStartRc).padStart(3, "0")}`);
-    expect(printHtml).toContain(`RC: ${String(preShaping.firstShapingRc).padStart(3, "0")}`);
-    expect(printHtml).toContain(`Knit ${preShaping.straightRows} rows even.`);
-    expect(printHtml).toContain(DROP_SHOULDER_SLEEVE_BEGIN_SHAPING_LINE);
-    expect(printHtml).toContain(formatParentheticalRcList(chartRcs));
-    expect(printHtml).not.toMatch(/\(RC: \d+, RC:/);
-    expect(printHtml).not.toContain("Knit 0 rows even.");
+    for (const html of [screen, printHtml]) {
+      expect(html).toContain(`RC: ${String(preShaping.bodyStartRc).padStart(3, "0")}`);
+      expect(html).toContain(`RC: ${String(preShaping.firstShapingRc).padStart(3, "0")}`);
+      expect(html).toContain(`Knit ${preShaping.straightRows} rows even.`);
+      expect(html).toContain(DROP_SHOULDER_SLEEVE_BEGIN_SHAPING_LINE);
+      expect(html).toContain(formatParentheticalRcList(chartRcs));
+      expect(html).not.toMatch(/\(RC: \d+, RC:/);
+      expect(html).not.toContain("Knit 0 rows even.");
+    }
   });
 
   /**

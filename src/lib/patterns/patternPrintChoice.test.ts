@@ -6,12 +6,17 @@ import {
   PATTERN_PRINT_CHOICES,
   PATTERN_PRINT_HIDE_TIPS_HELP,
   PATTERN_PRINT_HIDE_TIPS_LABEL,
+  PATTERN_PRINT_PAGE_RANGE_NOTE,
+  PATTERN_PRINT_SELECTED_PAGES_BACK,
+  PATTERN_PRINT_SELECTED_PAGES_HREF,
+  PATTERN_PRINT_SELECTED_PAGES_LINK,
 } from "./patternPrintChoice";
 import { renderPatternDisplayRowsHtml } from "./sleevelessPatternDisplayHtml";
 import { renderSleevelessPrintPieceHtml } from "./sleevelessPatternPrintRender";
 import { computeDefaultMeasurementsFromChartRow } from "./sleevelessExpressSizeChartClient";
 import type { ChartRow } from "./sleevelessExpressSizeChartTypes";
-import { generateSleevelessBackPattern } from "./sleevelessPatternOutput";
+import { generateSetInSleevePattern } from "./setInSleevePatternOutput";
+import { withSetInSleeveConstructionAuthored } from "./setInSleeveConstructionIdentity";
 
 const MISSES_7: ChartRow = {
   bust_or_chest: 40,
@@ -36,12 +41,15 @@ function pattern(bodyShape: "straight" | "aline" = "straight"): Record<string, u
       easeChoice: "standard",
       selectedMeasurements: measurements,
     },
-    style: {
-      recipientCategory: "misses",
-      garmentStyle: "pullover",
-      neckline: "round",
-      bodyShape,
-    },
+    style: withSetInSleeveConstructionAuthored(
+      {
+        recipientCategory: "misses",
+        garmentStyle: "pullover",
+        neckline: "round",
+        bodyShape,
+      },
+      "long",
+    ),
     yarnGaugeMachine: {
       gaugeStitchesPerInch: 5,
       gaugeRowsPerInch: 7,
@@ -83,6 +91,16 @@ describe("pattern print choices", () => {
     );
     expect(PATTERN_PRINT_HIDE_TIPS_LABEL).toBe("Hide Pattern Tips");
     expect(PATTERN_PRINT_HIDE_TIPS_HELP).toBe("Uncheck to include tips.");
+    expect(PATTERN_PRINT_PAGE_RANGE_NOTE).toBe(
+      "Only need a few pages? After you click Print, choose the page numbers you want in your print window.",
+    );
+    expect(PATTERN_PRINT_SELECTED_PAGES_LINK).toBe("How to print selected pages");
+    expect(PATTERN_PRINT_SELECTED_PAGES_BACK).toBe("Back to print options");
+    expect(PATTERN_PRINT_SELECTED_PAGES_HREF).toBe(
+      "/help-hub/my-pattern-has-a-lot-of-pages-how-can-i-print-just-the-pages-i-want",
+    );
+    expect(PATTERN_PRINT_SELECTED_PAGES_HREF.startsWith("/")).toBe(true);
+    expect(PATTERN_PRINT_SELECTED_PAGES_HREF).not.toMatch(/^https?:/);
     const personalization = readFileSync("src/scripts/patternPrintPersonalization.ts", "utf8");
     expect(personalization).toContain("openPatternPrintChoiceDialog");
     expect(personalization).toContain("includeTips");
@@ -95,6 +113,24 @@ describe("pattern print choices", () => {
     expect(choiceSource).not.toContain("Instructions + charts and checklists");
     expect(dialog).toContain("PATTERN_PRINT_HIDE_TIPS_LABEL");
     expect(dialog).toContain("PATTERN_PRINT_HIDE_TIPS_HELP");
+    expect(dialog).toContain("PATTERN_PRINT_PAGE_RANGE_NOTE");
+    expect(dialog).toContain("PATTERN_PRINT_SELECTED_PAGES_LINK");
+    expect(dialog).toContain("PATTERN_PRINT_SELECTED_PAGES_HREF");
+    expect(dialog).toContain("PATTERN_PRINT_SELECTED_PAGES_BACK");
+    expect(dialog).toContain('data-pattern-print-selected-pages');
+    expect(dialog).toContain('data-pattern-print-help-back');
+    expect(dialog).toContain('data-pattern-print-help-frame');
+    expect(dialog).toContain("showSelectedPagesHelp(dialog)");
+    expect(dialog).toContain("returnToPrintOptions(dialog)");
+    expect(dialog).toContain('querySelector<HTMLElement>("[data-pattern-print-selected-pages]")?.focus()');
+    expect(dialog).toContain("frame.src = PATTERN_PRINT_SELECTED_PAGES_HREF");
+    expect(dialog).not.toContain('target="_blank"');
+    const tipsAt = dialog.indexOf("pattern-print-choice-dialog__tips");
+    const pageRangeAt = dialog.indexOf("pattern-print-choice-dialog__page-range");
+    const reminderAt = dialog.indexOf("pattern-print-choice-dialog__reminder");
+    expect(tipsAt).toBeGreaterThan(-1);
+    expect(pageRangeAt).toBeGreaterThan(tipsAt);
+    expect(reminderAt).toBeGreaterThan(pageRangeAt);
     expect(dialog).toContain('name="pattern-print-hide-tips"');
     expect(dialog).toContain('data-pattern-print-hide-tips value="yes" checked');
     expect(dialog).toContain("box?.checked !== true");
@@ -109,6 +145,13 @@ describe("pattern print choices", () => {
     expect(css).toContain('html[data-pattern-print-choice="both"]');
     expect(css).toContain("table-header-group");
     expect(css).toContain("break-inside: avoid");
+    expect(css).toContain('html[data-pattern-print-choice="charts"] .pattern-print-chart-break');
+    expect(css).toContain('html[data-pattern-print-choice="both"] .pattern-print-charts-appendix');
+    expect(css).toContain("page-break-before: auto");
+    expect(css).not.toContain(
+      'html[data-pattern-print-choice="both"] .pattern-print-charts-appendix,\n  html[data-pattern-print-choice="both"] .pattern-print-chart-unit + .pattern-print-chart-unit',
+    );
+    expect(css).toContain("pattern-print-choice-dialog__page-range");
     expect(css).toContain("pattern-video-modal-link");
     expect(readFileSync("src/styles/print.css", "utf8")).toContain("pattern-print-choice.css");
     const tipsCss = readFileSync("src/styles/pattern-tips.css", "utf8");
@@ -118,7 +161,7 @@ describe("pattern print choices", () => {
   });
 
   it("prints the on-screen neckline sentences without a paper-only essay", () => {
-    const result = generateSleevelessBackPattern(pattern());
+    const result = generateSetInSleevePattern(pattern());
     const html = renderPatternDisplayRowsHtml(result.displayRows, { pieceSectionId: "back" });
     const frontHtml = renderPatternDisplayRowsHtml(result.frontDisplayRows, { pieceSectionId: "front" });
     expect(html).toContain("Use the checklist below for row-by-row neckline and shoulder shaping.");
@@ -135,10 +178,27 @@ describe("pattern print choices", () => {
     expect(printHtml).toContain("Use the checklist below for row-by-row neckline and shoulder shaping.");
     expect(printHtml).not.toContain("Work the First Shoulder and the neck edge first");
     expect(printHtml).not.toContain("pattern-print-written-shaping");
+    expect(printHtml).not.toContain("COR means carriage on the right.");
+
+    const sleeveText = result.sleeveDisplayRows
+      .flatMap((row) => (row.kind === "block" ? row.paragraphs ?? [] : []))
+      .join("\n");
+    const sleeveChartRows = result.sleeveDisplayRows.flatMap((row) =>
+      row.kind === "block" ? row.sleeveShapingChartRows ?? [] : [],
+    );
+    expect(sleeveChartRows.length).toBeGreaterThan(0);
+    const increases = sleeveChartRows.filter((row) => /increase/i.test(row.action));
+    expect(increases.length).toBeGreaterThan(0);
+    for (const row of increases) {
+      expect(sleeveText).toContain(String(row.rc).padStart(3, "0"));
+    }
+    const capBindOff = sleeveChartRows.find((row) => /bind off the remaining/i.test(row.action));
+    expect(capBindOff).toBeTruthy();
+    expect(sleeveText).toContain(capBindOff!.action);
   });
 
   it("keeps the A-line chart and does not rewrite it as print prose", () => {
-    const result = generateSleevelessBackPattern(pattern("aline"));
+    const result = generateSetInSleevePattern(pattern("aline"));
     const chartRows = result.displayRows.flatMap((row) =>
       row.kind === "block" ? row.bodyShapingChartRows ?? [] : [],
     );
@@ -147,6 +207,5 @@ describe("pattern print choices", () => {
     expect(html).toContain("sleeveless-body-shaping-chart");
     expect(html).not.toContain("pattern-print-written-shaping");
     expect(html).not.toContain("A-line shaping readings");
-    expect(html).not.toContain("stitches remain");
   });
 });

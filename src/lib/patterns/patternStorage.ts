@@ -7,6 +7,11 @@
  */
 
 import { clearActiveCustomPatternProjectId } from "./customPatternProjectActiveId";
+import {
+  isSetInSleeveTesterSampleActive,
+  readSetInSleeveTesterSampleLock,
+} from "./setInSleeveTesterSampleLock";
+import { SET_IN_SLEEVE_TESTER_SAMPLE_ID } from "./setInSleeveTesterSamplePath";
 import { resolveAvailableNeedlesFromSources } from "./availableNeedlesMirrors";
 import { swatchCountFromPerInchForDisplay } from "./gaugeDisplayFormat";
 import { authoritativePerInchFromRawSwatch } from "./rawSwatchGauge";
@@ -39,6 +44,10 @@ export function buildSleevelessBuilderNewPatternHref(): string {
 
 export function buildDropShoulderBuilderNewPatternHref(): string {
   return `/patterns/drop-shoulder/builder?${SLEEVELESS_EXPRESS_NEW_SESSION_PARAM}=${SLEEVELESS_EXPRESS_NEW_SESSION_VALUE}`;
+}
+
+export function buildSetInSleeveBuilderNewPatternHref(): string {
+  return `/patterns/set-in-sleeve/builder?${SLEEVELESS_EXPRESS_NEW_SESSION_PARAM}=${SLEEVELESS_EXPRESS_NEW_SESSION_VALUE}`;
 }
 
 export function buildSidewaysCardiganBuilderNewPatternHref(): string {
@@ -92,7 +101,14 @@ export function getPatternStorageKey(): string {
   return PATTERN_STORAGE_KEY;
 }
 
+function cloneTesterSampleValue<T>(value: T): T {
+  return JSON.parse(JSON.stringify(value)) as T;
+}
+
 export function getPatternData(): Record<string, unknown> {
+  const sample = readSetInSleeveTesterSampleLock();
+  if (sample) return cloneTesterSampleValue(sample.builderData);
+  if (isSetInSleeveTesterSampleActive()) return {};
   if (typeof localStorage === "undefined") return {};
   const existing = localStorage.getItem(PATTERN_BUILDER_DATA_KEY);
   if (!existing) return {};
@@ -108,6 +124,7 @@ export function getPatternData(): Record<string, unknown> {
 }
 
 export function savePatternData(section: string, data: Record<string, unknown>): void {
+  if (isSetInSleeveTesterSampleActive()) return;
   if (typeof localStorage === "undefined") return;
   const current = getPatternData();
   const prev = current[section];
@@ -212,6 +229,7 @@ export function replaceWorkingDraftFromSavedPattern(
   pattern: SleevelessPatternRecord,
   projectMeta: SleevelessPatternProjectMeta,
 ): SleevelessPatternRecord {
+  if (isSetInSleeveTesterSampleActive()) return getCurrentPattern();
   const current = getCurrentPattern();
   const prevPb = getPatternData();
   const yarnGauge = yarnGaugeWithAuthoritativeRawSwatch(savedPatternSection(pattern.yarnGauge));
@@ -527,6 +545,7 @@ function readLegacyFlatBestEffort(): Record<string, unknown> | null {
 }
 
 function persistCanonical(pattern: SleevelessPatternRecord): void {
+  if (isSetInSleeveTesterSampleActive()) return;
   if (typeof localStorage === "undefined") return;
   try {
     localStorage.setItem(PATTERN_STORAGE_KEY, JSON.stringify(pattern));
@@ -544,6 +563,7 @@ function persistCanonical(pattern: SleevelessPatternRecord): void {
  * when `kbm_current_pattern` is recreated or missing.
  */
 export function mirrorLegacyGarmentConfigFlat(pattern: SleevelessPatternRecord): void {
+  if (isSetInSleeveTesterSampleActive()) return;
   if (typeof localStorage === "undefined") return;
   const style = pattern.style;
   const fit = pattern.fit;
@@ -636,6 +656,11 @@ function mergeSection(
  * Returns the current draft pattern, creating one or migrating from legacy storage if needed.
  */
 export function getCurrentPattern(): SleevelessPatternRecord {
+  const sample = readSetInSleeveTesterSampleLock();
+  if (sample) return cloneTesterSampleValue(sample.record);
+  if (isSetInSleeveTesterSampleActive()) {
+    return emptyPattern(`set-in-sleeve-tester-sample-${SET_IN_SLEEVE_TESTER_SAMPLE_ID}`);
+  }
   if (typeof localStorage === "undefined") {
     return emptyPattern(generatePatternId());
   }
@@ -702,6 +727,7 @@ export type PatternPartial = Partial<
 };
 
 export function saveCurrentPattern(partialData: PatternPartial): SleevelessPatternRecord {
+  if (isSetInSleeveTesterSampleActive()) return getCurrentPattern();
   const current = getCurrentPattern();
   const next: SleevelessPatternRecord = {
     ...current,
@@ -750,6 +776,7 @@ export function updatePatternSection(
 }
 
 export function clearCurrentPattern(): void {
+  if (isSetInSleeveTesterSampleActive()) return;
   if (typeof localStorage === "undefined") return;
   try {
     localStorage.removeItem(PATTERN_STORAGE_KEY);
@@ -770,6 +797,7 @@ const SLEEVELESS_PATTERN_BUILDER_STORAGE_KEYS: readonly string[] = [
  * Use for “start over” / reset; load `/patterns/sleeveless/pattern?buildStep=design&reset=1` so the unified builder can clear UI state and strip the query via `history.replaceState`.
  */
 export function clearSleevelessPatternBuilderData(): void {
+  if (isSetInSleeveTesterSampleActive()) return;
   if (typeof localStorage === "undefined") return;
   for (const key of SLEEVELESS_PATTERN_BUILDER_STORAGE_KEYS) {
     try {

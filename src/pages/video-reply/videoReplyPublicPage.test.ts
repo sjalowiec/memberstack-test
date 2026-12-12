@@ -24,6 +24,11 @@ describe("public video reply page", () => {
     expect(page).toContain("This video was created for");
     expect(page).toContain("This video is unavailable");
     expect(page).toContain('src="/KINlogo.svg"');
+    expect(page).toContain('alt="Knit It Now"');
+    expect(page).not.toContain("video-reply__brand");
+    expect(page).toContain(
+      "Did this help? If you have a follow-up question, just reply to the email I sent you. I’m happy to help!",
+    );
     expect(page).toContain("MEMBERSHIP_THANK_YOU_HEADING");
     expect(page).toContain("buildMembershipThankYouGreeting");
     expect(page).toContain('data-click-to-play="true"');

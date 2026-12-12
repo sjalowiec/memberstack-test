@@ -60,7 +60,6 @@ import {
 import {
   applyHatEditFormToDraft,
   buildHatSummaryEditPreview,
-  chartSizeCircumferenceDisplay,
   convertHatEditLengthDisplay,
   hatDraftToEditFormValues,
   fitPresetLengthDisplay,
@@ -97,6 +96,7 @@ import {
   collectOverlayAnchors,
 } from "../lib/patterns/patternSummaryMeasurementOverlay";
 import hatSizingRows from "../data/sizing_hats.json";
+import { paintPatternSizingReference } from "../lib/patterns/patternSizingReference";
 
 type LocalGaugeSlots = {
   inches: HatGaugeSlot;
@@ -220,8 +220,8 @@ function initHatPatternSummaryWorkspace(root: HTMLElement): void {
     workspace.querySelectorAll<HTMLElement>("[data-hat-edit-cancel]"),
   );
 
-  const sizeSelect = workspace.querySelector<HTMLSelectElement>("[data-hat-edit-size]");
   const fitSelect = workspace.querySelector<HTMLSelectElement>("[data-hat-edit-fit]");
+  let lockedSize = "";
   const circInput = workspace.querySelector<HTMLInputElement>("[data-hat-edit-circ]");
   const lengthInput = workspace.querySelector<HTMLInputElement>("[data-hat-edit-length]");
   const brimInput = workspace.querySelector<HTMLInputElement>("[data-hat-edit-brim]");
@@ -305,24 +305,16 @@ function initHatPatternSummaryWorkspace(root: HTMLElement): void {
   }
 
   function populateSizeOptions(unit: HatDraftUnit, selected: string) {
-    if (!sizeSelect) return;
-    const opts: string[] = [
-      `<option value="">Choose a finished hat size…</option>`,
-    ];
-    for (const row of rows) {
-      const inches = Number(row.finishedSizeInches);
-      if (!(inches > 0)) continue;
-      const label = buildHatSizeOptionLabel(row, inches, unit);
-      const sel = row.size === selected ? " selected" : "";
-      opts.push(
-        `<option value="${escapeAttr(row.size)}" data-finished-size-inches="${inches}"${sel}>${escapeHtml(label)}</option>`,
-      );
+    lockedSize = selected;
+    let label = "";
+    if (selected === "custom") {
+      label = "Custom";
+    } else if (selected) {
+      const row = rows.find((entry) => entry.size === selected);
+      const inches = row ? Number(row.finishedSizeInches) : NaN;
+      label = row && inches > 0 ? buildHatSizeOptionLabel(row, inches, unit) : selected;
     }
-    const customSel = selected === "custom" ? " selected" : "";
-    opts.push(
-      `<option value="custom"${customSel}>✏️ Enter your own finished hat size</option>`,
-    );
-    sizeSelect.innerHTML = opts.join("");
+    paintPatternSizingReference(workspace, { size: label });
   }
 
   function populateFitOptions(unit: HatDraftUnit, selected: string, sizeSel: string) {
@@ -347,7 +339,7 @@ function initHatPatternSummaryWorkspace(root: HTMLElement): void {
   function readForm(): HatEditFormValues {
     return {
       unit: activeUnit,
-      sizeSel: sizeSelect?.value ?? "",
+      sizeSel: lockedSize,
       finishedCircumference: circInput?.value ?? "",
       fit: fitSelect?.value ?? "",
       finishedHatLength: lengthInput?.value ?? "",
@@ -526,7 +518,7 @@ function initHatPatternSummaryWorkspace(root: HTMLElement): void {
       brimInput.value = convertHatEditLengthDisplay(brimInput.value, prev, next);
     }
     activeUnit = next;
-    const sizeSel = sizeSelect?.value ?? "";
+    const sizeSel = lockedSize;
     const fit = fitSelect?.value ?? "";
     // Keep converted circ/length — do not reload chart/fit values (would wipe a
     // custom measurement if the dropdown still showed a chart/fit name).
@@ -652,24 +644,9 @@ function initHatPatternSummaryWorkspace(root: HTMLElement): void {
     });
   });
 
-  sizeSelect?.addEventListener("change", () => {
-    const size = sizeSelect.value;
-    if (size && size !== "custom" && circInput) {
-      circInput.value = chartSizeCircumferenceDisplay(size, activeUnit, rows);
-    }
-    const fit = fitSelect?.value ?? "";
-    // Recalculate named length options for the new size. When a named style is
-    // selected, update Finished hat length; Custom keeps its physical measurement.
-    populateFitOptions(activeUnit, fit, size);
-    if (fit && fit !== "custom" && lengthInput) {
-      lengthInput.value = fitPresetLengthDisplay(fit, activeUnit, size, rows);
-    }
-    refreshLivePreview();
-  });
-
   fitSelect?.addEventListener("change", () => {
     const fit = fitSelect.value;
-    const size = sizeSelect?.value ?? "";
+    const size = lockedSize;
     if (fit && fit !== "custom" && lengthInput) {
       lengthInput.value = fitPresetLengthDisplay(fit, activeUnit, size, rows);
     }
@@ -696,18 +673,12 @@ function initHatPatternSummaryWorkspace(root: HTMLElement): void {
   });
 
   circInput?.addEventListener("input", () => {
-    if (sizeSelect && sizeSelect.value && sizeSelect.value !== "custom") {
-      const chart = chartSizeCircumferenceDisplay(sizeSelect.value, activeUnit, rows);
-      if (circInput.value.trim() !== chart) {
-        sizeSelect.value = "custom";
-      }
-    }
     refreshLivePreview();
   });
 
   lengthInput?.addEventListener("input", () => {
     if (fitSelect && fitSelect.value && fitSelect.value !== "custom") {
-      const size = sizeSelect?.value ?? "";
+      const size = lockedSize;
       const preset = fitPresetLengthDisplay(fitSelect.value, activeUnit, size, rows);
       if (lengthInput.value.trim() !== preset) {
         fitSelect.value = "custom";

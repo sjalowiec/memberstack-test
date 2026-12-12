@@ -24,10 +24,7 @@ import {
   SHOPIFY_STALE_HOURS,
   type DayRange,
 } from "./salesReportDates";
-import {
-  fetchShopifyOrdersProcessedInRange,
-  SALES_REPORT_SHOPIFY_FETCH_POLICY,
-} from "./shopifyAdminClient";
+import { fetchShopifyOrdersProcessedInRange } from "./shopifyAdminClient";
 import { getShopifyAdminConfig } from "./shopifyEnv";
 import { mapShopifyRestOrder, type MappedShopifyOrder } from "./shopifyOrderMap";
 import { getShopifySyncStatus } from "./shopifyOrdersSync";
@@ -167,11 +164,6 @@ export interface NormalizedShopifyOrder {
   refunds: number;
   financialStatus?: string | null;
   cancelledAt?: string | null;
-}
-
-function logSalesTiming(message: string): void {
-  if (process.env.NODE_ENV === "test") return;
-  console.info(`[watson-sales] timing ${message}`);
 }
 
 function emptyTotals(): RevenueTotals {
@@ -590,7 +582,6 @@ async function loadLiveShopifyOrdersForRange(
     processedAtMax: range.endUtc.toISOString(),
     config,
     fetchImpl: options.fetchImpl,
-    fetchPolicy: SALES_REPORT_SHOPIFY_FETCH_POLICY,
   });
   const orders: NormalizedShopifyOrder[] = [];
   for (const rawOrder of raw) {
@@ -625,44 +616,7 @@ export async function loadSalesReport(
   const queryFn = options.queryFn ?? queryWatson;
   const env = options.env ?? process.env;
 
-  // Shopify and Stripe are independent. Running them together keeps a slow
-  // Stripe month from waiting on Shopify, and the other way around.
-  const [shopifyLoaded, stripeLoaded] = await Promise.all([
-    loadShopifySide(options, now, queryFn, env),
-    loadStripeSide(options, now, env),
-  ]);
-  const { shopifyOrders, shopifySource } = shopifyLoaded;
-  const { stripeCharges, stripeSource, classifyConfig } = stripeLoaded;
-
-  const computeStarted = Date.now();
-  const report = computeSalesReport({
-    range: options.range,
-    now,
-    shopifyOrders,
-    stripeCharges,
-    classifyConfig,
-    shopifySource,
-    stripeSource,
-    includeStripeDiagnostics: true,
-  });
-  logSalesTiming(
-    `phase=render ms=${Date.now() - computeStarted} transactions=${report.transactions.length} days=${report.daily.length} recon=${report.reconciliation.matchesSummary ? 1 : 0}`,
-  );
-  if (options.includeStripeDiagnostics) {
-    console.info(
-      `[watson-sales] diagnostics: shopify ${report.summary.shopify.transactionCount}/${report.summary.shopify.netCollected}, stripe returned ${stripeCharges.length} counted ${report.summary.stripe.transactionCount} net ${report.summary.stripe.netCollected}, combined ${report.summary.combined.netCollected}, recon ${report.reconciliation.matchesSummary}`,
-    );
-  }
-  return report;
-}
-
-async function loadShopifySide(
-  options: LoadSalesReportOptions,
-  now: Date,
-  queryFn: WatsonQueryFn,
-  env: NodeJS.ProcessEnv,
-): Promise<{ shopifyOrders: NormalizedShopifyOrder[]; shopifySource: SourceStatus }> {
-  const started = Date.now();
+  // ---- Shopify (live Admin API, Postgres sync as fallback) ----
   let shopifyOrders: NormalizedShopifyOrder[] = [];
   let shopifySource: SourceStatus | undefined;
   let liveShopifyError: string | null = null;
@@ -726,22 +680,7 @@ async function loadShopifySide(
     }
   }
 
-  const live = shopifySource.detail.startsWith("Retrieved live") ? 1 : 0;
-  logSalesTiming(
-    `phase=shopify ms=${Date.now() - started} orders=${shopifyOrders.length} live=${live} available=${shopifySource.available ? 1 : 0}`,
-  );
-  return { shopifyOrders, shopifySource };
-}
-
-async function loadStripeSide(
-  options: LoadSalesReportOptions,
-  now: Date,
-  env: NodeJS.ProcessEnv,
-): Promise<{
-  stripeCharges: NormalizedStripeCharge[];
-  stripeSource: SourceStatus;
-  classifyConfig: StripeMembershipClassificationConfig;
-}> {
+  // ---- Stripe (live collected Charges) ----
   const classifyConfig = readStripeMembershipConfig(env);
   const classifyConfigEmpty = stripeMembershipConfigIsEmpty(classifyConfig);
   let stripeCharges: NormalizedStripeCharge[] = [];
@@ -791,7 +730,22 @@ async function loadStripeSide(
     }
   }
 
-  return { stripeCharges, stripeSource, classifyConfig };
+  const report = computeSalesReport({
+    range: options.range,
+    now,
+    shopifyOrders,
+    stripeCharges,
+    classifyConfig,
+    shopifySource,
+    stripeSource,
+    includeStripeDiagnostics: true,
+  });
+  if (options.includeStripeDiagnostics) {
+    console.info(
+      `[watson-sales] diagnostics: shopify ${report.summary.shopify.transactionCount}/${report.summary.shopify.netCollected}, stripe returned ${stripeCharges.length} counted ${report.summary.stripe.transactionCount} net ${report.summary.stripe.netCollected}, combined ${report.summary.combined.netCollected}, recon ${report.reconciliation.matchesSummary}`,
+    );
+  }
+  return report;
 }
 
 export function formatReportUsd(amount: number): string {

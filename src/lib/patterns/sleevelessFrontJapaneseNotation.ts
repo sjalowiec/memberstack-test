@@ -17,6 +17,11 @@ import {
   shoulderShapingBeginLocalRCForDiagram,
   type JpBackNotationSvgTokenKey,
 } from "./sleevelessBackJapaneseNotation";
+import { resolveArmholeDiagramShaping } from "./setInSleeve/setInSleeveDiagramArmhole";
+import {
+  replaceSetInCenterSeamArmholeStraightRows,
+  setInCenterSeamHalfNotation,
+} from "./setInSleeve/setInCenterSeamHalfNotation";
 import { scaleAlineBodyShapingPlanForCardiganHalf } from "./sleevelessAlineShaping";
 import { shoulderStitchesPerSideForDiagram } from "./sleevelessGarmentDiagramReplacements";
 import { isSleevelessCardiganFrontNeckShoulderChart } from "./neckShoulderShapingChart";
@@ -70,7 +75,6 @@ import {
 import { resolveCardiganHalfFrontWidths } from "./cardiganFrontBlock";
 import {
   displayRcFromGarmentRc,
-  pulloverArmholeEvents,
   resolveFrontVNeckRowCounterDisplayPolicy,
   sleevelessPulloverVNeckBeginDisplayRc,
   type FrontVNeckRowCounterDisplayPolicy,
@@ -263,7 +267,12 @@ function canonicalShoulderShapingNotationLines(
       []);
   if (timeline.length === 0) return [];
   const budget = shoulderStitchesPerSideForDiagram(result.debug);
-  return shoulderShapingNotationLinesFromTimeline(timeline, side, undefined, {
+  const shoulderChart = result.setInArmholePlan?.ok
+    ? isCardiganRoundHalfFront
+      ? result.neckShoulderShapingChart
+      : frontChart
+    : undefined;
+  return shoulderShapingNotationLinesFromTimeline(timeline, side, shoulderChart, {
     shoulderStitchesBudget: budget,
   });
 }
@@ -313,18 +322,21 @@ export function resolveFrontVNeckNotationRcModel(
   const policy = resolveFrontVNeckRowCounterDisplayPolicy(overlap);
   const armholeBoGarmentRc = garmentRcAtArmholeStart(d);
   const eachSide = d.armholeStitchesEachSide;
-  const { bindOffSts, decreaseSts } =
+  const sleevelessSplit =
     eachSide !== undefined
       ? armholeBindOffDecreaseFromEachSide(eachSide)
       : { bindOffSts: 0, decreaseSts: 0 };
+  const armholeShaping = resolveArmholeDiagramShaping({
+    plan: result.setInArmholePlan,
+    armholeStart: armholeBoGarmentRc ?? 0,
+    sleevelessBindOffSts: sleevelessSplit.bindOffSts,
+    sleevelessDecreaseSts: sleevelessSplit.decreaseSts,
+  });
+  const { bindOffSts, decreaseSts } = armholeShaping;
 
   const armholeDecreasePoints: StitchDecreasePoint[] =
     decreaseSts > 0 && armholeBoGarmentRc !== undefined
-      ? pulloverArmholeEvents({
-          firstArmholeGarmentRc: armholeBoGarmentRc,
-          bindOffSts,
-          decreaseSts,
-        })
+      ? armholeShaping.events
           .filter((ev) => ev.kind === "decrease" && ev.side === "right")
           .map((ev) => ({
             row: displayRcFromGarmentRc(ev.garmentRc, armholeBoGarmentRc, policy),
@@ -413,8 +425,16 @@ export function buildFrontJapaneseNotationReplacements(
   const bodyRows = d.bodyRows;
 
   const eachSide = d.armholeStitchesEachSide;
-  const { bindOffSts, decreaseSts } =
+  const armholeShapingStart = garmentRcAtArmholeStart(d) ?? 0;
+  const sleevelessSplit =
     eachSide !== undefined ? armholeBindOffDecreaseFromEachSide(eachSide) : { bindOffSts: 0, decreaseSts: 0 };
+  const armholeShaping = resolveArmholeDiagramShaping({
+    plan: result.setInArmholePlan,
+    armholeStart: armholeShapingStart,
+    sleevelessBindOffSts: sleevelessSplit.bindOffSts,
+    sleevelessDecreaseSts: sleevelessSplit.decreaseSts,
+  });
+  const { bindOffSts, decreaseSts } = armholeShaping;
 
   const frontChart = result.frontNeckShoulderShapingChart;
   const isPulloverVNeckFront = isSleevelessPulloverVNeckFrontNotation(result, patternData);
@@ -501,25 +521,43 @@ export function buildFrontJapaneseNotationReplacements(
     );
   }
 
+  const pieceNotation = setInCenterSeamHalfNotation(result);
+  const armholeLines =
+    pieceNotation && armholeShaping.notationLines
+      ? replaceSetInCenterSeamArmholeStraightRows(
+          armholeShaping.notationLines,
+          pieceNotation.armholeStraightRows,
+        )
+      : armholeShaping.notationLines;
+  const neckBoToken = pieceNotation
+    ? pieceNotation.neckOpeningToken
+    : isVNeckFront
+      ? ""
+      : formatBindOffNotation(centerNeckBindOff ?? 0);
+  const neckLinesOut = pieceNotation ? pieceNotation.neckShapingLines : necklineShapingLines;
+  const shoulderLinesOut = pieceNotation ? pieceNotation.shoulderLines : shoulderShapingLines;
+  const neckRcOut = pieceNotation?.neckStartLocalRc ?? necklineStartRc;
+  const shoulderRcOut = pieceNotation?.shoulderStartLocalRc ?? shoulderStartLocalRc;
+
   return {
     "jp-caston": formatCastOnNotation(castOnSts),
     "jp-body-rows": formatBodyRowsNotation(bodyRows),
     "jp-body-shaping": bodyShapingJapaneseNotationFromAlinePlan(alineBodyPlan),
-    "jp-armhole-bo": formatBindOffNotation(bindOffSts),
-    "jp-armhole-shaping": joinNotationLines(formatDecreaseNotationLines(armholeDecreasePoints)),
-    "jp-neckline-bo": isVNeckFront ? "" : formatBindOffNotation(centerNeckBindOff ?? 0),
-    "jp-neckline-shaping": joinNotationLines(necklineShapingLines),
-    "jp-shoulder-shaping": joinNotationLines(shoulderShapingLines),
+    "jp-armhole-bo": armholeLines?.[0] ?? formatBindOffNotation(bindOffSts),
+    "jp-armhole-shaping": armholeLines
+      ? joinNotationLines(armholeLines.slice(1))
+      : joinNotationLines(formatDecreaseNotationLines(armholeDecreasePoints)),
+    "jp-neckline-bo": neckBoToken,
+    "jp-neckline-shaping": joinNotationLines(neckLinesOut),
+    "jp-shoulder-shaping": joinNotationLines(shoulderLinesOut),
     "rc-caston": formatRcNotation(0),
     "rc-hem": formatRcNotation(hemRows),
     "rc-armhole-bo":
       armholeStartGarmentRc !== undefined ? formatRcNotation(armholeStartGarmentRc) : "",
     rc_reset: rcReset,
     "rc-neckline-start":
-      necklineStartRc !== undefined && Number.isFinite(necklineStartRc)
-        ? formatRcNotation(necklineStartRc)
-        : "",
+      neckRcOut !== undefined && Number.isFinite(neckRcOut) ? formatRcNotation(neckRcOut) : "",
     "rc-shoulder-start":
-      shoulderStartLocalRc !== undefined ? formatRcNotation(shoulderStartLocalRc) : "",
+      shoulderRcOut !== undefined ? formatRcNotation(shoulderRcOut) : "",
   };
 }

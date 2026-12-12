@@ -283,6 +283,46 @@ describe("calculateDocumentedShallowRoundNecklineShaping", () => {
     expect(rowsRequiredForShallowPlan(p)).toBe(12);
   });
 
+  it("rounds an even opening with an odd half down to an even center", () => {
+    const misses = calculateDocumentedShallowRoundNecklineShaping({
+      necklineStitches: 42,
+      necklineDepthRows: 10,
+    });
+    expect(misses.centerBindOff).toBe(20);
+    expect(sumHold(misses.left)).toBe(11);
+    expect(sumHold(misses.right)).toBe(11);
+    expect(misses.left.holdGroups).toEqual(misses.right.holdGroups);
+    expect(misses.totalCheck).toBe(42);
+    expect(rowsRequiredForShallowPlan(misses)).toBe(10);
+
+    const six = calculateDocumentedShallowRoundNecklineShaping({ necklineStitches: 6 });
+    expect(six.centerBindOff).toBe(2);
+    expect(sumHold(six.left)).toBe(2);
+    expect(sumHold(six.right)).toBe(2);
+
+    const oddOpening = calculateDocumentedShallowRoundNecklineShaping({ necklineStitches: 53 });
+    expect(oddOpening.centerBindOff).toBe(26);
+    expect(sumHold(oddOpening.left)).not.toBe(sumHold(oddOpening.right));
+    expect(oddOpening.totalCheck).toBe(53);
+  });
+
+  it("sleeveless back summary uses the even center and matching shoulder ranges", () => {
+    const plan = calculateBackRoundNecklinePlan({
+      necklineStitches: 42,
+      necklineDepthRows: 10,
+    });
+    expect(plan.centerBindOff).toBe(20);
+    expect(initialBackCenterNeckStitches(42)).toBe(20);
+    const lines = roundNeckBackShallowSleevelessSummaryWrittenLines(plan, {
+      bodyWidthStitches: 84,
+      necklineStartRcLabel: "RC: 060",
+    });
+    const text = lines.join("\n");
+    expect(text).toContain("20 stitches total");
+    expect(text).toContain("32 stitches total");
+    expect(text).not.toContain("31 stitches");
+  });
+
   it("depth-constrained shaping uses hold groups (never 1s-1r)", () => {
     const p = calculateDocumentedShallowRoundNecklineShaping({
       necklineStitches: 36,
@@ -371,8 +411,11 @@ describe("shallow round-neck written instructions", () => {
     });
     expect(lines[0]).toBe("Begin back neckline and shoulder shaping.");
     expect(lines.some((l) => /Place center neckline needles .*L9 through R9/i.test(l))).toBe(true);
-    expect(lines.some((l) => /Put needles .*L50 through R9.*into hold/i.test(l))).toBe(true);
-    expect(lines.some((l) => /Work needles .*R10 through R50.*first/i.test(l))).toBe(true);
+    expect(lines.some((l) => /Put the Second Shoulder needles .*L50 through L10.*into hold/i.test(l))).toBe(
+      true,
+    );
+    expect(lines.some((l) => /Work the First Shoulder on needles .*R10 through R50/i.test(l))).toBe(true);
+    expect(lines.some((l) => /Put needles .*L\d+ through R\d+.*into hold/i.test(l))).toBe(false);
     expect(lines.at(-1)).toBe(
       "Use the checklist below for row-by-row neckline and shoulder shaping.",
     );
@@ -380,6 +423,28 @@ describe("shallow round-neck written instructions", () => {
     expect(lines.some((l) => /Scrap off or bind off the remaining (right|left) shoulder stitches/i.test(l))).toBe(
       false,
     );
+  });
+
+  it("set-in setup names the center and the opposite shoulder as separate ranges", () => {
+    const plan = calculateBackRoundNecklinePlan({
+      necklineStitches: 36,
+      necklineDepthRows: 10,
+    });
+    const lines = roundNeckBackShallowSleevelessSummaryWrittenLines(plan, {
+      bodyWidthStitches: 100,
+      necklineStartRcLabel: "RC:049",
+      disjointHoldRanges: true,
+    });
+    const plain = lines.join("\n").replace(/<[^>]+>/g, "");
+    expect(plain).toMatch(/Place center neckline needles L9 through R9 in hold \(18 stitches total\)/);
+    expect(plain).toMatch(/Put the Second Shoulder needles L50 through L10 into hold \(41 stitches total\)/);
+    expect(plain).toMatch(/Work the First Shoulder on needles R10 through R50 \(41 stitches total\)/);
+    expect(plain).not.toContain("Scrap off or bind off all remaining held neckline stitches.");
+    expect(plain).not.toMatch(/right shoulder|left shoulder|Stage [123]/i);
+    expect(plain).not.toMatch(/Put needles L\d+ through R\d+ into hold/);
+    expect(plain).toContain("Use the checklist below for row-by-row neckline and shoulder shaping.");
+    expect(plain).not.toMatch(/^RIGHT SIDE$/im);
+    expect(plain).not.toMatch(/Scrap off or bind off the remaining (right|left) shoulder stitches/i);
   });
 
   it("roundNeckBackBothEdgesWrittenLines summarizes symmetric hold per edge", () => {

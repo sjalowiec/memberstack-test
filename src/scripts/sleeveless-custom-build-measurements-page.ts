@@ -15,6 +15,14 @@ import {
   type MeasurementDisplayUnit,
 } from "../lib/patterns/patternMeasurementDisplayUnit";
 import { getDefaultHemLengthInches, getDefaultCuffLengthInches } from "../lib/patterns/hemDefaults";
+import { parseCuffDepthOverrideInches } from "../lib/patterns/customBuildEffectiveCuffDepth";
+import {
+  formatEditableSleeveCuffDepthDisplay,
+  parseEditableSleeveCuffDepthInches,
+  SLEEVE_CUFF_RIBBING_DEPTH_ERROR,
+  SLEEVE_CUFF_RIBBING_DEPTH_LABEL,
+  SLEEVE_CUFF_RIBBING_DEPTH_LABEL_LINES,
+} from "../lib/patterns/sleeveCuffRibbingDepth";
 import {
   getCurrentPattern,
   getPatternData,
@@ -122,6 +130,11 @@ import {
   DROP_SHOULDER_SUMMARY_ASPECT_RATIO_CSS,
   SLEEVELESS_MEASUREMENT_BLUEPRINT_SVG_URL,
 } from "../lib/patterns/measurementBlueprintSvgUrl";
+import { buildCustomBuildEffectivePatternInput } from "../lib/patterns/buildCustomBuildEffectivePatternInput";
+import { isSetInSleeveWorkspaceMeasurementSummaryPage } from "../lib/patterns/setInSleeveConstructionIdentity";
+import { buildSetInSleeveEditSleeveMeasurementDiagramSvg } from "../lib/patterns/setInSleeve/setInSleeveEditMeasurementDiagramSvg";
+import { generateSetInSleevePattern } from "../lib/patterns/setInSleevePatternOutput";
+import type { SetInSleeveCapSuccess } from "../lib/patterns/setInSleeve/sleeveCapMath";
 import { mapExpressStyleKey } from "../lib/patterns/syncSleevelessExpressDesignToStorage";
 import {
   markDropShoulderSleeveOverrideKeyUserEdited,
@@ -265,11 +278,12 @@ function readDropShoulderWorkspaceQuickEditSummaryFromDom(
 
 function readEditWorkspaceQuickEditSizingFromDom(): DropShoulderQuickEditSizing | null {
   if (typeof document === "undefined") return null;
-  const sizeSelect = document.querySelector<HTMLSelectElement>("[data-sl-edit-size]");
-  const selectedSize = sizeSelect?.value.trim() ?? "";
   const pattern = getCurrentPattern();
   const expressValues = readExpressValues();
   const fit = pattern.fit ?? {};
+  const sizeSelect = document.querySelector<HTMLSelectElement>("[data-sl-edit-size]");
+  const storedSize = typeof fit.selectedSize === "string" ? fit.selectedSize.trim() : "";
+  const selectedSize = sizeSelect?.value.trim() || storedSize;
   const fitPreference = resolveFitPreference(expressValues, fit);
   if (!selectedSize) return null;
   const audience =
@@ -317,9 +331,9 @@ export type CustomBuildMeasurementsInitOptions = {
 };
 
 /**
- * Diagram fields (inches, stored as decimal strings). The first 8 are the shared sleeveless body
- * fields; the trailing 3 are Drop Shoulder–only sleeve fields (rendered only when the active
- * construction is drop-shoulder — see {@link getActiveDiagramFields}).
+ * Diagram fields (inches, stored as decimal strings). The first 8 are the shared body
+ * fields. The sleeve fields render for Drop Shoulder and Set-In Sleeve (see
+ * {@link getActiveDiagramFields}), including the shared cuff length.
  */
 const DIAGRAM_FIELD_KEYS = [
   "finishedNeckOpeningWidth",
@@ -483,10 +497,16 @@ const DIAGRAM_FIELDS: DiagramFieldDef[] = [
   {
     key: "cuffDepth",
     positionMod: "cuff-length",
-    targetId: PATTERN_SUMMARY_MEASUREMENT_TARGETS.armLength,
+    targetId: PATTERN_SUMMARY_MEASUREMENT_TARGETS.cuffDepth,
     dropShoulderTargetId: DROP_SHOULDER_SUMMARY_MEASUREMENT_TARGETS.cuffDepth,
-    label: "Cuff length",
+    label: SLEEVE_CUFF_RIBBING_DEPTH_LABEL,
+    labelLines: [...SLEEVE_CUFF_RIBBING_DEPTH_LABEL_LINES],
     axis: "vertical",
+    /**
+     * Sit the chip on the drawing, just left of the cuff-depth dimension.
+     * A chip that grows to the right of that line is clipped by the edit column.
+     */
+    anchorTransform: "translate(calc(-100% - 10px), -50%)",
     dropShoulderOnly: true,
     defaultInches: (_row, _computed, audience) => getDefaultCuffLengthInches(audience),
   },
@@ -503,8 +523,14 @@ function isDropShoulderEditWorkspace(): boolean {
   return isDropShoulderWorkspaceMeasurementSummaryPage();
 }
 
-function dropShoulderDiagramFieldPolicyOptions(): { dropShoulderEditWorkspace: boolean } {
-  return { dropShoulderEditWorkspace: isDropShoulderEditWorkspace() };
+function dropShoulderDiagramFieldPolicyOptions(): {
+  dropShoulderEditWorkspace: boolean;
+  setInSleeve: boolean;
+} {
+  return {
+    dropShoulderEditWorkspace: isDropShoulderEditWorkspace(),
+    setInSleeve: isSetInSleeveWorkspaceMeasurementSummaryPage(),
+  };
 }
 
 /**
@@ -525,7 +551,7 @@ function getActiveDiagramFields(): DiagramFieldDef[] {
 function dropShoulderEditWorkspaceMergedForDiagram(
   merged: Record<DiagramFieldKey, string>,
 ): Record<DiagramFieldKey, string> {
-  if (!isDropShoulderEditWorkspace()) return merged;
+  if (!isDropShoulderEditWorkspace() && !isSetInSleeveWorkspaceMeasurementSummaryPage()) return merged;
   const userEdited = readEffectiveDropShoulderUserEditedSleeveFields(getCurrentPattern().fit);
   const sleeveLengthChoice = readDropShoulderSleeveLengthChoice();
   let out = merged;
@@ -608,6 +634,11 @@ function parseInchesInput(raw: string): number | undefined {
   const n = parseFloat(s.replace(/[^\d.-]/g, ""));
   if (!Number.isFinite(n) || n <= 0) return undefined;
   return roundQuarter(n);
+}
+
+/** Sleeve cuff depth may be 0 (no ribbing) on every sleeved sweater editor. Other fields stay positive. */
+function isSleeveCuffDepthField(key: DiagramFieldKey): boolean {
+  return key === "cuffDepth";
 }
 
 
@@ -753,7 +784,7 @@ function dropShoulderMeasurementInputFromMerged(
     upperArmInches: parseMergedInches(merged.upperArm, 12),
     cuffCircumferenceInches: parseMergedInches(merged.wrist, 8),
     sleeveLengthInches: parseMergedInches(merged.sleeveLength, 18),
-    cuffDepthInches: parseMergedInches(merged.cuffDepth, 2),
+    cuffDepthInches: parseCuffDepthOverrideInches(merged.cuffDepth) ?? 2,
   };
 }
 
@@ -784,7 +815,81 @@ function adoptSleevelessGeneratedMeasurementArt(
   if (!generated) return null;
   const adopted = adoptGeneratedMeasurementSvg(generated, document);
   adopted.setAttribute("role", "img");
-  adopted.setAttribute("aria-label", "Sleeveless sweater body measurement diagram");
+  adopted.setAttribute(
+    "aria-label",
+    isSetInSleeveWorkspaceMeasurementSummaryPage()
+      ? "Set-in sleeve sweater measurement diagram"
+      : "Sleeveless sweater body measurement diagram",
+  );
+  adopted.setAttribute("focusable", "false");
+  return adopted;
+}
+
+function usesBodySleeveEditPreview(): boolean {
+  return isDropShoulderConstruction() || isSetInSleeveWorkspaceMeasurementSummaryPage();
+}
+
+function recordSection(value: unknown): Record<string, unknown> {
+  return value && typeof value === "object" ? { ...(value as Record<string, unknown>) } : {};
+}
+
+/** Reads the existing cap so the edit diagram can draw it. Does not change the calculation. */
+function setInSleeveCapForEditDiagram(
+  merged: Record<DiagramFieldKey, string>,
+): SetInSleeveCapSuccess | null {
+  try {
+    const base = buildCustomBuildEffectivePatternInput();
+    const fit = recordSection(base.fit);
+    const style = recordSection(base.style);
+    const overrides = recordSection(fit.cbMeasurementOverrides);
+    for (const key of ["upperArm", "wrist", "sleeveLength", "cuffDepth"] as const) {
+      const value = merged[key]?.trim();
+      if (value) overrides[key] = value;
+    }
+    const generated = generateSetInSleevePattern({
+      ...base,
+      style: { ...style, patternMode: "custom-build" },
+      fit: { ...fit, cbMeasurementOverrides: overrides },
+    });
+    return generated.sleeveCap?.ok ? generated.sleeveCap : null;
+  } catch {
+    return null;
+  }
+}
+
+function adoptSetInSleeveGeneratedMeasurementArt(
+  merged: Record<DiagramFieldKey, string>,
+  piece: DropShoulderEditPreviewTab = DROP_SHOULDER_EDIT_PREVIEW_DEFAULT_TAB,
+): SVGSVGElement | null {
+  const svgText =
+    piece === "sleeve"
+      ? buildSetInSleeveEditSleeveMeasurementDiagramSvg({
+          upperArmInches: parseMergedInches(merged.upperArm, 12),
+          cuffCircumferenceInches: parseMergedInches(merged.wrist, 8),
+          sleeveLengthInches: parseMergedInches(merged.sleeveLength, 18),
+          cuffDepthInches: parseCuffDepthOverrideInches(merged.cuffDepth) ?? 2,
+          cap: setInSleeveCapForEditDiagram(merged),
+        })
+      : buildSleevelessEditMeasurementDiagramSvg({
+          ...sleevelessEditDiagramInput(merged),
+          includeSetInSleeveMeasurements: false,
+        });
+  const parsed = new DOMParser().parseFromString(svgText, "image/svg+xml");
+  const root = parsed.documentElement;
+  if (!(root instanceof SVGSVGElement)) return null;
+  const adopted = adoptGeneratedMeasurementSvg(root, document);
+  adopted.setAttribute("role", "img");
+  adopted.setAttribute("width", "100%");
+  adopted.setAttribute("height", "auto");
+  adopted.setAttribute("preserveAspectRatio", "xMidYMid meet");
+  adopted.setAttribute("data-set-in-sleeve-edit-diagram", "true");
+  adopted.setAttribute("data-set-in-sleeve-edit-piece", piece);
+  adopted.setAttribute(
+    "aria-label",
+    piece === "sleeve"
+      ? "Set-in sleeve sleeve measurement diagram"
+      : "Set-in sleeve body measurement diagram",
+  );
   adopted.setAttribute("focusable", "false");
   return adopted;
 }
@@ -825,6 +930,9 @@ async function createMeasurementBlueprintArt(
         unit,
         dropShoulderEditPreviewTab,
       );
+      if (generated) return generated;
+    } else if (isSetInSleeveWorkspaceMeasurementSummaryPage()) {
+      const generated = adoptSetInSleeveGeneratedMeasurementArt(merged, dropShoulderEditPreviewTab);
       if (generated) return generated;
     } else {
       const generated = adoptSleevelessGeneratedMeasurementArt(merged);
@@ -957,13 +1065,13 @@ function renderBuildSummary(
 }
 
 function stampDropShoulderPreviewTab(box: HTMLElement, field: DiagramFieldDef): void {
-  if (!isDropShoulderConstruction()) return;
+  if (!usesBodySleeveEditPreview()) return;
   box.dataset.dsPreviewTab = dropShoulderEditPreviewTabForField(field.key);
 }
 
 function visibleOverlayAnchorsForCurrentPreview(overlay: HTMLElement) {
   const anchors = collectOverlayAnchors(overlay);
-  if (!isDropShoulderConstruction()) return anchors;
+  if (!usesBodySleeveEditPreview()) return anchors;
   return anchors.filter((anchor) => !anchor.box.hidden);
 }
 
@@ -983,8 +1091,9 @@ function createDiagramFieldBox(
   const box = document.createElement("div");
   box.className = `express-mbp-box express-mbp-box--${field.positionMod}`;
 
-  const lab = document.createElement("span");
+  const lab = document.createElement("label");
   lab.className = "express-mbp-box__lab";
+  lab.htmlFor = `cb-measure-${field.key}`;
   const lines = opts?.labelLines?.filter((s) => s.trim());
   if (opts?.axis === "vertical" || opts?.axis === "horizontal") {
     const icon = document.createElement("span");
@@ -1033,12 +1142,12 @@ function createDiagramFieldBox(
   input.inputMode = "decimal";
   input.autocomplete = "off";
   input.className = "measurement-input express-mbp-box__input";
+  input.id = `cb-measure-${field.key}`;
   input.setAttribute("data-cb-measure-input", field.key);
   input.setAttribute("aria-label", `${field.label} in ${unit === "cm" ? "centimeters" : "inches"}`);
-  input.value = formatMeasurementDisplayFromInches(
-    parseStoredInchesForDisplay(valueInches),
-    unit,
-  );
+  input.value = isSleeveCuffDepthField(field.key)
+    ? formatEditableSleeveCuffDepthDisplay(parseCuffDepthOverrideInches(valueInches), unit)
+    : formatMeasurementDisplayFromInches(parseStoredInchesForDisplay(valueInches), unit);
 
   const unitEl = document.createElement("span");
   unitEl.className = "measurement-unit express-mbp-box__unit";
@@ -1163,6 +1272,15 @@ function stampDropShoulderMeasurementPageShell(root: HTMLElement): void {
   }
 }
 
+function stampSetInSleeveMeasurementPageShell(root: HTMLElement): void {
+  if (!isSetInSleeveWorkspaceMeasurementSummaryPage()) return;
+  root.setAttribute("data-express-construction", "set-in-sleeve");
+  const pageShell = root.closest(".express-measurements-confirm-page");
+  if (pageShell instanceof HTMLElement) {
+    pageShell.setAttribute("data-express-construction", "set-in-sleeve");
+  }
+}
+
 function collectValues(
   root: HTMLElement,
   options?: { displayUnit?: UiLengthUnit | null },
@@ -1172,6 +1290,16 @@ function collectValues(
   for (const key of activeFieldKeys()) {
     const input = root.querySelector<HTMLInputElement>(`[data-cb-measure-input="${key}"]`);
     const raw = input?.value.trim() ?? "";
+    if (isSleeveCuffDepthField(key)) {
+      const inches = parseEditableSleeveCuffDepthInches(raw, displayUnit ?? null);
+      out[key] =
+        inches === 0
+          ? "0"
+          : inches !== undefined
+            ? formatCanonicalInchesForUnit(inches, displayUnit)
+            : raw;
+      continue;
+    }
     if (displayUnit == null) {
       out[key] = raw;
       continue;
@@ -1229,6 +1357,13 @@ function validateFields(root: HTMLElement, displayUnit: UiLengthUnit | null): bo
       ok = false;
       continue;
     }
+    if (isSleeveCuffDepthField(field.key)) {
+      if (parseCuffDepthOverrideInches(raw) === undefined) {
+        setFieldError(root, field.key, SLEEVE_CUFF_RIBBING_DEPTH_ERROR);
+        ok = false;
+      }
+      continue;
+    }
     if (parseInchesInput(raw) === undefined) {
       setFieldError(root, field.key, "Enter a positive number");
       ok = false;
@@ -1249,6 +1384,12 @@ function persistFromRoot(root: HTMLElement, displayUnit: UiLengthUnit | null): v
     // quarter-inch snap in parseInchesInput/formatInchesInput does not re-shrink a cm entry.
     const raw = values[key];
     if (!raw) continue;
+    if (isSleeveCuffDepthField(key)) {
+      const cuffInches = parseCuffDepthOverrideInches(raw);
+      if (cuffInches === undefined) continue;
+      toStore[key] = cuffInches === 0 ? "0" : formatCanonicalInchesForUnit(cuffInches, displayUnit);
+      continue;
+    }
     const n = parseFloat(raw.replace(/[^\d.-]/g, ""));
     if (!Number.isFinite(n) || n <= 0) continue;
     toStore[key] = formatCanonicalInchesForUnit(n, displayUnit);
@@ -1264,6 +1405,21 @@ function persistFromRoot(root: HTMLElement, displayUnit: UiLengthUnit | null): v
         userEdited: readEffectiveDropShoulderUserEditedSleeveFields(getCurrentPattern().fit),
       }),
     );
+  }
+  if (isSetInSleeveWorkspaceMeasurementSummaryPage()) {
+    const edited = readEffectiveDropShoulderUserEditedSleeveFields(getCurrentPattern().fit);
+    Object.assign(
+      toStore,
+      mergeDropShoulderEditSleeveOverridesWithoutScalingPickerValues({
+        incoming: toStore,
+        stored,
+        sleeveLengthChoice: readDropShoulderSleeveLengthChoice(),
+        userEdited: edited,
+      }),
+    );
+    if (edited.upperArm !== true) delete toStore.upperArm;
+    if (edited.sleeveLength !== true && !stored.sleeveLength?.trim()) delete toStore.sleeveLength;
+    if (edited.cuffCircumference !== true && !stored.wrist?.trim()) delete toStore.wrist;
   }
   persistMeasurementOverrides(toStore);
 }
@@ -1379,23 +1535,33 @@ function wireFieldPersistence(root: HTMLElement, getDisplayUnit: () => UiLengthU
     // Both listeners call this function; persist + art refresh must run once.
     if (!shouldCommitField(key, el.value)) return;
     const displayUnit = getDisplayUnit();
-    const n =
-      displayUnit == null
+    const n = isSleeveCuffDepthField(key)
+      ? parseEditableSleeveCuffDepthInches(el.value, displayUnit)
+      : displayUnit == null
         ? parseInchesInput(el.value)
         : parseMeasurementInputToInches(el.value, displayUnit);
     if (el.value.trim() && n === undefined) {
-      setFieldError(root, key, "Enter a positive number");
+      setFieldError(
+        root,
+        key,
+        isSleeveCuffDepthField(key) ? SLEEVE_CUFF_RIBBING_DEPTH_ERROR : "Enter a positive number",
+      );
       refreshPatternValidationUi(root, displayUnit);
       return;
     }
     setFieldError(root, key, null);
     el.closest(".express-mbp-box")?.classList.remove("express-mbp-box--invalid");
-    if (
+    const trackSetInSleeveEdit =
+      isSetInSleeveWorkspaceMeasurementSummaryPage() &&
+      (key === "upperArm" || key === "wrist" || key === "sleeveLength");
+    const trackDropShoulderSleeveEdit =
       isDropShoulderConstruction() &&
-      !suppressDropShoulderSleeveUserEditTracking &&
       (key === "upperArm" ||
         key === "wrist" ||
-        (key === "sleeveLength" && isDropShoulderEditWorkspace()))
+        (key === "sleeveLength" && isDropShoulderEditWorkspace()));
+    if (
+      !suppressDropShoulderSleeveUserEditTracking &&
+      (trackSetInSleeveEdit || trackDropShoulderSleeveEdit)
     ) {
       markDropShoulderSleeveOverrideKeyUserEdited(key);
     }
@@ -1513,7 +1679,13 @@ function applyDiagramUnitDisplay(
         box.querySelector("[data-cb-measure-readonly-value]") ??
         box.querySelector(".express-mbp-box__value");
       if (valEl instanceof HTMLElement) {
-        valEl.textContent = formatReadonlyMeasurementDisplay(inchesRaw, unit);
+        const zeroCuff =
+          isSleeveCuffDepthField(field.key) && parseCuffDepthOverrideInches(inchesRaw) === 0;
+        valEl.textContent = zeroCuff
+          ? unit === "cm"
+            ? "0 cm"
+            : "0 in"
+          : formatReadonlyMeasurementDisplay(inchesRaw, unit);
         valuesUpdated += 1;
       }
       continue;
@@ -1522,12 +1694,20 @@ function applyDiagramUnitDisplay(
     const input = box.querySelector<HTMLInputElement>(`[data-cb-measure-input="${field.key}"]`);
     const unitEl =
       box.querySelector("[data-cb-measure-unit-suffix]") ?? box.querySelector(".express-mbp-box__unit");
-    const inches = parseStoredInchesForDisplay(inchesRaw);
+    const inches = isSleeveCuffDepthField(field.key)
+      ? parseCuffDepthOverrideInches(inchesRaw)
+      : parseStoredInchesForDisplay(inchesRaw);
     if (input) {
-      input.value = formatMeasurementDisplayFromInches(inches, unit);
+      input.value = isSleeveCuffDepthField(field.key)
+        ? formatEditableSleeveCuffDepthDisplay(inches, unit)
+        : formatMeasurementDisplayFromInches(inches, unit);
+      const fieldLabel =
+        isSetInSleeveWorkspaceMeasurementSummaryPage() && field.key === "wrist"
+          ? "Cuff circumference"
+          : field.label;
       input.setAttribute(
         "aria-label",
-        `${field.label} in ${unit === "cm" ? "centimeters" : "inches"}`,
+        `${fieldLabel} in ${unit === "cm" ? "centimeters" : "inches"}`,
       );
       valuesUpdated += 1;
     }
@@ -1635,7 +1815,13 @@ async function renderDiagram(
   const dropShoulder = isDropShoulderConstruction();
   const policyOptions = dropShoulderDiagramFieldPolicyOptions();
   for (const field of DIAGRAM_FIELDS) {
-    if (!isCustomBuildDiagramFieldRenderedOnSummary(field, dropShoulder)) continue;
+    if (
+      !isCustomBuildDiagramFieldRenderedOnSummary(field, dropShoulder, {
+        setInSleeve: policyOptions.setInSleeve,
+      })
+    ) {
+      continue;
+    }
 
     if (dropShoulder && isDropShoulderDisplayOnlySummaryField(field.key, policyOptions)) {
       overlay.appendChild(
@@ -1655,11 +1841,15 @@ async function renderDiagram(
 
     if (!getActiveDiagramFields().some((active) => active.key === field.key)) continue;
 
-    const boxOpts = { axis: field.axis, labelLines: field.labelLines };
+    const displayField =
+      policyOptions.setInSleeve && field.key === "wrist"
+        ? { ...field, label: "Cuff circumference", labelLines: ["Cuff", "circumference"] }
+        : field;
+    const boxOpts = { axis: displayField.axis, labelLines: displayField.labelLines };
     overlay.appendChild(
       readOnly
-        ? createDiagramReadonlyFieldBox(field, merged[field.key] ?? "", unitForBoxes, boxOpts)
-        : createDiagramFieldBox(field, merged[field.key] ?? "", unitForBoxes, boxOpts),
+        ? createDiagramReadonlyFieldBox(displayField, merged[field.key] ?? "", unitForBoxes, boxOpts)
+        : createDiagramFieldBox(displayField, merged[field.key] ?? "", unitForBoxes, boxOpts),
     );
   }
 
@@ -1672,7 +1862,7 @@ async function renderDiagram(
   } else {
     wrap.append(validationOverlay, rootMbp);
   }
-  if (dropShoulder) {
+  if (dropShoulder || isSetInSleeveWorkspaceMeasurementSummaryPage()) {
     applyDropShoulderEditPreviewChipVisibility(overlay, dropShoulderEditPreviewTab);
     const tablist = createDropShoulderEditPreviewTablist(document);
     applyDropShoulderEditPreviewTabSelection(tablist, dropShoulderEditPreviewTab);
@@ -1683,7 +1873,9 @@ async function renderDiagram(
       setDropShoulderEditPreviewTab(tablist, overlay, nextTab);
     });
     wrap.prepend(tablist);
-    if (!readOnly) wireDropShoulderArmholeDepthHelp(wrap);
+    if (dropShoulder) {
+      if (!readOnly) wireDropShoulderArmholeDepthHelp(wrap);
+    }
   }
   diagramHost.appendChild(wrap);
 
@@ -1705,6 +1897,7 @@ export function initCustomBuildMeasurementsPage(options?: CustomBuildMeasurement
   root.dataset.cbMeasurePageInit = "true";
   dropShoulderEditPreviewTab = DROP_SHOULDER_EDIT_PREVIEW_DEFAULT_TAB;
   stampDropShoulderMeasurementPageShell(root);
+  stampSetInSleeveMeasurementPageShell(root);
 
   const readOnly = options?.readOnly === true;
   // `preserveUnitsHost` keeps the summary unit-toggle host AND wires the live unit-switch
@@ -1883,9 +2076,45 @@ export function initCustomBuildMeasurementsPage(options?: CustomBuildMeasurement
     );
   };
 
+  const refreshSetInSleeveEditPreviewArt = (): void => {
+    if (!readOnly) refreshPatternValidationUi(root, getDisplayUnit());
+    if (!(diagramHost instanceof HTMLElement)) return;
+    const inner = diagramHost.querySelector<HTMLElement>(".express-mbp-stage__inner");
+    if (!(inner instanceof HTMLElement)) return;
+    const overlay = inner.querySelector<HTMLElement>(".express-mbp-overlay");
+    if (!(overlay instanceof HTMLElement)) return;
+    const displayUnit = getDisplayUnit();
+    const collected = collectValues(root, { displayUnit: displayUnit ?? undefined });
+    const next = adoptSetInSleeveGeneratedMeasurementArt(
+      dropShoulderEditWorkspaceMergedForDiagram({
+        ...diagramInches,
+        ...Object.fromEntries(
+          Object.entries(collected).filter(([, value]) => String(value).trim() !== ""),
+        ),
+      }),
+      dropShoulderEditPreviewTab,
+    );
+    if (!next) return;
+    const swapped = replaceSleevelessMeasurementArtOnly(inner, next);
+    if (!swapped || !(swapped.overlay instanceof HTMLElement)) return;
+    applyMeasurementBlueprintViewBoxAspect(next, inner);
+    applyDropShoulderEditPreviewChipVisibility(swapped.overlay, dropShoulderEditPreviewTab);
+    diagramOverlayPositionCleanup?.();
+    diagramOverlayPositionCleanup = bindPatternSummaryOverlayPositioning(
+      inner,
+      next,
+      swapped.overlay,
+      visibleOverlayAnchorsForCurrentPreview(swapped.overlay),
+    );
+  };
+
   const refreshSleevelessMeasurementArt = (): void => {
     if (isDropShoulderConstruction()) {
       refreshDropShoulderEditPreviewArt();
+      return;
+    }
+    if (isSetInSleeveWorkspaceMeasurementSummaryPage()) {
+      refreshSetInSleeveEditPreviewArt();
       return;
     }
     if (!readOnly) refreshPatternValidationUi(root, getDisplayUnit());
@@ -1946,6 +2175,7 @@ export function initCustomBuildMeasurementsPage(options?: CustomBuildMeasurement
       oldSize: meta?.oldSize,
       overrides: loadMeasurementOverrides(),
       persist: true,
+      setInSleeve: isSetInSleeveWorkspaceMeasurementSummaryPage(),
     });
 
     const normalizedSize = normalizeChartRowSize(row) || sizing.selectedSize;
@@ -2190,6 +2420,21 @@ export function initCustomBuildMeasurementsPage(options?: CustomBuildMeasurement
         });
         if (repairedOverrides !== loadedOverrides) persistMeasurementOverrides(repairedOverrides);
         merged = mergeOverridesWithDefaults(repairedOverrides, defaults);
+        if (isSetInSleeveWorkspaceMeasurementSummaryPage()) {
+          const sleeveStrings = resolveDropShoulderSleeveOverrideStrings({
+            overrides: repairedOverrides,
+            chartRow: row,
+            fitPreference: fitPref,
+            chartAudience: audience,
+            bodyShape:
+              (typeof pattern.style?.bodyShape === "string" && pattern.style.bodyShape.trim()) ||
+              "straight",
+            userEdited: readEffectiveDropShoulderUserEditedSleeveFields(pattern.fit),
+          });
+          if (sleeveStrings.upperArm) merged.upperArm = sleeveStrings.upperArm;
+          if (sleeveStrings.sleeveLength) merged.sleeveLength = sleeveStrings.sleeveLength;
+          if (sleeveStrings.wrist) merged.wrist = sleeveStrings.wrist;
+        }
       }
 
       if (

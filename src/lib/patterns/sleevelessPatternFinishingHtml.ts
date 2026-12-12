@@ -1,12 +1,16 @@
 import {
   buildSleevelessFinishingStepIds,
-  SLEEVELESS_FINISHING_STEP_TITLES,
+  sleevelessFinishingStepTitle,
   type SleevelessCardiganFrontEdgeFinishingMode,
   type SleevelessFinishingStepId,
 } from "./sleevelessPatternFinishing";
 import type { DropShoulderSleeveDirection } from "./dropShoulderSleeveConstruction";
 import { DROP_SHOULDER_SLEEVE_DIRECTION_DEFAULT } from "./dropShoulderSleeveConstruction";
 import type { NeckbandPickupInstructionViewModel } from "./legoBlocks/neckbandPickup";
+import {
+  setInJoinShouldersVideoHelpHtml,
+  setInSleevePerfectionVideoHelpHtml,
+} from "./setInSleeveLearningResources";
 
 export type SleevelessFinishingHtmlDeps = {
   escapeHtml: (s: string) => string;
@@ -42,8 +46,9 @@ function blockPiecesBody(deps: SleevelessFinishingHtmlDeps): string {
     <p>Blocking before seaming helps neckline and armhole edges relax and makes finishing easier.</p>`;
 }
 
-function joinShouldersBody(deps: SleevelessFinishingHtmlDeps): string {
-  return `<p class="pattern-finishing-lead">Join one shoulder using your preferred method.</p>
+function joinShouldersBody(deps: SleevelessFinishingHtmlDeps, isSetInSleeve = false): string {
+  const video = isSetInSleeve ? setInJoinShouldersVideoHelpHtml() : "";
+  return `<p class="pattern-finishing-lead">Join one shoulder using your preferred method.${video ? ` ${video}` : ""}</p>
     <ul>
       <li>${deps.glossaryTooltip(745, "Linker")}</li>
       <li>crochet slip stitch</li>
@@ -132,6 +137,7 @@ function necklineFinishingHelpBody(deps: SleevelessFinishingHtmlDeps): string {
 function finishNecklineBody(
   deps: SleevelessFinishingHtmlDeps,
   neckbandPickup: NeckbandPickupInstructionViewModel | null | undefined,
+  isSetInSleeve = false,
 ): string {
   const listItems: string[] = [];
   if (neckbandPickup) {
@@ -158,7 +164,7 @@ function finishNecklineBody(
         )}</button>
       </span>
     </p>
-    ${necklineFinishingHelpBody(deps)}`;
+    ${isSetInSleeve ? "" : necklineFinishingHelpBody(deps)}`;
 }
 
 function dropShoulderSleeveArmholeAttachStepsHtml(): string {
@@ -171,7 +177,20 @@ function dropShoulderSleeveArmholeAttachStepsHtml(): string {
     </ul>`;
 }
 
-function attachSleevesBody(sleeveDirection: DropShoulderSleeveDirection): string {
+function setInSleeveAttachBody(): string {
+  const video = setInSleevePerfectionVideoHelpHtml();
+  return `<ul>
+      <li>Lay the front and back flat with the shoulder seams joined and the side seams open.</li>
+      <li>Match the center of the sleeve cap to the shoulder seam.</li>
+      <li>Match the sleeve-cap underarm edges to the corresponding armhole underarm edges.</li>
+      <li>Pin or clip the sleeve cap evenly around the armhole, matching shaping points.</li>
+      <li>Seam the sleeve cap into the armhole.${video ? ` ${video}` : ""}</li>
+      <li>Repeat for the second sleeve.</li>
+    </ul>`;
+}
+
+function attachSleevesBody(sleeveDirection: DropShoulderSleeveDirection, isSetInSleeve: boolean): string {
+  if (isSetInSleeve) return setInSleeveAttachBody();
   if (sleeveDirection === "top-down") {
     return `<p>If you picked up stitches from the armhole, your sleeve is already attached.</p>
     <p>If you began the sleeve with a scrap cast-on, attach the sleeve to the armhole as follows:</p>
@@ -185,7 +204,11 @@ function attachSleevesBody(sleeveDirection: DropShoulderSleeveDirection): string
 function attachSleevesPrintLine(
   stepNumber: number,
   sleeveDirection: DropShoulderSleeveDirection,
+  isSetInSleeve: boolean,
 ): string {
+  if (isSetInSleeve) {
+    return `${stepNumber}. Attach sleeves: lay the front and back flat with the shoulder seams joined and the side seams open; match the center of the sleeve cap to the shoulder seam; match the sleeve-cap underarm edges to the corresponding armhole underarm edges; pin or clip the sleeve cap evenly around the armhole, matching shaping points; seam the sleeve cap into the armhole; repeat for the second sleeve.`;
+  }
   const attachSteps =
     "hang the armhole edge with the right side facing; hang the live sleeve stitches; pull the sleeve stitches through the armhole edge; knit 1 row; bind off";
   if (sleeveDirection === "top-down") {
@@ -194,7 +217,25 @@ function attachSleevesPrintLine(
   return `${stepNumber}. Attach sleeves: if you bound off the sleeve, sew it into the armhole; if the sleeve stitches are on waste yarn, ${attachSteps}.`;
 }
 
-function joinSideSeamsBody(isDropShoulder: boolean): string {
+function seamingVideoHelp(): string {
+  return `<p class="pattern-finishing-video-help pattern-help-link no-print">
+      <span class="pattern-finishing-video-help__lead"><i class="fa-solid fa-play"></i> Helpful video for seaming:</span>
+      <span class="pattern-finishing-video-help__links">
+        <button type="button" class="pattern-help-link__button" data-sleeveless-help-video="seamingPuttingItAllTogether" aria-haspopup="dialog"><i class="fa-solid fa-play"></i> Seaming – Putting It All Together</button>
+      </span>
+    </p>`;
+}
+
+function joinSideSeamsBody(isDropShoulder: boolean, isSetInSleeve: boolean): string {
+  if (isSetInSleeve) {
+    return `<ul>
+      <li>Fold the sweater with right sides together, matching the front and back edges and sleeve underarm edges.</li>
+      <li>Match any markers placed during knitting.</li>
+      <li>Starting at the sleeve cuff, seam along the sleeve underarm to the body underarm, then continue down the body side seam to the hem.</li>
+      <li>Repeat for the other side.</li>
+    </ul>
+    ${seamingVideoHelp()}`;
+  }
   if (isDropShoulder) {
     return `<ul>
       <li>Match armhole edges and hem.</li>
@@ -207,12 +248,7 @@ function joinSideSeamsBody(isDropShoulder: boolean): string {
       <li>Match markers (if added).</li>
       <li>Seam from hem to underarm.</li>
     </ul>
-    <p class="pattern-finishing-video-help pattern-help-link no-print">
-      <span class="pattern-finishing-video-help__lead"><i class="fa-solid fa-play"></i> Helpful video for seaming:</span>
-      <span class="pattern-finishing-video-help__links">
-        <button type="button" class="pattern-help-link__button" data-sleeveless-help-video="seamingPuttingItAllTogether" aria-haspopup="dialog"><i class="fa-solid fa-play"></i> Seaming – Putting It All Together</button>
-      </span>
-    </p>`;
+    ${seamingVideoHelp()}`;
 }
 
 function finalPressingBody(): string {
@@ -220,6 +256,20 @@ function finalPressingBody(): string {
       <li>Lightly steam seams if needed.</li>
       <li>Weave in ends.</li>
       <li>Allow garment to rest before wearing.</li>
+    </ul>`;
+}
+
+function joinCenterSeamsBody(centerSeams: "pullover" | "cardigan" | undefined): string {
+  if (centerSeams === "cardigan") {
+    return `<ul>
+      <li>Sew the left back and the right back together along the center-back seam. The seam stitch on each edge is the seam allowance.</li>
+      <li>Leave the fronts open for the front bands.</li>
+    </ul>`;
+  }
+  return `<ul>
+      <li>Sew the left front and the right front together along the center-front seam.</li>
+      <li>Sew the left back and the right back together along the center-back seam.</li>
+      <li>The seam stitch on each edge is the seam allowance.</li>
     </ul>`;
 }
 
@@ -231,12 +281,16 @@ function stepBodyHtml(
   isDropShoulder: boolean,
   dropShoulderSleeveDirection: DropShoulderSleeveDirection,
   neckbandPickup: NeckbandPickupInstructionViewModel | null | undefined,
+  isSetInSleeve: boolean,
+  centerSeams: "pullover" | "cardigan" | undefined,
 ): string {
   switch (id) {
     case "blockPieces":
       return blockPiecesBody(deps);
+    case "joinCenterSeams":
+      return joinCenterSeamsBody(centerSeams);
     case "joinShoulders":
-      return joinShouldersBody(deps);
+      return joinShouldersBody(deps, isSetInSleeve);
     case "finishArmholes":
       return finishArmholesBody(deps);
     case "finishFrontEdges":
@@ -246,11 +300,11 @@ function stepBodyHtml(
         deps,
       );
     case "finishNeckline":
-      return finishNecklineBody(deps, neckbandPickup);
+      return finishNecklineBody(deps, neckbandPickup, isSetInSleeve);
     case "attachSleeves":
-      return attachSleevesBody(dropShoulderSleeveDirection);
+      return attachSleevesBody(dropShoulderSleeveDirection, isSetInSleeve);
     case "joinSideSeams":
-      return joinSideSeamsBody(isDropShoulder);
+      return joinSideSeamsBody(isDropShoulder, isSetInSleeve);
     case "finalPressing":
       return finalPressingBody();
     default:
@@ -261,23 +315,31 @@ function stepBodyHtml(
 export function buildSleevelessFinishingStepsHtml(options: {
   isCardigan: boolean;
   isDropShoulder?: boolean;
+  isSetInSleeve?: boolean;
   dropShoulderSleeveDirection?: DropShoulderSleeveDirection;
   cardiganFrontEdgeFinishingMode?: SleevelessCardiganFrontEdgeFinishingMode;
   frontEdgePickupSts?: number;
   neckbandPickup?: NeckbandPickupInstructionViewModel | null;
+  centerSeams?: "pullover" | "cardigan";
   deps: SleevelessFinishingHtmlDeps;
 }): string {
-  const isDropShoulder = options.isDropShoulder === true;
+  const isSetInSleeve = options.isSetInSleeve === true;
+  const isDropShoulder = options.isDropShoulder === true && !isSetInSleeve;
   const dropShoulderSleeveDirection =
     options.dropShoulderSleeveDirection ?? DROP_SHOULDER_SLEEVE_DIRECTION_DEFAULT;
-  const ids = buildSleevelessFinishingStepIds({ isCardigan: options.isCardigan, isDropShoulder });
+  const ids = buildSleevelessFinishingStepIds({
+    isCardigan: options.isCardigan,
+    isDropShoulder,
+    isSetInSleeve,
+    centerSeams: options.centerSeams,
+  });
   const frontEdgeMode =
     options.isCardigan ? (options.cardiganFrontEdgeFinishingMode ?? "pickup") : undefined;
   const sections = ids.map((id, index) =>
     stepSection(
       index + 1,
       id,
-      SLEEVELESS_FINISHING_STEP_TITLES[id],
+      sleevelessFinishingStepTitle(id, { isSetInSleeve }),
       stepBodyHtml(
         id,
         options.deps,
@@ -286,6 +348,8 @@ export function buildSleevelessFinishingStepsHtml(options: {
         isDropShoulder,
         dropShoulderSleeveDirection,
         options.neckbandPickup,
+        isSetInSleeve,
+        options.centerSeams,
       ),
     ),
   );
@@ -333,15 +397,23 @@ function escapePrintText(value: string): string {
 export function buildSleevelessFinishingPrintListHtml(options: {
   isCardigan: boolean;
   isDropShoulder?: boolean;
+  isSetInSleeve?: boolean;
   dropShoulderSleeveDirection?: DropShoulderSleeveDirection;
   cardiganFrontEdgeFinishingMode?: SleevelessCardiganFrontEdgeFinishingMode;
   frontEdgePickupSts?: number;
   neckbandPickup?: NeckbandPickupInstructionViewModel | null;
+  centerSeams?: "pullover" | "cardigan";
 }): string {
-  const isDropShoulder = options.isDropShoulder === true;
+  const isSetInSleeve = options.isSetInSleeve === true;
+  const isDropShoulder = options.isDropShoulder === true && !isSetInSleeve;
   const dropShoulderSleeveDirection =
     options.dropShoulderSleeveDirection ?? DROP_SHOULDER_SLEEVE_DIRECTION_DEFAULT;
-  const ids = buildSleevelessFinishingStepIds({ isCardigan: options.isCardigan, isDropShoulder });
+  const ids = buildSleevelessFinishingStepIds({
+    isCardigan: options.isCardigan,
+    isDropShoulder,
+    isSetInSleeve,
+    centerSeams: options.centerSeams,
+  });
   const items: string[] = [];
 
   for (let i = 0; i < ids.length; i++) {
@@ -350,6 +422,13 @@ export function buildSleevelessFinishingPrintListHtml(options: {
     switch (id) {
       case "blockPieces":
         items.push(`${n}. Optional: block pieces to measurements; allow to dry.`);
+        break;
+      case "joinCenterSeams":
+        items.push(
+          options.centerSeams === "cardigan"
+            ? `${n}. Join center seams: sew the left and right backs together along the center-back seam. The seam stitch on each edge is the seam allowance. Leave the fronts open for the bands.`
+            : `${n}. Join center seams: sew the left and right fronts together along the center-front seam, and the left and right backs together along the center-back seam. The seam stitch on each edge is the seam allowance.`,
+        );
         break;
       case "joinShoulders":
         items.push(`${n}. Join shoulders with your preferred method.`);
@@ -372,13 +451,15 @@ export function buildSleevelessFinishingPrintListHtml(options: {
         items.push(finishNecklinePrintLine(n, options.neckbandPickup));
         break;
       case "attachSleeves":
-        items.push(attachSleevesPrintLine(n, dropShoulderSleeveDirection));
+        items.push(attachSleevesPrintLine(n, dropShoulderSleeveDirection, isSetInSleeve));
         break;
       case "joinSideSeams":
         items.push(
-          isDropShoulder
-            ? `${n}. Join side seams: match armhole edges and hem; match markers (if added); join side seams from cuff to hem.`
-            : `${n}. Join side seams from hem toward underarm, matching edges.`,
+          isSetInSleeve
+            ? `${n}. Join side and sleeve seams: fold the sweater with right sides together, matching the front and back edges and sleeve underarm edges; match any markers placed during knitting; starting at the sleeve cuff, seam along the sleeve underarm to the body underarm, then continue down the body side seam to the hem; repeat for the other side.`
+            : isDropShoulder
+              ? `${n}. Join side seams: match armhole edges and hem; match markers (if added); join side seams from cuff to hem.`
+              : `${n}. Join side seams from hem toward underarm, matching edges.`,
         );
         break;
       case "finalPressing":

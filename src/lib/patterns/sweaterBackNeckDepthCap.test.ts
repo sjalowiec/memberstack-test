@@ -106,15 +106,17 @@ describe("sweater back neck depth cap — Men's 5X (chart 1.75″)", () => {
     const dropModel = buildDropShoulderBackStitchesRowsModel(drop, "in");
     expect(dropModel).not.toBeNull();
     expect(dropModel!.backNeckDepthRows).toBe(6);
-    expect(dropModel!.necklineDepthLabel).toBe("6 rows / 1 in");
-    expect(dropModel!.necklineDepthLabel).not.toBe("12 rows / 2 in");
+    expect(dropModel!.necklineDepthLabel).toBe("8 rows\n1 in");
+    expect(dropModel!.necklineDepthLabel).not.toBe("12 rows\n2 in");
+    expect(dropModel!.necklineRowsInsideArmhole).toBe(8);
 
     const sleevelessModel = buildSleevelessBackStsRowsDiagramModel(sleeveless, sleevelessData);
     expect(sleevelessModel).not.toBeNull();
     expect(sleevelessModel!.rows.backNeckDepthRows).toBe(6);
     expect(sleevelessModel!.neckline.depthRows).toBe(6);
 
-    expect(drop.debug.backNecklineStartRC).toBe(drop.debug.finalRC! - drop.debug.backNeckDepthRows);
+    expect(drop.debug.backNeckDepthRows).toBe(6);
+    expect(drop.debug.backNecklineStartRC).toBe(drop.debug.finalRC! - 8);
   });
 
   it("keeps even-row normalization: 1 inch is 8 rows at 7 rpi and at 8 rpi", () => {

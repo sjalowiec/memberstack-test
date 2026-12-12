@@ -39,7 +39,8 @@ export function projectIndexKey(family, userId) {
 }
 
 // v5 derives Hat gauge from gaugeSlots (not sweater yarnGauge); bumping forces stale indexes to rebuild.
-export const PROJECT_SUMMARY_INDEX_VERSION = 5;
+// v6 classifies sideways-cardigan from construction instead of the sleeveless fallback.
+export const PROJECT_SUMMARY_INDEX_VERSION = 6;
 
 /** @param {unknown} value */
 function gaugePositiveNumber(value) {
@@ -76,11 +77,17 @@ export function gaugeFromProject(project) {
   const isChristmasStocking =
     pattern.patternType === "christmas-stocking" ||
     pattern.patternSystem === "christmas-stocking";
+  const isTriangleScarf =
+    pattern.patternType === "triangle-scarf" ||
+    pattern.patternSystem === "triangle-scarf";
   if (isHat) {
     return gaugeFromHatPattern(nestedHat && !pattern.gaugeSlots ? nestedHat : pattern);
   }
   if (isSocks || isChristmasStocking) {
     return gaugeFromHatPattern(pattern);
+  }
+  if (isTriangleScarf) {
+    return gaugeFromTriangleScarfPattern(pattern);
   }
 
   const yarnGauge =
@@ -111,6 +118,24 @@ export function gaugeFromProject(project) {
   }
 
   return null;
+}
+
+/**
+ * Triangle Scarf gauge is the swatch count over 4 inches or 10 cm.
+ * @param {Record<string, unknown>} pattern
+ */
+function gaugeFromTriangleScarfPattern(pattern) {
+  const stitch = gaugePositiveNumber(pattern.stitchGauge);
+  const row = gaugePositiveNumber(pattern.rowGauge);
+  if (stitch === null || row === null) return null;
+  const swatchUnit = pattern.unit === "cm" ? "cm" : "in";
+  const perInch = (raw) => (swatchUnit === "cm" ? (raw / 10) * 2.54 : raw / 4);
+  return {
+    stitchesPerInch: perInch(stitch),
+    rowsPerInch: perInch(row),
+    displayStitches: stitch,
+    displayRows: row,
+  };
 }
 
 /**
@@ -433,7 +458,7 @@ export function corsHeaders() {
   return {
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Headers":
-      "Content-Type, Authorization, X-KBM-Member-Id, X-KBM-Member-Email, X-KBM-Dev-User-Id",
+      "Content-Type, Authorization, X-KBM-Member-Id, X-KBM-Member-Email, X-KBM-Dev-User-Id, X-KBM-Set-In-Dev-Test",
     "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
   };
 }
@@ -525,13 +550,20 @@ export function isSupportedCustomPatternProjectType(pattern) {
   if (!pattern || typeof pattern !== "object" || Array.isArray(pattern)) return false;
   if (pattern.patternType === "hat" || pattern.patternSystem === "hat") return true;
   const system = resolvePatternSystemFromProject({ pattern });
-  if (system === "hat" || system === "socks" || system === "christmas-stocking") return true;
+  if (
+    system === "hat" ||
+    system === "socks" ||
+    system === "christmas-stocking" ||
+    system === "triangle-scarf" ||
+    system === "quick-hand-warmers" ||
+    system === "mile-a-minute-hats"
+  ) return true;
   return pattern.patternType === "sleeveless";
 }
 
-/** Rejected types only — never shown for sleeveless, hat, socks, or Christmas stocking saves. */
+/** Rejected types only — never shown for sleeveless, hat, socks, Christmas stocking, or Weekend Triangle Scarf saves. */
 export const UNSUPPORTED_CUSTOM_PATTERN_TYPE_ERROR =
-  "Only sleeveless, hat, socks, and Christmas stocking pattern projects are supported in this phase.";
+  "Only sleeveless, hat, socks, Christmas stocking, Weekend Triangle Scarf, Quick Hand Warmers, and Mile-a-Minute Hats pattern projects are supported in this phase.";
 
 /**
  * Private "My Notes" text stored on the saved project.

@@ -100,7 +100,7 @@ export function buildGlossaryRelatedVideosHtml(
   const heading = resolved.length === 1 ? "Related video" : "Related videos";
   const items = resolved
     .map((r) => {
-      const label = escapeHtmlText(r.title);
+      const label = escapeHtmlText(r.access === "member" ? "Watch the member video" : r.title);
       if (r.useModal && r.vimeoNumericId) {
         const vid = escapeHtmlAttr(r.vimeoNumericId);
         const t = escapeHtmlAttr(r.title);

@@ -64,6 +64,58 @@ Each module should have a single responsibility.
 
 ---
 
+# Sizing category and standard size
+
+This is a permanent pattern standard. Every current and future pattern builder follows it.
+
+The standard size is a starting template. It is not a limit on the finished measurements.
+
+## During creation
+
+The knitter chooses the sizing category, where the pattern has one, and the standard size while creating the pattern.
+
+Categories include Baby, Child, Woman, and Man, where that pattern offers them. Some patterns fold the category into the size name. A hat has finished sizes and no separate category. A sock or mitten size already names the category. A triangle scarf uses quick sizes that fill its measurements. A pattern with no body-size chart does not invent one.
+
+## After the pattern is generated
+
+The sizing category and the standard size are locked.
+
+Summary/Edit shows them as read-only information. It does not show a size dropdown, a category dropdown, or a disabled copy of those controls.
+
+Where a sentence is needed, use: "To start with a different standard size, create a new pattern."
+
+A different category or a different starting size means a new pattern. An adult sweater cannot become a baby sweater by editing the pattern that already exists.
+
+## What stays editable
+
+Locking the category and the starting size does not lock the finished pattern.
+
+These stay editable where that pattern already supports them:
+
+- Individual finished measurements
+- Stitch gauge
+- Row gauge
+- Pattern name
+- Other choices that pattern already offers
+
+Existing limits stay in place. Set-In Sleeve still keeps its sleeve-cap checks. A measurement the knitter did not change is not a reason to reopen the size list.
+
+## What a later edit must not do
+
+Changing a measurement or the gauge must not:
+
+- Reset an unrelated measurement the knitter already changed
+- Put the original size-chart defaults back
+- Change the stored sizing category or standard size
+- Bring in measurements from a different sizing template
+- Overwrite a saved pattern on open
+
+Diagrams, written instructions, and printed instructions use the measurements and gauge stored on the pattern.
+
+## Saved patterns
+
+Opening a saved pattern shows the category and size stored on that pattern. It does not rewrite them, and it does not rebuild the measurements from the chart.
+
 # Pattern System Structure
 
 Although every pattern may differ slightly, a complete pattern system will typically include:

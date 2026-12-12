@@ -1,0 +1,221 @@
+---
+import {
+  MITTEN_INSPIRATION_COPY,
+  MITTEN_INSPIRATION_DIALOG_ID,
+  MITTEN_INSPIRATION_HEADING,
+  MITTEN_INSPIRATION_IMAGE_SRC,
+  MITTEN_INSPIRATION_PINTEREST_URL,
+  MITTEN_INSPIRATION_VIEW_LABEL,
+} from "../../lib/patterns/mittenPatternLanding";
+---
+
+<dialog
+  id={MITTEN_INSPIRATION_DIALOG_ID}
+  class="mitten-inspiration-dialog"
+  data-mitten-inspiration-dialog
+  aria-labelledby="mitten-inspiration-dialog-title"
+>
+  <div class="mitten-inspiration-dialog__panel">
+    <header class="mitten-inspiration-dialog__header">
+      <h2 id="mitten-inspiration-dialog-title">{MITTEN_INSPIRATION_HEADING}</h2>
+      <button
+        type="button"
+        class="mitten-inspiration-dialog__close"
+        data-mitten-inspiration-close
+        aria-label="Close"
+      >
+        ×
+      </button>
+    </header>
+    <p>{MITTEN_INSPIRATION_COPY}</p>
+    <div class="mitten-inspiration-dialog__embed">
+      <a href={MITTEN_INSPIRATION_PINTEREST_URL} target="_blank" rel="noopener noreferrer">
+        <img
+          src={MITTEN_INSPIRATION_IMAGE_SRC}
+          alt="Red snowflake mittens"
+          width="1024"
+          height="983"
+        />
+      </a>
+    </div>
+    <p class="mitten-inspiration-dialog__view">
+      <a href={MITTEN_INSPIRATION_PINTEREST_URL} target="_blank" rel="noopener noreferrer">
+        {MITTEN_INSPIRATION_VIEW_LABEL}
+      </a>
+    </p>
+  </div>
+</dialog>
+
+<script>
+  function bootMittenInspirationDialog(): void {
+    const dialog = document.querySelector("[data-mitten-inspiration-dialog]");
+    if (!(dialog instanceof HTMLDialogElement)) return;
+    if (dialog.dataset.mittenInspirationBound === "true") return;
+    dialog.dataset.mittenInspirationBound = "true";
+
+    let opener: HTMLElement | null = null;
+
+    const close = (): void => {
+      if (dialog.open) dialog.close();
+    };
+
+    const openFrom = (button: HTMLElement): void => {
+      opener = button;
+      if (!dialog.open) dialog.showModal();
+      dialog.querySelector<HTMLElement>("[data-mitten-inspiration-close]")?.focus();
+    };
+
+    document.querySelectorAll<HTMLElement>("[data-mitten-inspiration-open]").forEach((button) => {
+      button.addEventListener("click", () => {
+        openFrom(button);
+      });
+      button.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+        openFrom(button);
+      });
+    });
+
+    dialog.addEventListener("close", () => {
+      opener?.focus();
+    });
+
+    dialog.addEventListener("click", (event) => {
+      if (event.target === dialog) close();
+    });
+
+    dialog.addEventListener("cancel", (event) => {
+      event.preventDefault();
+      close();
+    });
+
+    dialog.addEventListener("keydown", (event) => {
+      if (!dialog.open || event.key !== "Escape") return;
+      event.preventDefault();
+      close();
+    });
+
+    dialog.querySelectorAll<HTMLElement>("[data-mitten-inspiration-close]").forEach((button) => {
+      button.addEventListener("click", close);
+      button.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+        close();
+      });
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bootMittenInspirationDialog);
+  } else {
+    bootMittenInspirationDialog();
+  }
+</script>
+
+<style>
+  .mitten-inspiration-dialog {
+    width: min(24.5rem, calc(100vw - 2rem));
+    max-width: calc(100vw - 2rem);
+    margin: auto;
+    padding: 0;
+    border: 1px solid #d6dbc9;
+    border-radius: 12px;
+    background: #fff;
+    color: #333;
+    box-shadow: 0 12px 40px rgba(36, 48, 21, 0.18);
+  }
+
+  .mitten-inspiration-dialog::backdrop {
+    background: rgba(36, 48, 21, 0.45);
+  }
+
+  .mitten-inspiration-dialog__panel {
+    padding: 1rem 1.1rem 1.15rem;
+  }
+
+  .mitten-inspiration-dialog__header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.7rem;
+  }
+
+  .mitten-inspiration-dialog h2 {
+    margin: 0;
+    font-size: 1.2rem;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--kbm-green, #52682d);
+  }
+
+  .mitten-inspiration-dialog__close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: #333;
+    font-size: 1.5rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .mitten-inspiration-dialog__close:hover,
+  .mitten-inspiration-dialog__close:focus-visible {
+    background: #eef2e3;
+    color: var(--kbm-green, #52682d);
+  }
+
+  .mitten-inspiration-dialog__close:focus-visible {
+    outline: 2px solid var(--kbm-green, #52682d);
+    outline-offset: 2px;
+  }
+
+  .mitten-inspiration-dialog p {
+    margin: 0 0 0.9rem;
+    line-height: 1.55;
+  }
+
+  .mitten-inspiration-dialog__embed {
+    width: 345px;
+    max-width: 100%;
+  }
+
+  .mitten-inspiration-dialog__embed a {
+    display: block;
+  }
+
+  .mitten-inspiration-dialog__embed a[target="_blank"]::after {
+    content: none;
+    display: none;
+  }
+
+  .mitten-inspiration-dialog__embed img {
+    display: block;
+    width: 100%;
+    height: 350px;
+    object-fit: contain;
+    background: transparent;
+  }
+
+  .mitten-inspiration-dialog__view {
+    margin: 0.85rem 0 0;
+  }
+
+  .mitten-inspiration-dialog__view a {
+    color: var(--kbm-green, #52682d);
+    font-weight: 600;
+    text-underline-offset: 2px;
+  }
+
+  .mitten-inspiration-dialog__view a:focus-visible {
+    outline: 2px solid var(--kbm-green, #52682d);
+    outline-offset: 2px;
+  }
+</style>

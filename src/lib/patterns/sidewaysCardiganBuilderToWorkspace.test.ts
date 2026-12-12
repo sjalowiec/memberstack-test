@@ -283,9 +283,7 @@ describe("sideways cardigan builder-to-workspace round-trip", () => {
     expect(view.sequenceHtml).toContain("SCRAP OFF");
     expect(view.sequenceHtml).not.toContain("sideways-body-landmarks");
     expect(view.sequenceHtml).not.toContain("sideways-body-sections");
-    expect(view.sequenceHtml).toContain(
-      "Leave these stitches open for grafting during finishing.",
-    );
+    expect(view.sequenceHtml).not.toMatch(/graft/i);
 
     const restored = readSidewaysCardiganBuilderStateFromDraft();
     expect(restored.garmentStyle).toBe("pullover");

@@ -2,7 +2,7 @@
  * Edit Pattern — ONE combined editing workspace for the saved sleeveless pattern view.
  *
  * A single full-width overlay holds both halves at once (no extra "Edit Measurements" click):
- *  - LEFT: quick edits (Size, Front style, Neckline, Fit, Gauge, Available needles).
+ *  - LEFT: quick edits (locked sizing, Front style, Neckline, Fit, Gauge, Available needles).
  *  - RIGHT: the REAL Custom Build measurement SVG editor (`initCustomBuildMeasurementsPage`),
  *    reused as-is (same pattern_summary.svg, labels, field names, overlay positions). It is
  *    initialised lazily the first time the workspace opens.
@@ -25,11 +25,10 @@ import {
   readDropShoulderWorkspaceQuickEditSizingFromDom,
   refreshDropShoulderWorkspaceMeasurementSummary,
   rehydratePatternWorkspaceMeasurementDiagram,
-  rehydrateDropShoulderWorkspaceMeasurementDiagramFromQuickEdit,
-  refreshSleevelessWorkspaceMeasurementsFromQuickEditSize,
-  readSleevelessEditWorkspaceQuickEditSizingFromDom,
 } from "./sleeveless-custom-build-measurements-page";
+import { paintPatternSizingReference } from "../lib/patterns/patternSizingReference";
 import {
+  persistAvailableNeedlesEverywhere,
   readAvailableNeedlesFromAllSources,
   syncAvailableNeedlesMirrorsFromAllSources,
 } from "../lib/patterns/availableNeedlesMirrors";
@@ -40,6 +39,10 @@ import { readActiveCustomPatternProjectId } from "../lib/patterns/customPatternP
 import { logSavedPatternUpdateFlowDiagnostics } from "../lib/patterns/customPatternProjectClient";
 import { isSavedPatternReadOnlyDocument } from "../lib/patterns/savedPatternReadOnlyChrome";
 import { isDropShoulderWorkspaceMeasurementSummaryPage } from "../lib/patterns/measurementBlueprintSvgUrl";
+import {
+  isSetInSleeveWorkspaceMeasurementSummaryPage,
+  withSetInSleeveConstructionAuthored,
+} from "../lib/patterns/setInSleeveConstructionIdentity";
 import {
   markDropShoulderSleeveFieldUserEdited,
   readEffectiveDropShoulderUserEditedSleeveFields,
@@ -88,10 +91,9 @@ import {
 import { writeExpressPersistedSnapshot } from "../lib/patterns/sleevelessExpressResume";
 import {
   findExpressChartRow,
-  getExpressChartRowsForAudience,
   isValidExpressSizeForAudience,
   loadExpressSweaterCharts,
-  normalizeChartRowSize,
+  resolveExpressSizeForEditSave,
 } from "../lib/patterns/sleevelessExpressSizeChartClient";
 import {
   readCustomBuildWizardGarmentType,
@@ -105,6 +107,15 @@ import {
   type SleevelessGarmentType,
 } from "../lib/patterns/writeSleevelessGarmentSelection";
 import { rawSwatchToPerInch } from "../lib/patterns/syncExpressWizardToPatternStorage";
+import { isActiveSetInSleeveConstruction } from "../lib/patterns/setInSleeveConstructionIdentity";
+import { setInSleeveSleeveStateAfterLengthPreset } from "../lib/patterns/setInSleeve/setInSleeveLengthPreset";
+import { generateSetInSleevePattern } from "../lib/patterns/setInSleevePatternOutput";
+import { buildCustomBuildEffectivePatternInput } from "../lib/patterns/buildCustomBuildEffectivePatternInput";
+import { setInSleeveAdultChartLabel } from "../lib/patterns/setInSleeveSizeCharts";
+import {
+  expressWhoForSetInSleeveChart,
+  reassertSetInSleeveSizeLockOnEditSave,
+} from "../lib/patterns/setInSleeveSizeLock";
 import { convertGaugeSwatchDisplayBetweenUnits, editWorkspaceGaugeUnitDescription } from "../lib/patterns/editWorkspaceGaugeUnitDisplay";
 import {
   formatSwatchCountForGaugeInput,
@@ -150,6 +161,14 @@ const AUDIENCE_DISPLAY_LABELS: Record<string, string> = {
   kids: "Kids",
   baby: "Babies",
 };
+
+function audienceDisplayLabel(audience: string): string {
+  if (isActiveSetInSleeveConstruction()) {
+    const setInLabel = setInSleeveAdultChartLabel(audience);
+    if (setInLabel) return setInLabel;
+  }
+  return AUDIENCE_DISPLAY_LABELS[audience] ?? "Women";
+}
 
 type StorageSnapshot = Map<string, string | null>;
 
@@ -266,6 +285,14 @@ function writeLocalStorageString(key: string, value: string): void {
   }
 }
 
+function persistSetInSleeveEditSleeveLengthChoice(sleeveLength: string): void {
+  const canonicalStyle = section(getCurrentPattern().style);
+  const pbStyle = section(getPatternData().style);
+  const style = withSetInSleeveConstructionAuthored({ ...canonicalStyle, ...pbStyle }, sleeveLength);
+  saveCurrentPattern({ style });
+  savePatternData("style", style);
+}
+
 function persistDropShoulderEditSleeveLengthChoice(sleeveLength: string): void {
   const length = normalizeDropShoulderSleeveLengthChoice(sleeveLength);
   const canonicalStyle = section(getCurrentPattern().style);
@@ -315,10 +342,6 @@ function expressStyleKeyFor(bodyShape: string, garment: string): { front: "open"
           ? "straight-cardigan"
           : "shaped-cardigan";
   return { front, style };
-}
-
-function escapeAttr(s: string): string {
-  return String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 }
 
 function escapeHtml(s: string): string {
@@ -373,7 +396,7 @@ function initSleevelessPatternEditDrawer(): void {
   const notesFieldApi = bindPatternProjectNotesField(drawer);
   const notesInput = notesFieldApi.notesInput;
   const audienceEl = drawer.querySelector<HTMLElement>("[data-sl-edit-audience]");
-  const sizeSelect = drawer.querySelector<HTMLSelectElement>("[data-sl-edit-size]");
+  const sizingReference = drawer.querySelector<HTMLElement>("[data-pattern-sizing-reference]");
   const spiInput = drawer.querySelector<HTMLInputElement>("#sl-edit-spi");
   const rpiInput = drawer.querySelector<HTMLInputElement>("#sl-edit-rpi");
   const spiHint = drawer.querySelector<HTMLElement>("[data-sl-edit-spi-hint]");
@@ -478,28 +501,21 @@ function initSleevelessPatternEditDrawer(): void {
     });
   });
 
-  function populateSizeOptions(audience: string, currentSize: string): void {
-    if (!sizeSelect) return;
-    const rows = getExpressChartRowsForAudience(audience);
-    if (rows.length === 0) {
-      sizeSelect.innerHTML = `<option value="">${escapeHtml(
-        chartsLoaded ? "No sizes available" : "Loading sizes…",
-      )}</option>`;
-      return;
-    }
-    const opts = rows
-      .map((row) => {
-        const sz = normalizeChartRowSize(row);
-        if (!sz) return "";
-        // Show only the size label here. The finished garment measurements live on the
-        // SVG (the source of truth); displaying the chart bust/chest here too created a
-        // confusing "two sources of truth" alongside the SVG's Finished Bust Circ.
-        return `<option value="${escapeAttr(sz)}">${escapeHtml(`Size ${sz}`)}</option>`;
-      })
-      .join("");
-    sizeSelect.innerHTML = `<option value="">${escapeHtml("Choose a size…")}</option>${opts}`;
-    sizeSelect.value =
-      currentSize && isValidExpressSizeForAudience(audience, currentSize) ? currentSize : "";
+  function showLockedSizing(audience: string, currentSize: string): void {
+    if (!sizingReference) return;
+    const size = currentSize.trim();
+    paintPatternSizingReference(sizingReference, {
+      category: audienceDisplayLabel(audience),
+      size: size ? `Size ${size}` : "",
+    });
+  }
+
+  /** Size already on the pattern, including the Express builder snapshot. */
+  function storedExpressSelectedSize(): string {
+    const fitSize = section(getCurrentPattern().fit).selectedSize;
+    if (typeof fitSize === "string" && fitSize.trim()) return fitSize.trim();
+    const fromExpress = readExpressBuilderValues().selectedSize;
+    return typeof fromExpress === "string" ? fromExpress.trim() : "";
   }
 
   /** Fill every drawer control from the current pattern storage (source of truth). */
@@ -528,10 +544,9 @@ function initSleevelessPatternEditDrawer(): void {
     }
 
     const audience = resolveAudience();
-    if (audienceEl) audienceEl.textContent = AUDIENCE_DISPLAY_LABELS[audience] ?? "Women";
+    if (audienceEl) audienceEl.textContent = audienceDisplayLabel(audience);
 
-    populateSizeOptions(audience, typeof ft.selectedSize === "string" ? ft.selectedSize : "");
-    lastQuickEditSize = sizeSelect?.value.trim() ?? "";
+    showLockedSizing(audience, typeof ft.selectedSize === "string" ? ft.selectedSize : "");
 
     // Saved/canonical cardigan wins over leftover wizard `garmentType=pullover`.
     const garment = resolveSleevelessGarmentStyleForHandoff(
@@ -551,7 +566,10 @@ function initSleevelessPatternEditDrawer(): void {
     const neckline = savedNeckline || readCustomBuildWizardNeckline() || "round";
     setRadio("sl-edit-neckline", neckline === "v" ? "v-neck" : neckline);
 
-    if (isDropShoulderWorkspaceMeasurementSummaryPage()) {
+    if (
+      isDropShoulderWorkspaceMeasurementSummaryPage() ||
+      isSetInSleeveWorkspaceMeasurementSummaryPage()
+    ) {
       setRadio(
         "sl-edit-sleeve-length",
         normalizeDropShoulderSleeveLengthChoice(readDropShoulderSleeveLengthChoice()),
@@ -589,7 +607,7 @@ function initSleevelessPatternEditDrawer(): void {
 
   function ensureChartsLoaded(): void {
     if (chartsLoaded || chartsLoadStarted) {
-      if (chartsLoaded) populateSizeOptions(resolveAudience(), sizeSelect?.value ?? "");
+      if (chartsLoaded) showLockedSizing(resolveAudience(), storedExpressSelectedSize());
       return;
     }
     chartsLoadStarted = true;
@@ -597,15 +615,10 @@ function initSleevelessPatternEditDrawer(): void {
       .then(() => {
         chartsLoaded = true;
         const ft = section(getCurrentPattern().fit);
-        populateSizeOptions(resolveAudience(), typeof ft.selectedSize === "string" ? ft.selectedSize : "");
+        showLockedSizing(resolveAudience(), typeof ft.selectedSize === "string" ? ft.selectedSize : "");
       })
       .catch(() => {
         chartsLoadStarted = false;
-        if (sizeSelect) {
-          sizeSelect.innerHTML = `<option value="">${escapeHtml(
-            "Could not load sizes — refresh and try again.",
-          )}</option>`;
-        }
       });
   }
 
@@ -722,6 +735,13 @@ function initSleevelessPatternEditDrawer(): void {
       // Discard any measurement edits made while the workspace was open.
       restoreMeasureFieldBaseline();
       restoreMeasureStorage(measureStorageBaseline);
+      // A save may already have regenerated the pattern. Put that view back with the restored stores.
+      const invalidateRender = (
+        window as unknown as { kbmInvalidateSleevelessPatternRender?: () => void }
+      ).kbmInvalidateSleevelessPatternRender;
+      if (typeof invalidateRender === "function") invalidateRender();
+      const refresh = getRequestRefresh();
+      if (refresh) void refresh();
     }
     drawerSnapshot = null;
     drawer!.classList.remove("is-open");
@@ -758,7 +778,12 @@ function initSleevelessPatternEditDrawer(): void {
     logPatternEditGateDebug("applyChanges.proceeding", { drawerAllowed: true });
 
     const audience = resolveAudience();
-    const size = sizeSelect?.value.trim() ?? "";
+    const setInSleeveEdit = isSetInSleeveWorkspaceMeasurementSummaryPage();
+    let size = storedExpressSelectedSize();
+    if (setInSleeveEdit && size) {
+      const who = expressWhoForSetInSleeveChart(audience);
+      if (who) patchExpressValues({ who, selectedSize: size });
+    }
     const garment = (radioValue("sl-edit-garment") || "pullover") as SleevelessGarmentType;
     const neckline = radioValue("sl-edit-neckline") === "v-neck" ? "v-neck" : "round";
     const fit = readStoredFitPreference();
@@ -773,7 +798,22 @@ function initSleevelessPatternEditDrawer(): void {
 
     const errors: string[] = [];
     if (!size || !isValidExpressSizeForAudience(audience, size)) {
-      errors.push("Choose a size.");
+      const storedSize = storedExpressSelectedSize();
+      try {
+        await loadExpressSweaterCharts();
+        chartsLoaded = true;
+      } catch {
+        chartsLoaded = false;
+      }
+      showLockedSizing(audience, size || storedSize);
+      size = resolveExpressSizeForEditSave(storedSize, storedSize, audience);
+      if (!size) {
+        errors.push(
+          storedSize && !chartsLoaded
+            ? "Could not load sizes — refresh and try again."
+            : "Choose a size.",
+        );
+      }
     }
     if (!isPositiveNumericMeasurement(stitchSwatch)) errors.push("Enter a stitch gauge greater than 0.");
     if (!isPositiveNumericMeasurement(rowSwatch)) errors.push("Enter a row gauge greater than 0.");
@@ -841,7 +881,9 @@ function initSleevelessPatternEditDrawer(): void {
       const measureFlushRoot = resolveCustomBuildSaveMeasureFlushRoot(
         measureBody ?? measurePane ?? drawer ?? undefined,
       );
-      if (isDropShoulderWorkspaceMeasurementSummaryPage()) {
+      if (isSetInSleeveWorkspaceMeasurementSummaryPage()) {
+        persistSetInSleeveEditSleeveLengthChoice(radioValue("sl-edit-sleeve-length"));
+      } else if (isDropShoulderWorkspaceMeasurementSummaryPage()) {
         persistDropShoulderEditSleeveLengthChoice(radioValue("sl-edit-sleeve-length"));
       }
       // Pass the workspace's active unit explicitly so cm entries convert to canonical inches once
@@ -853,33 +895,43 @@ function initSleevelessPatternEditDrawer(): void {
       const wristInput = (measureFlushRoot ?? measurePane ?? drawer)?.querySelector<HTMLInputElement>(
         '[data-cb-measure-input="wrist"]',
       );
+      const sleeveMeasurementWorkspace =
+        isDropShoulderWorkspaceMeasurementSummaryPage() ||
+        isSetInSleeveWorkspaceMeasurementSummaryPage();
       const displayedSleeve =
-        sleeveInput && isDropShoulderWorkspaceMeasurementSummaryPage()
+        sleeveInput && sleeveMeasurementWorkspace
           ? parseMeasurementInputToInches(sleeveInput.value, editDisplayUnit)
           : undefined;
       const displayedWrist =
-        wristInput && isDropShoulderWorkspaceMeasurementSummaryPage()
+        wristInput && sleeveMeasurementWorkspace
           ? parseMeasurementInputToInches(wristInput.value, editDisplayUnit)
           : undefined;
-      const sleeveDiffers =
-        isDropShoulderWorkspaceMeasurementSummaryPage()
-          ? dropShoulderEditWorkspaceDisplayedSleeveDiffersFromPicker({
-              displayedSleeveLengthInches:
-                displayedSleeve !== undefined ? String(displayedSleeve) : "",
-              displayedWristInches: displayedWrist !== undefined ? String(displayedWrist) : "",
-              storedOverrides: storedBeforeFlush,
-              sleeveLengthChoice: readDropShoulderSleeveLengthChoice(),
-            })
-          : { sleeveLength: false, cuffCircumference: false };
+      const sleeveDiffers = sleeveMeasurementWorkspace
+        ? dropShoulderEditWorkspaceDisplayedSleeveDiffersFromPicker({
+            displayedSleeveLengthInches:
+              displayedSleeve !== undefined ? String(displayedSleeve) : "",
+            displayedWristInches: displayedWrist !== undefined ? String(displayedWrist) : "",
+            storedOverrides: storedBeforeFlush,
+            sleeveLengthChoice: readDropShoulderSleeveLengthChoice(),
+          })
+        : { sleeveLength: false, cuffCircumference: false };
       flushCustomBuildMeasurementOverridesToCanonical({
         root: measureFlushRoot ?? undefined,
         displayUnit: editDisplayUnit,
       });
-      if (isDropShoulderWorkspaceMeasurementSummaryPage()) {
+      if (sleeveMeasurementWorkspace) {
         if (sleeveDiffers.sleeveLength) markDropShoulderSleeveFieldUserEdited("sleeveLength");
         if (sleeveDiffers.cuffCircumference) markDropShoulderSleeveFieldUserEdited("cuffCircumference");
       }
       syncCustomBuildToPatternStorage({ awaitCharts: false });
+      if (setInSleeveEdit) {
+        reassertSetInSleeveSizeLockOnEditSave();
+        const generated = generateSetInSleevePattern(buildCustomBuildEffectivePatternInput());
+        if (generated.sleeveSaveBlocker) {
+          showErrors([generated.sleeveSaveBlocker]);
+          return;
+        }
+      }
 
       // 3) Gauge → same canonical + patternBuilderData sections the gauge step / Express write.
       // Convert the swatch counts the user sees (28 / 44 over 4") into the per-inch values the
@@ -923,6 +975,7 @@ function initSleevelessPatternEditDrawer(): void {
       // source for needle validation and mirror sync. Editing needles here (not in the wizard) must
       // update it too, or a stale snapshot value would clobber the edit on regenerate/reopen.
       writeExpressPersistedSnapshot({ availableNeedles: needles });
+      persistAvailableNeedlesEverywhere(needles);
 
       // Defensive: confirm the shared validator agrees before persisting.
       const validation = validatePatternBuilderRequired(getPatternData());
@@ -930,6 +983,13 @@ function initSleevelessPatternEditDrawer(): void {
         showErrors(validation.missingItems.map((m) => m.label));
         return;
       }
+
+      const invalidateRender = (
+        window as unknown as { kbmInvalidateSleevelessPatternRender?: () => void }
+      ).kbmInvalidateSleevelessPatternRender;
+      if (typeof invalidateRender === "function") invalidateRender();
+      const refreshBeforeSave = getRequestRefresh();
+      if (refreshBeforeSave) await refreshBeforeSave();
 
       const pinnedSavedProjectId = readActiveCustomPatternProjectId();
       logSavedPatternUpdateFlowDiagnostics("edit-drawer-before-save", {
@@ -946,6 +1006,8 @@ function initSleevelessPatternEditDrawer(): void {
       });
       if (!saveRes.ok) {
         showErrors([saveRes.error]);
+        const refreshAfterFailedSave = getRequestRefresh();
+        if (refreshAfterFailedSave) await refreshAfterFailedSave();
         return;
       }
       logSavedPatternUpdateFlowDiagnostics("edit-drawer-after-save", {
@@ -988,8 +1050,6 @@ function initSleevelessPatternEditDrawer(): void {
   let measureInitialized = false;
   let measureStorageBaseline: StorageSnapshot | null = null;
   let measureFieldBaseline: Map<string, string> | null = null;
-  let lastQuickEditSize = "";
-
   function ensureDropShoulderMeasurementEditorReady(): void {
     if (!isDropShoulderWorkspaceMeasurementSummaryPage() || !measurePane || measureInitialized) return;
     measureInitialized = true;
@@ -999,21 +1059,36 @@ function initSleevelessPatternEditDrawer(): void {
     });
   }
 
-  async function handleDropShoulderQuickEditSizeChanged(oldSize: string): Promise<void> {
-    if (!isDropShoulderWorkspaceMeasurementSummaryPage()) return;
-    ensureDropShoulderMeasurementEditorReady();
-    const sizing = readDropShoulderWorkspaceQuickEditSizingFromDom();
-    if (!sizing) {
-      return;
+  async function handleSetInSleeveQuickEditSleeveLengthChanged(): Promise<void> {
+    if (!isSetInSleeveWorkspaceMeasurementSummaryPage()) return;
+    const choice = normalizeDropShoulderSleeveLengthChoice(radioValue("sl-edit-sleeve-length"));
+    persistSetInSleeveEditSleeveLengthChoice(choice);
+    const currentFlags = readEffectiveDropShoulderUserEditedSleeveFields(getCurrentPattern().fit);
+    let next = {
+      overrides: loadMeasurementOverrides(),
+      userEdited: { ...currentFlags, sleeveLength: false as const },
+    };
+    const audience = resolveAudience();
+    const size = storedExpressSelectedSize();
+    if (audience && size) {
+      await loadExpressSweaterCharts();
+      const row = findExpressChartRow(audience, size);
+      if (row) {
+        next = setInSleeveSleeveStateAfterLengthPreset({
+          overrides: loadMeasurementOverrides(),
+          userEdited: currentFlags,
+          chartRow: row,
+          fitPreference: readStoredFitPreference(),
+          chartAudience: audience,
+          bodyShape: readCurrentBodyShape(),
+        });
+      }
     }
-    patchExpressValues({
-      selectedSize: sizing.selectedSize,
-      fit: sizing.fitPreference,
-    });
-    const refreshed = await rehydrateDropShoulderWorkspaceMeasurementDiagramFromQuickEdit(sizing, {
-      oldSize,
-    });
-    if (refreshed) lastQuickEditSize = sizing.selectedSize;
+    writeDropShoulderUserEditedSleeveFields(next.userEdited);
+    writeDropShoulderEditUserEditedSleeveFlagsToFit(next.userEdited);
+    persistMeasurementOverrides(next.overrides);
+    await rehydratePatternWorkspaceMeasurementDiagram();
+    window.kbmInvalidateSleevelessPatternRender?.();
   }
 
   async function handleDropShoulderQuickEditSleeveLengthChanged(): Promise<void> {
@@ -1048,29 +1123,9 @@ function initSleevelessPatternEditDrawer(): void {
     await refreshDropShoulderWorkspaceMeasurementSummary();
   }
 
-  async function handleSleevelessQuickEditSizeChanged(oldSize: string): Promise<void> {
-    if (isDropShoulderWorkspaceMeasurementSummaryPage()) return;
-    if (!measureInitialized && measurePane) {
-      measureInitialized = true;
-      initCustomBuildMeasurementsPage({
-        resolveDisplayUnit: () => editDisplayUnit,
-        unitChangeToggleId: EDIT_WORKSPACE_UNIT_TOGGLE_ID,
-      });
-    }
-    const sizing = readSleevelessEditWorkspaceQuickEditSizingFromDom();
-    if (!sizing) return;
-    patchExpressValues({
-      selectedSize: sizing.selectedSize,
-      fit: sizing.fitPreference,
-    });
-    const refreshed = await refreshSleevelessWorkspaceMeasurementsFromQuickEditSize({
-      oldSize,
-    });
-    if (refreshed) lastQuickEditSize = sizing.selectedSize;
-  }
-
   function wireQuickEditSleeveLengthChangeHandler(): void {
-    if (!isDropShoulderWorkspaceMeasurementSummaryPage()) return;
+    const setInSleeve = isSetInSleeveWorkspaceMeasurementSummaryPage();
+    if (!setInSleeve && !isDropShoulderWorkspaceMeasurementSummaryPage()) return;
     const radios = drawer.querySelectorAll<HTMLInputElement>('input[name="sl-edit-sleeve-length"]');
     if (radios.length === 0) return;
     radios.forEach((radio) => {
@@ -1078,23 +1133,13 @@ function initSleevelessPatternEditDrawer(): void {
       radio.dataset.slQuickEditSleeveLengthWired = "1";
       radio.addEventListener("change", () => {
         if (!radio.checked) return;
+        if (setInSleeve) {
+          void handleSetInSleeveQuickEditSleeveLengthChanged();
+          return;
+        }
         ensureDropShoulderMeasurementEditorReady();
         void handleDropShoulderQuickEditSleeveLengthChanged();
       });
-    });
-  }
-
-  function wireQuickEditSizeChangeHandler(): void {
-    if (!sizeSelect || sizeSelect.dataset.slQuickEditSizeWired === "1") return;
-    sizeSelect.dataset.slQuickEditSizeWired = "1";
-    sizeSelect.addEventListener("change", () => {
-      const oldSize = lastQuickEditSize;
-      if (isDropShoulderWorkspaceMeasurementSummaryPage()) {
-        ensureDropShoulderMeasurementEditorReady();
-        void handleDropShoulderQuickEditSizeChanged(oldSize);
-        return;
-      }
-      void handleSleevelessQuickEditSizeChanged(oldSize);
     });
   }
 
@@ -1216,7 +1261,6 @@ function initSleevelessPatternEditDrawer(): void {
   }
 
   void maybeAutoOpenFromQuery();
-  wireQuickEditSizeChangeHandler();
   wireQuickEditSleeveLengthChangeHandler();
 }
 

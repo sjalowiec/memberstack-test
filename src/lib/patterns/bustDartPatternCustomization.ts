@@ -6,6 +6,8 @@
  */
 import { buildCustomBuildEffectivePatternInput } from "./buildCustomBuildEffectivePatternInput";
 import { hasAuthoritativeDropShoulderConstruction } from "./patternConstructionIdentity";
+import { hasAuthoritativeSetInSleeveConstruction } from "./setInSleeveConstructionIdentity";
+import { setInSleeveAdultChartLabel } from "./setInSleeveSizeCharts";
 import {
   formatMeasurementDisplayFromInches,
   resolveMeasurementDisplayUnitFromPatternData,
@@ -19,6 +21,7 @@ import {
   savePatternData,
 } from "./patternStorage";
 import { generateDropShoulderPattern } from "./dropShoulderPatternOutput";
+import { generateSetInSleevePattern } from "./setInSleevePatternOutput";
 import { generateSleevelessBackPattern } from "./sleevelessPatternOutput";
 import {
   BUST_DART_STYLE_KEY,
@@ -89,13 +92,17 @@ export function buildBustDartModalSummaryLine(args: {
   sizeGroup: string;
   finishedBustInches?: number | null;
   unit?: DartFormulaUnit;
+  /** Set-In Sleeve passes Misses / Women's / Men's. Other builders keep the shared labels. */
+  audienceLabel?: string;
 }): string {
   const patternStyle = [args.constructionLabel, args.garmentLabel]
     .map((s) => String(s || "").trim())
     .filter(Boolean)
     .join(" ");
   const audienceKey = normalizeSleevelessAudience(args.sizeGroup) || String(args.sizeGroup || "").trim();
-  const audience = audienceKey ? getSleevelessChartAudienceLabel(audienceKey) : "";
+  const audience =
+    String(args.audienceLabel ?? "").trim() ||
+    (audienceKey ? getSleevelessChartAudienceLabel(audienceKey) : "");
   const bustIn = args.finishedBustInches;
   let audienceSize = audience;
   if (audience && bustIn != null && Number.isFinite(bustIn) && bustIn > 0) {
@@ -160,10 +167,12 @@ export function buildBustDartPatternContext(
     sizeGroup,
   );
   const isDrop = hasAuthoritativeDropShoulderConstruction(style);
+  const isSetIn = hasAuthoritativeSetInSleeveConstruction(style);
+  const setInAudienceLabel = isSetIn ? setInSleeveAdultChartLabel(sizeGroup) : "";
   const isCardigan = isCardiganStyle(style);
   const frontConstruction: BustDartFrontConstruction = isCardigan ? "cardigan" : "pullover";
 
-  const constructionLabel = isDrop ? "Drop Shoulder" : "Sleeveless";
+  const constructionLabel = isDrop ? "Drop Shoulder" : isSetIn ? "Set-in Sleeve" : "Sleeveless";
   const garmentLabel = isCardigan ? "Cardigan" : "Pullover";
   const fit = section(patternData.fit);
   const selectedMeasurements = section(fit.selectedMeasurements);
@@ -194,6 +203,7 @@ export function buildBustDartPatternContext(
         sizeGroup,
         finishedBustInches,
         unit,
+        audienceLabel: setInAudienceLabel,
       }),
       gaugeLabel: "",
       placementLabel: `${formatBustDartPlacementDistanceLabel(unit)} below the armhole opening (front only)`,
@@ -208,7 +218,9 @@ export function buildBustDartPatternContext(
 
   const result = isDrop
     ? generateDropShoulderPattern(patternData)
-    : generateSleevelessBackPattern(patternData);
+    : isSetIn
+      ? generateSetInSleevePattern(patternData)
+      : generateSleevelessBackPattern(patternData);
   const debug = result.debug as Record<string, unknown>;
   const spi = Number(debug.stitchesPerInch) || 0;
   const rpi = Number(debug.rowsPerInch) || 0;
@@ -252,6 +264,7 @@ export function buildBustDartPatternContext(
         sizeGroup,
         finishedBustInches,
         unit,
+        audienceLabel: setInAudienceLabel,
       }),
       gaugeLabel,
       placementLabel: `${formatBustDartPlacementDistanceLabel(unit)} below the armhole opening (front only)`,

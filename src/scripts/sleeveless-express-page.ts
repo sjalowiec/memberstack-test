@@ -71,6 +71,7 @@ import {
   interceptBlockedExpressWhoChange,
   syncSavedPatternChartAudienceLockUi,
 } from "../lib/patterns/savedCustomPatternChartAudienceLock";
+import { PATTERN_SIZING_LOCK_NOTE } from "../lib/patterns/patternSizingReference";
 import { syncSleevelessBuilderHeaderTitle } from "../lib/patterns/sleevelessBuilderHeaderUx";
 import {
   EXPRESS_AVAILABLE_NEEDLES_INPUT_ID,
@@ -95,6 +96,20 @@ import {
   syncExpressWizardToPatternStorage,
 } from "../lib/patterns/syncExpressWizardToPatternStorage";
 import { DROP_SHOULDER_CONSTRUCTION } from "../lib/patterns/patternConstructionIdentity";
+import {
+  omitUnsupportedSetInSleeveWho,
+  setInSleeveAdultChartLabel,
+  setInSleeveWhoIsSupported,
+} from "../lib/patterns/setInSleeveSizeCharts";
+import { SET_IN_SLEEVE_CONSTRUCTION } from "../lib/patterns/setInSleeveConstructionIdentity";
+import {
+  expressWhoForSetInSleeveChart,
+  pinSetInSleeveWizardValuesToLockedSize,
+  readSetInSleeveGeneratedSizeLockFromDraft,
+  setInSleeveLockedSizeChangeAllowed,
+  stampSetInSleeveGeneratedSizeLock,
+  syncSetInSleeveGeneratedSizeLockUi,
+} from "../lib/patterns/setInSleeveSizeLock";
 import {
   buildDropShoulderReviewDisplayIdentity,
   markDropShoulderReviewDiagramDirtyIfDisplayIdentityChanged,
@@ -261,6 +276,12 @@ function initExpressPage() {
     ensureExpressStyleDefaults(values);
   }
   enforceLockedExpressWhoInWizardValues(values);
+  omitUnsupportedSetInSleeveWho(values, {
+    editingSavedProject: isEditingSavedCustomPatternProject(),
+  });
+  if (expressPageConstruction() === SET_IN_SLEEVE_CONSTRUCTION) {
+    pinSetInSleeveWizardValuesToLockedSize(values);
+  }
 
   let openStepCandidate =
     typeof persisted?.openStep === "number" && Number.isFinite(persisted.openStep)
@@ -384,6 +405,18 @@ function initExpressPage() {
     }
     if (field === "who") {
       const whoKey = values.who;
+      const root = resolveExpressBuilderRoot() ?? document;
+      const labelEl = whoKey
+        ? root.querySelector(
+            `[data-choice][data-field="who"][data-value="${whoKey}"] .hat-length-picker__option-label`,
+          )
+        : null;
+      const fromButton = labelEl?.textContent?.trim() ?? "";
+      if (fromButton) return fromButton;
+      if (expressPageConstruction() === SET_IN_SLEEVE_CONSTRUCTION && whoKey) {
+        const chartLabel = setInSleeveAdultChartLabel(expressWhoToChartAudience(whoKey));
+        if (chartLabel) return chartLabel;
+      }
       const whoLabel =
         whoKey && LABELS.who[whoKey] ? LABELS.who[whoKey] : whoKey ? String(whoKey) : "";
       return whoLabel || "";
@@ -406,7 +439,7 @@ function initExpressPage() {
     if (field === "who") return !!values.who && nonEmptyTrimmed(values.selectedSize);
     if (field === "front") return nonEmptyTrimmed(values.front);
     if (field === "gauge") return gaugeStepOk();
-    // Sleeve length always carries a valid default (drop-shoulder only), so it never blocks.
+    // Sleeve length lives on the option buttons. Start Over clears the default, so a later click must count.
     if (field === "sleeveLength") {
       return !!document.querySelector(
         "[data-ds-sleeve-length-option].is-selected, [data-ds-sleeve-length-option][aria-pressed='true']",
@@ -655,9 +688,22 @@ function initExpressPage() {
     return true;
   }
 
-  /** Size list/select is interactive on step 1 after a Who choice. */
+  function setInSleeveGeneratedSizeIsLocked(): boolean {
+    if (expressPageConstruction() !== SET_IN_SLEEVE_CONSTRUCTION) return false;
+    return readSetInSleeveGeneratedSizeLockFromDraft().locked;
+  }
+
+  /** Category and standard size stay put once this pattern already has a size. */
+  function generatedPatternSizingIsLocked(): boolean {
+    if (!nonEmptyTrimmed(values.selectedSize)) return false;
+    if (setInSleeveGeneratedSizeIsLocked()) return true;
+    if (isEditingSavedCustomPatternProject()) return true;
+    return editChoicesReopen;
+  }
+
+  /** Size list/select is interactive on step 1 after a Who choice, until the pattern exists. */
   function canInteractWithSizeStep(): boolean {
-    if (editChoicesReopen && openStep === 1 && values.who) return true;
+    if (generatedPatternSizingIsLocked()) return false;
     return keepWhoSizeClusterExpanded();
   }
 
@@ -680,11 +726,42 @@ function initExpressPage() {
   function refreshExpressWhoSizePanel(): void {
     const root = resolveExpressBuilderRoot();
     if (!root) return;
+    if (expressPageConstruction() === SET_IN_SLEEVE_CONSTRUCTION) {
+      pinSetInSleeveWizardValuesToLockedSize(values);
+    }
     refreshExpressSizePanel(root, values, canInteractWithSizeStep());
+    showGeneratedSizingLockNote(root);
+    if (expressPageConstruction() === SET_IN_SLEEVE_CONSTRUCTION) {
+      pinSetInSleeveWizardValuesToLockedSize(values);
+      syncSetInSleeveGeneratedSizeLockUi(root);
+    }
+  }
+
+  function showGeneratedSizingLockNote(root: HTMLElement): void {
+    const host =
+      root.querySelector("[data-express-size-select-wrap]") ??
+      root.querySelector('[data-express-step="1"]');
+    const existing = root.querySelector<HTMLElement>("[data-pattern-sizing-lock-note]");
+    if (!generatedPatternSizingIsLocked()) {
+      existing?.remove();
+      return;
+    }
+    root.querySelectorAll<HTMLElement>('[data-choice][data-field="who"]').forEach((btn) => {
+      const value = (btn.getAttribute("data-value") ?? "").trim().toLowerCase();
+      const current = (values.who ?? "").trim().toLowerCase();
+      if (value && value !== current) btn.setAttribute("aria-disabled", "true");
+    });
+    if (existing || !(host instanceof HTMLElement)) return;
+    const note = document.createElement("p");
+    note.className = "field-help";
+    note.dataset.patternSizingLockNote = "";
+    note.textContent = PATTERN_SIZING_LOCK_NOTE;
+    host.append(note);
   }
 
   /** Clears size only — uses same {@link maxReachableFromChoices} / accordion unlock rules as {@link selectExpressSize}. */
   function clearExpressSelectedSize(): void {
+    if (generatedPatternSizingIsLocked()) return;
     if (!nonEmptyTrimmed(values.selectedSize)) return;
     delete values.selectedSize;
     clearAllLockedFeedback();
@@ -732,6 +809,21 @@ function initExpressPage() {
     if (!field || value == null) return;
 
     if (field === "who") {
+      if (generatedPatternSizingIsLocked()) {
+        const currentWho = values.who || "";
+        if (value.trim().toLowerCase() !== currentWho.trim().toLowerCase()) {
+          refreshExpressWhoSizePanel();
+          return;
+        }
+      }
+      if (setInSleeveGeneratedSizeIsLocked()) {
+        const lock = readSetInSleeveGeneratedSizeLockFromDraft();
+        const currentWho = expressWhoForSetInSleeveChart(lock.chartAudience) || values.who || "";
+        if (value.trim().toLowerCase() !== currentWho.trim().toLowerCase()) {
+          refreshExpressWhoSizePanel();
+          return;
+        }
+      }
       if (
         interceptBlockedExpressWhoChange(
           audienceLockHost instanceof HTMLElement ? audienceLockHost : null,
@@ -774,10 +866,30 @@ function initExpressPage() {
     refreshBuilderState();
   }
 
+  /**
+   * Sleeve length is marked on the button by the page script, not stored in `values`.
+   * That script listens closer to the button, so this ancestor handler runs after the
+   * selected class is set and can unlock Gauge.
+   */
+  function onSleeveLengthOptionClick(ev: Event) {
+    const target = ev.target;
+    if (!(target instanceof Element)) return;
+    if (!target.closest("[data-ds-sleeve-length-option]")) return;
+    clearAllLockedFeedback();
+    refreshBuilderState();
+  }
+
   /** Size picker — single source of truth: `values.selectedSize`. Unlocks Front (step 2)+ when set; does not auto-open neckline. */
   function selectExpressSize(sizeValue: string): void {
     const trimmed = String(sizeValue).trim();
     if (!trimmed) return;
+    if (setInSleeveGeneratedSizeIsLocked()) {
+      const lock = readSetInSleeveGeneratedSizeLockFromDraft();
+      if (!setInSleeveLockedSizeChangeAllowed(lock.selectedSize, trimmed)) {
+        refreshExpressWhoSizePanel();
+        return;
+      }
+    }
     if (!canInteractWithSizeStep()) return;
     const aud = expressWhoToChartAudience(values.who);
     if (!isValidExpressSizeForAudience(aud, trimmed)) return;
@@ -998,6 +1110,7 @@ function initExpressPage() {
   const root = document.getElementById("express-accordions");
   if (root) {
     root.addEventListener("click", onChoiceClick);
+    root.addEventListener("click", onSleeveLengthOptionClick);
     root.addEventListener("click", onExpressSizeRowActivate);
     root.addEventListener("keydown", onExpressSizeRowActivate);
     root.addEventListener("change", onExpressSizeSelectChange);
@@ -1067,6 +1180,15 @@ function initExpressPage() {
         return;
       }
 
+      if (
+        expressPageConstruction() === SET_IN_SLEEVE_CONSTRUCTION &&
+        !isEditingSavedCustomPatternProject() &&
+        !setInSleeveWhoIsSupported(values.who)
+      ) {
+        window.alert("Please choose a valid size for this wearer.");
+        return;
+      }
+
       const unit = getExpressGaugeUnit();
       const gaugeStitchRaw = stEl.value.trim();
       const gaugeRowRaw = rwEl.value.trim();
@@ -1093,6 +1215,9 @@ function initExpressPage() {
         persistExpressSession();
         persistExpressBuilderState(values, chartFit);
         persistExpressSession();
+        if (expressPageConstruction() === SET_IN_SLEEVE_CONSTRUCTION) {
+          stampSetInSleeveGeneratedSizeLock();
+        }
 
         const baseWorkspaceHref =
           document

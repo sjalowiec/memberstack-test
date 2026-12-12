@@ -1,4 +1,9 @@
 import { extractVimeoId } from "../vimeo";
+export {
+  PUBLIC_VIDEO_ID_MESSAGE,
+  publicVideoEntryProblem,
+  publicVideoValueToStore,
+} from "./publicVideoField";
 
 /** Free Help Hub video. Separate from member Related Lessons. */
 export type HelpHubPublicVideo = {
@@ -7,7 +12,7 @@ export type HelpHubPublicVideo = {
   embedUrl: string;
 };
 
-/** Numeric Vimeo ID, or a vimeo.com / player.vimeo.com URL. */
+/** Numeric Vimeo ID, or a vimeo.com / player.vimeo.com URL already saved on the entry. */
 export function vimeoIdFromPublicVideoField(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const raw = value.trim();

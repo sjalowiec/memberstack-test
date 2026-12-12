@@ -8,6 +8,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import PatternSummaryEditWorkspace from "./PatternSummaryEditWorkspace.astro";
+import PatternSizingReference from "./PatternSizingReference.astro";
 import PatternSummaryDiagramStage from "./PatternSummaryDiagramStage.astro";
 import PatternSummaryMeasurementChip from "./PatternSummaryMeasurementChip.astro";
 import PatternProjectDetails from "./PatternProjectDetails.astro";
@@ -23,10 +24,6 @@ import {
   AVAILABLE_NEEDLES_LABEL,
 } from "../../lib/patterns/sock/sockAvailableNeedles";
 import {
-  createSockSizingAdapter,
-  listSockSizingOptions,
-} from "../../lib/patterns/sock/sockSizing";
-import {
   SOCK_EDIT_CANCEL_LABEL,
   SOCK_EDIT_PRIMARY_LABEL,
   SOCK_PATTERN_BUILDER_HREF,
@@ -41,7 +38,6 @@ import { SOCK_PATTERN_SYSTEM_DISPLAY_NAME } from "../../lib/patterns/sock/sockDr
 const sockSizingJson = JSON.parse(
   readFileSync(resolve("public/data/sizing_socks.json"), "utf8"),
 ) as unknown;
-const sockSizingRows = listSockSizingOptions(createSockSizingAdapter(sockSizingJson), "inches");
 ---
 
 <div class="hat-pattern-empty" data-socks-edit-empty role="status" hidden>
@@ -113,23 +109,8 @@ const sockSizingRows = listSockSizingOptions(createSockSizingAdapter(sockSizingJ
           Pattern choices
         </h3>
 
-        <div class="sl-edit-field">
-          <label class="sl-edit-sublabel" for="socks-edit-size">Sock size</label>
-          <select
-            id="socks-edit-size"
-            class="sl-edit-input sl-edit-select"
-            data-socks-edit-size
-            data-testid="socks-edit-size"
-          >
-            <option value="">Choose a finished sock size…</option>
-            {
-              sockSizingRows.map((row) => (
-                <option value={row.size}>{row.optionLabel}</option>
-              ))
-            }
-          </select>
-          <p class="sl-edit-field-error" data-socks-edit-error="sizeSel" hidden role="alert"></p>
-        </div>
+        <PatternSizingReference />
+        <p class="sl-edit-field-error" data-socks-edit-error="sizeSel" hidden role="alert"></p>
 
         <div class="sl-edit-field">
           <label class="sl-edit-sublabel" for="socks-edit-construction">

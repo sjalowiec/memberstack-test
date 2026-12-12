@@ -11,6 +11,7 @@ import {
   calculateBackRoundNecklinePlan,
   compressHoldGroupsToSegments,
 } from "./legoBlocks/roundNeckline";
+import { alignShallowHoldGroupsToShoulderSections } from "./straightShoulderShallowRoundNeck";
 import {
   roundNeckBackShallowExecutionWrittenLines,
   roundNeckPlanOneSideNeckEdgeWrittenLines,
@@ -105,23 +106,29 @@ function frontBlockParagraphs(rows: SleevelessPatternDisplayRow[]): string[] {
 }
 
 describe("drop-shoulder neckline shaping row lists", () => {
-  it("back shallow hold bullets include every-other-row local RC lists after reset", () => {
+  it("back short-row holds start after two setup rows and include two rows after the last hold", () => {
     const result = generateDropShoulderPattern(DROP_SHOULDER_PATTERN);
     const plan = calculateBackRoundNecklinePlan({
       necklineStitches: result.debug.necklineStitches!,
       necklineDepthRows: result.debug.backNeckDepthRows!,
     });
-    const rightSegments = compressHoldGroupsToSegments(plan.right.holdGroups);
-    let rc = 0;
-    for (const seg of rightSegments) {
-      const expected = formatParentheticalShapingRowNumbers(
-        shapingActionRowNumbers(rc, seg.repeatCount, 2),
+    const actions = plan.right.holdGroups.filter((group) => group > 0).length;
+    const span = 2 * (actions + 1);
+    expect(result.debug.backNecklineStartRC).toBe(result.debug.finalRC! - span);
+    const text = blockText(result.displayRows);
+    expect(text).not.toMatch(/Bind off \d+ stitches every other row/i);
+    let rc = 2;
+    for (const group of plan.right.holdGroups) {
+      if (group <= 0) continue;
+      expect(text).toContain(`RC: ${String(rc).padStart(3, "0")}`);
+      expect(text).toContain(
+        `At the neck edge, opposite the carriage, put ${group} additional ${group === 1 ? "needle" : "needles"} into hold.`,
       );
-      expect(blockText(result.displayRows)).toContain(
-        `Put ${seg.stitchCount} needles into hold every other row ${seg.repeatCount} time${seg.repeatCount === 1 ? "" : "s"}. ${expected}`,
-      );
-      rc += 2 * seg.repeatCount;
+      rc += 2;
     }
+    expect(rc).toBe(span);
+    expect(text).toContain(`RC: ${String(span).padStart(3, "0")}`);
+    expect(text).toContain("stitches remaining.");
   });
 
   it("pullover round front shaping lines include local row lists in the neckline section", () => {

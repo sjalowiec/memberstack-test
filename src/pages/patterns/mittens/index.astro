@@ -1,0 +1,26 @@
+---
+export const prerender = true;
+
+import Layout from "../../../layouts/Layout.astro";
+import PatternBuilderLandingPage from "../../../components/patterns/PatternBuilderLandingPage.astro";
+import MittenInspirationCard from "../../../components/patterns/MittenInspirationCard.astro";
+import MittenInspiration from "../../../components/patterns/MittenInspiration.astro";
+import { MITTEN_PATTERN_BUILDER_LANDING } from "../../../lib/patterns/mittenPatternLanding";
+
+const landing = MITTEN_PATTERN_BUILDER_LANDING;
+---
+
+<Layout
+  title={landing.seo.title}
+  description={landing.seo.description}
+  bodyClass="page--tight-header"
+>
+  <Fragment slot="head">
+    <link rel="canonical" href={landing.seo.canonicalUrl} />
+  </Fragment>
+
+  <PatternBuilderLandingPage content={landing}>
+    <MittenInspirationCard slot="choices-extra" />
+  </PatternBuilderLandingPage>
+  <MittenInspiration />
+</Layout>

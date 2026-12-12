@@ -241,6 +241,32 @@ describe("ExpressBuilderWhoSizeSection shared markup", () => {
     expect(dropShoulderBuilderAstro).not.toContain('data-field="who"');
     expect(sleevelessBuilderAstro).not.toContain("sleeveless-woman-pullover-round-neck.webp");
     expect(dropShoulderBuilderAstro).not.toContain("drop-woman-pullover-round.webp");
+    expect(sleevelessBuilderAstro).not.toContain("SET_IN_SLEEVE_WHO_OPTIONS");
+    expect(dropShoulderBuilderAstro).not.toContain("SET_IN_SLEEVE_WHO_OPTIONS");
+  });
+
+  it("offers Misses, Women's, and Men's for a new Set-In Sleeve pattern", () => {
+    const setInBuilderAstro = readFileSync(
+      resolve("src/pages/patterns/set-in-sleeve/builder.astro"),
+      "utf8",
+    );
+    const setInCharts = readFileSync(resolve("src/lib/patterns/setInSleeveSizeCharts.ts"), "utf8");
+    expect(setInBuilderAstro).toContain("whoOptions={SET_IN_SLEEVE_WHO_OPTIONS}");
+    expect(setInBuilderAstro).not.toContain('data-value="kids"');
+    expect(setInBuilderAstro).not.toContain('data-value="baby"');
+    expect(setInCharts).toContain('{ value: "women", label: "Misses" }');
+    expect(setInCharts).toContain('{ value: "men", label: "Men\'s" }');
+    expect(setInCharts).toContain('{ value: "plus", label: "Women\'s" }');
+    expect(setInCharts).toContain('if (key === "plus") return "Women\'s"');
+    expect(setInCharts).not.toContain('label: "Kids"');
+    expect(setInCharts).not.toContain('label: "Baby"');
+    expect(setInBuilderAstro).toContain("Why no Baby or Children's sizes?");
+    expect(setInBuilderAstro).toContain('href="/patterns"');
+    expect(setInBuilderAstro).toContain("Pattern Builders");
+    expect(setInBuilderAstro).not.toMatch(/<details[^>]*open[^>]*data-set-in-child-size-note/);
+    expect(setInBuilderAstro).not.toMatch(/data-set-in-child-size-note[^>]*open/);
+    expect(sleevelessBuilderAstro).not.toContain("Why no Baby or Children's sizes?");
+    expect(dropShoulderBuilderAstro).not.toContain("Why no Baby or Children's sizes?");
   });
 
   it("reuses the shared text who picker in Custom Build Design", () => {

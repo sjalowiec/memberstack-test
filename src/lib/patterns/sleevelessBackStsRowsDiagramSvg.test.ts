@@ -12,6 +12,7 @@ import {
   tryBuildSleevelessBackStsRowsDiagramSvg,
 } from "./sleevelessBackStsRowsDiagramSvg";
 import {
+  formatKnittedCountMeasurement,
   formatKnittedDiagramMeasurement,
   formatPatternDiagramMeasurement,
   knittedWidthInches,
@@ -154,17 +155,6 @@ function pathPoints(d: string): { x: number; y: number }[] {
   return pts;
 }
 
-function expectedInches(count: number, perInch: number): string {
-  if (!(perInch > 0) || !(count > 0)) return "";
-  const n = count / perInch;
-  const rounded = Math.round(n);
-  const text =
-    Math.abs(n - rounded) < 0.05
-      ? String(rounded)
-      : String(Math.round(n * 10) / 10).replace(/\.0$/, "");
-  return `${text} in`;
-}
-
 const UPPER_WIDTH_TOL = 0.51;
 
 function expectUpperSilhouetteMatchesStitchBudget(
@@ -228,7 +218,9 @@ describe("buildSleevelessBackStsRowsDiagramSvg", () => {
     expect(lengthLabelRows(svg, "hem")).toBe(model.rows.hemRows);
     expect(lengthLabelRows(svg, "armhole")).toBe(model.rows.armholeRows);
     expect(lengthLabelRows(svg, "neck-depth")).toBe(model.neckline.depthRows);
-    expect(svg).toContain(formatPatternDiagramMeasurement(model.finished.bustWidthInches, "in"));
+    expect(svg).toContain(
+      formatKnittedCountMeasurement(model.widths.bustStitches, model.widths.stitchesPerInch, "in"),
+    );
     expect(svg).toContain(formatPatternDiagramMeasurement(model.finished.garmentLengthInches, "in"));
     const castOnYs = [...svg.matchAll(/data-role="width-measurement" data-measure="cast-on"[^>]* y="([^"]+)"/g)].map(
       (match) => Number(match[1]),
@@ -443,7 +435,9 @@ describe("buildSleevelessBackStsRowsDiagramSvg", () => {
         "in",
       ),
     );
-    expect(svg).toContain(formatPatternDiagramMeasurement(model.finished.bustWidthInches, "in"));
+    expect(svg).toContain(
+      formatKnittedCountMeasurement(model.widths.bustStitches, model.widths.stitchesPerInch, "in"),
+    );
   });
 
   it("generates an outward A-line Back when hem stitches are narrower than bust", () => {
@@ -521,7 +515,9 @@ describe("buildSleevelessBackStsRowsDiagramSvg", () => {
         "in",
       ),
     );
-    expect(svg).toContain(formatPatternDiagramMeasurement(model.finished.bustWidthInches, "in"));
+    expect(svg).toContain(
+      formatKnittedCountMeasurement(model.widths.bustStitches, model.widths.stitchesPerInch, "in"),
+    );
   });
 
   it("returns null so shaped Back keeps the static fallback", () => {

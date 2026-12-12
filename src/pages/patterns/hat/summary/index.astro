@@ -24,6 +24,7 @@ import {
 import { HAT_SUMMARY_MEASUREMENT_FIELDS } from "../../../../lib/patterns/hat/hatPatternEditTargets";
 import PatternProjectDetails from "../../../../components/patterns/PatternProjectDetails.astro";
 import PatternSummaryEditWorkspace from "../../../../components/patterns/PatternSummaryEditWorkspace.astro";
+import PatternSizingReference from "../../../../components/patterns/PatternSizingReference.astro";
 import PatternSummaryDiagramStage from "../../../../components/patterns/PatternSummaryDiagramStage.astro";
 import PatternSummaryMeasurementChip from "../../../../components/patterns/PatternSummaryMeasurementChip.astro";
 import HatPatternLeadCapture from "../../../../components/patterns/HatPatternLeadCapture.astro";
@@ -122,17 +123,7 @@ import "../../../../styles/patterns/pattern-editable-pencil.css";
                   Pattern choices
                 </h3>
 
-                <div class="sl-edit-field">
-                  <label class="sl-edit-sublabel" for="hat-edit-size">Finished hat size</label>
-                  <select
-                    id="hat-edit-size"
-                    class="sl-edit-input sl-edit-select"
-                    data-hat-edit-size
-                    data-testid="hat-edit-size"
-                  >
-                    <option value="">Loading sizes…</option>
-                  </select>
-                </div>
+                <PatternSizingReference />
 
                 <div class="sl-edit-field">
                   <label class="sl-edit-sublabel" for="hat-edit-fit">Finished hat length</label>

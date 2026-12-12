@@ -98,6 +98,14 @@ export type ShapingMapData = {
     neck?: string;
   };
   /**
+   * Full stitch span of the shoulder being worked, drawn at the base of the map
+   * before either edge steps inward.
+   */
+  startingSpan?: {
+    stitches: number;
+    label: string;
+  };
+  /**
    * Lower even-knit rectangle drawn below the shaping grid (Skill Builder practice
    * piece). Omit on sweater Visual Guides.
    */
@@ -113,6 +121,14 @@ export type ShapingMapData = {
    */
   centerAnnotation?: {
     bindOff: string;
+  };
+  /**
+   * Armhole-marker row in this map's displayed row numbers — the same counter as
+   * the written marker instruction. Drawn only when that row falls inside the map.
+   */
+  armholeMarker?: {
+    row: number;
+    label: string;
   };
 };
 
@@ -397,6 +413,37 @@ function buildOutlinePoints(
   return points;
 }
 
+const ARMHOLE_MARKER_LABEL_ABOVE_PX = 18;
+const ARMHOLE_MARKER_TICK_R = 4.5;
+
+/** Stitch-space crossings of the outline through one displayed row. */
+function outlineCrossingsAtRow(
+  points: { x: number; row: number }[],
+  row: number,
+): number[] {
+  const xs: number[] = [];
+  for (let i = 0; i < points.length - 1; i++) {
+    const a = points[i]!;
+    const b = points[i + 1]!;
+    const lo = Math.min(a.row, b.row);
+    const hi = Math.max(a.row, b.row);
+    if (row < lo || row > hi) continue;
+    if (a.row === b.row) {
+      xs.push(a.x, b.x);
+      continue;
+    }
+    const t = (row - a.row) / (b.row - a.row);
+    xs.push(a.x + t * (b.x - a.x));
+  }
+  xs.sort((p, q) => p - q);
+  const unique: number[] = [];
+  for (const x of xs) {
+    const prev = unique[unique.length - 1];
+    if (prev === undefined || Math.abs(prev - x) > 0.01) unique.push(x);
+  }
+  return unique;
+}
+
 function textLeftExtent(
   x: number,
   anchor: "start" | "middle" | "end",
@@ -578,9 +625,13 @@ export function renderShapingMapSvg(
     : 0;
   const CAST_ON_BAND_PX = 28;
   const practiceHeight = hasPractice ? practiceRows * rowCell : 0;
+  const startingSpanStitches = Math.max(0, Math.floor(data.startingSpan?.stitches ?? 0));
+  const startingSpanLabel = data.startingSpan?.label?.trim() ?? "";
+  const hasStartingSpan = startingSpanStitches > 0 && startingSpanLabel.length > 0;
   const padBottom =
     (hasPractice ? CAST_ON_BAND_PX : PAD_BOTTOM) +
     (neckEdgeLabel ? EDGE_LABEL_BOTTOM_GAP : 0) +
+    (hasStartingSpan ? 28 : 0) +
     (symmetrical && centerLabelText ? SYMMETRICAL_CENTER_PAD_EXTRA_PX : 0);
 
   // Base layout width: grid plus the standard right margin that holds the row-number column.
@@ -830,6 +881,15 @@ export function renderShapingMapSvg(
     );
   }
 
+  if (hasStartingSpan) {
+    const spanEnd = Math.min(startingSpanStitches, gridStitches);
+    const spanMidX = drawX(xPx(spanEnd / 2));
+    const spanLabelY = gridBottom + 18;
+    parts.push(
+      `<text class="shaping-map-start-label" x="${fmt(spanMidX)}" y="${fmt(spanLabelY)}" text-anchor="middle">${escapeXml(startingSpanLabel)}</text>`,
+    );
+  }
+
   if (hasPractice) {
     const evenLabel = `${practiceRows} R`;
     const shapingRows = Math.max(1, rowMax - rowMin);
@@ -886,6 +946,40 @@ export function renderShapingMapSvg(
     parts.push(
       `<text class="shaping-map-annotation" x="${fmt(drawX(centerMidX))}" y="${fmt(gridBottom + 36)}" text-anchor="middle">${escapeXml(centerAnnBindOff)}</text>`,
     );
+  }
+
+  const armholeMarker = data.armholeMarker;
+  if (
+    armholeMarker &&
+    Number.isFinite(armholeMarker.row) &&
+    armholeMarker.row > rowMin &&
+    armholeMarker.row < rowMax &&
+    armholeMarker.label.trim()
+  ) {
+    const crossings = outlineCrossingsAtRow(edgePoints, armholeMarker.row);
+    if (crossings.length > 0) {
+      const y = yPx(armholeMarker.row);
+      const left = crossings[0]!;
+      const right = crossings[crossings.length - 1]!;
+      const tick = (stitchX: number, edge: "start" | "end"): string =>
+        `<circle class="shaping-map-armhole-marker-tick" data-armhole-marker-edge="${edge}" cx="${fmt(drawX(xPx(stitchX)))}" cy="${fmt(y)}" r="${ARMHOLE_MARKER_TICK_R}" />`;
+      const ticks =
+        crossings.length === 1
+          ? tick(left, "start")
+          : `${tick(left, "start")}${tick(right, "end")}`;
+      const line =
+        right - left > 0.01
+          ? `<line class="shaping-map-armhole-marker-line" x1="${fmt(drawX(xPx(left)))}" y1="${fmt(y)}" x2="${fmt(drawX(xPx(right)))}" y2="${fmt(y)}" />`
+          : "";
+      const labelY = y - ARMHOLE_MARKER_LABEL_ABOVE_PX;
+      parts.push(
+        `<g class="shaping-map-armhole-marker" data-armhole-marker-row="${fmt(armholeMarker.row)}">` +
+          line +
+          ticks +
+          `<text class="shaping-map-armhole-marker-label" x="${fmt(drawX(xPx((left + right) / 2)))}" y="${fmt(labelY)}" text-anchor="middle" dominant-baseline="central">${escapeXml(armholeMarker.label.trim())}</text>` +
+          `</g>`,
+      );
+    }
   }
 
   const titleAttr = data.title
