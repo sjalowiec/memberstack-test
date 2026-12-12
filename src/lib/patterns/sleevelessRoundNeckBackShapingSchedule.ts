@@ -11,6 +11,7 @@
  * V-neck and other non-round back necklines return `null`.
  */
 
+import { straightShoulderBackShortRowMapLeadsWithEvenRows } from "./legoBlocks/straightShoulderBackShortRowNeck";
 import { isSleevelessVNeckChoice } from "./sleevelessFrontDiagramSrc.ts";
 import type { RowEntry, ShapingEvent } from "./shapingTimeline";
 import type { ShapingMapData, ShapingMapStep } from "./shapingMapSvg";
@@ -281,13 +282,6 @@ function pathStepsBottomUp(
  * Convert a back schedule into {@link ShapingMapData} for {@link renderShapingMapSvg}.
  * The displayed map traces the **first shoulder** (right edge); the second shoulder mirrors it.
  */
-function isDropShoulderConstruction(patternData: unknown): boolean {
-  if (!patternData || typeof patternData !== "object") return false;
-  const style = (patternData as { style?: { construction?: unknown; constructionAuthored?: unknown } }).style;
-  const construction = String(style?.constructionAuthored ?? style?.construction ?? "");
-  return construction === "drop-shoulder";
-}
-
 export function backShapingScheduleToMapData(
   schedule: SleevelessRoundNeckBackShapingSchedule,
   options?: { title?: string; firstArmholeRc?: number | null; patternData?: unknown },
@@ -359,9 +353,9 @@ export function backShapingScheduleToMapData(
       const localHighestNeckRow = toLocal(neck.startRow);
       const knitEvenGap = Math.max(0, localEnd - localHighestNeckRow);
       const neckSteps: ShapingMapStep[] = [];
-      // Drop Shoulder back knits two rows after the last hold before the shoulder.
-      // Other constructions keep the previous path, which starts on the last hold.
-      const leadWithEvenRows = isDropShoulderConstruction(options?.patternData);
+      // Straight-shoulder back short rows knit two rows after the last hold.
+      // Shaped shoulders keep the path that starts on the last hold.
+      const leadWithEvenRows = straightShoulderBackShortRowMapLeadsWithEvenRows(schedule);
       if (leadWithEvenRows && knitEvenGap > 0) {
         neckSteps.push({ stitches: 0, rows: knitEvenGap, label: "" });
       }

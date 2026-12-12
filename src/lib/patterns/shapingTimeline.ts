@@ -10,6 +10,10 @@ import {
   type RoundNecklineSidePlan,
 } from "./legoBlocks/roundNeckline";
 import { computeShallowBackNeckNeedleLayout } from "./legoBlocks/shallowBackNeckNeedleLayout";
+import {
+  straightShoulderBackShortRowHoldIndex,
+  type StraightShoulderBackShortRowNeckOption,
+} from "./legoBlocks/straightShoulderBackShortRowNeck";
 import { alignShallowHoldGroupsToShoulderSections } from "./straightShoulderShallowRoundNeck";
 import { distributeTotalAcrossRows } from "./distributeTotalAcrossRows";
 
@@ -168,9 +172,9 @@ function backInnerNeckRow(
   /** Deep straight shoulders: neck bind-offs and decreases on odd rows, when the carriage is at the neck. */
   deepNeckEdgeOnOddRows = false,
   /**
-   * Drop Shoulder back short rows. Two setup rows have no neck-edge hold.
-   * Additional holds are on even local rows 2, 4, 6… (carriage back at the shoulder,
-   * needles opposite the carriage). Kind stays hold.
+   * Straight-shoulder back short rows. Setup rows have no neck-edge hold.
+   * Additional holds are on the rows from {@link straightShoulderBackShortRowHoldIndex}
+   * (carriage back at the shoulder, needles opposite the carriage). Kind stays hold.
    */
   shortRowHoldsOppositeCarriage = false,
 ): { events: ShapingEvent[]; innerNetL: number; innerNetR: number } {
@@ -217,13 +221,12 @@ function backInnerNeckRow(
     return { events, innerNetL, innerNetR };
   }
 
-  // Drop Shoulder back: setup rows are local RC 000 and 001. Holds start at local RC 002.
+  // Straight-shoulder back: two setup rows, then holds opposite the carriage.
   if (shallowHold && shortRowHoldsOppositeCarriage) {
-    const localFromCenter = i + 1;
-    if (localFromCenter < 2 || localFromCenter % 2 !== 0) {
+    const si = straightShoulderBackShortRowHoldIndex(i + 1);
+    if (si === null) {
       return { events, innerNetL, innerNetR };
     }
-    const si = localFromCenter / 2 - 1;
     const lb = neckPlan.left.holdGroups[si] ?? 0;
     const rb = neckPlan.right.holdGroups[si] ?? 0;
     if (lb > 0) {
@@ -765,13 +768,12 @@ export type BuildTimelineOptions = {
    */
   straightShoulderDeepNeckEdge?: boolean;
   /**
-   * Drop Shoulder back only. Hold groups are sized from `groupDepthRows` (the measured
-   * neck depth). The timeline span is `neckDepthRows`, which is the short-row execution
-   * length: two setup rows plus two rows per hold. Other patterns leave this unset.
+   * Straight-shoulder back short rows. Hold groups are sized from `groupDepthRows`
+   * (the measured neck depth). The timeline span is `neckDepthRows`, the execution
+   * length from the straight-shoulder back short-row block. Shaped-shoulder patterns
+   * leave this unset.
    */
-  dropShoulderBackShortRowNeck?: {
-    groupDepthRows: number;
-  };
+  straightShoulderBackShortRowNeck?: StraightShoulderBackShortRowNeckOption;
   /**
    * Place any shoulder stitches that did not fit an earlier action row on the last in-budget row.
    * Keeps the shoulder from gaining a row past the armhole.
@@ -872,8 +874,8 @@ export function buildTimeline(inputs: ShapingTimelineInputs, options?: BuildTime
       ? calculateDocumentedShallowRoundNecklineShaping({
           necklineStitches: N,
           necklineDepthRows:
-            options?.dropShoulderBackShortRowNeck != null
-              ? normalizeRoundNecklineDepthRows(options.dropShoulderBackShortRowNeck.groupDepthRows) ||
+            options?.straightShoulderBackShortRowNeck != null
+              ? normalizeRoundNecklineDepthRows(options.straightShoulderBackShortRowNeck.groupDepthRows) ||
                 neckDepthRows
               : neckDepthRows,
         })
@@ -894,7 +896,7 @@ export function buildTimeline(inputs: ShapingTimelineInputs, options?: BuildTime
   const backShortRowHolds =
     inputs.neckProfile === "back" &&
     shallowHold &&
-    options?.dropShoulderBackShortRowNeck != null;
+    options?.straightShoulderBackShortRowNeck != null;
   if (straightShoulderShallowNeckEdge || backShortRowHolds) {
     const aligned = alignShallowHoldGroupsToShoulderSections(
       B,

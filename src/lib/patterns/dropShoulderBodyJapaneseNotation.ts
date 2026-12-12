@@ -24,7 +24,7 @@ import {
   roundNeckCardiganCfEdgeJpLines,
   roundNeckPlanOneSideNeckEdgeJpLines,
 } from "./roundNeckPlanPresentation";
-import { dropShoulderBackShortRowNotationLines } from "./dropShoulderBackShortRowNeck";
+import { straightShoulderBackShortRowNotationLines } from "./legoBlocks/straightShoulderBackShortRowNeck";
 import {
   resolveCardiganHalfFrontWidths,
   splitBodyBackCastOnToSymmetricCardiganHalves,
@@ -305,7 +305,7 @@ export function buildDropShoulderBackJapaneseNotationReplacements(
       : null;
   const centerBackNeckBindOff = backRoundNeckPlan?.centerBindOff ?? 0;
   const backNecklineShapingLines =
-    backRoundNeckPlan !== null ? dropShoulderBackShortRowNotationLines(backRoundNeckPlan) : [];
+    backRoundNeckPlan !== null ? straightShoulderBackShortRowNotationLines(backRoundNeckPlan) : [];
   const armholeMarkerRc = armholeMarkerGarmentRc(d);
   // Written instructions: knit to garment RC NNN, reset to 000, then shape from local RC:000.
   // Show both the pre-reset garment RC and ↺ rc000 — not rc000 alone.

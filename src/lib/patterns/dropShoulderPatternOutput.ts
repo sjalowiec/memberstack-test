@@ -78,9 +78,9 @@ import { dropShoulderRoundNecklineVideoRow } from "./dropShoulderRoundNecklineVi
 import { dropShoulderHoldPositionVideoRow } from "./dropShoulderHoldPositionVideoTip";
 import { straightShoulderShallowRoundNeckWrittenLines } from "./straightShoulderShallowRoundNeck";
 import {
-  dropShoulderBackNecklineStartRc,
-  dropShoulderBackShortRowNeckWrittenLines,
-} from "./dropShoulderBackShortRowNeck";
+  straightShoulderBackNecklineStartRc,
+  straightShoulderBackShortRowNeckWrittenLines,
+} from "./legoBlocks/straightShoulderBackShortRowNeck";
 import { straightShoulderDeepRoundNeckWrittenLines } from "./straightShoulderDeepRoundNeck";
 import { attachNecklinePrintInstructions } from "./patternPrintWrittenShaping";
 import { roundBackNecklineShapingVideoRow } from "./roundBackNecklineShapingVideoTip";
@@ -870,12 +870,11 @@ function buildBackRows(args: {
   rows.push({ kind: "section", title: "ABOVE ARMHOLE MARKERS" });
   const hasBackNeckPlan = args.backRoundNeckPlan !== null && args.backNeckSts > 0;
   const neckStartRc = hasBackNeckPlan
-    ? dropShoulderBackNecklineStartRc({
+    ? straightShoulderBackNecklineStartRc({
         totalRows: args.totalRows,
         armholeMarkerRc: args.armholeMarkerRc,
         measuredDepthRows: args.backNeckDepthRows,
-        plan: args.backRoundNeckPlan,
-        shortRowShoulders: args.shortRowShoulders,
+        plan: args.shortRowShoulders ? null : args.backRoundNeckPlan,
       })
     : args.totalRows;
   const straightAboveMarkerRows = Math.max(0, neckStartRc - args.armholeMarkerRc);
@@ -909,7 +908,7 @@ function buildBackRows(args: {
     const necklineWrittenStartRc = dropShoulderNecklineWrittenStartRc(true, neckStartRc)!;
     const executionLines =
       plan.strategy === "shallow-round" && !args.shortRowShoulders
-        ? dropShoulderBackShortRowNeckWrittenLines(plan, args.bodyWidthSts, {
+        ? straightShoulderBackShortRowNeckWrittenLines(plan, args.bodyWidthSts, {
             shoulderCompleteRc: necklineLocalTotalRows,
           })
         : plan.strategy === "shallow-round"
@@ -1952,12 +1951,11 @@ export function generateDropShoulderPattern(
   }
 
   const backNecklineStartRC = backRoundNeckPlan
-    ? dropShoulderBackNecklineStartRc({
+    ? straightShoulderBackNecklineStartRc({
         totalRows,
         armholeMarkerRc,
         measuredDepthRows: backNeckDepthRows,
-        plan: backRoundNeckPlan,
-        shortRowShoulders,
+        plan: shortRowShoulders ? null : backRoundNeckPlan,
       })
     : totalRows;
 

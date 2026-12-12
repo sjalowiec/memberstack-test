@@ -33,9 +33,9 @@ import {
   shortRowShoulderGroups,
 } from "./shallowNeckShortRowShoulder";
 import {
-  dropShoulderBackShortRowActionCount,
-  dropShoulderBackShortRowExecutionRows,
-} from "./dropShoulderBackShortRowNeck";
+  straightShoulderBackShortRowActionCount,
+  straightShoulderBackShortRowExecutionRows,
+} from "./legoBlocks/straightShoulderBackShortRowNeck";
 import {
   evenShapingGarmentRowNumbers,
   evenShapingSchedule,
@@ -520,8 +520,8 @@ export function buildDropShoulderBackNeckShapingTimeline(
     necklineStitches: backNeckSts,
     necklineDepthRows: measuredDepthRows,
   });
-  const shortRowActions = dropShoulderBackShortRowActionCount(groupPlan);
-  const shortRowSpan = dropShoulderBackShortRowExecutionRows(shortRowActions);
+  const shortRowActions = straightShoulderBackShortRowActionCount(groupPlan);
+  const shortRowSpan = straightShoulderBackShortRowExecutionRows(shortRowActions);
   const patternNumbers: NeckShoulderShapingPatternNumbers = {
     firstShapingRow: backNecklineStartRC,
     shoulderStitchesPerSide: shoulderStsEach,
@@ -535,7 +535,7 @@ export function buildDropShoulderBackNeckShapingTimeline(
   let timeline = buildNeckShoulderTimelineAndChartRows(patternNumbers, {
     straightShoulders: true,
     ...(shortRowSpan > 0
-      ? { dropShoulderBackShortRowNeck: { groupDepthRows: measuredDepthRows } }
+      ? { straightShoulderBackShortRowNeck: { groupDepthRows: measuredDepthRows } }
       : { straightShoulderShallowNeckEdge: true as const }),
   }).timeline;
   if (timeline.length === 0) return null;
