@@ -50,6 +50,8 @@ describe("sizing category and standard size stay locked after generation", () =>
     expect(socksWorkspace).not.toContain("data-socks-edit-size");
     expect(socksWorkspace).toContain("const sockSizingJson");
     expect(socksWorkspace).toContain('id="socks-sizing-chart"');
+    expect(socksWorkspace).toContain('import { readFileSync } from "node:fs"');
+    expect(socksWorkspace).toContain('import { resolve } from "node:path"');
     expect(source("src/scripts/socks-edit-page.ts")).not.toContain("applySizeChartDefaults");
 
     const stockingWorkspace = source(
@@ -59,6 +61,8 @@ describe("sizing category and standard size stay locked after generation", () =>
     expect(stockingWorkspace).not.toContain("data-christmas-stocking-edit-size");
     expect(stockingWorkspace).toContain("const sockSizingJson");
     expect(stockingWorkspace).toContain('id="christmas-stocking-sizing-chart"');
+    expect(stockingWorkspace).toContain('import { readFileSync } from "node:fs"');
+    expect(stockingWorkspace).toContain('import { resolve } from "node:path"');
     expect(source("src/scripts/christmas-stocking-edit-page.ts")).not.toContain("applySizeChartDefaults");
 
     const mittenSummary = source("src/pages/patterns/mittens/summary/index.astro");
