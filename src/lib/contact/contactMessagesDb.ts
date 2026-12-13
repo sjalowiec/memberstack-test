@@ -4,7 +4,6 @@ import type { WatsonQueryFn } from "../watson/memberSearch";
 import { queryWatson } from "../watson/db";
 import {
   clipNotificationError,
-  CONTACT_MESSAGE_MAX_LENGTH,
   nextStatusTimestamps,
   parseContactMessageIds,
   validateContactMessageId,
@@ -342,43 +341,6 @@ export async function updateContactMessageNotification(
     `,
     [id, patch.notificationEmailSent === true, error, now],
   );
-}
-
-export async function appendContactMessageBody(
-  id: string,
-  message: string,
-  queryFn: WatsonQueryFn = queryWatson,
-  now = new Date().toISOString(),
-): Promise<ContactMessageWriteResult<ContactMessageRecord>> {
-  const validatedId = validateContactMessageId(id);
-  if (!validatedId.ok) {
-    return { ok: false, error: validatedId.error, status: 400 };
-  }
-  const next = message.replace(/\u0000/g, "").trim();
-  if (!next) {
-    return { ok: false, error: "Message is required.", status: 400 };
-  }
-  if (next.length > CONTACT_MESSAGE_MAX_LENGTH) {
-    return { ok: false, error: "That note is too long to add to this request.", status: 400 };
-  }
-  const existing = await getContactMessageById(validatedId.value, queryFn);
-  if (!existing) {
-    return { ok: false, error: "Message not found.", status: 404 };
-  }
-  const rows = await queryFn<ContactMessageRow>(
-    `
-      UPDATE watson_contact_messages
-      SET message = $2, updated_at = $3::timestamptz
-      WHERE id = $1
-      RETURNING ${CONTACT_MESSAGE_SELECT_COLUMNS}
-    `,
-    [validatedId.value, next, now],
-  );
-  const record = rows[0] ? mapContactMessageRow(rows[0]) : null;
-  if (!record) {
-    return { ok: false, error: "Unable to update contact message.", status: 500 };
-  }
-  return { ok: true, value: record };
 }
 
 export async function updateContactMessage(

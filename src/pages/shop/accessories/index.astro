@@ -22,11 +22,11 @@ const description =
 
 const accessories = getAccessoriesForSale();
 const showTensionMastKit = LK150_SECOND_TENSION_MAST_KIT.published;
-const showEasyCut = !isEasyCutYarnCutterProductionBlocked(Astro.url.hostname, {
+const showHobbyKnitNeedles = !isHobbyKnitNeedlesProductionBlocked(Astro.url.hostname, {
   isViteDev: import.meta.env.DEV,
   publicSiteEnv: import.meta.env.PUBLIC_SITE_ENV,
 });
-const showHobbyKnitNeedles = !isHobbyKnitNeedlesProductionBlocked(Astro.url.hostname, {
+const showEasyCut = !isEasyCutYarnCutterProductionBlocked(Astro.url.hostname, {
   isViteDev: import.meta.env.DEV,
   publicSiteEnv: import.meta.env.PUBLIC_SITE_ENV,
 });

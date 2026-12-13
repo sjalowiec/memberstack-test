@@ -80,11 +80,7 @@ describe("my-ebook-downloads Netlify function", () => {
     expect(body.downloads).toEqual(body.ebooks);
     expect(resolveCustomerLegacyEbookEntitlementsForEmail).toHaveBeenCalledWith(
       VERIFIED_EMAIL,
-      {
-        allowLiveWatson: true,
-        allowLiveNativeGrants: true,
-        memberstackId: VERIFIED_ID,
-      },
+      { allowLiveWatson: true },
     );
   });
 
@@ -166,11 +162,7 @@ describe("my-ebook-downloads Netlify function", () => {
     expect(res.status).toBe(200);
     expect(resolveCustomerLegacyEbookEntitlementsForEmail).toHaveBeenCalledWith(
       VERIFIED_EMAIL,
-      {
-        allowLiveWatson: true,
-        allowLiveNativeGrants: true,
-        memberstackId: VERIFIED_ID,
-      },
+      { allowLiveWatson: true },
     );
     expect(resolveCustomerLegacyEbookEntitlementsForEmail).not.toHaveBeenCalledWith(
       "spoof@example.com",
@@ -179,6 +171,8 @@ describe("my-ebook-downloads Netlify function", () => {
       expect.anything(),
       expect.objectContaining({
         storedLegacyMemberid: expect.anything(),
+        memberstackId: expect.anything(),
+        allowLiveNativeGrants: expect.anything(),
       }),
     );
     expect(listPaidDownloadCustomerEntitlementsForEmail).toHaveBeenCalledWith(
@@ -197,11 +191,7 @@ describe("my-ebook-downloads Netlify function", () => {
     expect(resolveCustomerLegacyEbookEntitlementsForEmail).toHaveBeenCalledTimes(1);
     expect(resolveCustomerLegacyEbookEntitlementsForEmail).toHaveBeenCalledWith(
       VERIFIED_EMAIL,
-      {
-        allowLiveWatson: true,
-        allowLiveNativeGrants: true,
-        memberstackId: VERIFIED_ID,
-      },
+      { allowLiveWatson: true },
     );
   });
 

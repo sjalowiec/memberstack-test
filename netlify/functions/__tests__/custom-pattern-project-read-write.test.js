@@ -164,6 +164,8 @@ describe("saved-pattern read/write authorization", () => {
   });
 
   it("former member cannot update full pattern data, metadata-only, or workflow-only", async () => {
+    h.identityMock.mockResolvedValue({ ok: true, userId: "mem-owner" });
+    h.readMock.mockResolvedValue(h.ownerProject);
     h.accessMock.mockResolvedValue(NO_MEMBERSHIP);
     const full = await updateHandler(
       jsonReq("PUT", "https://example.com/update", {

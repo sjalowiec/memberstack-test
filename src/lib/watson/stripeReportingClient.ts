@@ -24,8 +24,21 @@ import type { StripeChargeLineRef } from "./stripeSalesClassify";
 
 const STRIPE_API_BASE = "https://api.stripe.com/v1";
 const PAGE_LIMIT = 100;
-const MAX_PAGES = 1000; // hard safety cap (~100k charges)
-const MAX_RETRIES = 4;
+const MAX_PAGES = 1000; // hard safety cap (~100k charges per window)
+/** One extra attempt after a timeout or a 429/5xx. Keeps a hung socket from holding the HTML document. */
+const STRIPE_MAX_EXTRA_ATTEMPTS = 1;
+const STRIPE_ATTEMPT_TIMEOUT_MS = 10_000;
+const STRIPE_RETRY_BASE_MS = 500;
+const STRIPE_RETRY_MAX_MS = 1_000;
+/**
+ * One expanded Charges page is several seconds and about 1MB. A calendar
+ * month is 5–6 of those pages, then a second pass over paid invoices. Done
+ * one after another, that exceeds the synchronous gateway limit. Three-day
+ * chunks stay near one page each and are a slice of the same created window,
+ * not a sample of it.
+ */
+export const STRIPE_RANGE_CHUNK_SECONDS = 3 * 24 * 60 * 60;
+const STRIPE_RANGE_CONCURRENCY = 6;
 
 export interface StripeReportingConfig {
   secretKey: string;
@@ -608,6 +621,51 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+class StripeAttemptTimeoutError extends Error {
+  constructor(timeoutMs: number) {
+    super(`timed out after ${timeoutMs}ms`);
+    this.name = "StripeAttemptTimeoutError";
+  }
+}
+
+function isAttemptTimeout(err: unknown): boolean {
+  if (err instanceof StripeAttemptTimeoutError) return true;
+  return err instanceof Error && (err.name === "AbortError" || /timed out/i.test(err.message));
+}
+
+/**
+ * Race the request against a deadline. Node fetch has no default timeout, so
+ * one silent socket would hold the sales-report document until the gateway
+ * gave up. AbortSignal is not enough: the local TLS fetch ignores it.
+ */
+async function fetchWithDeadline(
+  fetchImpl: typeof fetch,
+  url: string,
+  init: RequestInit,
+  timeoutMs: number,
+): Promise<Response> {
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      controller.abort();
+      reject(new StripeAttemptTimeoutError(timeoutMs));
+    }, timeoutMs);
+  });
+  const request = fetchImpl(url, { ...init, signal: controller.signal });
+  // The loser of the race can still reject after we have moved on.
+  void request.catch(() => {});
+  try {
+    return await Promise.race([request, timeout]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+function salesTimingEnabled(): boolean {
+  return process.env.NODE_ENV !== "test";
+}
+
 export interface FetchStripeChargesOptions {
   /** Inclusive UTC window start. */
   startUtc: Date;
@@ -622,6 +680,50 @@ export interface FetchStripeChargesOptions {
    * line price ids and recurring intervals. Do not expand past four levels.
    */
   expand?: string[];
+  /** Per-attempt deadline. Tests use a short value. Default is 10s. */
+  attemptTimeoutMs?: number;
+  /** Base backoff after a timeout or 429/5xx. */
+  retryBaseMs?: number;
+}
+
+/**
+ * Split a Stripe `created` second range into contiguous [gte, lt) windows.
+ * The windows share every boundary second with exactly one slice, so a charge
+ * created on a boundary stays in the result exactly once.
+ */
+export function splitStripeCreatedRange(
+  createdGte: number,
+  createdLt: number,
+  chunkSeconds = STRIPE_RANGE_CHUNK_SECONDS,
+): Array<{ createdGte: number; createdLt: number }> {
+  if (!(createdLt > createdGte) || chunkSeconds <= 0) {
+    return [{ createdGte, createdLt }];
+  }
+  const chunks: Array<{ createdGte: number; createdLt: number }> = [];
+  for (let cursor = createdGte; cursor < createdLt; ) {
+    const next = Math.min(createdLt, cursor + chunkSeconds);
+    chunks.push({ createdGte: cursor, createdLt: next });
+    cursor = next;
+  }
+  return chunks;
+}
+
+async function mapWithConcurrency<T, R>(
+  items: T[],
+  limit: number,
+  fn: (item: T, index: number) => Promise<R>,
+): Promise<R[]> {
+  const results = new Array<R>(items.length);
+  let nextIndex = 0;
+  const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (nextIndex < items.length) {
+      const index = nextIndex;
+      nextIndex += 1;
+      results[index] = await fn(items[index]!, index);
+    }
+  });
+  await Promise.all(workers);
+  return results;
 }
 
 /**
@@ -630,6 +732,12 @@ export interface FetchStripeChargesOptions {
  * Throws a classified, secret-free error if the Charges endpoint cannot be
  * queried. Invoice backfill is best-effort (missing Invoices permission must
  * not fail the report).
+ *
+ * Longer ranges are partitioned into 3-day created windows and those windows
+ * are listed together. A week of expanded charges is more than one Stripe
+ * page, and those pages are what push a month past the gateway limit. The
+ * partition is exhaustive: every second in the caller's range is queried,
+ * and charge ids are de-duplicated.
  */
 export async function fetchStripeChargesInRange(
   options: FetchStripeChargesOptions,
@@ -640,35 +748,120 @@ export async function fetchStripeChargesInRange(
   }
   const config = configResult;
   const fetchImpl = options.fetchImpl ?? resolveStripeReportingFetch(options.env);
+  const attemptTimeoutMs = options.attemptTimeoutMs ?? STRIPE_ATTEMPT_TIMEOUT_MS;
+  const retryBaseMs = options.retryBaseMs ?? STRIPE_RETRY_BASE_MS;
+  const stats = { retries: 0 };
 
   const createdGte = Math.floor(options.startUtc.getTime() / 1000);
   // Stripe `created[lt]` is exclusive of the boundary second.
   const createdLt = Math.ceil(options.endUtc.getTime() / 1000);
-
-  const charges: NormalizedStripeCharge[] = [];
-  const seen = new Set<string>();
-  let startingAfter: string | null = null;
-  let page = 0;
+  const chunks = splitStripeCreatedRange(createdGte, createdLt);
   const listExpands = options.expand?.length ? options.expand : ["data.invoice"];
   const chargeExpands = listExpands.map((item) =>
     item.startsWith("data.") ? item.slice("data.".length) : item,
   );
 
+  const listStarted = performance.now();
+  const [chargeGroups, invoiceGroups] = await Promise.all([
+    mapWithConcurrency(chunks, STRIPE_RANGE_CONCURRENCY, (chunk) =>
+      listChargesInWindow({
+        createdGte: chunk.createdGte,
+        createdLt: chunk.createdLt,
+        config,
+        fetchImpl,
+        listExpands,
+        attemptTimeoutMs,
+        retryBaseMs,
+        stats,
+      }),
+    ),
+    mapWithConcurrency(chunks, STRIPE_RANGE_CONCURRENCY, (chunk) =>
+      listPaidInvoicesInWindow({
+        createdGte: chunk.createdGte,
+        createdLt: chunk.createdLt,
+        config,
+        fetchImpl,
+        attemptTimeoutMs,
+        retryBaseMs,
+        stats,
+      }),
+    ),
+  ]);
+  const listMs = Math.round(performance.now() - listStarted);
+
+  const charges: NormalizedStripeCharge[] = [];
+  const seen = new Set<string>();
+  for (const group of chargeGroups) {
+    for (const charge of group) {
+      if (seen.has(charge.id)) continue;
+      seen.add(charge.id);
+      charges.push(charge);
+    }
+  }
+
+  const backfillStarted = performance.now();
+  let backfillAdded = 0;
+  if (invoiceGroups.every((group) => group.ok)) {
+    const before = charges.length;
+    await appendMissingInvoiceCharges({
+      charges,
+      seen,
+      createdGte,
+      createdLt,
+      invoices: invoiceGroups.flatMap((group) => (group.ok ? group.invoices : [])),
+      config,
+      fetchImpl,
+      chargeExpands,
+      attemptTimeoutMs,
+      retryBaseMs,
+      stats,
+    });
+    backfillAdded = charges.length - before;
+  }
+  const backfillMs = Math.round(performance.now() - backfillStarted);
+  if (salesTimingEnabled()) {
+    console.info(
+      `[watson-sales] timing phase=stripe list_ms=${listMs} backfill_ms=${backfillMs} chunks=${chunks.length} charges=${charges.length} backfill_added=${backfillAdded} retries=${stats.retries} invoices_ok=${invoiceGroups.every((group) => group.ok) ? 1 : 0}`,
+    );
+  }
+
+  return charges;
+}
+
+interface StripeRequestPolicy {
+  attemptTimeoutMs: number;
+  retryBaseMs: number;
+  stats: { retries: number };
+}
+
+async function listChargesInWindow(options: {
+  createdGte: number;
+  createdLt: number;
+  config: StripeReportingConfig;
+  fetchImpl: typeof fetch;
+  listExpands: string[];
+} & StripeRequestPolicy): Promise<NormalizedStripeCharge[]> {
+  const charges: NormalizedStripeCharge[] = [];
+  const seen = new Set<string>();
+  let startingAfter: string | null = null;
+  let page = 0;
+
   while (page < MAX_PAGES) {
     page += 1;
     const params = new URLSearchParams();
     params.set("limit", String(PAGE_LIMIT));
-    params.set("created[gte]", String(createdGte));
-    params.set("created[lt]", String(createdLt));
-    for (const expand of listExpands) params.append("expand[]", expand);
+    params.set("created[gte]", String(options.createdGte));
+    params.set("created[lt]", String(options.createdLt));
+    for (const expand of options.listExpands) params.append("expand[]", expand);
     if (startingAfter) params.set("starting_after", startingAfter);
 
-    const url = `${config.apiBase}/charges?${params.toString()}`;
+    const url = `${options.config.apiBase}/charges?${params.toString()}`;
     const response = await fetchStripeWithRetry(
       url,
-      config.secretKey,
-      fetchImpl,
+      options.config.secretKey,
+      options.fetchImpl,
       `charges page ${page}`,
+      options,
     );
 
     if (!response.ok) {
@@ -689,16 +882,6 @@ export async function fetchStripeChargesInRange(
     if (!startingAfter) break;
   }
 
-  await appendMissingInvoiceCharges({
-    charges,
-    seen,
-    createdGte,
-    createdLt,
-    config,
-    fetchImpl,
-    chargeExpands,
-  });
-
   return charges;
 }
 
@@ -715,16 +898,13 @@ interface RawStripeInvoiceListItem {
  * window. If the Charges list missed one, fetch that Charge and append it.
  * Out-of-band payments have no Charge and are not Stripe-collected.
  */
-async function appendMissingInvoiceCharges(options: {
-  charges: NormalizedStripeCharge[];
-  seen: Set<string>;
+async function listPaidInvoicesInWindow(options: {
   createdGte: number;
   createdLt: number;
   config: StripeReportingConfig;
   fetchImpl: typeof fetch;
-  chargeExpands: string[];
-}): Promise<void> {
-  const { charges, seen, createdGte, createdLt, config, fetchImpl, chargeExpands } = options;
+} & StripeRequestPolicy): Promise<{ ok: true; invoices: RawStripeInvoiceListItem[] } | { ok: false }> {
+  const invoices: RawStripeInvoiceListItem[] = [];
   let startingAfter: string | null = null;
   let page = 0;
 
@@ -734,20 +914,21 @@ async function appendMissingInvoiceCharges(options: {
       const params = new URLSearchParams();
       params.set("limit", String(PAGE_LIMIT));
       params.set("status", "paid");
-      params.set("created[gte]", String(createdGte));
-      params.set("created[lt]", String(createdLt));
+      params.set("created[gte]", String(options.createdGte));
+      params.set("created[lt]", String(options.createdLt));
       if (startingAfter) params.set("starting_after", startingAfter);
 
-      const url = `${config.apiBase}/invoices?${params.toString()}`;
+      const url = `${options.config.apiBase}/invoices?${params.toString()}`;
       const response = await fetchStripeWithRetry(
         url,
-        config.secretKey,
-        fetchImpl,
+        options.config.secretKey,
+        options.fetchImpl,
         `invoices page ${page}`,
+        options,
       );
       if (!response.ok) {
         // Restricted keys without Invoices read should still report Charges.
-        return;
+        return { ok: false };
       }
 
       const payload = (await response.json()) as {
@@ -755,23 +936,43 @@ async function appendMissingInvoiceCharges(options: {
         has_more?: boolean;
       };
       const rows = Array.isArray(payload.data) ? payload.data : [];
-      for (const invoice of rows) {
-        if (invoice.paid_out_of_band) continue;
-        const chargeId =
-          typeof invoice.charge === "string"
-            ? invoice.charge
-            : invoice.charge?.id ?? null;
-        if (!chargeId || seen.has(chargeId)) continue;
-        const extra = await fetchStripeChargeById(chargeId, config, fetchImpl, chargeExpands);
-        if (!extra) continue;
-        if (extra.created < createdGte || extra.created >= createdLt) continue;
-        seen.add(extra.id);
-        charges.push(extra);
-      }
-
+      invoices.push(...rows);
       if (!payload.has_more || rows.length === 0) break;
       startingAfter = rows[rows.length - 1]?.id ?? null;
       if (!startingAfter) break;
+    }
+  } catch {
+    // Best-effort: a failed invoice list must not hide Charge totals.
+    return { ok: false };
+  }
+
+  return { ok: true, invoices };
+}
+
+async function appendMissingInvoiceCharges(options: {
+  charges: NormalizedStripeCharge[];
+  seen: Set<string>;
+  createdGte: number;
+  createdLt: number;
+  invoices: RawStripeInvoiceListItem[];
+  config: StripeReportingConfig;
+  fetchImpl: typeof fetch;
+  chargeExpands: string[];
+} & StripeRequestPolicy): Promise<void> {
+  const { charges, seen, createdGte, createdLt, invoices, config, fetchImpl, chargeExpands } =
+    options;
+
+  try {
+    for (const invoice of invoices) {
+      if (invoice.paid_out_of_band) continue;
+      const chargeId =
+        typeof invoice.charge === "string" ? invoice.charge : invoice.charge?.id ?? null;
+      if (!chargeId || seen.has(chargeId)) continue;
+      const extra = await fetchStripeChargeById(chargeId, config, fetchImpl, chargeExpands, options);
+      if (!extra) continue;
+      if (extra.created < createdGte || extra.created >= createdLt) continue;
+      seen.add(extra.id);
+      charges.push(extra);
     }
   } catch {
     // Best-effort: a failed invoice backfill must not hide Charge totals.
@@ -783,6 +984,7 @@ export async function fetchStripeChargeById(
   config: StripeReportingConfig,
   fetchImpl: typeof fetch,
   expand: string[] = ["invoice"],
+  policy?: StripeRequestPolicy,
 ): Promise<NormalizedStripeCharge | null> {
   const params = new URLSearchParams();
   for (const item of expand) params.append("expand[]", item);
@@ -792,6 +994,7 @@ export async function fetchStripeChargeById(
     config.secretKey,
     fetchImpl,
     `charge ${chargeId}`,
+    policy,
   );
   if (!response.ok) return null;
   const raw = (await response.json()) as RawStripeCharge;
@@ -804,31 +1007,44 @@ async function fetchStripeWithRetry(
   secretKey: string,
   fetchImpl: typeof fetch,
   label: string,
+  policy?: StripeRequestPolicy,
 ): Promise<Response> {
-  let attempt = 0;
+  const attemptTimeoutMs = policy?.attemptTimeoutMs ?? STRIPE_ATTEMPT_TIMEOUT_MS;
+  const retryBaseMs = policy?.retryBaseMs ?? STRIPE_RETRY_BASE_MS;
+  const headers = {
+    Authorization: `Bearer ${secretKey}`,
+    Accept: "application/json",
+    "Stripe-Version": "2024-06-20",
+  };
+  let extra = 0;
   while (true) {
     let response: Response;
     try {
-      response = await fetchImpl(url, {
-        method: "GET",
-        headers: {
-          Authorization: `Bearer ${secretKey}`,
-          Accept: "application/json",
-          "Stripe-Version": "2024-06-20",
-        },
-      });
+      response = await fetchWithDeadline(
+        fetchImpl,
+        url,
+        { method: "GET", headers },
+        attemptTimeoutMs,
+      );
     } catch (err) {
-      throw new Error(`${describeStripeConnectionError(err)} (${label})`);
+      if (!isAttemptTimeout(err) || extra >= STRIPE_MAX_EXTRA_ATTEMPTS) {
+        throw new Error(`${describeStripeConnectionError(err)} (${label})`);
+      }
+      extra += 1;
+      if (policy) policy.stats.retries += 1;
+      await sleep(Math.min(retryBaseMs * extra, STRIPE_RETRY_MAX_MS));
+      continue;
     }
 
     if (response.status !== 429 && response.status < 500) {
       return response;
     }
 
-    attempt += 1;
-    if (attempt > MAX_RETRIES) {
+    if (extra >= STRIPE_MAX_EXTRA_ATTEMPTS) {
       return response;
     }
-    await sleep(Math.min(500 * 2 ** attempt, 8000));
+    extra += 1;
+    if (policy) policy.stats.retries += 1;
+    await sleep(Math.min(retryBaseMs * extra, STRIPE_RETRY_MAX_MS));
   }
 }

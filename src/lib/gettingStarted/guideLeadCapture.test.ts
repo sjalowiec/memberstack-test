@@ -4,11 +4,9 @@ import type {
   ActiveCampaignListStatus,
 } from "../activecampaign/client";
 import { EMAIL_LIST_SIGNUP_EXPECTED_HOST } from "../email/emailListSignup";
-import { mapSignupResultToRecord } from "../email/emailSignupRecord";
 import {
   GETTING_STARTED_GUIDE_LEAD_TAG,
   GETTING_STARTED_GUIDE_MESSAGES,
-  GETTING_STARTED_GUIDE_SIGNUP_SOURCE,
   handleGettingStartedGuideLeadRequest,
   toPublicGettingStartedGuideLeadResponse,
 } from "./guideLeadCapture";
@@ -116,11 +114,10 @@ describe("Getting Started Guide ActiveCampaign signup", () => {
     expect(JSON.stringify(toPublicGettingStartedGuideLeadResponse(result))).not.toMatch(/77|tag_/);
   });
 
-  it("reuses an existing subscribed contact and does not subscribe or tag again", async () => {
+  it("updates the same contact on repeat signup and does not subscribe or tag again", async () => {
     const ac = makeAc({
       "ada@example.com": {
         id: "ac_ada",
-        firstName: "Ada",
         listStatus: "active",
         tags: new Set(["tag_Lead: Getting Started Guide"]),
       },
@@ -131,59 +128,15 @@ describe("Getting Started Guide ActiveCampaign signup", () => {
       clientIp: "203.0.113.11",
     };
 
-    const first = await handleGettingStartedGuideLeadRequest(body, options);
-    const second = await handleGettingStartedGuideLeadRequest(
-      { ...body, firstName: "Adelaide" },
-      options,
-    );
+    await handleGettingStartedGuideLeadRequest(body, options);
+    await handleGettingStartedGuideLeadRequest({ ...body, firstName: "Adelaide" }, options);
 
-    expect(first).toMatchObject({ ok: true, outcome: "already_subscribed" });
-    expect(second).toMatchObject({ ok: true, outcome: "already_subscribed" });
     expect(ac.contacts.size).toBe(1);
     expect(ac.contacts.get("ada@example.com")?.id).toBe("ac_ada");
-    expect(ac.contacts.get("ada@example.com")?.firstName).toBe("Ada");
-    expect(ac.contacts.get("ada@example.com")?.listStatus).toBe("active");
+    expect(ac.contacts.get("ada@example.com")?.firstName).toBe("Adelaide");
     expect(ac.spies.subscribeToList).not.toHaveBeenCalled();
     expect(ac.spies.addTag).not.toHaveBeenCalled();
-    expect(ac.spies.syncContact).not.toHaveBeenCalled();
-    expect(ac.spies.resolveTagId).not.toHaveBeenCalled();
-  });
-
-  it("lets an existing contact continue without changing a not-on-list subscription", async () => {
-    const ac = makeAc({
-      "ada@example.com": {
-        id: "ac_ada",
-        firstName: "Ada",
-        listStatus: "not_on_list",
-        tags: new Set(),
-      },
-    });
-    const result = await handleGettingStartedGuideLeadRequest(body, {
-      env: envFor("2"),
-      createClient: () => ac.client,
-      clientIp: "203.0.113.16",
-    });
-
-    expect(result).toMatchObject({ ok: true, outcome: "matched_existing" });
-    expect(ac.contacts.get("ada@example.com")).toMatchObject({
-      id: "ac_ada",
-      firstName: "Ada",
-      listStatus: "not_on_list",
-    });
-    expect(ac.spies.syncContact).not.toHaveBeenCalled();
-    expect(ac.spies.subscribeToList).not.toHaveBeenCalled();
-    expect(ac.spies.addTag).not.toHaveBeenCalled();
-    expect(
-      mapSignupResultToRecord({
-        email: "ada@example.com",
-        source: GETTING_STARTED_GUIDE_SIGNUP_SOURCE,
-        result,
-      }),
-    ).toMatchObject({ status: "not-added", outcome: "matched_existing" });
-    expect(toPublicGettingStartedGuideLeadResponse(result)).toEqual({
-      ok: true,
-      message: GETTING_STARTED_GUIDE_MESSAGES.success,
-    });
+    expect(ac.spies.syncContact).toHaveBeenCalledTimes(2);
   });
 
   it("does not resubscribe or tag an unsubscribed contact", async () => {
@@ -201,31 +154,9 @@ describe("Getting Started Guide ActiveCampaign signup", () => {
     });
 
     expect(result).toMatchObject({ ok: true, outcome: "skipped_unsubscribed" });
-    expect(ac.spies.syncContact).not.toHaveBeenCalled();
     expect(ac.spies.subscribeToList).not.toHaveBeenCalled();
     expect(ac.spies.addTag).not.toHaveBeenCalled();
     expect(ac.contacts.get("ada@example.com")?.listStatus).toBe("unsubscribed");
-  });
-
-  it("does not tag an existing subscribed contact that is missing the lead tag", async () => {
-    const ac = makeAc({
-      "ada@example.com": {
-        id: "ac_ada",
-        listStatus: "active",
-        tags: new Set(),
-      },
-    });
-    const result = await handleGettingStartedGuideLeadRequest(body, {
-      env: envFor("2"),
-      createClient: () => ac.client,
-      clientIp: "203.0.113.17",
-    });
-
-    expect(result).toMatchObject({ ok: true, outcome: "already_subscribed" });
-    expect(ac.spies.subscribeToList).not.toHaveBeenCalled();
-    expect(ac.spies.addTag).not.toHaveBeenCalled();
-    expect(ac.spies.resolveTagId).not.toHaveBeenCalled();
-    expect(ac.contacts.get("ada@example.com")?.listStatus).toBe("active");
   });
 
   it("does not unlock when ActiveCampaign is unavailable", async () => {

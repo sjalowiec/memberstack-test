@@ -2,19 +2,11 @@
  * Hydrate local session state from a saved Custom Pattern project (canonical draft + Express wizard).
  * Call after loading a project from Blob storage so stale Express keys cannot overwrite another pattern.
  */
-import { rememberMileAMinuteHatsProject } from "../knit-ables/mileAMinuteHatsProject";
 import { rememberQuickHandWarmersProject } from "../knit-ables/quickHandWarmersProject";
 import { hydrateHatSavedProject, isHatCustomPatternProject } from "./hat/hatSavedProject";
-import { hydrateMittenSavedProject, isMittenCustomPatternProject } from "./mitten/mittenSavedProject";
-import {
-  isMileAMinuteHatsCustomPatternProject,
-  isQuickHandWarmersCustomPatternProject,
-} from "./patternSystemId";
+import { hydrateMittenSavedProject } from "./mitten/mittenSavedProject";
+import { isMittenCustomPatternProject, isQuickHandWarmersCustomPatternProject } from "./patternSystemId";
 import { hydrateSockSavedProject, isSockCustomPatternProject } from "./sock/sockSavedProject";
-import {
-  hydrateTriangleScarfSavedProject,
-  isTriangleScarfCustomPatternProject,
-} from "./triangleScarf/triangleScarfSavedProject";
 import {
   hydrateSockSavedProject as hydrateChristmasStockingSavedProject,
   isChristmasStockingCustomPatternProject,
@@ -134,20 +126,12 @@ export function hydrateSavedCustomPatternProjectSession(
     rememberQuickHandWarmersProject(project);
     return;
   }
-  if (isMileAMinuteHatsCustomPatternProject(project)) {
-    rememberMileAMinuteHatsProject(project);
-    return;
-  }
   if (isHatCustomPatternProject(project)) {
     hydrateHatSavedProject(project);
     return;
   }
   if (isMittenCustomPatternProject(project)) {
     hydrateMittenSavedProject(project);
-    return;
-  }
-  if (isTriangleScarfCustomPatternProject(project)) {
-    hydrateTriangleScarfSavedProject(project);
     return;
   }
   if (isChristmasStockingCustomPatternProject(project)) {

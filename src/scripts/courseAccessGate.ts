@@ -12,10 +12,6 @@
  * Retired KIN Beta Access does not unlock courses.
  */
 import { canAccessCourse, normalizeCourseAccessLevel } from "../lib/courseAccess";
-import {
-  ensureHomeStudyPurchaseContext,
-  verifiedHomeStudyCourseIdsForAccess,
-} from "../lib/homeStudyPurchaseClient";
 import { logMemberAccessDebug } from "../lib/memberAccess";
 import { ensureLegacyPaidThroughContext } from "../lib/memberAccessClient";
 import { videoDevBypass } from "../lib/devBypass";
@@ -75,11 +71,7 @@ async function resolveGate(gate: HTMLElement): Promise<void> {
 
   const res = await waitForMemberstackReady();
   await ensureLegacyPaidThroughContext(res);
-  await ensureHomeStudyPurchaseContext(res);
-  const unlocked = canAccessCourse(access, res, {
-    courseSlug,
-    verifiedHomeStudyCourseIds: verifiedHomeStudyCourseIdsForAccess(res),
-  });
+  const unlocked = canAccessCourse(access, res, { courseSlug });
 
   logMemberAccessDebug("courses.gate", res, {
     courseAccess: access,

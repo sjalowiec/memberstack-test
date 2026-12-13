@@ -91,37 +91,31 @@ function visibleText(rows: readonly { kind: string; paragraphs?: string[]; trust
     .join("\n");
 }
 
-function rowRcs(row: ActiveSideInstructionTableRow): number[] {
-  const end = row.rcEnd !== undefined && row.rcEnd > row.rc ? row.rcEnd : row.rc;
-  const rcs: number[] = [];
-  for (let rc = row.rc; rc <= end; rc += 1) rcs.push(rc);
-  return rcs;
+function sliceFor(paragraphs: readonly string[], side: "first" | "second"): string[] {
+  const secondAt = paragraphs.findIndex((line) => line === "Second shoulder." || line === "Second side.");
+  if (side === "first") return secondAt < 0 ? [...paragraphs] : paragraphs.slice(0, secondAt);
+  return secondAt < 0 ? [] : paragraphs.slice(secondAt + 1);
 }
 
-function assertAccountsForEveryRow(rows: readonly ActiveSideInstructionTableRow[]): void {
-  const condensed = condenseChecklistRows(rows);
-  const shaping = rows
-    .filter((row) => row.action !== NECK_SHOULDER_PRINT_KNIT_EVEN_LABEL)
-    .flatMap(rowRcs)
-    .sort((a, b) => a - b);
-  const knit = rows
-    .filter((row) => row.action === NECK_SHOULDER_PRINT_KNIT_EVEN_LABEL)
-    .flatMap(rowRcs)
-    .sort((a, b) => a - b);
-  expect([...condensed.shapingRcs].sort((a, b) => a - b)).toEqual(shaping);
-  const knitAccounted = [...condensed.interveningKnitRcs, ...condensed.plainKnitRcs].sort((a, b) => a - b);
-  expect(knitAccounted).toEqual(knit);
-  expect(new Set(condensed.shapingRcs).size).toBe(condensed.shapingRcs.length);
-  expect(new Set(knitAccounted).size).toBe(knitAccounted.length);
-  const covered = new Set<number>();
-  for (const group of condensed.groups) {
-    expect(condensed.lines).toContain(group.line);
-    expect(group.line).toContain(group.carriage);
-    expect(group.line).toContain(formatRcColon(group.rcs[0]!));
-    if (group.times > 1) expect(group.line).toContain(`${group.times} times`);
-    for (const rc of group.rcs) {
-      expect(covered.has(rc)).toBe(false);
-      covered.add(rc);
+function assertChecklistRows(paragraphs: readonly string[], rows: readonly ActiveSideInstructionTableRow[]): void {
+  for (const row of rows) {
+    const rc = formatRcColon(row.rc);
+    const sentence = paragraphs.find((line) => line.includes(rc));
+    expect(sentence, rc).toBeTruthy();
+    const line = sentence ?? "";
+    if (row.rcEnd !== undefined && row.rcEnd !== row.rc) {
+      expect(line).toContain(String(row.rcEnd).padStart(3, "0"));
+    }
+    if (/^right$/i.test(row.carriagePosition)) expect(line).toMatch(/carriage on the right/i);
+    if (/^left$/i.test(row.carriagePosition)) expect(line).toMatch(/carriage on the left/i);
+    if (/alternating/i.test(row.carriagePosition)) expect(line).toMatch(/alternating/i);
+    expect(line.toLowerCase()).toContain(row.action.trim().replace(/\.$/, "").toLowerCase());
+    const display = row.stitchesRemainingDisplay?.trim();
+    if (display) expect(line).toContain(display.replace(/\.$/, ""));
+    else expect(line).toContain(String(Math.max(0, Math.floor(row.stitchesRemaining))));
+    if (row.passNote) expect(line).toContain(row.passNote.trim());
+    if (row.action !== NECK_SHOULDER_PRINT_KNIT_EVEN_LABEL) {
+      expect(line).toMatch(/hold|bind off|decrease|scrap|return|knit/i);
     }
   }
 }

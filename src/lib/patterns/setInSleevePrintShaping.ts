@@ -7,12 +7,10 @@
 import {
   armholeLocalRcActiveShoulderChecklistStart,
   armholeLocalRcFirstActiveSideNecklineShapingAction,
-  activeShoulderStartingStitchCount,
   buildActiveSideInstructionTableRows,
   buildHeldSideInstructionTableRows,
   buildSecondShoulderInstructionTableRows,
   isCenterNecklineSetupChecklistRow,
-  shoulderStartingSetupLine,
   type ActiveSideInstructionTableRow,
 } from "./neckShoulderActiveSideChecklist";
 import { CARDIGAN_FRONT_OPPOSITE_FRONT_SENTENCE } from "./neckShoulderActiveIntroCopy";
@@ -102,8 +100,6 @@ export type SetInNecklinePrintShapingOptions = {
   finishHeldNecklineAfterSecondShoulder: boolean;
   /** One piece. No mirrored shoulder list. */
   singleSide: boolean;
-  /** Back neckline: name the stitches in work before the first shaping action. */
-  shoulderStartingSetup?: boolean;
   /** Left pieces: center edge is on the right, so neckline carriage labels are mirrored. */
   invertCarriageParity?: boolean;
 };
@@ -129,7 +125,6 @@ export function setInBackPrintShapingOptions(args: {
       finishHeldNecklineAfterSecondShoulder: false,
       singleSide: true,
       invertCarriageParity: args.invertCarriageParity === true,
-      shoulderStartingSetup: true,
     };
   }
   return {
@@ -138,7 +133,6 @@ export function setInBackPrintShapingOptions(args: {
     resetRowCounterForSecondShoulder: true,
     finishHeldNecklineAfterSecondShoulder: args.shallowRound,
     singleSide: false,
-    shoulderStartingSetup: true,
   };
 }
 
@@ -173,208 +167,52 @@ function displayRowsForChecklist(
   return compactActiveSideInstructionRowsForPrint(rows, { invertCarriageParity });
 }
 
-type AtomKind = "knit" | "shaping" | "special";
-
-type Atom = {
-  index: number;
-  rc: number;
-  rcEnd: number;
-  kind: AtomKind;
-  action: string;
-  edge: string;
-  carriage: string;
-  stitchesRemaining: number;
-  passNote?: string;
-  rowCounterReset?: boolean;
-  rowCounterResetGarmentRc?: number;
-  key: string;
-};
-
-export type CondensedShapingGroup = {
-  action: string;
-  edge: string;
-  carriage: string;
-  times: number;
-  interval: number;
-  rcs: number[];
-  line: string;
-};
-
-export type CondensedChecklist = {
-  lines: string[];
-  groups: CondensedShapingGroup[];
-  /** Every non-knit checklist row, in order, once. */
-  shapingRcs: number[];
-  interveningKnitRcs: number[];
-  plainKnitRcs: number[];
-};
-
-function carriageCode(position: string): string {
-  if (/^right$/i.test(position.trim())) return "COR";
-  if (/^left$/i.test(position.trim())) return "COL";
-  return "";
-}
-
-function stitchWord(count: number): string {
-  return count === 1 ? "1 stitch" : `${count} stitches`;
-}
-
-function writtenAction(action: string): string {
-  const text = action.trim().replace(/\.$/, "");
-  const shaped = text.match(/^(Hold|Decrease|Bind off OR hold|Bind off remaining|Bind off) (\d+) sts?$/i);
-  if (!shaped) {
-    return text.replace(/\bsts\b/gi, "stitches").replace(/\bst\b/gi, "stitch");
-  }
-  const count = stitchWord(Number(shaped[2]));
-  const verb = shaped[1]!.toLowerCase();
-  if (verb === "bind off or hold") return `bind off or hold ${count}`;
-  if (verb === "bind off remaining") return `bind off the remaining ${count}`;
-  if (verb === "bind off") return `bind off ${count}`;
-  if (verb === "hold") return `hold ${count}`;
-  return `decrease ${count}`;
+function carriagePhrase(carriage: string): string {
+  const value = carriage.trim();
+  if (/alternating/i.test(value)) return "carriage alternating left and right";
+  if (/^right$/i.test(value)) return "carriage on the right";
+  if (/^left$/i.test(value)) return "carriage on the left";
+  return value ? `carriage ${value.toLowerCase()}` : "";
 }
 
 function edgePhrase(edge: string): string {
   const value = edge.trim();
-  if (!value || /^center$/i.test(value)) return "center";
+  if (!value) return "";
+  if (/^center$/i.test(value)) return "center";
+  if (/alternating/i.test(value)) return "alternating neck and armhole edges";
   return `${value.toLowerCase()} edge`;
 }
 
-function remainText(count: number): string {
+function remainPhrase(row: ActiveSideInstructionTableRow): string {
+  const display = row.stitchesRemainingDisplay?.trim() ?? "";
+  if (display) return display.endsWith(".") ? display.slice(0, -1) : display;
+  const count = Math.max(0, Math.floor(row.stitchesRemaining));
   return count === 1 ? "1 stitch remains" : `${count} stitches remain`;
 }
 
-function lowerFirst(text: string): string {
-  return text ? text.charAt(0).toLowerCase() + text.slice(1) : text;
-}
-
-function atomKind(row: ActiveSideInstructionTableRow): AtomKind {
-  if (row.action === NECK_SHOULDER_PRINT_KNIT_EVEN_LABEL) return "knit";
-  if (row.passNote || row.rowCounterReset || row.rcEnd !== undefined) return "special";
-  if (row.edge === "Center") return "special";
-  if (/^Return to the held/i.test(row.action)) return "special";
-  if (/^Bind off remaining\b/i.test(row.action)) return "special";
-  if (/^(Hold|Decrease|Bind off)\b/.test(row.action) && carriageCode(row.carriagePosition)) return "shaping";
-  return "special";
-}
-
-function atomsFromRows(rows: readonly ActiveSideInstructionTableRow[]): Atom[] {
-  return rows.map((row, index) => {
-    const kind = atomKind(row);
-    const carriage = carriageCode(row.carriagePosition);
-    return {
-      index,
-      rc: row.rc,
-      rcEnd: row.rcEnd !== undefined && row.rcEnd > row.rc ? row.rcEnd : row.rc,
-      kind,
-      action: row.action,
-      edge: row.edge,
-      carriage,
-      stitchesRemaining: Math.max(0, Math.floor(row.stitchesRemaining)),
-      ...(row.passNote ? { passNote: row.passNote } : {}),
-      ...(row.rowCounterReset ? { rowCounterReset: true } : {}),
-      ...(row.rowCounterResetGarmentRc !== undefined
-        ? { rowCounterResetGarmentRc: row.rowCounterResetGarmentRc }
-        : {}),
-      key: `${row.action}|${row.edge}|${carriage}`,
-    };
-  });
-}
-
-function rcsCoveredBy(atoms: readonly Atom[]): number[] {
-  const covered: number[] = [];
-  for (const atom of atoms) {
-    for (let rc = atom.rc; rc <= atom.rcEnd; rc += 1) covered.push(rc);
+function rcLabel(row: ActiveSideInstructionTableRow): string {
+  if (row.rcEnd !== undefined && row.rcEnd !== row.rc) {
+    const end = String(Math.max(0, Math.floor(row.rcEnd))).padStart(3, "0");
+    return `${formatRcColon(row.rc)}–${end}`;
   }
-  return covered;
+  return formatRcColon(row.rc);
 }
 
-function gapAllowsRepeat(between: readonly Atom[], fromRc: number, toRc: number, edge: string): boolean {
-  const expected: number[] = [];
-  for (let rc = fromRc + 1; rc < toRc; rc += 1) expected.push(rc);
-  if (between.some((atom) => atom.kind === "special")) return false;
-  if (between.some((atom) => atom.kind === "shaping" && atom.edge === edge)) return false;
-  const covered = rcsCoveredBy(between);
-  if (covered.join(",") !== expected.join(",")) return false;
-  const knitRows = between
-    .filter((atom) => atom.kind === "knit")
-    .reduce((sum, atom) => sum + (atom.rcEnd - atom.rc + 1), 0);
-  const otherShaping = between.filter((atom) => atom.kind === "shaping").length;
-  if (otherShaping > 0 && knitRows > 0) return false;
-  return true;
+function joinAnd(parts: readonly string[]): string {
+  if (parts.length <= 1) return parts[0] ?? "";
+  if (parts.length === 2) return `${parts[0]} and ${parts[1]}`;
+  return `${parts.slice(0, -1).join(", ")}, and ${parts[parts.length - 1]}`;
 }
 
-type ShapingGroup = {
-  members: Atom[];
-  interval: number;
-  atSameTime: boolean;
-};
-
-function groupShapingAtoms(atoms: readonly Atom[]): ShapingGroup[] {
-  const groups: ShapingGroup[] = [];
-  const used = new Set<number>();
-  for (let index = 0; index < atoms.length; index += 1) {
-    const start = atoms[index]!;
-    if (start.kind !== "shaping" || used.has(index)) continue;
-    const members = [start];
-    used.add(index);
-    let interval = 0;
-    let last = start;
-    let lastIndex = index;
-    for (let cursor = index + 1; cursor < atoms.length; cursor += 1) {
-      const next = atoms[cursor]!;
-      if (next.kind === "special") break;
-      if (next.kind === "knit") continue;
-      if (next.kind === "shaping" && next.edge === start.edge && next.key !== start.key) break;
-      if (next.kind !== "shaping" || next.key !== start.key || used.has(cursor)) continue;
-      const gap = next.rc - last.rc;
-      if (interval !== 0 && gap !== interval) break;
-      const between = atoms.slice(lastIndex + 1, cursor);
-      if (!gapAllowsRepeat(between, last.rc, next.rc, start.edge)) break;
-      interval = gap;
-      members.push(next);
-      used.add(cursor);
-      last = next;
-      lastIndex = cursor;
-    }
-    if (members.length === 2 && interval > 2) {
-      const between = atoms.slice(members[0]!.index + 1, members[1]!.index);
-      if (between.some((atom) => atom.kind === "knit")) {
-        used.delete(members[1]!.index);
-        members.pop();
-        interval = 0;
-      }
-    }
-    groups.push({ members, interval, atSameTime: false });
-  }
-  for (const group of groups) {
-    const start = group.members[0]!.rc;
-    group.atSameTime = groups.some((other) => {
-      if (other === group) return false;
-      const otherStart = other.members[0]!.rc;
-      const otherEnd = other.members[other.members.length - 1]!.rc;
-      return otherStart < start && start < otherEnd;
-    });
-  }
-  return groups;
+function canGroup(row: ActiveSideInstructionTableRow): boolean {
+  if (row.passNote || row.rowCounterReset || row.rcEnd !== undefined) return false;
+  if (row.edge === "Center") return false;
+  if (row.action === NECK_SHOULDER_PRINT_KNIT_EVEN_LABEL) return false;
+  return /^(Hold|Decrease|Bind off)\b/.test(row.action);
 }
 
-function interveningKnitRcs(atoms: readonly Atom[], groups: readonly ShapingGroup[]): number[] {
-  const memberRcs = new Set(groups.flatMap((group) => group.members.map((member) => member.rc)));
-  const rcs: number[] = [];
-  for (const group of groups) {
-    for (let index = 0; index < group.members.length - 1; index += 1) {
-      const from = group.members[index]!.rc;
-      const to = group.members[index + 1]!.rc;
-      for (const atom of atoms) {
-        if (atom.kind !== "knit") continue;
-        for (let rc = atom.rc; rc <= atom.rcEnd; rc += 1) {
-          if (rc > from && rc < to && !memberRcs.has(rc)) rcs.push(rc);
-        }
-      }
-    }
-  }
-  return [...new Set(rcs)];
+function sameGroup(a: ActiveSideInstructionTableRow, b: ActiveSideInstructionTableRow): boolean {
+  return canGroup(b) && a.action === b.action && a.edge === b.edge && a.carriagePosition === b.carriagePosition;
 }
 
 function frequencyPhrase(interval: number, times: number): string {
@@ -481,17 +319,14 @@ function specialLine(atom: Atom, atoms: readonly Atom[]): string {
   let sentence = `At ${formatRcColon(atom.rc)}, ${where}${action}.${techniqueAfter(action)}${afterward}`;
   if (atom.rowCounterReset) {
     const garment =
-      atom.rowCounterResetGarmentRc !== undefined
-        ? ` The garment row counter was ${formatRcColon(atom.rowCounterResetGarmentRc)}.`
+      row.rowCounterResetGarmentRc !== undefined
+        ? ` The garment row counter was ${formatRcColon(row.rowCounterResetGarmentRc)}.`
         : "";
     sentence = `Reset the row counter to ${formatRcColon(0)}.${garment} ${sentence}`;
   }
-  const remain = remainText(atom.stitchesRemaining);
-  if (!sentence.includes(remain)) sentence = `${sentence} ${remain}.`;
-  if (atom.passNote) {
-    const note = atom.passNote.trim().replace(/\.$/, "");
-    sentence = `${sentence} At the same time, ${lowerFirst(note)}.`;
-  }
+  const remain = remainPhrase(row);
+  if (remain && !sentence.includes(remain)) sentence = `${sentence} ${remain}.`;
+  if (row.passNote) sentence = `${sentence} ${row.passNote.trim()}`;
   return sentence.replace(/\s+/g, " ").trim();
 }
 
@@ -556,26 +391,27 @@ export function condenseChecklistRows(rows: readonly ActiveSideInstructionTableR
 }
 
 export function writtenLinesFromChecklistRows(rows: readonly ActiveSideInstructionTableRow[]): string[] {
-  return condenseChecklistRows(rows).lines;
+  const lines: string[] = [];
+  let index = 0;
+  while (index < rows.length) {
+    const row = rows[index]!;
+    if (!canGroup(row)) {
+      lines.push(singleRowSentence(row));
+      index += 1;
+      continue;
+    }
+    let end = index;
+    while (end + 1 < rows.length && sameGroup(row, rows[end + 1]!)) end += 1;
+    lines.push(end === index ? singleRowSentence(row) : groupedSentence(rows.slice(index, end + 1)));
+    index = end + 1;
+  }
+  return lines;
 }
 
 function heldShoulderStitches(chart: NeckShoulderShapingChart, heldSide: boolean): number {
   const fromComposition = heldSide ? chart.frontVNeckArmholeComposition?.heldAfterDivideRow : undefined;
-  if (fromComposition !== undefined) return Math.max(0, Math.floor(Number(fromComposition) || 0));
-  const starting = activeShoulderStartingStitchCount(chart, "left");
-  if (starting > 0) return starting;
-  return Math.max(0, Math.floor(Number(chart.rows[0]?.leftStitchCount ?? 0)));
-}
-
-function shoulderSetupParagraph(
-  chart: NeckShoulderShapingChart,
-  side: "left" | "right",
-  rows: readonly ActiveSideInstructionTableRow[],
-): string | null {
-  const stitches = activeShoulderStartingStitchCount(chart, side);
-  const first = rows.find((row) => !row.rowCounterReset);
-  if (stitches <= 0 || first === undefined) return null;
-  return shoulderStartingSetupLine(first.rc, stitches);
+  const count = fromComposition ?? chart.rows[0]?.leftStitchCount ?? 0;
+  return Math.max(0, Math.floor(Number(count) || 0));
 }
 
 function secondShoulderLead(
@@ -643,18 +479,12 @@ export function setInNecklinePrintShaping(
   if (rcStart !== undefined && shapingRc !== undefined && shapingRc !== rcStart) {
     paragraphs.push(setInChecklistTimingSentence(rcStart, shapingRc));
   }
-  const firstSide = options.invertCarriageParity ? "left" : "right";
-  const secondSide = firstSide === "left" ? "right" : "left";
   if (!singleSide) paragraphs.push("First shoulder.");
-  if (options.shoulderStartingSetup) {
-    const line = shoulderSetupParagraph(chart, firstSide, firstRows);
-    if (line) paragraphs.push(line);
-  }
   paragraphs.push(...firstCondensed.lines);
   const firstBindOff = bindOffLine(active);
   if (firstBindOff) paragraphs.push(firstBindOff);
 
-  if (singleSide) {
+  if (options.singleSide || cardigan) {
     if (cardigan && !options.singleSide) {
       paragraphs.push(
         `${CARDIGAN_FRONT_OPPOSITE_FRONT_SENTENCE} Use the same row numbers. Keep neckline shaping on the neck edge and shoulder shaping on the shoulder edge, with the carriage on the opposite side. ${SET_IN_REVERSE_CARRIAGE_SWAP}`,
@@ -668,10 +498,6 @@ export function setInNecklinePrintShaping(
     const startRc = options.resetRowCounterForSecondShoulder ? secondRows[0]?.rc : undefined;
     paragraphs.push(secondShoulderLead(chart, startRc, options, heldSide));
     paragraphs.push(heldSide ? "Second side." : "Second shoulder.");
-    if (options.shoulderStartingSetup && !heldSide) {
-      const line = shoulderSetupParagraph(chart, secondSide, secondRows);
-      if (line) paragraphs.push(line);
-    }
     paragraphs.push(...secondCondensed.lines);
     const secondBindOff = bindOffLine(opposite);
     if (secondBindOff) paragraphs.push(secondBindOff);

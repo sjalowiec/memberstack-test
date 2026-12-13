@@ -214,8 +214,9 @@ export const KIN_BROTHER_930_940_SALES_COPY: KinCourseSalesCopy = {
 };
 
 /**
- * Published Course 66 outline from the public course page. A loaded course
- * can replace the section list at render time.
+ * Published Course 66 outline from the public course page: the catalog
+ * description, the lesson sections, and the standard included list.
+ * A loaded course can replace the section list at render time.
  */
 export const KIN_RIBBER_BOOTCAMP_LESSON_TOPICS = [
   "Get Started",

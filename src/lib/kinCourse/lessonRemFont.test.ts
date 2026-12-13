@@ -15,18 +15,15 @@ describe("course lesson root font size", () => {
     expect(layout).toContain("Yarn by Machine Pitch");
   });
 
-  it("leaves Course 33 lesson 1079 table rem sizes in the saved HTML", () => {
-    const course = readFileSync(
-      resolve("src/data/legacy_kin/cleaned/course_33_beginner_workshop.poc.json"),
-      "utf8",
-    );
-    expect(course).toContain('"assignId": 1079');
-    expect(course).toContain("Common Machine Knitting Terms");
-    expect(course).toContain("Yarn by Machine Pitch");
-    expect(course).toContain("font-size:1.3rem;");
-    expect(course).toContain("font-size:1rem;");
-    expect(course).toContain("font-size:0.95rem;");
-    expect(course).toContain("wraps-per-inch");
+  it("does not override lesson table font size", () => {
+    const css = readFileSync(resolve("src/styles/kin-course/legacy-lesson-compat.css"), "utf8");
+    const tableRules = css
+      .split("}")
+      .filter((block) => /\.table\b/.test(block.split("{")[0] ?? ""));
+    expect(tableRules.length).toBeGreaterThan(0);
+    for (const block of tableRules) {
+      expect(block).not.toMatch(/font-size\s*:/);
+    }
   });
 });
 

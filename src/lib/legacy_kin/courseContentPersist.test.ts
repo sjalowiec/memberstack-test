@@ -40,13 +40,13 @@ describe("course content persist mode", () => {
     ).toBe("blob");
   });
 
-  it("blocks production writes", () => {
-    expect(() =>
+  it("stores production drafts in the editorial blob without opening the Watson editor", () => {
+    expect(
       resolveCourseContentPersistMode({
         hostname: "knititnow.com",
         env: { isViteDev: false },
       }),
-    ).toThrow(/blocked in production/);
+    ).toBe("blob");
     expect(
       isCourseContentAdminAllowed("knititnow.com", { isViteDev: false }),
     ).toBe(false);
@@ -70,8 +70,8 @@ describe("course content persist mode", () => {
 });
 
 describe("writeCourseContentFile adapter", () => {
-  it("does not write the filesystem when persisting through the live overlay", async () => {
-    const writeCourseContentOverlay = vi.fn(async () => {});
+  it("saves a draft in the editorial store and does not write the legacy overlay", async () => {
+    const writeEditorialState = vi.fn(async () => {});
     const commitCourseContentFile = vi.fn(async () => ({
       commitSha: "abc123",
       branch: "dev",
@@ -82,15 +82,18 @@ describe("writeCourseContentFile adapter", () => {
     const result = await writeCourseContentFile(50, data, {
       hostname: "kin-dev.netlify.app",
       env: { isViteDev: false },
-      writeCourseContentOverlay,
+      readEditorialState: async () => null,
+      writeEditorialState,
       commitCourseContentFile,
     });
-    expect(writeCourseContentOverlay).toHaveBeenCalledTimes(1);
+    expect(writeEditorialState).toHaveBeenCalledTimes(1);
     expect(commitCourseContentFile).not.toHaveBeenCalled();
     expect(result).toMatchObject({
       persistedVia: "blob",
       backupPath: "",
     });
+    expect(result.revisionId).toEqual(expect.any(String));
+    expect(result.previewedRevisionId).toBeNull();
   });
 
   it("uses GitHub only when explicitly requested", async () => {
@@ -153,6 +156,7 @@ describe("loadCourseContentDocument overlay", () => {
     const data = await loadCourseContentDocument(COURSE_111_ID, {
       hostname: "kin-dev.netlify.app",
       env: { isViteDev: false },
+      readEditorialState: async () => null,
       readCourseContentOverlay: async () => overlay,
     });
     expect(data.lessons[0]?.title).toBe("Overlay lesson title");

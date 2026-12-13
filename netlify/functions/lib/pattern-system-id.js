@@ -71,11 +71,6 @@ function isSockPatternBlob(pattern) {
   return o.patternType === "socks" || o.patternType === "sock" || o.patternSystem === "socks";
 }
 
-function isTriangleScarfPatternBlob(pattern) {
-  const o = asRecord(pattern);
-  return o.patternType === "triangle-scarf" || o.patternSystem === "triangle-scarf";
-}
-
 function isMittenPatternBlob(pattern) {
   const o = asRecord(pattern);
   return o.patternType === "mittens" || o.patternSystem === "mittens";
@@ -87,32 +82,20 @@ export function isQuickHandWarmersPattern(pattern) {
   return o.patternType === "quick-hand-warmers" || o.patternSystem === "quick-hand-warmers";
 }
 
-/** @param {unknown} pattern */
-export function isMileAMinuteHatsPattern(pattern) {
-  const o = asRecord(pattern);
-  return o.patternType === "mile-a-minute-hats" || o.patternSystem === "mile-a-minute-hats";
-}
-
 /**
  * @param {{ pattern?: unknown, customOverrides?: unknown }} project
- * @returns {"sleeveless" | "drop-shoulder" | "set-in-sleeve" | "sideways-cardigan" | "hat" | "socks" | "christmas-stocking" | "triangle-scarf" | "mittens" | "quick-hand-warmers" | "mile-a-minute-hats"}
+ * @returns {"sleeveless" | "drop-shoulder" | "set-in-sleeve" | "sideways-cardigan" | "hat" | "socks" | "christmas-stocking" | "mittens" | "quick-hand-warmers"}
  */
 export function resolvePatternSystemFromProject(project) {
   const pattern = asRecord(project?.pattern);
   if (isHatPatternBlob(pattern)) {
     return "hat";
   }
-  if (isTriangleScarfPatternBlob(pattern)) {
-    return "triangle-scarf";
-  }
   if (isMittenPatternBlob(pattern)) {
     return "mittens";
   }
   if (isQuickHandWarmersPattern(pattern)) {
     return "quick-hand-warmers";
-  }
-  if (isMileAMinuteHatsPattern(pattern)) {
-    return "mile-a-minute-hats";
   }
   if (isChristmasStockingPatternBlob(pattern)) {
     return "christmas-stocking";
@@ -145,10 +128,8 @@ export const PATTERN_SYSTEM_DISPLAY_NAMES = {
   raglan: "Raglan",
   socks: "Socks",
   "christmas-stocking": "Christmas Stocking",
-  "triangle-scarf": "Weekend Triangle Scarf",
   mittens: "Mittens",
   "quick-hand-warmers": "Quick Hand Warmers",
-  "mile-a-minute-hats": "Mile-a-Minute Hats",
 };
 
 /** @param {string} systemId */

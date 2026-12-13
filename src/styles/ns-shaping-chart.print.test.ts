@@ -35,6 +35,7 @@ describe("ns-shaping-chart print layout regression", () => {
     expect(sharedPrintCss).toMatch(
       /\.sleeveless-pattern-diagram-tabs \{[\s\S]*grid-template-columns:\s*minmax\(0,\s*1fr\)\s*minmax\(0,\s*1fr\)/,
     );
+    expect(sharedPrintCss).not.toMatch(/max-width:\s*2\.6in/);
     expect(sharedPrintCss).toMatch(
       /\.sleeveless-piece-split__diagram svg[\s\S]*max-width:\s*100%\s*!important/,
     );

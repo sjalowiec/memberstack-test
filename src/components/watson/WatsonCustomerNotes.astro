@@ -2,6 +2,7 @@
 import WatsonCustomerAccordionSection from "./WatsonCustomerAccordionSection.astro";
 import WatsonMemberLegacyNotesContent from "./WatsonMemberLegacyNotesContent.astro";
 import WatsonMemberWatsonNotesContent from "./WatsonMemberWatsonNotesContent.astro";
+import { listDakLicenseNotes } from "../../lib/watson/dakOrderFulfillmentStore";
 import { getMemberLegacySupportNotes } from "../../lib/watson/memberSupportNotes";
 import { getCustomerWatsonNotes } from "../../lib/watson/watsonNotes";
 
@@ -19,12 +20,14 @@ const notesReadLegacyMemberid = legacyMemberid;
 
 let legacyNotes: Awaited<ReturnType<typeof getMemberLegacySupportNotes>> = [];
 let watsonNotes: Awaited<ReturnType<typeof getCustomerWatsonNotes>> = [];
+let dakLicenses: Awaited<ReturnType<typeof listDakLicenseNotes>> = [];
 let loadError: string | null = null;
 
 try {
-  [watsonNotes, legacyNotes] = await Promise.all([
+  [watsonNotes, legacyNotes, dakLicenses] = await Promise.all([
     getCustomerWatsonNotes(notesReadMemberstackId, notesReadLegacyMemberid),
     legacyMemberid ? getMemberLegacySupportNotes(legacyMemberid) : Promise.resolve([]),
+    legacyMemberid ? listDakLicenseNotes(legacyMemberid) : Promise.resolve([]),
   ]);
 } catch (error) {
   loadError = error instanceof Error ? error.message : "Unable to load customer notes.";
@@ -42,12 +45,31 @@ try {
 <WatsonCustomerAccordionSection
   id="customer-notes"
   title="Customer Notes"
-  count={legacyNotes.length}
+  count={legacyNotes.length + dakLicenses.length}
   class="watson-customer__notes"
 >
   <p class="watson__section-note">
     Read-only notes imported from the legacy <code>Members.Notes</code> field.
+    DesignaKnit licenses are read from the saved fulfillment record.
   </p>
+  {
+    dakLicenses.length > 0 ? (
+      <div class="watson-customer-dak-licenses" data-dak-license-notes>
+        {
+          dakLicenses.map((license) => (
+            <div class="watson-customer-dak-licenses__item" data-dak-license-note>
+              <p class="watson-customer-dak-licenses__line">
+                DAK version: <span data-dak-version>{license.dakVersion}</span>
+              </p>
+              <p class="watson-customer-dak-licenses__line">
+                License number: <span data-dak-license-number>{license.licenseNumber}</span>
+              </p>
+            </div>
+          ))
+        }
+      </div>
+    ) : null
+  }
   {
     legacyMemberid ? (
       <WatsonMemberLegacyNotesContent notes={legacyNotes} />
@@ -69,6 +91,29 @@ try {
   </p>
   <WatsonMemberWatsonNotesContent memberid={notesWriteId} notes={watsonNotes} />
 </WatsonCustomerAccordionSection>
+
+<style>
+  .watson-customer-dak-licenses {
+    display: grid;
+    gap: 8px;
+    margin: 0 0 12px;
+  }
+
+  .watson-customer-dak-licenses__item {
+    padding: 10px 12px;
+    border: 1px solid #dbe3ee;
+    border-radius: 8px;
+    background: #f8fafc;
+  }
+
+  .watson-customer-dak-licenses__line {
+    margin: 0;
+    color: #334155;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+</style>
 
 <script>
   import { initWatsonNotesPanel } from "../../lib/watson/watsonMemberWatsonNotesSection";

@@ -7,14 +7,11 @@
  * Auth: requireMember (Bearer JWT). Email is taken only from the verified
  * session — query/body email, member ID, and Memberstack ID are ignored.
  *
- * Legacy CSV lookup is unioned with paid Watson store transactions on DEV
- * (billing email, then trusted unique legacy member ID) and with Watson-native
- * Assign ebook grants. Native grants match the authenticated Memberstack ID
- * first, then the verified session email.
- * Production stays CSV-only for paid store rows until LEGACY_EBOOK_WATSON_LOOKUP=true.
- * Paid-download lookup failures must not hide legacy ebooks; Watson lookup
- * failures must not hide CSV ebooks; native grant lookup failures must not
- * hide paid purchases.
+ * Legacy CSV lookup is unioned with paid Watson store transactions
+ * (billing email, then trusted unique legacy member ID) when
+ * LEGACY_EBOOK_WATSON_LOOKUP=true on production. Production stays CSV-only
+ * until that flag is set. Paid-download lookup failures must not hide
+ * legacy ebooks; Watson lookup failures must not hide CSV ebooks.
  */
 import { requireMember } from "./lib/member-auth.js";
 import { jsonResponse, withCors } from "./lib/custom-pattern-projects-store.js";
@@ -44,8 +41,6 @@ export default async (req: Request): Promise<Response> => {
   try {
     const ebooks = await resolveCustomerLegacyEbookEntitlementsForEmail(email, {
       allowLiveWatson: true,
-      allowLiveNativeGrants: true,
-      memberstackId: auth.member.id,
     });
 
     let paid: PaidDownloadCustomerEntitlement[] = [];

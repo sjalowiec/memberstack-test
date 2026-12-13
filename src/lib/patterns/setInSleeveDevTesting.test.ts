@@ -22,16 +22,13 @@ import {
   KIN_DEV_SET_IN_SLEEVE_TEST_USER_ID,
 } from "./setInSleeveDevTesting";
 
-/** A visitor with Memberstack loaded and no session (the real signed-out state). */
-const signedOutMemberstack = () => ({
-  getAppAndMember: async () => ({ data: { app: {}, member: null } }),
-  getCurrentMember: async () => ({ data: null }),
-});
-
 function stubPage(hostname: string, pathname: string): void {
   vi.stubGlobal("window", {
     location: { hostname, pathname, search: "?allowDev=1&setInDevTest=1" },
-    $memberstackDom: signedOutMemberstack(),
+    $memberstackDom: {
+      getCurrentMember: async () => ({ data: null }),
+      getAppAndMember: async () => ({ data: { app: {}, member: null } }),
+    },
   });
   invalidateSleevelessUserAccessCache();
 }

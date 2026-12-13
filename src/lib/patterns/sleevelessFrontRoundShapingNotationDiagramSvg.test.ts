@@ -340,7 +340,6 @@ describe("buildSleevelessFrontRoundShapingNotationDiagramSvg", () => {
 
       const neckLeft = svgNum(svg, "data-neck-left");
       const neckRight = svgNum(svg, "data-neck-right");
-      const neckCornerY = svgNum(svg, "data-neck-corner-y");
       const neckStartY = svgNum(svg, "data-neck-start-y");
 
       expect(bo[0]!.x).toBeCloseTo(svgNum(svg, "data-cx"), 5);

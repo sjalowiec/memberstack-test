@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  homeStudyPlaybackHref,
-  verifiedHomeStudyPlaybackCourse,
-} from "../../config/homeStudyCourseMap";
-import {
   LEGACY_COURSE_PLAN_SLUGS,
   LK150_FUN_COURSE_PLAN_ID,
   LK150_FUN_COURSE_SLUG,
@@ -13,15 +9,9 @@ import {
   LK150_QUICK_START_COURSE_SLUG,
 } from "../../config/legacyCourseEntitlements";
 import { COURSE_ACCESS_PLAN_IDS, MEMBER_PLAN_IDS, MEMBERSHIPS } from "../../config/memberships";
-import {
-  canAccessCourse,
-  getCourseViewerState,
-  hasIndividualCoursePurchase,
-  hasVerifiedHomeStudyCourseAccess,
-} from "../courseAccess";
+import { canAccessCourse, getCourseViewerState, hasIndividualCoursePurchase } from "../courseAccess";
 import { getCourseAccessBySlug } from "../coursesCatalogAccess";
 import { readCourseContentFile } from "../legacy_kin/courseContentAdmin";
-import { accountCourseForHomeStudyId } from "./homeStudyPurchaseAccess";
 import { ownedCourseSlugsFromMember, ownedCoursesForAccount } from "./accountMyCourses";
 import { courseCheckoutPriceId } from "./coursePurchase";
 
@@ -53,7 +43,6 @@ describe("Course 50 LK-150 Quick Start legacy plan", () => {
     expect(poc.course.slug).toBe(slug);
     expect(poc.course.status).toBe("published");
     expect(poc.course.published).toBe(true);
-    expect(poc.course.legacy.contentRevision).toBe(1);
     expect(access).toBe("member");
     expect(canAccessCourse(access, owner, { courseSlug: slug })).toBe(true);
     expect(canAccessCourse(access, member, { courseSlug: slug })).toBe(true);
@@ -94,19 +83,5 @@ describe("Course 50 LK-150 Quick Start legacy plan", () => {
     expect(
       ownedCourseSlugsFromMember(payloadWithPlan(LK150_QUICK_START_COURSE_PLAN_ID, "CANCELED")),
     ).toEqual([]);
-  });
-
-  it("does not treat Home Study course 50 as this player", () => {
-    expect(verifiedHomeStudyPlaybackCourse(50)).toBeNull();
-    expect(verifiedHomeStudyPlaybackCourse("50")).toBeNull();
-    expect(verifiedHomeStudyPlaybackCourse(LK150_QUICK_START_COURSE_SLUG)).toBeNull();
-    expect(homeStudyPlaybackHref(50)).toBeNull();
-    expect(hasVerifiedHomeStudyCourseAccess(LK150_QUICK_START_COURSE_SLUG, [50])).toBe(false);
-    expect(accountCourseForHomeStudyId(50)).toEqual({
-      courseId: 50,
-      title: "Home Study course 50",
-      href: null,
-      availability: "not_on_site",
-    });
   });
 });
