@@ -1,6 +1,7 @@
 ---
 import WatsonPageShell from "../../components/watson/WatsonPageShell.astro";
 import { SKILL_BUILDER_REACTIONS } from "../../lib/skillBuilders/skillBuilderFeedback";
+import { loadCmsSkillBuilderReactionTotals } from "../../lib/skillBuilders/cms/reactions";
 import {
   loadAllSkillBuilderReactionTotals,
   skillBuilderReactionDisplayRows,
@@ -19,12 +20,21 @@ try {
   loadError =
     error instanceof Error ? error.message : "Unable to load Skill Builder reactions.";
 }
+
+let cmsRows: Awaited<ReturnType<typeof loadCmsSkillBuilderReactionTotals>> = [];
+try {
+  cmsRows = await loadCmsSkillBuilderReactionTotals();
+} catch {
+  cmsRows = [];
+}
+
+const reactionRows = [...rows, ...cmsRows];
 ---
 
 <WatsonPageShell
-  title="Skill Builder Reactions | Watson"
-  heading="Skill Builder practice"
-  intro="Totals for How did this practice go? One response per visitor per Skill Builder. Changing a choice updates the previous response instead of counting twice. These are not Tip of the Week reactions, and they do not email Sue."
+  title="Skill Builders | Watson"
+  heading="Skill Builders"
+  intro="Create and edit Skill Builders here. Totals for How did this practice go? One response per visitor per Skill Builder. Changing a choice updates the previous response instead of counting twice. These are not Tip of the Week reactions, and they do not email Sue."
 >
   {
     loadError ? (
@@ -34,7 +44,177 @@ try {
     ) : null
   }
 
-  <section class="watson-sb-reactions" aria-label="Skill Builder reaction totals">
+  <div data-sb-admin-home>
+    <p class="sb-admin-lead">
+      <button type="button" class="watson__button sb-admin-new" data-sb-new>+ New Skill Builder</button>
+    </p>
+    <p class="sb-admin-note">
+      Published Skill Builders appear on the public catalog. Drafts stay private to Watson.
+      The original Skill Builders are unchanged.
+    </p>
+    <p class="watson__status" data-sb-list-status role="status"></p>
+    <div class="watson-sb-reactions">
+      <table class="watson-sb-reactions__table">
+        <thead>
+          <tr>
+            <th scope="col">Title</th>
+            <th scope="col">Status</th>
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+        <tbody data-sb-admin-rows></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div data-sb-editor hidden>
+    <div class="sb-admin-actions">
+      <button type="button" class="watson__button watson__button--secondary" data-action="back">Back to list</button>
+      <button type="button" class="watson__button" data-action="save-draft">Save Draft</button>
+      <button type="button" class="watson__button watson__button--secondary" data-action="preview">Preview</button>
+      <button type="button" class="watson__button" data-action="publish">Publish</button>
+      <button type="button" class="watson__button watson__button--secondary" data-action="unpublish" hidden>Unpublish</button>
+      <span class="sb-admin-state" data-editor-state>Draft</span>
+      <span class="sb-admin-message" data-editor-status role="status"></span>
+    </div>
+    <p class="sb-admin-note">Reaction totals stay on the list. Select words and use Bold or Italic. You do not type HTML.</p>
+
+    <section class="sb-admin-section">
+      <h2>Basics</h2>
+      <p class="sb-admin-note">The title and introduction appear at the top of the practice page. The short description and thumbnail appear on the catalog card. The URL slug is filled in from the title and can be edited.</p>
+      <label class="sb-admin-label">Title
+        <input data-field="title" type="text" maxlength="160" />
+      </label>
+      <p class="sb-admin-error" data-field-error="title" hidden></p>
+      <label class="sb-admin-label">Short description for the catalog card
+        <textarea data-field="catalogDescription" rows="3" maxlength="400"></textarea>
+      </label>
+      <p class="sb-admin-error" data-field-error="catalogDescription" hidden></p>
+      <label class="sb-admin-label">URL slug
+        <input data-field="slug" type="text" maxlength="80" spellcheck="false" />
+      </label>
+      <p class="sb-admin-note">Public address: /learn/skill-builders/<span data-slug-preview>…</span></p>
+      <p class="sb-admin-error" data-field-error="slug" hidden></p>
+      <div data-rich="introductionHtml">
+        <p class="sb-admin-label" id="sb-admin-intro-label">Introduction</p>
+        <div class="sb-admin-toolbar" role="toolbar" aria-label="Introduction formatting">
+          <button type="button" class="sb-admin-tool" data-rich-cmd="bold">Bold</button>
+          <button type="button" class="sb-admin-tool" data-rich-cmd="italic">Italic</button>
+        </div>
+        <div class="sb-admin-rich__editor" data-rich-editor contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="sb-admin-intro-label"></div>
+      </div>
+      <p class="sb-admin-error" data-field-error="introductionHtml" hidden></p>
+      <div data-thumbnail>
+        <label class="sb-admin-label">Thumbnail image path
+          <input data-field="thumbnailUrl" type="text" maxlength="300" spellcheck="false" placeholder="/images/skill-builders/…" />
+        </label>
+        <img data-thumbnail-preview alt="" hidden class="sb-admin-thumb" />
+        <input data-thumbnail-file type="file" accept="image/png,image/jpeg,image/webp,image/gif" />
+        <button type="button" class="sb-admin-tool" data-thumbnail-remove>Remove image</button>
+        <label class="sb-admin-label">Image description
+          <input data-field="thumbnailAlt" type="text" maxlength="200" />
+        </label>
+      </div>
+      <p class="sb-admin-error" data-field-error="thumbnailUrl" hidden></p>
+    </section>
+
+    <section class="sb-admin-section">
+      <h2>What You'll Practice</h2>
+      <p class="sb-admin-note">Shown under What You'll Practice, after the membership check. Leave the description and the list empty to hide this section.</p>
+      <div data-rich="practiceDescriptionHtml">
+        <p class="sb-admin-label" id="sb-admin-practice-label">Description</p>
+        <div class="sb-admin-toolbar" role="toolbar" aria-label="Practice description formatting">
+          <button type="button" class="sb-admin-tool" data-rich-cmd="bold">Bold</button>
+          <button type="button" class="sb-admin-tool" data-rich-cmd="italic">Italic</button>
+        </div>
+        <div class="sb-admin-rich__editor" data-rich-editor contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="sb-admin-practice-label"></div>
+      </div>
+      <div data-list="bullets"></div>
+      <button type="button" class="sb-admin-tool" data-add="bullets">Add another</button>
+    </section>
+
+    <section class="sb-admin-section">
+      <h2>Watch and Learn</h2>
+      <p class="sb-admin-note">Add videos by Knit it Now video ID. The title and thumbnail are filled in for you. Optional introductory text appears above each video. Use Move up and Move down to set the order.</p>
+      <div data-list="videos"></div>
+      <button type="button" class="sb-admin-tool" data-add="videos">Add video</button>
+      <p class="sb-admin-error" data-field-error="videos" hidden></p>
+    </section>
+
+    <section class="sb-admin-section">
+      <h2>At Your Machine</h2>
+      <p class="sb-admin-note">Optional introduction, then the practice steps. Steps are numbered automatically and shown as checkboxes. In a step, select words and use Bold, Italic, Link, or Glossary link. Leave this section empty to hide it.</p>
+      <div data-rich="machineIntroHtml">
+        <p class="sb-admin-label" id="sb-admin-machine-label">Introductory text, optional</p>
+        <div class="sb-admin-toolbar" role="toolbar" aria-label="Machine introduction formatting">
+          <button type="button" class="sb-admin-tool" data-rich-cmd="bold">Bold</button>
+          <button type="button" class="sb-admin-tool" data-rich-cmd="italic">Italic</button>
+        </div>
+        <div class="sb-admin-rich__editor" data-rich-editor contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="sb-admin-machine-label"></div>
+      </div>
+      <div data-list="steps"></div>
+      <button type="button" class="sb-admin-tool" data-add="steps">Add step</button>
+      <p class="sb-admin-error" data-field-error="atYourMachine.steps" hidden></p>
+    </section>
+
+    <section class="sb-admin-section">
+      <h2>Sue's Tip</h2>
+      <p class="sb-admin-note">Optional highlighted note on the practice page. Leave it blank to hide it.</p>
+      <div data-rich="sueTipHtml">
+        <div class="sb-admin-toolbar" role="toolbar" aria-label="Sue's Tip formatting">
+          <button type="button" class="sb-admin-tool" data-rich-cmd="bold">Bold</button>
+          <button type="button" class="sb-admin-tool" data-rich-cmd="italic">Italic</button>
+        </div>
+        <div class="sb-admin-rich__editor" data-rich-editor contenteditable="true" role="textbox" aria-multiline="true" aria-label="Sue's Tip"></div>
+      </div>
+      <p class="sb-admin-error" data-field-error="sueTipHtml" hidden></p>
+    </section>
+
+    <section class="sb-admin-section">
+      <h2>Experiment</h2>
+      <p class="sb-admin-note">Optional extra practice. Hidden when the heading, instructions, and questions are all empty.</p>
+      <label class="sb-admin-label">Heading
+        <input data-field="experimentHeading" type="text" maxlength="140" />
+      </label>
+      <div data-rich="experimentInstructionsHtml">
+        <p class="sb-admin-label" id="sb-admin-experiment-label">Instructions</p>
+        <div class="sb-admin-toolbar" role="toolbar" aria-label="Experiment formatting">
+          <button type="button" class="sb-admin-tool" data-rich-cmd="bold">Bold</button>
+          <button type="button" class="sb-admin-tool" data-rich-cmd="italic">Italic</button>
+        </div>
+        <div class="sb-admin-rich__editor" data-rich-editor contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="sb-admin-experiment-label"></div>
+      </div>
+      <div data-list="questions"></div>
+      <button type="button" class="sb-admin-tool" data-add="questions">Add another</button>
+    </section>
+
+    <section class="sb-admin-section">
+      <h2>Take It a Step Further</h2>
+      <p class="sb-admin-note">Optional extra videos and related links. Each link needs a label. Hidden when empty.</p>
+      <div data-list="furtherVideos"></div>
+      <button type="button" class="sb-admin-tool" data-add="furtherVideos">Add video</button>
+      <p class="sb-admin-error" data-field-error="further.videos" hidden></p>
+      <div data-list="links"></div>
+      <button type="button" class="sb-admin-tool" data-add="links">Add link</button>
+      <p class="sb-admin-error" data-field-error="further.links" hidden></p>
+    </section>
+
+    <section class="sb-admin-section">
+      <h2>Put Your Skills to Work</h2>
+      <p class="sb-admin-note">Optional button to a Pattern Builder or another project. Hidden until both the link and the button text are filled in.</p>
+      <label class="sb-admin-label">Link
+        <input data-field="projectHref" type="text" placeholder="/patterns/…" />
+      </label>
+      <label class="sb-admin-label">Button text
+        <input data-field="projectButton" type="text" maxlength="80" />
+      </label>
+      <p class="sb-admin-error" data-field-error="putToWork" hidden></p>
+      <p class="sb-admin-error" data-field-error="putToWork.href" hidden></p>
+    </section>
+  </div>
+
+  <section class="watson-sb-reactions" data-sb-reactions aria-label="Skill Builder reaction totals">
+    <h2 class="sb-admin-section-title">How did this practice go?</h2>
     <table class="watson-sb-reactions__table">
       <thead>
         <tr>
@@ -52,7 +232,7 @@ try {
       </thead>
       <tbody>
         {
-          rows.map((row) => {
+          reactionRows.map((row) => {
             const display = skillBuilderReactionDisplayRows(row);
             return (
               <tr data-sb-reaction-row={row.skillBuilderId}>
@@ -77,9 +257,16 @@ try {
   </section>
 </WatsonPageShell>
 
+<script>
+  import { mountWatsonSkillBuilderAdmin } from "../../scripts/watsonSkillBuilderEditor";
+
+  mountWatsonSkillBuilderAdmin();
+</script>
+
 <style>
   .watson-sb-reactions {
     overflow-x: auto;
+    margin-top: 1.5rem;
   }
 
   .watson-sb-reactions__table {
@@ -106,5 +293,201 @@ try {
   .watson-sb-reactions__table code {
     font-size: 0.8rem;
     word-break: break-all;
+  }
+</style>
+
+<style is:global>
+  .sb-admin-lead {
+    margin: 0 0 0.75rem;
+  }
+
+  .sb-admin-new {
+    font-size: 1.05rem;
+    padding: 0.8rem 1.15rem;
+  }
+
+  .sb-admin-note {
+    margin: 0 0 0.85rem;
+    color: #4d5a48;
+    line-height: 1.45;
+  }
+
+  .sb-admin-section {
+    margin: 0 0 1.25rem;
+    padding: 1rem 0 0.25rem;
+    border-top: 1px solid #e5e8e0;
+  }
+
+  .sb-admin-section h2,
+  .sb-admin-section-title {
+    margin: 0 0 0.35rem;
+    color: #52682d;
+    font-size: 1.25rem;
+  }
+
+  .sb-admin-label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    margin: 0 0 0.75rem;
+    font-weight: 650;
+    color: #243015;
+  }
+
+  .sb-admin-label input,
+  .sb-admin-label textarea,
+  .sb-admin-row input {
+    font: inherit;
+    font-weight: 400;
+    padding: 0.5rem 0.6rem;
+    border: 1px solid #d6dbc9;
+    border-radius: 8px;
+    width: min(100%, 40rem);
+  }
+
+  .sb-admin-actions {
+    position: sticky;
+    top: 0;
+    z-index: 4;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+    padding: 0.75rem 0;
+    background: #fff;
+    border-bottom: 1px solid #e5e8e0;
+  }
+
+  .sb-admin-state {
+    font-weight: 700;
+    color: #52682d;
+  }
+
+  .sb-admin-message.is-error,
+  .sb-admin-error {
+    color: #8a2b22;
+  }
+
+  .sb-admin-error {
+    margin: -0.35rem 0 0.75rem;
+  }
+
+  .sb-admin-toolbar,
+  .sb-admin-row-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin-bottom: 0.4rem;
+  }
+
+  .sb-admin-tool,
+  .sb-admin-small {
+    font: inherit;
+    padding: 0.35rem 0.6rem;
+    border: 1px solid #d6dbc9;
+    border-radius: 8px;
+    background: #fff;
+    color: #243015;
+    cursor: pointer;
+  }
+
+  .sb-admin-small {
+    margin-right: 0.35rem;
+  }
+
+  .sb-admin-rich__editor {
+    min-height: 4.5rem;
+    padding: 0.55rem 0.65rem;
+    border: 1px solid #d6dbc9;
+    border-radius: 8px;
+    background: #fff;
+    line-height: 1.45;
+  }
+
+  .sb-admin-rich__editor :global(a) {
+    color: #315f86;
+  }
+
+  .sb-admin-glossary {
+    position: fixed;
+    right: 1rem;
+    bottom: 1rem;
+    z-index: 40;
+    width: min(22rem, calc(100vw - 2rem));
+  }
+
+  .sb-admin-glossary__panel {
+    padding: 0.85rem;
+    border: 1px solid #d6dbc9;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 12px 32px rgba(28, 36, 20, 0.16);
+  }
+
+  .sb-admin-glossary__panel input {
+    display: block;
+    width: 100%;
+    margin-top: 0.3rem;
+    box-sizing: border-box;
+  }
+
+  .sb-admin-glossary__list {
+    list-style: none;
+    margin: 0.5rem 0;
+    padding: 0;
+    max-height: 14rem;
+    overflow: auto;
+  }
+
+  .sb-admin-glossary__choice {
+    display: block;
+    width: 100%;
+    margin: 0 0 0.3rem;
+    padding: 0.45rem 0.55rem;
+    border: 1px solid #d6dbc9;
+    border-radius: 8px;
+    background: #f7f8f5;
+    color: #243015;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .sb-admin-row {
+    margin: 0 0 0.75rem;
+    padding: 0.75rem;
+    border: 1px solid #e5e8e0;
+    border-radius: 10px;
+    background: #f7f8f5;
+  }
+
+  .sb-admin-row-label {
+    margin: 0 0 0.35rem;
+    font-weight: 700;
+    color: #52682d;
+  }
+
+  .sb-admin-thumb,
+  .sb-admin-video-thumb {
+    display: block;
+    width: 8rem;
+    height: auto;
+    margin: 0.35rem 0;
+    border-radius: 8px;
+    border: 1px solid #d6dbc9;
+    background: #fff;
+  }
+
+  .sb-admin-video-meta {
+    margin: 0.35rem 0;
+    color: #243015;
+  }
+
+  [data-sb-admin-rows] th,
+  [data-sb-admin-rows] td {
+    padding: 0.65rem 0.75rem;
+    border-bottom: 1px solid #e5e8e0;
+    text-align: left;
+    vertical-align: middle;
   }
 </style>

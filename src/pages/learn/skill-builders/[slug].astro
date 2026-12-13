@@ -1,0 +1,90 @@
+---
+import Layout from "../../../layouts/Layout.astro";
+import CmsSkillBuilder from "../../../components/skill-builders/CmsSkillBuilder.astro";
+import { getSkillBuilderBySlug } from "../../../lib/skillBuilders/cms/store";
+import { buildCmsSkillBuilderView, canViewCmsSkillBuilder } from "../../../lib/skillBuilders/cms/view";
+import { isWatsonSessionAuthenticated } from "../../../lib/watson/watsonAuth";
+
+export const prerender = false;
+
+const slug = typeof Astro.params.slug === "string" ? Astro.params.slug.trim().toLowerCase() : "";
+const previewRequested = Astro.url.searchParams.get("preview") === "1";
+const staff = isWatsonSessionAuthenticated(Astro.cookies);
+
+let loadError = false;
+let record: Awaited<ReturnType<typeof getSkillBuilderBySlug>> = null;
+try {
+  record = slug ? await getSkillBuilderBySlug(slug) : null;
+} catch {
+  loadError = true;
+}
+
+const access = record
+  ? canViewCmsSkillBuilder({
+      status: record.status,
+      previewRequested,
+      staff,
+    })
+  : { visible: false, staffPreview: false };
+const staffPreview = Boolean(record && access.staffPreview);
+const visible = Boolean(record && access.visible);
+
+if (!visible) {
+  Astro.response.status = loadError ? 503 : 404;
+}
+Astro.response.headers.set("Cache-Control", "no-store");
+
+const view = visible && record
+  ? buildCmsSkillBuilderView({
+      id: record.id,
+      reactionId: record.reactionId,
+      document: record.document,
+    })
+  : null;
+---
+
+{
+  view ? (
+    <Layout
+      title={`${view.title} | Skill Builders | Knit it Now`}
+      description={view.description}
+      bodyClass="page--tight-header"
+    >
+      {staffPreview && (
+        <p class="sb-staff-preview" role="status">
+          Staff preview. {record?.status === "published"
+            ? "This Skill Builder is on the public catalog."
+            : "This draft is private. Visitors cannot open it, and it is not on the catalog."}
+        </p>
+      )}
+      <CmsSkillBuilder view={view} staffPreview={staffPreview} />
+    </Layout>
+  ) : (
+    <Layout title="Skill Builder not found | Knit it Now" description="This Skill Builder is not available.">
+      <p class="sb-missing">
+        {loadError
+          ? "This Skill Builder could not be loaded. Please try again."
+          : "This Skill Builder is not available."}
+      </p>
+    </Layout>
+  )
+}
+
+<style>
+  .sb-staff-preview {
+    max-width: 52rem;
+    margin: 1rem auto 0;
+    padding: 0.75rem 1rem;
+    background: #fff7e8;
+    border: 1px solid #e6d3a3;
+    border-radius: 8px;
+    color: #5c4a1f;
+  }
+
+  .sb-missing {
+    max-width: 40rem;
+    margin: 2rem auto;
+    padding: 0 20px;
+    color: #243015;
+  }
+</style>
