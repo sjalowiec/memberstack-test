@@ -3,6 +3,7 @@ import SkillBuilderMemberGate from "./SkillBuilderMemberGate.astro";
 import SkillBuilderPageHeader from "./SkillBuilderPageHeader.astro";
 import SkillBuilderPracticeBackLink from "./SkillBuilderPracticeBackLink.astro";
 import CmsSkillBuilderBody from "./CmsSkillBuilderBody.astro";
+import GlossaryTermModal from "../glossary/GlossaryTermModal.astro";
 import type { CmsSkillBuilderView } from "../../lib/skillBuilders/cms/view";
 
 interface Props {
@@ -44,6 +45,8 @@ const { view, staffPreview = false } = Astro.props;
     )
   }
 </div>
+
+<GlossaryTermModal />
 
 <style>
   .sb-practice-page {

@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { toPublicSkillBuilderCatalogItems } from "./catalog";
 import { mockRibbingDocument } from "./mockRibbing";
-import { practiceCheckStorageKey, practiceStepKey, readPracticeCheckMap } from "./practiceChecks";
-import { cmsRichTextIsEmpty, sanitizeCmsRichText } from "./richText";
+import { practiceCheckStorageKey, practiceStepClickKeepsCheckbox, practiceStepKey, readPracticeCheckMap } from "./practiceChecks";
+import { cmsRichTextIsEmpty, sanitizeCmsMachineStep, sanitizeCmsRichText } from "./richText";
 import { isReservedSkillBuilderSlug, slugFromTitle } from "./slug";
 import {
   createMemorySkillBuilderRepository,
@@ -33,6 +33,60 @@ describe("Skill Builder editor documents", () => {
     expect(clean).toContain("<em>rib</em>");
     expect(clean.toLowerCase()).not.toContain("script");
     expect(cmsRichTextIsEmpty("<p><br></p>")).toBe(true);
+  });
+
+  it("keeps bold, italics, line breaks, and safe links in a machine step", () => {
+    const clean = sanitizeCmsMachineStep(
+      '<div>First line</div><div>Use a <b>light</b> <i>weight</i>.</div><p>See <a href="/glossary/back-bed" class="glossary-link">back bed</a> and <a href="https://example.com" onclick="alert(1)">the site</a> <a href="javascript:alert(1)">bad</a></p><script>alert(1)</script>',
+    );
+    expect(clean).toContain("First line<br>Use a <strong>light</strong> <em>weight</em>.");
+    expect(clean).toContain('<a href="/glossary/back-bed" class="glossary-link">back bed</a>');
+    expect(clean).toContain('<a href="https://example.com">the site</a>');
+    expect(clean).toContain("bad");
+    expect(clean).not.toContain("javascript");
+    expect(clean).not.toContain("onclick");
+    expect(clean.toLowerCase()).not.toContain("script");
+  });
+
+  it("leaves links out of the other writing fields and keeps a plain step", () => {
+    const other = sanitizeCmsRichText('<p>See <a href="/glossary/back-bed">back bed</a></p>');
+    expect(other).not.toContain("<a");
+    expect(other).toContain("back bed");
+
+    const saved = validateSkillBuilderDocument(
+      {
+        ...mockRibbingDocument(),
+        atYourMachine: {
+          introHtml: "",
+          steps: [
+            "Knit a few rows.",
+            '<p>Check the <a href="https://knititnow.com/glossary/back-bed/">back bed</a>.</p>',
+          ],
+        },
+      },
+      { intent: "draft" },
+    );
+    expect(saved.ok).toBe(true);
+    if (!saved.ok) return;
+    expect(saved.document.atYourMachine.steps).toEqual([
+      "<p>Knit a few rows.</p>",
+      '<p>Check the <a href="/glossary/back-bed" class="glossary-link">back bed</a>.</p>',
+    ]);
+  });
+
+  it("does not keep encoding a plain step that already contains entities", () => {
+    const once = sanitizeCmsMachineStep("Cast on with &amp;amp;lt;a href");
+    const twice = sanitizeCmsMachineStep(once);
+    expect(once).toBe("<p>Cast on with &amp;amp;lt;a href</p>");
+    expect(twice).toBe(once);
+  });
+
+  it("does not treat a glossary link click as a checkbox click", () => {
+    const link = { closest: (selector: string) => (selector === "a[href]" ? {} : null) };
+    const text = { closest: () => null };
+    expect(practiceStepClickKeepsCheckbox(link as unknown as EventTarget)).toBe(true);
+    expect(practiceStepClickKeepsCheckbox(text as unknown as EventTarget)).toBe(false);
+    expect(practiceStepClickKeepsCheckbox(null)).toBe(false);
   });
 
   it("saves an incomplete draft and refuses an incomplete publish", async () => {

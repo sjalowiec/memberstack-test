@@ -142,7 +142,7 @@ const reactionRows = [...rows, ...cmsRows];
 
     <section class="sb-admin-section">
       <h2>At Your Machine</h2>
-      <p class="sb-admin-note">Optional introduction, then the practice steps. Steps are numbered automatically and shown as checkboxes. Leave this section empty to hide it.</p>
+      <p class="sb-admin-note">Optional introduction, then the practice steps. Steps are numbered automatically and shown as checkboxes. In a step, select words and use Bold, Italic, Link, or Glossary link. Leave this section empty to hide it.</p>
       <div data-rich="machineIntroHtml">
         <p class="sb-admin-label" id="sb-admin-machine-label">Introductory text, optional</p>
         <div class="sb-admin-toolbar" role="toolbar" aria-label="Machine introduction formatting">
@@ -401,6 +401,55 @@ const reactionRows = [...rows, ...cmsRows];
     border-radius: 8px;
     background: #fff;
     line-height: 1.45;
+  }
+
+  .sb-admin-rich__editor :global(a) {
+    color: #315f86;
+  }
+
+  .sb-admin-glossary {
+    position: fixed;
+    right: 1rem;
+    bottom: 1rem;
+    z-index: 40;
+    width: min(22rem, calc(100vw - 2rem));
+  }
+
+  .sb-admin-glossary__panel {
+    padding: 0.85rem;
+    border: 1px solid #d6dbc9;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 12px 32px rgba(28, 36, 20, 0.16);
+  }
+
+  .sb-admin-glossary__panel input {
+    display: block;
+    width: 100%;
+    margin-top: 0.3rem;
+    box-sizing: border-box;
+  }
+
+  .sb-admin-glossary__list {
+    list-style: none;
+    margin: 0.5rem 0;
+    padding: 0;
+    max-height: 14rem;
+    overflow: auto;
+  }
+
+  .sb-admin-glossary__choice {
+    display: block;
+    width: 100%;
+    margin: 0 0 0.3rem;
+    padding: 0.45rem 0.55rem;
+    border: 1px solid #d6dbc9;
+    border-radius: 8px;
+    background: #f7f8f5;
+    color: #243015;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
   }
 
   .sb-admin-row {

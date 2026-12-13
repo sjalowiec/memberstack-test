@@ -31,6 +31,13 @@ export function readPracticeCheckMap(raw: string | null): Record<string, boolean
   }
 }
 
+/** A link inside a step must not change the checkbox, including a glossary entry. */
+export function practiceStepClickKeepsCheckbox(target: EventTarget | null): boolean {
+  const node = target as { closest?: (selector: string) => unknown } | null;
+  if (!node || typeof node.closest !== "function") return false;
+  return Boolean(node.closest("a[href]"));
+}
+
 export function bindPracticeCheckList(
   list: HTMLElement,
   storage: Pick<Storage, "getItem" | "setItem"> | null,
@@ -50,6 +57,18 @@ export function bindPracticeCheckList(
   };
 
   paint(readPracticeCheckMap(storage ? storage.getItem(keyName) : null));
+  list.addEventListener("click", (event) => {
+    if (!practiceStepClickKeepsCheckbox(event.target)) return;
+    const step = event.target instanceof Element ? event.target.closest(".sb-machine-step") : null;
+    const box = step?.querySelector<HTMLInputElement>("[data-sb-step-check]");
+    if (!box) return;
+    const checked = box.checked;
+    queueMicrotask(() => {
+      if (box.checked === checked) return;
+      box.checked = checked;
+      box.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+  });
   list.addEventListener("change", () => {
     const map: Record<string, boolean> = {};
     for (const box of boxes()) {

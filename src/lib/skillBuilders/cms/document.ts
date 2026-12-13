@@ -2,7 +2,7 @@
  * Fill-in-the-blanks Skill Builder document.
  * Stored as JSON in Watson. Staff edit fields, never this shape directly.
  */
-import { cmsPlainText, cmsRichTextIsEmpty, sanitizeCmsRichText } from "./richText";
+import { cmsPlainText, cmsRichTextIsEmpty, sanitizeCmsMachineStep, sanitizeCmsRichText } from "./richText";
 import {
   isReservedSkillBuilderSlug,
   isValidSkillBuilderSlug,
@@ -355,10 +355,12 @@ function readSteps(value: unknown): { ok: true; steps: string[] } | CmsFieldErro
   }
   const steps: string[] = [];
   for (const entry of value) {
-    const html = rich(typeof entry === "string" ? entry : "");
-    if (!html.ok) return { ...html, field: "atYourMachine.steps" };
-    if (cmsRichTextIsEmpty(html.html)) continue;
-    steps.push(html.html);
+    const html = sanitizeCmsMachineStep(typeof entry === "string" ? entry : "");
+    if (html.length > CMS_SKILL_BUILDER_LIMITS.rich) {
+      return { ok: false, field: "atYourMachine.steps", error: "That text is too long. Shorten it and save again." };
+    }
+    if (cmsRichTextIsEmpty(html)) continue;
+    steps.push(html);
     if (steps.length > CMS_SKILL_BUILDER_LIMITS.steps) {
       return { ok: false, field: "atYourMachine.steps", error: "Use 40 practice steps or fewer." };
     }

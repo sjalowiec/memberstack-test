@@ -9,6 +9,7 @@ import {
   type CmsVideoRef,
 } from "../lib/skillBuilders/cms/document";
 import { slugFromTitle } from "../lib/skillBuilders/cms/slug";
+import { buildGlossaryLinkHtml } from "../lib/glossary/glossaryPickerCatalog";
 
 type BuilderStatus = "draft" | "published";
 
@@ -119,19 +120,37 @@ export function mountWatsonSkillBuilderAdmin(root: ParentNode = document): void 
         button.addEventListener("mousedown", (event) => event.preventDefault());
         button.addEventListener("click", () => {
           const target = rich.querySelector<HTMLElement>("[data-rich-editor]");
-          target?.focus();
-          const command = button.dataset.richCmd === "italic" ? "italic" : "bold";
-          document.execCommand(command);
+          if (!target) return;
+          const command = button.dataset.richCmd ?? "bold";
+          if (command === "glossary") {
+            openGlossaryPicker(target);
+            return;
+          }
+          const range = selectedRange(target);
+          target.focus();
+          restoreRange(range);
+          if (command === "link") {
+            const url = window.prompt("Web address. A site path starts with /.", "https://");
+            if (!url?.trim()) return;
+            target.focus();
+            restoreRange(range);
+            document.execCommand("createLink", false, url.trim());
+            return;
+          }
+          document.execCommand(command === "italic" ? "italic" : "bold");
         });
       });
     });
   }
 
-  function toolbar(rich: HTMLElement): void {
+  function toolbar(rich: HTMLElement, machineStep = false): void {
     const bar = document.createElement("div");
     bar.className = "sb-admin-toolbar";
     bar.setAttribute("role", "toolbar");
     bar.append(commandButton("bold", "Bold"), commandButton("italic", "Italic"));
+    if (machineStep) {
+      bar.append(commandButton("link", "Link"), commandButton("glossary", "Glossary link"));
+    }
     const editorNode = document.createElement("div");
     editorNode.className = "sb-admin-rich__editor";
     editorNode.dataset.richEditor = "true";
@@ -149,6 +168,131 @@ export function mountWatsonSkillBuilderAdmin(root: ParentNode = document): void 
     button.textContent = label;
     return button;
   }
+
+  let glossaryTarget: HTMLElement | null = null;
+  let glossaryRange: Range | null = null;
+  let glossaryTimer = 0;
+  const glossaryPanel = document.createElement("div");
+  glossaryPanel.className = "sb-admin-glossary";
+  glossaryPanel.hidden = true;
+  glossaryPanel.innerHTML = `
+    <div class="sb-admin-glossary__panel" role="dialog" aria-label="Insert a glossary link">
+      <label class="sb-admin-label">Search glossary entries
+        <input type="search" data-glossary-query placeholder="Type a term" />
+      </label>
+      <p class="sb-admin-note" data-glossary-status>Select the words in the step, then search.</p>
+      <ul class="sb-admin-glossary__list" data-glossary-results></ul>
+      <button type="button" class="sb-admin-tool" data-glossary-cancel>Cancel</button>
+    </div>
+  `;
+  editor.append(glossaryPanel);
+  const glossaryQuery = glossaryPanel.querySelector<HTMLInputElement>("[data-glossary-query]");
+  const glossaryStatus = glossaryPanel.querySelector<HTMLElement>("[data-glossary-status]");
+  const glossaryResults = glossaryPanel.querySelector<HTMLElement>("[data-glossary-results]");
+
+  function selectedRange(target: HTMLElement): Range | null {
+    const selection = window.getSelection();
+    if (!selection || selection.rangeCount === 0) return null;
+    const range = selection.getRangeAt(0);
+    return target.contains(range.commonAncestorContainer) ? range.cloneRange() : null;
+  }
+
+  function restoreRange(range: Range | null): void {
+    if (!range) return;
+    const selection = window.getSelection();
+    if (!selection) return;
+    selection.removeAllRanges();
+    selection.addRange(range);
+  }
+
+  function closeGlossaryPicker(): void {
+    glossaryPanel.hidden = true;
+    glossaryTarget = null;
+    glossaryRange = null;
+  }
+
+  function openGlossaryPicker(target: HTMLElement): void {
+    glossaryTarget = target;
+    glossaryRange = selectedRange(target);
+    glossaryPanel.hidden = false;
+    if (glossaryQuery) {
+      glossaryQuery.value = "";
+      glossaryQuery.focus();
+    }
+    if (glossaryStatus) glossaryStatus.textContent = "Select the words in the step, then search.";
+    if (glossaryResults) glossaryResults.replaceChildren();
+  }
+
+  function insertGlossaryChoice(slug: string, term: string): void {
+    const target = glossaryTarget;
+    const range = glossaryRange;
+    if (!target) return;
+    target.focus();
+    restoreRange(range);
+    const selected = window.getSelection()?.toString().trim() ?? "";
+    document.execCommand("insertHTML", false, buildGlossaryLinkHtml(slug, selected || term));
+    closeGlossaryPicker();
+  }
+
+  async function searchGlossary(query: string): Promise<void> {
+    if (!glossaryStatus || !glossaryResults) return;
+    const trimmed = query.trim();
+    if (!trimmed) {
+      glossaryStatus.textContent = "Type a glossary term.";
+      glossaryResults.replaceChildren();
+      return;
+    }
+    glossaryStatus.textContent = "Searching…";
+    let response: Response;
+    try {
+      response = await fetch(`/api/watson/skill-builders/glossary?q=${encodeURIComponent(trimmed)}`, {
+        credentials: "same-origin",
+      });
+    } catch {
+      glossaryStatus.textContent = "The glossary could not be searched.";
+      glossaryResults.replaceChildren();
+      return;
+    }
+    if (!response.ok) {
+      glossaryStatus.textContent = "The glossary could not be searched.";
+      glossaryResults.replaceChildren();
+      return;
+    }
+    const body = (await response.json()) as { entries?: Array<{ term?: string; slug?: string }> };
+    const entries = Array.isArray(body.entries) ? body.entries : [];
+    glossaryResults.replaceChildren();
+    if (entries.length === 0) {
+      glossaryStatus.textContent = "No glossary entries match.";
+      return;
+    }
+    glossaryStatus.textContent = "Choose an entry. The selected words become the link.";
+    for (const entry of entries) {
+      const term = String(entry.term ?? "").trim();
+      const slug = String(entry.slug ?? "").trim();
+      if (!term || !slug) continue;
+      const item = document.createElement("li");
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "sb-admin-glossary__choice";
+      button.textContent = term;
+      button.addEventListener("mousedown", (event) => event.preventDefault());
+      button.addEventListener("click", () => insertGlossaryChoice(slug, term));
+      item.append(button);
+      glossaryResults.append(item);
+    }
+  }
+
+  glossaryQuery?.addEventListener("input", () => {
+    window.clearTimeout(glossaryTimer);
+    const query = glossaryQuery.value;
+    glossaryTimer = window.setTimeout(() => {
+      void searchGlossary(query);
+    }, 250);
+  });
+  glossaryPanel.querySelector("[data-glossary-cancel]")?.addEventListener("click", closeGlossaryPicker);
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !glossaryPanel.hidden) closeGlossaryPicker();
+  });
 
   function moveButtons(row: HTMLElement, list: HTMLElement, label: string): void {
     const up = document.createElement("button");
@@ -217,7 +361,7 @@ export function mountWatsonSkillBuilderAdmin(root: ParentNode = document): void 
     heading.dataset.rowLabel = "true";
     const rich = document.createElement("div");
     rich.dataset.rich = "step";
-    toolbar(rich);
+    toolbar(rich, listName === "steps");
     const editorNode = rich.querySelector<HTMLElement>("[data-rich-editor]");
     if (editorNode) editorNode.innerHTML = html;
     row.append(heading, rich);
