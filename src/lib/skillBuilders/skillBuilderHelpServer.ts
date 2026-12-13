@@ -318,30 +318,32 @@ export async function handleSkillBuilderHelpRequest(
     ),
   );
 
-  const claim = await claimNotice(store, key, target.id, now);
-  if (claim.kind === "busy") {
-    return json({ ok: false, error: "Please wait a moment and try again." }, 429);
-  }
-
   const insertMessage = deps.insertMessage ?? insertContactMessage;
   const appendMessage = deps.appendMessage ?? appendContactMessageBody;
   const getMessage = deps.getMessage ?? getContactMessageById;
   const recordNotification = deps.recordNotification ?? updateContactMessageNotification;
   const sendEmail = deps.sendEmail ?? sendContactNotificationEmail;
 
-  if (claim.kind === "existing" && action === "notify" && claim.notice.notificationSent) {
-    return json({ ok: true, alreadyNotified: true, contactMessageId: claim.notice.contactMessageId });
+  let claim = await claimNotice(store, key, target.id, now);
+  if (claim.kind === "busy") {
+    return json({ ok: false, error: "Please wait a moment and try again." }, 429);
   }
 
-  if (claim.kind === "existing" && action === "details" && !details) {
-    return json({ ok: true, alreadyNotified: true, contactMessageId: claim.notice.contactMessageId });
-  }
-
-  if (claim.kind === "existing" && action === "notify" && claim.notice.contactMessageId && !claim.notice.notificationSent) {
-    const existing = await getMessage(claim.notice.contactMessageId);
+  if (claim.kind === "existing") {
+    const storedId = claim.notice.contactMessageId || "";
+    const existing = storedId ? await getMessage(storedId) : null;
     if (!existing) {
       await store.delete(key);
-    } else {
+      claim = await claimNotice(store, key, target.id, now);
+      if (claim.kind !== "created") {
+        return json({ ok: false, error: "Please wait a moment and try again." }, 429);
+      }
+    } else if (
+      (action === "notify" && claim.notice.notificationSent) ||
+      (action === "details" && !details)
+    ) {
+      return json({ ok: true, alreadyNotified: true, contactMessageId: existing.id });
+    } else if (action === "notify") {
       const sent = await deliver(sendEmail, subject, existing.message, identity.email);
       await recordNotification(existing.id, {
         notificationEmailSent: sent.ok,
@@ -359,18 +361,22 @@ export async function handleSkillBuilderHelpRequest(
         return json({ ok: false, error: "Sue's notification could not be sent. Please try again." }, 502);
       }
       return json({ ok: true, alreadyNotified: false, contactMessageId: existing.id });
-    }
-  }
-
-  if (claim.kind === "existing" && action === "details" && details && claim.notice.contactMessageId) {
-    const existing = await getMessage(claim.notice.contactMessageId);
-    if (!existing) {
-      await store.delete(key);
     } else {
       const appended = appendSkillBuilderHelpDetails(existing.message, details, dateLabel);
       if (!appended.ok) return json({ ok: false, error: appended.error }, 400);
       const saved = await appendMessage(existing.id, appended.message, undefined, now);
       if (!saved.ok) return json({ ok: false, error: saved.error }, saved.status);
+      const confirmed = await getMessage(existing.id);
+      if (!confirmed || !confirmed.message.includes(details)) {
+        return json(
+          {
+            ok: false,
+            error: "Your note could not be saved on this request. Please try again.",
+            contactMessageId: existing.id,
+          },
+          500,
+        );
+      }
       const sent = await deliver(
         sendEmail,
         subject,
@@ -395,6 +401,10 @@ export async function handleSkillBuilderHelpRequest(
     }
   }
 
+  if (claim.kind !== "created") {
+    return json({ ok: false, error: "Please wait a moment and try again." }, 429);
+  }
+
   const message = skillBuilderHelpMessage({
     name,
     email: identity.email,
@@ -415,6 +425,10 @@ export async function handleSkillBuilderHelpRequest(
       pageUrl,
       now,
     });
+    const readable = await getMessage(created.id);
+    if (!readable) {
+      throw new Error("Contact message was not readable after save.");
+    }
   } catch {
     await store.delete(key);
     return json({ ok: false, error: "We couldn't save that request. Please try again." }, 500);

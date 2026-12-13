@@ -148,3 +148,11 @@
   from = "/reference/brother-cable-comparison"
   to = "/reference/DAK-brother-cables"
   status = 301
+
+# Skill Builder help must run in the Astro server, which uses the Contact
+# Messages database. Keep a cached function URL on that same route.
+[[redirects]]
+  from = "/.netlify/functions/skill-builder-help"
+  to = "/api/skill-builder-help"
+  status = 200
+  force = true

@@ -16,7 +16,8 @@ import { SHORT_ROWS_PATH, SHORT_ROWS_SKILL_BUILDER_ID, SHORT_ROWS_TITLE } from "
 
 export const SKILL_BUILDER_REACTION_CONTENT_TYPE = "skill-builder" as const;
 
-export const SKILL_BUILDER_HELP_ENDPOINT = "/.netlify/functions/skill-builder-help";
+/** Astro server route. Uses the same Watson database as Contact Messages. */
+export const SKILL_BUILDER_HELP_ENDPOINT = "/api/skill-builder-help";
 
 export const SKILL_BUILDER_FEEDBACK_HEADING = "How did this practice go?";
 

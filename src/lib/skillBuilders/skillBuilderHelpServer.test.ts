@@ -1,7 +1,11 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { CONTACT_NOTIFICATION_RECIPIENT } from "../contact/sendContactNotificationEmail";
-import { SKILL_BUILDER_HELP_SOURCE } from "./skillBuilderHelp";
+import {
+  skillBuilderHelpIdentityKey,
+  skillBuilderHelpNoticeKey,
+  SKILL_BUILDER_HELP_SOURCE,
+} from "./skillBuilderHelp";
 import { handleSkillBuilderHelpRequest, type SkillBuilderHelpStore } from "./skillBuilderHelpServer";
 
 function memoryStore(): SkillBuilderHelpStore & { data: Map<string, string> } {
@@ -208,5 +212,61 @@ describe("skill builder help requests", () => {
     );
     expect(await repeat.json()).toMatchObject({ alreadyNotified: true });
     expect(emails).toHaveLength(1);
+  });
+
+  it("saves again when a sent notice points at a contact message that is missing", async () => {
+    const shared = deps();
+    const key = skillBuilderHelpNoticeKey(
+      "skill-builder-round-neckline-shaped-shoulders",
+      skillBuilderHelpIdentityKey({ memberId: "mem_verified" }),
+    );
+    shared.store.data.set(
+      key,
+      JSON.stringify({
+        status: "saved",
+        contactMessageId: "128cb538-3bfc-4c0e-80ff-12d863d604a5",
+        notificationSent: true,
+        createdAt: "2026-12-13T15:28:27.878Z",
+        skillBuilderId: "skill-builder-round-neckline-shaped-shoulders",
+      }),
+    );
+
+    const response = await handleSkillBuilderHelpRequest(
+      post(
+        {
+          action: "notify",
+          skillBuilderId: "skill-builder-round-neckline-shaped-shoulders",
+          pagePath: "/learn/skill-builders/round-necklines-shaped-shoulders/shallow-back",
+        },
+        "good-token",
+      ),
+      shared,
+    );
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ ok: true, alreadyNotified: false });
+    expect(messages).toHaveLength(1);
+    expect(messages[0]?.id).not.toBe("128cb538-3bfc-4c0e-80ff-12d863d604a5");
+    expect(emails).toHaveLength(1);
+    expect(shared.store.data.get(key)).toContain(String(messages[0]?.id));
+  });
+
+  it("does not email Sue when the saved contact message cannot be read", async () => {
+    const response = await handleSkillBuilderHelpRequest(
+      post(
+        {
+          action: "notify",
+          skillBuilderId: "skill-builder-round-neckline-shaped-shoulders",
+          pagePath: "/learn/skill-builders/round-necklines-shaped-shoulders/shallow-back",
+        },
+        "good-token",
+      ),
+      deps({
+        getMessage: async () => null,
+      }),
+    );
+
+    expect(response.status).toBe(500);
+    expect(emails).toHaveLength(0);
   });
 });
