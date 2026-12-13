@@ -162,13 +162,16 @@ describe("straight-shoulder shallow round neck", () => {
 
     const back = sectionText(result.displayRows, "BACK NECKLINE & SHOULDERS");
     expect(back).toContain("Put needles L61 through R10 into hold (71 stitches total).");
-    expect(back).toContain("Work needles R11 through R61 (51 stitches total).");
-    expect(back).toContain("Before knitting this row, the carriage is at the shoulder edge.");
-    expect(back).toContain("work each action below before knitting that row");
-    expect(back).toContain("Bind off 2 stitches every other row 5 times. (RC: 001, 003, 005, 007, 009)");
-    expect(back).toContain(
-      "Decrease 1 stitch at the neck edge, fully fashioned, every other row 1 time. (RC: 011)",
-    );
+    expect(back).toContain("Knit 51 stitches on needles");
+    expect(back).toContain("R11 through R61");
+    expect(back).toContain("Place the carriage at the shoulder edge.");
+    expect(back).toContain("At the neck edge, opposite the carriage, put 2 additional needles into hold.");
+    expect(back).toContain("At the neck edge, opposite the carriage, put 1 additional needle into hold.");
+    expect(back).toContain("RC: 002");
+    expect(back).toContain("RC: 012");
+    expect(back).toContain("RC: 014");
+    expect(back).toContain("40 stitches remaining.");
+    expect(back).not.toMatch(/Bind off \d+ stitches every other row/);
     expect(back).toContain("The first shoulder is complete.");
     expect(back).toContain("Scrap off or bind off the remaining shoulder stitches.");
     expect(back).toContain("Break yarn and move the carriage to the opposite side.");
@@ -178,6 +181,7 @@ describe("straight-shoulder shallow round neck", () => {
     expect(back).toContain("The second shoulder is complete.");
     expect(back).toContain("Scrap off or bind off the center neckline stitches left in hold.");
     expect(back).not.toMatch(/Put \d+ needles into hold every other row/);
+    expect(back).not.toMatch(/fully fashioned/);
     expect(back).toContain("there is no shoulder shaping");
 
     const holdBlock = result.displayRows.find(
@@ -196,7 +200,9 @@ describe("straight-shoulder shallow round neck", () => {
 
     const origin = result.debug.backNecklineStartRC!;
     const neck = innerEvents(result.backNeckShoulderTimeline ?? [], origin).filter((event) => event.side !== "center");
-    expect(neck.every((event) => event.local % 2 === 1)).toBe(true);
+    expect(neck.length).toBeGreaterThan(0);
+    expect(neck.every((event) => event.kind === "hold" && event.local % 2 === 0 && event.local >= 2)).toBe(true);
+    expect(result.debug.finalRC! - origin).toBe(14);
     const outerBeforeFinish = (result.backNeckShoulderTimeline ?? []).filter((entry) =>
       entry.events.some((event) => event.edge === "outer" && event.amount > 0 && entry.row - origin < 12),
     );
@@ -227,7 +233,8 @@ describe("straight-shoulder shallow round neck", () => {
     expect(front).not.toMatch(/knit even to RC/i);
 
     expect(front).toContain("Work needles R11 through R61 (51 stitches total).");
-    expect(back).toContain("Work needles R11 through R61 (51 stitches total).");
+    expect(back).toContain("Knit 51 stitches on needles");
+    expect(back).toContain("R11 through R61");
     expect(front).toContain("Leave center neckline needles L10 through R10 in hold (20 stitches total).");
 
     const chart = neckShoulderShapingChartFromRows(

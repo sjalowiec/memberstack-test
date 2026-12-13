@@ -1,0 +1,310 @@
+---
+import CmsSkillBuilderVideoGrid from "./CmsSkillBuilderVideoGrid.astro";
+import SkillBuilderFeedback from "./SkillBuilderFeedback.astro";
+import type { CmsSkillBuilderView } from "../../lib/skillBuilders/cms/view";
+
+interface Props {
+  view: CmsSkillBuilderView;
+}
+
+const { view } = Astro.props;
+---
+
+{
+  view.showPractice && (
+    <section class="sb-worksheet__section" aria-labelledby="sb-practice-heading">
+      <h2 id="sb-practice-heading">What You'll Practice</h2>
+      {view.practiceDescriptionHtml && (
+        <div class="sb-rich" set:html={view.practiceDescriptionHtml} />
+      )}
+      {view.practiceBullets.length > 0 && (
+        <ul class="sb-learn-list">
+          {view.practiceBullets.map((item) => (
+            <li>{item}</li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
+
+{
+  view.showWatch && (
+    <section class="sb-worksheet__section" aria-labelledby="sb-watch-heading">
+      <h2 id="sb-watch-heading">Watch and Learn</h2>
+      <CmsSkillBuilderVideoGrid videos={view.videos} labelledBy="sb-watch-heading" />
+    </section>
+  )
+}
+
+{
+  view.showMachine && (
+    <section class="sb-card" aria-labelledby="sb-machine-heading">
+      <h2 id="sb-machine-heading">At Your Machine</h2>
+      {view.machineIntroHtml && <div class="sb-rich" set:html={view.machineIntroHtml} />}
+      {view.steps.length > 0 && (
+        <ol class="sb-machine-steps" data-sb-practice-checks={view.reactionId}>
+          {view.steps.map((step) => (
+            <li class="sb-machine-step">
+              <label class="sb-machine-step__label">
+                <input
+                  type="checkbox"
+                  data-sb-step-check
+                  data-step-key={step.key}
+                />
+                <span class="sb-machine-step__num" aria-hidden="true" />
+                <span class="sb-machine-step__text sb-rich" set:html={step.html} />
+              </label>
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  )
+}
+
+{
+  view.showSueTip && (
+    <aside class="sb-sue-tip" aria-labelledby="sb-sue-tip-heading" data-sb-sue-tip>
+      <h2 id="sb-sue-tip-heading">Sue's Tip</h2>
+      <div class="sb-rich" set:html={view.sueTipHtml} />
+    </aside>
+  )
+}
+
+{
+  view.showExperiment && (
+    <section class="sb-card" aria-labelledby="sb-experiment-heading">
+      <h2 id="sb-experiment-heading">{view.experimentHeading}</h2>
+      {view.experimentInstructionsHtml && (
+        <div class="sb-rich" set:html={view.experimentInstructionsHtml} />
+      )}
+      {view.experimentQuestions.length > 0 && (
+        <ol class="sb-question-list">
+          {view.experimentQuestions.map((question) => (
+            <li>{question}</li>
+          ))}
+        </ol>
+      )}
+    </section>
+  )
+}
+
+{
+  view.showFurther && (
+    <section class="sb-worksheet__section" aria-labelledby="sb-further-heading">
+      <h2 id="sb-further-heading">Take It a Step Further</h2>
+      {view.furtherVideos.length > 0 && (
+        <CmsSkillBuilderVideoGrid videos={view.furtherVideos} labelledBy="sb-further-heading" />
+      )}
+      {view.furtherLinks.length > 0 && (
+        <ul class="sb-resource-list">
+          {view.furtherLinks.map((link) => (
+            <li>
+              <a href={link.href}>{link.label}</a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
+
+{
+  view.showProject && (
+    <section class="sb-worksheet__section" aria-labelledby="sb-project-heading">
+      <h2 id="sb-project-heading">Put Your Skills to Work</h2>
+      <a class="sb-project-link" href={view.projectHref}>{view.projectButtonText}</a>
+    </section>
+  )
+}
+
+<SkillBuilderFeedback skillBuilderId={view.reactionId} title={view.title} />
+
+<script>
+  import { bindPracticeCheckList } from "../../lib/skillBuilders/cms/practiceChecks";
+  import { SKILL_BUILDER_MEMBER_BODY_MOUNTED_EVENT } from "../../lib/skillBuilders/skillBuilderMemberGate";
+  import { initSkillBuilderVideoGrid } from "../../scripts/skillBuilderVideoGrid";
+
+  function bindChecks(root: ParentNode = document): void {
+    const storage = typeof localStorage !== "undefined" ? localStorage : null;
+    root.querySelectorAll<HTMLElement>("[data-sb-practice-checks]").forEach((list) => {
+      bindPracticeCheckList(list, storage);
+    });
+  }
+
+  function start(): void {
+    bindChecks();
+    initSkillBuilderVideoGrid();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", start);
+  } else {
+    start();
+  }
+  window.addEventListener(SKILL_BUILDER_MEMBER_BODY_MOUNTED_EVENT, () => {
+    bindChecks();
+    initSkillBuilderVideoGrid();
+  });
+</script>
+
+<style>
+  .sb-worksheet__section {
+    margin-bottom: 1.1rem;
+  }
+
+  .sb-worksheet__section > h2,
+  .sb-card > h2 {
+    margin: 0 0 0.65rem;
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: #52682d;
+  }
+
+  .sb-rich :global(p) {
+    margin: 0 0 0.75rem;
+    line-height: 1.55;
+    color: #243015;
+    font-size: 1rem;
+  }
+
+  .sb-rich :global(p:last-child) {
+    margin-bottom: 0;
+  }
+
+  .sb-learn-list,
+  .sb-question-list,
+  .sb-resource-list {
+    margin: 0.75rem 0 0;
+    padding-left: 1.2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    color: #243015;
+    font-size: 1rem;
+    line-height: 1.55;
+  }
+
+  .sb-card {
+    margin: 0 0 1.1rem;
+    padding: 0.95rem 1rem;
+    background: #f8faf6;
+    border: 1px solid #d6dbc9;
+    border-radius: 10px;
+  }
+
+
+  .sb-machine-steps {
+    counter-reset: sb-machine-step;
+    list-style: none;
+    margin: 0.85rem 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .sb-machine-step {
+    counter-increment: sb-machine-step;
+    background: #fff;
+    border: 1px solid #d6dbc9;
+    border-radius: 8px;
+  }
+
+  .sb-machine-step.is-checked {
+    background: #f3f6ee;
+  }
+
+  .sb-machine-step__label {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.75rem 0.85rem;
+    cursor: pointer;
+  }
+
+  .sb-machine-step__label input {
+    width: 1.15rem;
+    height: 1.15rem;
+    margin-top: 0.2rem;
+    flex-shrink: 0;
+    accent-color: #52682d;
+  }
+
+  .sb-machine-step__num {
+    flex-shrink: 0;
+    width: 1.7rem;
+    height: 1.7rem;
+    background: #52682d;
+    color: #fff;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 0.85rem;
+  }
+
+  .sb-machine-step__num::before {
+    content: counter(sb-machine-step);
+  }
+
+  .sb-machine-step__text {
+    flex: 1;
+    min-width: 0;
+    line-height: 1.55;
+    color: #243015;
+    font-size: 1rem;
+  }
+
+  .sb-machine-step__text :global(a) {
+    color: #315f86;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  .sb-sue-tip {
+    margin: 0 0 1.1rem;
+    padding: 0.9rem 1rem;
+    background: #f8faf6;
+    border: 1px solid #d6dbc9;
+    border-left: 4px solid #52682d;
+    border-radius: 10px;
+  }
+
+  .sb-sue-tip > h2 {
+    margin: 0 0 0.4rem;
+    font-size: 1rem;
+    font-weight: 700;
+    color: #52682d;
+  }
+
+  .sb-resource-list a {
+    color: #52682d;
+    font-weight: 600;
+  }
+
+  .sb-project-link {
+    display: inline-block;
+    margin-top: 0.15rem;
+    padding: 0.75rem 1.15rem;
+    background: #52682d;
+    color: #fff;
+    border-radius: 8px;
+    font-weight: 650;
+    text-decoration: none;
+  }
+
+  .sb-project-link:hover,
+  .sb-project-link:focus {
+    background: #445925;
+    color: #fff;
+  }
+
+  @media (max-width: 600px) {
+    .sb-card {
+      padding-inline: 0.85rem;
+    }
+  }
+</style>

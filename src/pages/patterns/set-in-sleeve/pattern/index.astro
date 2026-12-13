@@ -10,6 +10,7 @@ import PatternProjectDetails from "../../../../components/patterns/PatternProjec
 import PatternPhoneWorkspaceNotice from "../../../../components/patterns/PatternPhoneWorkspaceNotice.astro";
 import EditWorkspaceGaugeFields from "../../../../components/patterns/EditWorkspaceGaugeFields.astro";
 import PatternSummaryEditWorkspace from "../../../../components/patterns/PatternSummaryEditWorkspace.astro";
+import PatternSizingReference from "../../../../components/patterns/PatternSizingReference.astro";
 import SleevelessPatternPrintNotice from "../../../../components/patterns/SleevelessPatternPrintNotice.astro";
 import PatternEditingUnlockModal from "../../../../components/patterns/PatternEditingUnlockModal.astro";
 import PatternAutoSaveSuccessDialog from "../../../../components/patterns/PatternAutoSaveSuccessDialog.astro";
@@ -25,6 +26,11 @@ import {
   SET_IN_SLEEVE_PATTERN_LANDING_IMAGE_SRC,
   SET_IN_SLEEVE_PATTERN_PRINT_ORIGIN_URL,
 } from "../../../../lib/patterns/setInSleevePatternLanding";
+import {
+  SET_IN_SLEEVE_TESTER_FEEDBACK_HREF,
+  SET_IN_SLEEVE_TESTER_SAMPLE_ID,
+  SET_IN_SLEEVE_TESTER_SAMPLE_PATH,
+} from "../../../../lib/patterns/setInSleeveTesterSamplePath";
 
 import "../../../../styles/ns-shaping-chart.css";
 import "../../../../styles/shaping-map.css";
@@ -55,6 +61,15 @@ import "../../../../styles/patterns/pattern-errata-notice.css";
 >
   <PatternPrintFooter footerBottomLeftExtra={` · ${SET_IN_SLEEVE_PATTERN_PRINT_ORIGIN_URL}`} />
   <SleevelessPatternMemberGate>
+  <script is:inline define:vars={{ SET_IN_SLEEVE_TESTER_SAMPLE_ID, SET_IN_SLEEVE_TESTER_SAMPLE_PATH }}>
+    if (location.pathname.replace(/\/+$/, "").split("?")[0] === SET_IN_SLEEVE_TESTER_SAMPLE_PATH) {
+      document.documentElement.dataset.setInSleeveTesterSample = SET_IN_SLEEVE_TESTER_SAMPLE_ID;
+      document.addEventListener("DOMContentLoaded", function () {
+        var link = document.querySelector("[data-set-in-tester-feedback]");
+        if (link) link.hidden = false;
+      });
+    }
+  </script>
   <main class="wizard-page sleeveless-pattern-page set-in-sleeve-pattern-page sleeveless-workspace-subpage pattern-app-shell" data-pattern-print-skip-modal>
     <div id="sleeveless-pattern-top" class="wizard-container scroll-mt-[96px]">
       <div class="calculator-card hat-builder-inputs">
@@ -134,8 +149,16 @@ import "../../../../styles/patterns/pattern-errata-notice.css";
                 >
                   <i class="fas fa-pen" aria-hidden="true"></i> Edit Pattern
                 </button>
+                <a
+                  class="sleeveless-pattern-print-action set-in-tester-feedback no-print"
+                  data-set-in-tester-feedback
+                  href={SET_IN_SLEEVE_TESTER_FEEDBACK_HREF}
+                  hidden
+                >
+                  Send Sue Feedback
+                </a>
               </SavedPatternStickyNav>
-              <div class="sleeveless-pattern-mount" data-sleeveless-mount>
+              <div class="sleeveless-pattern-mount pattern-print-keep-charts" data-sleeveless-mount>
                 <p class="sleeveless-pattern-boot-msg">Loading pattern…</p>
               </div>
             </div>
@@ -153,7 +176,7 @@ import "../../../../styles/patterns/pattern-errata-notice.css";
 
     <!--
       Edit Pattern workspace — ONE combined editing surface (full-width app shell).
-      Left column: quick edits (Front Style, Neckline, Gauge, Needles). Size stays in the pattern summary.
+      Left column: quick edits (sizing reference, Front Style, Neckline, Gauge, Needles).
       Right column: the reused Custom Build measurement editor SVG — visible immediately,
       no separate "Edit Measurements" click.
     -->
@@ -211,6 +234,8 @@ import "../../../../styles/patterns/pattern-errata-notice.css";
                   Quick edits
                   <PatternEditablePencilIcon />
                 </h3>
+
+                <PatternSizingReference />
 
                 <fieldset class="sl-edit-field sl-edit-fieldset">
                   <legend class="sl-edit-sublabel">Front style</legend>
@@ -361,6 +386,17 @@ import "../../../../styles/patterns/pattern-errata-notice.css";
 </Layout>
 
 <style>
+  html[data-set-in-sleeve-tester-sample] [data-sl-edit-open],
+  html[data-set-in-sleeve-tester-sample] [data-pattern-workspace-library-trigger],
+  html[data-set-in-sleeve-tester-sample] [data-pattern-workspace-new-pattern-trigger],
+  html[data-set-in-sleeve-tester-sample] [data-garment-yarn-open],
+  html[data-set-in-sleeve-tester-sample] [data-saved-pattern-member-notes-open],
+  html[data-set-in-sleeve-tester-sample] [data-pattern-editable-pencil],
+  html[data-set-in-sleeve-tester-sample] .pattern-editable-pencil {
+    display: none !important;
+  }
+
+
   @media print {
     :global(#pattern-content .pattern-section),
     :global(#pattern-content .pattern-section--garment-piece),
@@ -389,18 +425,6 @@ import "../../../../styles/patterns/pattern-errata-notice.css";
       width: 100% !important;
       break-inside: auto !important;
       page-break-inside: auto !important;
-    }
-
-    :global(html[data-pattern-print-choice="instructions"] .set-in-sleeve-pattern-page .pattern-print-written-shaping) {
-      display: block !important;
-    }
-
-    :global(html[data-pattern-print-choice="instructions"] .set-in-sleeve-pattern-page .sleeveless-pattern-row:has(.pattern-print-written-shaping) .pattern-print-checklist-pointer),
-    :global(html[data-pattern-print-choice="instructions"] .set-in-sleeve-pattern-page .print-inst-row:has(.pattern-print-written-shaping) .pattern-print-checklist-pointer),
-    :global(html[data-pattern-print-choice="instructions"] .set-in-sleeve-pattern-page #sg-front-ns-written-intro .pattern-print-checklist-pointer),
-    :global(html[data-pattern-print-choice="instructions"] .set-in-sleeve-pattern-page .sleeveless-pattern-row:has(.pattern-print-written-shaping) .pattern-print-summary-line),
-    :global(html[data-pattern-print-choice="instructions"] .set-in-sleeve-pattern-page .print-inst-row:has(.pattern-print-written-shaping) .pattern-print-summary-line) {
-      display: none !important;
     }
 
     :global(#pattern-content .sleeveless-pattern-diagram-tabs__panel),

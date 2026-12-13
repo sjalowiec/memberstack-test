@@ -31,7 +31,8 @@ describe("Drop Shoulder Edit Pattern workspace (pattern/index.astro)", () => {
   it("contains Save Changes, Quick edits Size, and measurement diagram markers", () => {
     expect(dropShoulderPatternWorkspaceAstro).toContain("Save Changes");
     expect(dropShoulderPatternWorkspaceAstro).toContain("Quick edits");
-    expect(dropShoulderPatternWorkspaceAstro).toContain("data-sl-edit-size");
+    expect(dropShoulderPatternWorkspaceAstro).toContain("PatternSizingReference");
+    expect(dropShoulderPatternWorkspaceAstro).not.toContain("data-sl-edit-size");
     expect(dropShoulderPatternWorkspaceAstro).toContain("data-cb-measure-diagram");
     expect(dropShoulderPatternWorkspaceAstro).toContain("data-drop-shoulder-workspace-measure-summary");
     expect(dropShoulderPatternWorkspaceAstro).not.toContain("drop-shoulder-refresh-measurements");
@@ -71,10 +72,11 @@ describe("Drop Shoulder Edit Pattern workspace (pattern/index.astro)", () => {
     expect(dropShoulderPatternWorkspaceAstro).not.toContain('aria-label="Fit"');
   });
 
-  it("loads the edit drawer script that rehydrates measurements on size change", () => {
+  it("loads the edit drawer script and keeps the stored size", () => {
     expect(dropShoulderPatternWorkspaceAstro).toContain("sleevelessPatternEditDrawerPrototype.ts");
-    expect(editDrawerScript).toContain("rehydrateDropShoulderWorkspaceMeasurementDiagramFromQuickEdit");
-    expect(editDrawerScript).toContain('sizeSelect.addEventListener("change"');
+    expect(editDrawerScript).toContain("storedExpressSelectedSize");
+    expect(editDrawerScript).toContain("showLockedSizing");
+    expect(editDrawerScript).not.toContain('sizeSelect.addEventListener("change"');
     expect(editDrawerScript).toContain("readDropShoulderWorkspaceQuickEditSizingFromDom");
     expect(editDrawerScript).toContain("isDropShoulderWorkspaceMeasurementSummaryPage");
   });

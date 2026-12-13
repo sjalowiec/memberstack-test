@@ -15,6 +15,7 @@ import {
   applySockNewSessionFromUrl,
   startOverSockBuilderSession,
 } from "../lib/patterns/christmasStocking/sockFreshStart";
+import { setBuilderSizeControlLocked } from "../lib/patterns/patternSizingReference";
 import {
   convertSockMeasurementDisplay,
   draftUnitFromToggleDetail,
@@ -151,11 +152,12 @@ async function initSocksBuilderPage(): Promise<void> {
   let acknowledgedGaugeKey: string | null = null;
 
   await reconcilePatternDraftOwner();
-  applySockNewSessionFromUrl();
+  const startedFresh = applySockNewSessionFromUrl();
   let draft: SockDraft = readSockDraft() ?? createEmptySockDraft();
   if (!readSockDraft()) {
     writeSockDraft(draft);
   }
+  setBuilderSizeControlLocked(socksSizeSelect, !startedFresh && Boolean(draft.sizeSel?.trim()));
   activeUnit = draft.unit === "cm" ? "cm" : "inches";
   syncUnitToggleUi(activeUnit);
   gaugeSlots = {
@@ -627,6 +629,7 @@ async function initSocksBuilderPage(): Promise<void> {
 
   el<HTMLButtonElement>("christmas-stocking-builder-start-over")?.addEventListener("click", () => {
     draft = startOverSockBuilderSession({ unit: activeUnit });
+    setBuilderSizeControlLocked(socksSizeSelect, false);
     gaugeSlots = {
       inches: { stitch: "", row: "" },
       cm: { stitch: "", row: "" },

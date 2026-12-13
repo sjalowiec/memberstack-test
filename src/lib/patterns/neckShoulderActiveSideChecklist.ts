@@ -904,6 +904,28 @@ function annotateArmholeMarkerBesideNeckline(
   return next;
 }
 
+/** Stitches in work on one shoulder before its first shaping action. */
+export function activeShoulderStartingStitchCount(
+  chart: NeckShoulderShapingChart,
+  side: "left" | "right",
+): number {
+  const source =
+    chart.timeline && chart.timeline.length > 0
+      ? buildActiveSideActionsFromTimeline(chart.timeline, chart, side)
+      : chart.rows.length > 0
+        ? buildActiveSideActionsFromChartRows(chart.rows)
+        : null;
+  return Math.max(0, Math.floor(source?.initialStitches ?? 0));
+}
+
+/** Checklist setup line above the first shaping action. */
+export function shoulderStartingSetupLine(rc: number, stitches: number): string {
+  const count = Math.max(0, Math.floor(stitches));
+  const noun = count === 1 ? "stitch" : "stitches";
+  const label = String(Math.max(0, Math.floor(rc))).padStart(3, "0");
+  return `RC ${label} · Start with ${count} ${noun} in work.`;
+}
+
 export function buildActiveSideInstructionTableRows(
   chart: NeckShoulderShapingChart,
   rcStart = 0,

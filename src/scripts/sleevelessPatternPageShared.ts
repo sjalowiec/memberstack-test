@@ -52,6 +52,8 @@ import {
 } from "../lib/patterns/sleevelessPatternOutput.ts";
 import { generateDropShoulderPattern } from "../lib/patterns/dropShoulderPatternOutput.ts";
 import { generateSetInSleevePattern } from "../lib/patterns/setInSleevePatternOutput.ts";
+import { buildSetInSleeveTesterSampleGeneratorInput } from "../lib/patterns/setInSleeveTesterSample.ts";
+import { isSetInSleeveTesterSampleActive } from "../lib/patterns/setInSleeveTesterSampleLock.ts";
 import {
   isSetInCenterSeamChartPiece,
   renderSetInCenterSeamNeckChartHtml,
@@ -113,6 +115,7 @@ import {
   setGarmentPatternYarnActionVisible,
 } from "./garment-pattern-yarn-drawer.ts";
 import {
+  activeShoulderStartingStitchCount,
   armholeLocalRcActiveShoulderChecklistStart,
   bindNeckShoulderShoulderTabs,
   isSleevelessPulloverVNeckFrontChart,
@@ -4392,7 +4395,7 @@ table {
     });
     const frontShapingMapNote =
       "The shoulder is at the top of this map. Neckline steps continue down to the center. The checklist uses the same row numbers, starting at the center neckline and working upward.";
-    const backShapingMapData = centerSeamApplied
+    const backShapingMapBuilt = centerSeamApplied
       ? null
       : buildSleevelessRoundNeckBackShapingMapData(
       result?.backNeckShoulderTimeline,
@@ -4401,6 +4404,19 @@ table {
         patternData: diagramPatternData,
       },
     );
+    const backShoulderStart = result.neckShoulderShapingChart
+      ? activeShoulderStartingStitchCount(result.neckShoulderShapingChart, "right")
+      : 0;
+    const backShapingMapData =
+      backShapingMapBuilt && backShoulderStart > 0
+        ? {
+            ...backShapingMapBuilt,
+            startingSpan: {
+              stitches: backShoulderStart,
+              label: `Start with ${backShoulderStart} sts`,
+            },
+          }
+        : backShapingMapBuilt;
     const frontVNeckWrittenPath = sleevelessFrontVNeckWrittenPathPresentation(
       result?.debug?.frontArmholeNecklineOverlap,
     );
@@ -4622,6 +4638,7 @@ table {
           resetRowCounterForSecondShoulder: false,
           finishHeldNecklineAfterSecondShoulder: false,
           omitOppositePieceNote: true,
+          shoulderStartingSetup: true,
           counterNote: setInBackCounterNote,
         }
       : {
@@ -4632,6 +4649,7 @@ table {
           tableHeading: "First Shoulder Checklist",
           collapsibleDefaultOpen: false,
           resetRowCounterForSecondShoulder: true,
+          shoulderStartingSetup: true,
           counterNote: setInBackCounterNote,
           finishHeldNecklineAfterSecondShoulder:
             result?.debug?.backNeckRoundNecklineStrategy === "shallow-round",
@@ -5316,15 +5334,21 @@ table {
     let effectivePatternMerged = patternMerged;
 
     try {
-      genInput = buildGeneratorPatternData(effectivePatternMerged);
-      const patternId = String(getCurrentPattern().id || "").trim();
-      const dropShoulderSleeveDirection = readDropShoulderSleeveConstruction(patternId);
-      result = isSetInSleeveGeneratorInput(genInput)
-        ? generateSetInSleevePattern(genInput)
-        : isDropShoulderGeneratorInput(genInput)
-          ? generateDropShoulderPattern(genInput, { sleeveDirection: dropShoulderSleeveDirection })
-          : generateSleevelessBackPattern(genInput);
+      if (isSetInSleeveTesterSampleActive()) {
+        genInput = buildSetInSleeveTesterSampleGeneratorInput();
+        result = generateSetInSleevePattern(genInput);
+      } else {
+        genInput = buildGeneratorPatternData(effectivePatternMerged);
+        const patternId = String(getCurrentPattern().id || "").trim();
+        const dropShoulderSleeveDirection = readDropShoulderSleeveConstruction(patternId);
+        result = isSetInSleeveGeneratorInput(genInput)
+          ? generateSetInSleevePattern(genInput)
+          : isDropShoulderGeneratorInput(genInput)
+            ? generateDropShoulderPattern(genInput, { sleeveDirection: dropShoulderSleeveDirection })
+            : generateSleevelessBackPattern(genInput);
+      }
     } catch (err) {
+      if (isSetInSleeveTesterSampleActive()) throw err;
       if (!allowSavedDraftFallback) throw err;
       // Fallback: ignore `patternBuilderData` entirely; render from canonical draft only.
       effectivePatternMerged = mergedPatternForDisplayFromSources(getCurrentPattern(), {});

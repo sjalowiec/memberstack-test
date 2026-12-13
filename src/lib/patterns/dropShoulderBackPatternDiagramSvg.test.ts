@@ -63,7 +63,10 @@ describe("buildDropShoulderBackStitchesRowsModel", () => {
     const result = generateDropShoulderPattern(WOMEN_STRAIGHT);
     const model = buildDropShoulderBackStitchesRowsModel(result, "in")!;
     expect(model.necklineRowsInsideArmhole + model.armholeEvenRows).toBe(model.armholeRows);
-    expect(model.necklineRowsInsideArmhole).toBe(model.backNeckDepthRows);
+    expect(model.necklineRowsInsideArmhole).toBe(
+      result.debug.finalRC! - result.debug.backNecklineStartRC!,
+    );
+    expect(model.necklineRowsInsideArmhole).toBeGreaterThan(model.backNeckDepthRows);
     expect(model.necklineRowsInsideArmhole).toBeLessThan(model.armholeRows);
   });
 });
@@ -98,9 +101,11 @@ describe("buildDropShoulderBackStitchesRowsSvg", () => {
     expect(result.debug.backNeckDepthRows).toBe(8);
 
     const model = buildDropShoulderBackStitchesRowsModel(result, "in")!;
+    const knittedNeckRows = result.debug.finalRC! - result.debug.backNecklineStartRC!;
     expect(model.armholeRows).toBe(36);
-    expect(model.necklineRowsInsideArmhole).toBe(8);
-    expect(model.armholeEvenRows).toBe(28);
+    expect(model.backNeckDepthRows).toBe(8);
+    expect(model.necklineRowsInsideArmhole).toBe(knittedNeckRows);
+    expect(model.armholeEvenRows).toBe(36 - knittedNeckRows);
     expect(model.armholeDepthLabel).toBe("36 rows\n4.5 in");
 
     const svg = buildDropShoulderBackStitchesRowsSvg(model);
@@ -109,8 +114,8 @@ describe("buildDropShoulderBackStitchesRowsSvg", () => {
     expect(svg).toContain("4.5 in");
     expect(svg).not.toContain("36 rows (4.5 in)");
     expect(svg).toContain('data-armhole-rows="36"');
-    expect(svg).toContain('data-neckline-rows-inside-armhole="8"');
-    expect(svg).toContain('data-armhole-even-rows="28"');
+    expect(svg).toContain(`data-neckline-rows-inside-armhole="${knittedNeckRows}"`);
+    expect(svg).toContain(`data-armhole-even-rows="${36 - knittedNeckRows}"`);
     expect(svg).toContain('data-armhole-marker="true"');
     expect(svg).toContain('data-body-width="true"');
     expect(svg).toContain('data-neckline-width-dim="true"');

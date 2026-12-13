@@ -11,6 +11,7 @@
  * V-neck and other non-round back necklines return `null`.
  */
 
+import { straightShoulderBackShortRowMapLeadsWithEvenRows } from "./legoBlocks/straightShoulderBackShortRowNeck";
 import { isSleevelessVNeckChoice } from "./sleevelessFrontDiagramSrc.ts";
 import type { RowEntry, ShapingEvent } from "./shapingTimeline";
 import type { ShapingMapData, ShapingMapStep } from "./shapingMapSvg";
@@ -283,7 +284,7 @@ function pathStepsBottomUp(
  */
 export function backShapingScheduleToMapData(
   schedule: SleevelessRoundNeckBackShapingSchedule,
-  options?: { title?: string; firstArmholeRc?: number | null },
+  options?: { title?: string; firstArmholeRc?: number | null; patternData?: unknown },
 ): ShapingMapData {
   const neckPoints = opsToPoints(schedule.neckOps);
   const neckTrailing = schedule.neckOps[schedule.neckOps.length - 1]?.rowInterval ?? DEFAULT_ROW_INTERVAL;
@@ -348,11 +349,14 @@ export function backShapingScheduleToMapData(
       steps: shoulderSteps,
     });
 
-    if (neck.steps.length > 0) {
+      if (neck.steps.length > 0) {
       const localHighestNeckRow = toLocal(neck.startRow);
       const knitEvenGap = Math.max(0, localEnd - localHighestNeckRow);
       const neckSteps: ShapingMapStep[] = [];
-      if (knitEvenGap > 0) {
+      // Straight-shoulder back short rows knit two rows after the last hold.
+      // Shaped shoulders keep the path that starts on the last hold.
+      const leadWithEvenRows = straightShoulderBackShortRowMapLeadsWithEvenRows(schedule);
+      if (leadWithEvenRows && knitEvenGap > 0) {
         neckSteps.push({ stitches: 0, rows: knitEvenGap, label: "" });
       }
       neckSteps.push(...neck.steps);
@@ -364,7 +368,7 @@ export function backShapingScheduleToMapData(
         rowDirection: "down",
         startX: shoulderWidth,
         startRow: localEnd,
-        steps: neck.steps,
+        steps: leadWithEvenRows ? neckSteps : neck.steps,
       });
     }
   } else if (neck.steps.length > 0) {
@@ -426,5 +430,6 @@ export function buildSleevelessRoundNeckBackShapingMapData(
   return backShapingScheduleToMapData(schedule, {
     ...(options?.title ? { title: options.title } : {}),
     ...(options?.firstArmholeRc !== undefined ? { firstArmholeRc: options.firstArmholeRc } : {}),
+    ...(options?.patternData !== undefined ? { patternData: options.patternData } : {}),
   });
 }

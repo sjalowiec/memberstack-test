@@ -261,6 +261,10 @@ function collectSleevelessBasicsSummaryRows(
     rows.push({ term: "Style", def: styleLabel });
   }
 
+  if (st.centerSeams === true) {
+    rows.push({ term: "Center back seam", def: "On" });
+  }
+
   const neckLabel = necklineBasicsLabel(st);
   if (neckLabel) {
     rows.push({ term: "Neckline", def: neckLabel });

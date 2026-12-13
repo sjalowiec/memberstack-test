@@ -1,0 +1,413 @@
+---
+// Request-time schedule. A build-time date check would stay cached until the next deploy.
+export const prerender = false;
+
+import FavoritesRuntime from "../../components/favorites/FavoritesRuntime.astro";
+import PublicSignupModal from "../../components/PublicSignupModal.astro";
+import GatedVimeoEmbed from "../../components/videos/GatedVimeoEmbed.astro";
+import GaugeInput from "../../components/wizards/GaugeInput.astro";
+import UnitToggle from "../../components/wizards/UnitToggle.astro";
+import KnitAblePageHeader from "../../components/knit-ables/KnitAblePageHeader.astro";
+import KnitAblePreviewBanner from "../../components/knit-ables/KnitAblePreviewBanner.astro";
+import KnitAbleUnavailable from "../../components/knit-ables/KnitAbleUnavailable.astro";
+import SiteNotFound from "../../components/SiteNotFound.astro";
+import Layout from "../../layouts/Layout.astro";
+import { loadMergedVideoCatalog } from "../../lib/videos/videoCatalogStore";
+import {
+  applyKnitAbleCacheHeaders,
+  loadKnitAblePageAccess,
+} from "../../lib/knit-ables/pageAccess";
+import { knitAbleSlugFromPath } from "../../lib/knit-ables/schedule";
+import {
+  MILE_A_MINUTE_HATS_CANONICAL_URL,
+  MILE_A_MINUTE_HATS_DESCRIPTION,
+  MILE_A_MINUTE_HATS_EYEBROW,
+  MILE_A_MINUTE_HATS_HAT_BUILDER_HREF,
+  MILE_A_MINUTE_HATS_HAT_BUILDER_LABEL,
+  MILE_A_MINUTE_HATS_HAT_BUILDER_LEAD,
+  MILE_A_MINUTE_HATS_IMAGES,
+  MILE_A_MINUTE_HATS_INSTRUCTIONS,
+  MILE_A_MINUTE_HATS_INTRO,
+  MILE_A_MINUTE_HATS_PATH,
+  MILE_A_MINUTE_HATS_PATTERN_COPY,
+  MILE_A_MINUTE_HATS_PRIMARY_BUTTON,
+  MILE_A_MINUTE_HATS_TITLE,
+  MILE_A_MINUTE_HATS_VIDEO_CONTENT_ID,
+  MILE_A_MINUTE_HATS_VIDEO_HEADING,
+  MILE_A_MINUTE_HATS_VIDEO_PAGE_URL,
+  mileAMinuteHatsPlaybackVideo,
+} from "../../lib/knit-ables/mileAMinuteHats";
+import {
+  MILE_A_MINUTE_HATS_DEFAULT_SIZE,
+  mileAMinuteHatSizeOptions,
+} from "../../lib/knit-ables/mileAMinuteHatsMath";
+
+const heroImage = MILE_A_MINUTE_HATS_IMAGES.hero;
+const machineImage = MILE_A_MINUTE_HATS_IMAGES.machine;
+const playbackVideo = mileAMinuteHatsPlaybackVideo(await loadMergedVideoCatalog());
+const favoriteContentId = knitAbleSlugFromPath(MILE_A_MINUTE_HATS_PATH) ?? "";
+const sizes = mileAMinuteHatSizeOptions();
+const knitAbleAccess = await loadKnitAblePageAccess({
+  path: MILE_A_MINUTE_HATS_PATH,
+  url: Astro.url,
+  cookies: Astro.cookies,
+});
+applyKnitAbleCacheHeaders(Astro.response.headers);
+if (!knitAbleAccess.visible) {
+  Astro.response.status = knitAbleAccess.httpStatus;
+}
+const knitAblePreview = knitAbleAccess.visible && knitAbleAccess.preview;
+const knitAbleStatus = knitAbleAccess.visible ? knitAbleAccess.status : "unpublished";
+const knitAblePublishDate = knitAbleAccess.visible ? knitAbleAccess.publishDate : null;
+---
+
+{
+  knitAbleAccess.visible ? (
+    <Layout
+      title={`${MILE_A_MINUTE_HATS_TITLE} | Knit it Now`}
+      description={MILE_A_MINUTE_HATS_DESCRIPTION}
+      bodyClass="page--tight-header"
+      hideMembershipCorner={true}
+    >
+      <Fragment slot="head">
+        <link rel="canonical" href={MILE_A_MINUTE_HATS_CANONICAL_URL} />
+        {knitAblePreview ? <meta name="robots" content="noindex" /> : null}
+      </Fragment>
+      {knitAblePreview ? (
+        <KnitAblePreviewBanner status={knitAbleStatus} publishDate={knitAblePublishDate} />
+      ) : null}
+
+      <div class="page-wrap knit-able-page" data-mile-a-minute-hats>
+        <article>
+          <section class="knit-able-hero knit-able-hero--has-photo" aria-labelledby="knit-able-hero-heading">
+            <div class="knit-able-hero__intro">
+              <KnitAblePageHeader
+                title={MILE_A_MINUTE_HATS_TITLE}
+                headingId="knit-able-hero-heading"
+                favoriteContentId={favoriteContentId}
+                eyebrow={MILE_A_MINUTE_HATS_EYEBROW}
+                showLogo={false}
+                badge="Free Pattern"
+              />
+              <p>{MILE_A_MINUTE_HATS_INTRO}</p>
+            </div>
+            <figure class="knit-able-hero__figure">
+              <img
+                src={heroImage.src}
+                alt={heroImage.alt}
+                width={heroImage.width}
+                height={heroImage.height}
+                data-mile-a-minute-photo
+                loading="eager"
+                decoding="async"
+              />
+            </figure>
+          </section>
+
+          <section class="mile-a-minute-pattern" aria-labelledby="mile-a-minute-pattern-heading">
+            <h2 id="mile-a-minute-pattern-heading" class="visually-hidden">Free pattern</h2>
+            <p>{MILE_A_MINUTE_HATS_PATTERN_COPY}</p>
+            <a class="mile-a-minute-primary" href="#mile-a-minute-builder" data-mile-a-minute-build>
+              {MILE_A_MINUTE_HATS_PRIMARY_BUTTON}
+            </a>
+          </section>
+
+          <section
+            id="mile-a-minute-builder"
+            class="mile-a-minute-builder"
+            aria-labelledby="mile-a-minute-builder-heading"
+          >
+            <h2 id="mile-a-minute-builder-heading">{MILE_A_MINUTE_HATS_TITLE}</h2>
+            <div class="mile-a-minute-builder__units">
+              <UnitToggle id="mile-a-minute-hats" />
+            </div>
+            <GaugeInput
+              id="mile-a-minute-hats"
+              showTitle={false}
+              showGaugeSubLabel={false}
+              showToggle={false}
+              toggleId="mile-a-minute-hats"
+              formFields={true}
+            />
+            <div class="mile-a-minute-field">
+              <label for="mile-a-minute-hats-size">Hat size</label>
+              <select id="mile-a-minute-hats-size" data-testid="mile-a-minute-hats-size">
+                {sizes.map((size) => (
+                  <option value={size.size} selected={size.size === MILE_A_MINUTE_HATS_DEFAULT_SIZE}>
+                    {size.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div class="mile-a-minute-results" data-mile-a-minute-results aria-live="polite" />
+            <div class="mile-a-minute-actions no-print">
+              <button type="button" data-mile-a-minute-save hidden>
+                Save to My Patterns
+              </button>
+            </div>
+            <p class="mile-a-minute-save-status" data-mile-a-minute-save-status hidden />
+          </section>
+
+          <section class="mile-a-minute-instructions" aria-labelledby="mile-a-minute-instructions-heading">
+            <div class="mile-a-minute-instructions__copy">
+              <h2 id="mile-a-minute-instructions-heading">Knitting instructions</h2>
+              <ol>
+                {MILE_A_MINUTE_HATS_INSTRUCTIONS.map((step) => (
+                  <li>{step}</li>
+                ))}
+              </ol>
+            </div>
+            <figure class="mile-a-minute-instructions__figure">
+              <img
+                src={machineImage.src}
+                alt={machineImage.alt}
+                width={machineImage.width}
+                height={machineImage.height}
+                data-mile-a-minute-machine-photo
+                loading="lazy"
+                decoding="async"
+              />
+            </figure>
+          </section>
+
+          <section class="mile-a-minute-video" aria-labelledby="mile-a-minute-video-heading">
+            <h2 id="mile-a-minute-video-heading">{MILE_A_MINUTE_HATS_VIDEO_HEADING}</h2>
+            {playbackVideo.vimeoId ? (
+              <GatedVimeoEmbed
+                videoId={playbackVideo.vimeoId}
+                contentId={String(MILE_A_MINUTE_HATS_VIDEO_CONTENT_ID)}
+                title={playbackVideo.title}
+                access_level={playbackVideo.accessLevel}
+                thumbUrl={playbackVideo.posterUrl}
+              />
+            ) : (
+              <p>
+                <a href={MILE_A_MINUTE_HATS_VIDEO_PAGE_URL}>{playbackVideo.title}</a>
+              </p>
+            )}
+          </section>
+
+          <p class="mile-a-minute-next">
+            {MILE_A_MINUTE_HATS_HAT_BUILDER_LEAD}{" "}
+            <a href={MILE_A_MINUTE_HATS_HAT_BUILDER_HREF}>{MILE_A_MINUTE_HATS_HAT_BUILDER_LABEL}</a>.
+          </p>
+        </article>
+        {favoriteContentId ? <FavoritesRuntime contentType="knit-able" /> : null}
+        <PublicSignupModal />
+      </div>
+    </Layout>
+  ) : knitAbleAccess.httpStatus === 404 ? (
+    <SiteNotFound />
+  ) : (
+    <KnitAbleUnavailable />
+  )
+}
+
+<script>
+  import { initMileAMinuteHatsPage } from "../../scripts/mile-a-minute-hats-page";
+
+  initMileAMinuteHatsPage();
+</script>
+
+<style>
+  .knit-able-page.page-wrap {
+    padding-top: 12px;
+    padding-bottom: 2.5rem;
+    color: #333;
+    font-size: 1.05rem;
+    line-height: 1.65;
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
+  .knit-able-page p {
+    margin: 0 0 0.9rem;
+  }
+
+  .knit-able-page h2 {
+    margin: 0 0 0.7rem;
+  }
+
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .knit-able-hero {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1rem;
+    min-width: 0;
+  }
+
+  .knit-able-hero__intro {
+    min-width: 0;
+  }
+
+  .knit-able-hero__figure {
+    margin: 0;
+    width: min(20rem, 68%);
+    min-width: 0;
+  }
+
+  @media (min-width: 768px) {
+    .knit-able-hero--has-photo {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+      column-gap: 1.75rem;
+      align-items: start;
+    }
+
+    .knit-able-hero--has-photo .knit-able-hero__figure {
+      width: 100%;
+    }
+  }
+
+  .knit-able-hero__figure img {
+    display: block;
+    width: 100%;
+    height: auto;
+    object-fit: contain;
+    object-position: center;
+    border-radius: 12px;
+    background: #f7f8f5;
+  }
+
+  .mile-a-minute-pattern,
+  .mile-a-minute-instructions,
+  .mile-a-minute-video,
+  .mile-a-minute-next {
+    margin-top: 1.5rem;
+    max-width: 44rem;
+  }
+
+  .mile-a-minute-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0.55rem 1rem;
+    color: #fff;
+    background: #52682d;
+    border-radius: 8px;
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .mile-a-minute-builder {
+    margin-top: 1.5rem;
+    max-width: 44rem;
+    padding: 1.15rem 1.2rem 1.2rem;
+    border: 1px solid rgba(82, 104, 45, 0.18);
+    border-radius: 16px;
+    background: #f3f6ee;
+  }
+
+  .mile-a-minute-builder__units {
+    margin: 0 0 0.85rem;
+  }
+
+  .mile-a-minute-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    margin: 0.9rem 0;
+  }
+
+  .mile-a-minute-field label {
+    font-weight: 650;
+  }
+
+  .mile-a-minute-field select {
+    width: 100%;
+    min-height: 44px;
+    padding: 0.45rem 0.65rem;
+    border: 1px solid #9aa38f;
+    border-radius: 8px;
+    background: #fff;
+    color: #1f2933;
+    font: inherit;
+  }
+
+  .mile-a-minute-results p:last-child {
+    margin-bottom: 0;
+  }
+
+  .mile-a-minute-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 0.85rem 0 0.4rem;
+  }
+
+  .mile-a-minute-actions button[hidden] {
+    display: none;
+  }
+
+  .mile-a-minute-actions button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0.45rem 0.9rem;
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #fff;
+    background: #52682d;
+    border: 1px solid #52682d;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+
+  .mile-a-minute-instructions ol {
+    margin: 0;
+    padding-left: 1.3rem;
+  }
+
+  .mile-a-minute-instructions li {
+    margin: 0 0 0.55rem;
+  }
+
+  .mile-a-minute-instructions__figure {
+    margin: 0.4rem 0 0;
+    width: min(16rem, 72%);
+  }
+
+  @media (min-width: 768px) {
+    .mile-a-minute-instructions {
+      display: grid;
+      grid-template-columns: minmax(0, 1.5fr) minmax(9rem, 16rem);
+      column-gap: 1.5rem;
+      align-items: start;
+      max-width: 58rem;
+    }
+
+    .mile-a-minute-instructions__figure {
+      width: 100%;
+      margin-top: 0;
+    }
+  }
+
+  .mile-a-minute-instructions__figure img {
+    display: block;
+    width: 100%;
+    height: auto;
+    object-fit: contain;
+    border-radius: 12px;
+    background: #f7f8f5;
+  }
+
+  .mile-a-minute-next a {
+    color: var(--kbm-green, #52682d);
+    font-weight: 700;
+  }
+</style>

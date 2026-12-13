@@ -8,7 +8,8 @@ import {
   getImagesForPattern,
   getFilesForPattern,
   getTechniqueById,
-  getCategoriesForPattern
+  getCategoriesForPattern,
+  stitchDownloadsArePublic
 } from "../../lib/stitch-data";
 
 const { id } = Astro.params;
@@ -109,6 +110,9 @@ for (const img of activeImages) pushSlide(img.filename);
 const activeFiles = (files as StitchFile[])
   .filter((f) => f.filename && f.active !== false)
   .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+
+/** Public patterns skip the member download gate. Every other pattern stays member-only. */
+const downloadsArePublic = stitchDownloadsArePublic(pattern);
 
 const STITCH_FILE_ICON_FALLBACK = "/stitch-patterns/swatches/pdf_icon.jpg";
 
@@ -264,7 +268,10 @@ function getStitchFileCleanName(file: StitchFile): string {
           </dl>
         </section>
 
-        <div class="stitch-fe__vault">
+        <div
+          class="stitch-fe__vault"
+          data-stitch-downloads={downloadsArePublic ? "public" : "member"}
+        >
           <h2>Pattern files & templates</h2>
          
 
@@ -272,7 +279,7 @@ function getStitchFileCleanName(file: StitchFile): string {
             <p class="stitch-fe__vault-empty">No files are listed for this pattern yet.</p>
           ) : (
             <>
-              <div class="stitch-fe__vault-locked" data-gated="locked">
+              <div class="stitch-fe__vault-locked" data-gated="locked" hidden={downloadsArePublic}>
                 <div class="stitch-fe__gate">
                   <h3 class="stitch-fe__gate-title">Member Downloads</h3>
                   <p class="stitch-fe__gate-body">
@@ -297,7 +304,7 @@ function getStitchFileCleanName(file: StitchFile): string {
                 </div>
               </div>
 
-              <div class="stitch-fe__vault-open" data-gated="content" hidden>
+              <div class="stitch-fe__vault-open" data-gated="content" hidden={!downloadsArePublic}>
                 <ul class="stitch-fe__vault-files">
                   {activeFiles.map((file) => {
                     if (!file.filename) return null;
@@ -506,8 +513,9 @@ function getStitchFileCleanName(file: StitchFile): string {
   </script>
 
   <script>
-    // Downloads/stitch files use the SAME global member gate as every other
-    // section (videos, tools, skill builders). No section-specific plan list.
+    // Member stitch downloads use the same global member gate as every other
+    // section (videos, tools, skill builders). A pattern marked
+    // downloadAccess "public" skips that gate. No section-specific plan list.
     import {
       getViewerAccessState,
       hasMemberAccess,
@@ -539,13 +547,19 @@ function getStitchFileCleanName(file: StitchFile): string {
       return { isLoggedIn: Boolean(member), isMember, member };
     }
 
+    function stitchDownloadsArePublic() {
+      const vault = document.querySelector(".stitch-fe__vault");
+      return vault instanceof HTMLElement && vault.getAttribute("data-stitch-downloads") === "public";
+    }
+
     function setFileAccess(hasFullAccess: boolean) {
+      const open = stitchDownloadsArePublic() || hasFullAccess;
       document.querySelectorAll('.stitch-fe__vault-open[data-gated="content"]').forEach((el) => {
-        if (hasFullAccess) el.removeAttribute("hidden");
+        if (open) el.removeAttribute("hidden");
         else el.setAttribute("hidden", "");
       });
       document.querySelectorAll('.stitch-fe__vault-locked[data-gated="locked"]').forEach((el) => {
-        if (hasFullAccess) el.setAttribute("hidden", "");
+        if (open) el.setAttribute("hidden", "");
         else el.removeAttribute("hidden");
       });
     }

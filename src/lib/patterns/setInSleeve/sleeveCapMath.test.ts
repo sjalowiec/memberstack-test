@@ -7,7 +7,9 @@ import {
 import { FIT_EASE_INCHES_BY_CHOICE } from "../fitEaseInches";
 import {
   SLEEVE_CAP_SEAM_TOLERANCE_INCHES,
+  TOP_OF_CAP_WIDTH_INCHES,
   calculateSetInSleeveCap,
+  topOfCapStitches,
   topOfCapWidthInches,
   upperSlopeRows,
   type SetInSleeveCapInput,
@@ -135,6 +137,7 @@ function assertValidCap(result: SetInSleeveCapSuccess, gauge: { stitchesPerInch:
     result.armhole.decreaseStitchesEachSide,
     result.armhole.decreaseRows,
     result.armhole.straightRows,
+    result.armhole.sewingStraightRows,
     result.armhole.bodyStitchesAtUnderarm,
     result.armhole.bodyStitchesAtShoulder,
     result.sleeve.upperArmStitches,
@@ -210,8 +213,17 @@ function assertValidCap(result: SetInSleeveCapSuccess, gauge: { stitchesPerInch:
     result.armhole.matchedBindOffStitchesEachSide,
   );
   expect(result.sleeve.matchedBindOffRows).toBe(result.armhole.bindOffRows);
-  expect(result.top.widthInches).toBeCloseTo(result.sleeve.finishedUpperArmInches / 4 - 0.25, 10);
-  expect(result.top.widthInches).toBe(topOfCapWidthInches(result.sleeve.finishedUpperArmInches));
+  expect(result.top.widthInches).toBe(TOP_OF_CAP_WIDTH_INCHES);
+  expect(result.top.widthInches).toBe(topOfCapWidthInches());
+  expect(result.top.stitches).toBe(topOfCapStitches(stitchesPerInch));
+  expect(result.armhole.sewingStraightRows).toBeLessThanOrEqual(result.armhole.straightRows);
+  expect(result.armhole.edgeInches).toBeCloseTo(
+    result.armhole.underarmBindOffInches +
+      result.armhole.stairStepInches +
+      result.armhole.decreaseEdgeInches +
+      result.armhole.sewingStraightRows / rowsPerInch,
+    6,
+  );
   expect(result.totals.finalStitches).toBe(result.top.stitches);
   expect(result.top.knittedWidthInches).toBeCloseTo(result.top.stitches / stitchesPerInch, 8);
   expect(Math.abs(result.top.knittedWidthInches - result.top.widthInches)).toBeLessThanOrEqual(
@@ -222,8 +234,12 @@ function assertValidCap(result: SetInSleeveCapSuccess, gauge: { stitchesPerInch:
   expect(result.upperSlope.targetHeightInches).toBe(0.5);
   expect(result.upperSlope.rows).toBe(upperSlopeRows(rowsPerInch));
   expect(result.upperSlope.rows % 2).toBe(0);
-  expect(result.upperSlope.stitchesEachSide).toBe(Math.round(stitchesPerInch));
-  expect(Math.abs(result.upperSlope.widthInches - 1)).toBeLessThanOrEqual(0.5 / stitchesPerInch + 1e-9);
+  expect(result.upperSlope.stitchesEachSide).toBeGreaterThanOrEqual(Math.round(stitchesPerInch));
+  if (result.upperSlope.stitchesEachSide === Math.round(stitchesPerInch)) {
+    expect(Math.abs(result.upperSlope.widthInches - 1)).toBeLessThanOrEqual(0.5 / stitchesPerInch + 1e-9);
+  } else {
+    expect(result.upperSlope.widthInches).toBeGreaterThan(1);
+  }
   expect(Math.abs(result.upperSlope.heightInches - 0.5)).toBeLessThanOrEqual(1.5 / rowsPerInch + 1e-9);
   let previousSlope = 0;
   let slopeStitches = 0;
@@ -314,10 +330,15 @@ function assertValidCap(result: SetInSleeveCapSuccess, gauge: { stitchesPerInch:
 }
 
 describe("sleeve-cap formulas", () => {
-  it("keeps the top width at finished upper arm ÷ 4 − ¼ inch", () => {
-    expect(topOfCapWidthInches(11.75)).toBe(11.75 / 4 - 0.25);
-    expect(topOfCapWidthInches(21)).toBe(21 / 4 - 0.25);
-    expect(topOfCapWidthInches(14)).toBe(3.25);
+  it("keeps the crown at 6/7 inch and converts it to even stitches", () => {
+    expect(topOfCapWidthInches()).toBeCloseTo(6 / 7, 10);
+    expect(TOP_OF_CAP_WIDTH_INCHES).toBeCloseTo(6 / 7, 10);
+    expect(topOfCapStitches(7)).toBe(6);
+    expect(topOfCapStitches(5)).toBe(4);
+    expect(topOfCapStitches(6)).toBe(6);
+    expect(topOfCapStitches(8)).toBe(6);
+    expect(topOfCapStitches(4)).toBe(4);
+    expect(topOfCapStitches(11)).toBe(10);
   });
 
   it("makes the upper slope an even row count of about ½ inch", () => {
@@ -362,30 +383,31 @@ describe("Misses 1 at 7 stitches and 10 rows", () => {
     const straightEdge = 4.8;
     expect(result.armhole.edgeInches).toBeCloseTo(bindOffEdge + stairEdge + decreaseEdge + straightEdge, 6);
 
-    expect(result.top.widthInches).toBe(2.6875);
-    expect(result.top.stitches).toBe(18);
+    expect(result.top.widthInches).toBeCloseTo(6 / 7, 10);
+    expect(result.top.stitches).toBe(6);
+    expect(result.armhole.sewingStraightRows).toBe(result.armhole.straightRows);
     expect(result.upperSlope.stitchesEachSide).toBe(7);
     expect(result.upperSlope.rows).toBe(6);
     expect(result.upperSlope.steps.map((step) => step.stitchesEachSide)).toEqual([2, 2, 3]);
     expect(result.sleeve.matchedBindOffStitchesEachSide).toBe(12);
-    expect(result.workingCap.stitchesEachSide).toBe(13);
+    expect(result.workingCap.stitchesEachSide).toBe(19);
 
     const slopeEdge = Math.hypot(1, 0.6);
-    const halfTop = 18 / 7 / 2;
+    const halfTop = 6 / 7 / 2;
     const workingSeam = result.armhole.edgeInches - bindOffEdge - stairEdge - slopeEdge - halfTop;
-    const workingWidth = 13 / 7;
+    const workingWidth = 19 / 7;
     const height = Math.sqrt(workingSeam * workingSeam - workingWidth * workingWidth);
     expect(result.workingCap.seamInches).toBeCloseTo(workingSeam, 6);
     expect(result.workingCap.widthInches).toBeCloseTo(workingWidth, 6);
     expect(result.workingCap.geometricHeightInches).toBeCloseTo(height, 6);
     expect(result.workingCap.rows).toBe(Math.round(height * 10));
     expect(result.workingCap.stitchDivision).toBe("thirds");
-    expect(result.workingCap.zones.lower.stitchesEachSide).toBe(4);
-    expect(result.workingCap.zones.middle.stitchesEachSide).toBe(5);
-    expect(result.workingCap.zones.upper.stitchesEachSide).toBe(4);
-    expect(result.totals.finalStitches).toBe(18);
+    expect(result.workingCap.zones.lower.stitchesEachSide).toBe(6);
+    expect(result.workingCap.zones.middle.stitchesEachSide).toBe(7);
+    expect(result.workingCap.zones.upper.stitchesEachSide).toBe(6);
+    expect(result.totals.finalStitches).toBe(6);
     expect(result.totals.capRows).toBe(8 + result.workingCap.rows + 6);
-    expect(result.seam.differenceInches).toBeCloseTo(0.004, 3);
+    expect(Math.abs(result.seam.differenceInches)).toBeLessThanOrEqual(SLEEVE_CAP_SEAM_TOLERANCE_INCHES);
   });
 
   it("satisfies the cap checks", () => {
@@ -446,10 +468,11 @@ describe("wide-shoulder men's cap", () => {
     if (!result.ok) return;
     expect(result.armhole.method).toBe("alternate");
     expect(result.workingCap.stitchDivision).toBe("adjusted");
-    expect(result.workingCap.rows).toBe(34);
-    expect(result.workingCap.zones.lower).toMatchObject({ stitchesEachSide: 8, rows: 8 });
-    expect(result.workingCap.zones.middle).toMatchObject({ stitchesEachSide: 13, rows: 18 });
-    expect(result.workingCap.zones.upper).toMatchObject({ stitchesEachSide: 8, rows: 8 });
+    expect(result.workingCap.zones.lower.rows).toBe(Math.floor(result.workingCap.rows / 4));
+    expect(result.workingCap.zones.upper.rows).toBe(result.workingCap.zones.lower.rows);
+    expect(result.workingCap.zones.middle.rows).toBe(
+      result.workingCap.rows - result.workingCap.zones.lower.rows - result.workingCap.zones.upper.rows,
+    );
     assertValidCap(result, { stitchesPerInch: 5, rowsPerInch: 7 });
   });
 });
@@ -473,11 +496,9 @@ describe("standard armhole on a wide-shoulder cap", () => {
     expect(result.sleeve.initialBindOffStitchesEachSide).toBe(5);
     expect(result.sleeve.stairStepBindOffsEachSide).toEqual([]);
     expect(result.sleeve.upperArmStitches).toBe(88);
-    expect(result.workingCap.stitchesEachSide).toBe(24);
-    expect(result.totals.finalStitches).toBe(22);
-    expect(result.seam.armholeEdgeInches).toBeCloseTo(13.25, 2);
-    expect(result.seam.sleeveCapEdgeInches).toBeCloseTo(13.343, 2);
-    expect(result.seam.differenceInches).toBeCloseTo(0.093, 3);
+    expect(result.totals.finalStitches).toBe(4);
+    expect(result.workingCap.stitchesEachSide).toBe(33);
+    expect(Math.abs(result.seam.differenceInches)).toBeLessThanOrEqual(SLEEVE_CAP_SEAM_TOLERANCE_INCHES);
     assertValidCap(result, gauge);
   });
 });

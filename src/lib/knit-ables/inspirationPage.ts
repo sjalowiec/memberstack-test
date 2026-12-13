@@ -148,7 +148,13 @@ export type KnitAbleInspirationPageContent = {
    * Shown after the photo and before the builder.
    */
   perspective?: KnitAbleInspirationPerspective;
+  /**
+   * Affiliate note. Omit it and the layout skips the note.
+   * Set `affiliateDisclosureBeforeLinks` to place this note above the pattern and yarn links.
+   * Leave it unset and the note stays at the end of the page.
+   */
   affiliateDisclosure?: string;
+  affiliateDisclosureBeforeLinks?: boolean;
 };
 
 const HEX_COLOR = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;

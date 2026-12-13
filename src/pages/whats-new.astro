@@ -5,10 +5,7 @@ import {
   whatsNewCategoryCardStyle,
   whatsNewThemeStyle,
 } from "../lib/whatsNew/palette";
-import {
-  billboardHasButton,
-  billboardHasVideo,
-} from "../lib/whatsNew/billboard";
+import WhatsNewPageBillboard from "../components/whatsNew/WhatsNewPageBillboard.astro";
 import {
   boardColumnMeta,
   formatQuietPublishDate,
@@ -55,9 +52,6 @@ if (!loadError) {
   }
 }
 
-const billboardVideo = billboard && billboardHasVideo(billboard);
-const billboardButton = billboard && billboardHasButton(billboard);
-
 const pageTitle = "What's New at Knit It Now";
 const description =
   "See what's just been added, bugs and improvements, and what's in the pipeline at Knit It Now.";
@@ -84,38 +78,14 @@ const description =
 
     {
       !loadError && billboard ? (
-        <section
-          class={`whats-new__billboard${billboardVideo ? " whats-new__billboard--with-video" : " whats-new__billboard--text"}`}
-          aria-labelledby="whats-new-billboard-heading"
-        >
-          <div class="whats-new__billboard-copy">
-            <h2 id="whats-new-billboard-heading">{billboard.headline}</h2>
-            <div class="whats-new__billboard-message" set:html={billboard.message} />
-            {
-              billboardButton ? (
-                <a class="kbm-btn kbm-btn-primary whats-new__billboard-cta" href={billboard.buttonDestinationUrl!}>
-                  {billboard.buttonText}
-                </a>
-              ) : null
-            }
-          </div>
-          {
-            billboardVideo ? (
-              <div class="whats-new__billboard-media vimeo-embed-wrapper">
-                <div class="vimeo-embed-container" style="padding-bottom: 56.25%">
-                  <iframe
-                    src={`${billboard.safeVimeoEmbedUrl}${billboard.safeVimeoEmbedUrl?.includes("?") ? "&" : "?"}title=0&byline=0&portrait=0`}
-                    title={billboard.headline}
-                    frameborder="0"
-                    allow="fullscreen; picture-in-picture; clipboard-write"
-                    allowfullscreen
-                    loading="lazy"
-                  />
-                </div>
-              </div>
-            ) : null
-          }
-        </section>
+        <WhatsNewPageBillboard
+          headline={billboard.headline}
+          messageHtml={billboard.message}
+          buttonText={billboard.buttonText}
+          buttonDestinationUrl={billboard.buttonDestinationUrl}
+          safeVimeoEmbedUrl={billboard.safeVimeoEmbedUrl}
+          headingId="whats-new-billboard-heading"
+        />
       ) : null
     }
 
@@ -325,104 +295,6 @@ const description =
     background: #f8ecea;
     color: #7a3428;
     border: 1px solid #e4b7ae;
-  }
-
-  .whats-new__billboard {
-    margin: 0 0 2rem;
-    padding: 1.35rem 1.4rem 1.5rem;
-    border-radius: 18px;
-    background: linear-gradient(
-      135deg,
-      var(--wn-video-bg-start) 0%,
-      var(--wn-video-bg-mid) 52%,
-      var(--wn-video-bg-end) 100%
-    );
-    border: 1px solid var(--wn-video-border);
-    border-left: 6px solid var(--wn-col-just-added);
-  }
-
-  /* Text-only: single column, full billboard width ? never reserve a media slot. */
-  .whats-new__billboard--text {
-    display: block;
-  }
-
-  .whats-new__billboard--text .whats-new__billboard-copy {
-    width: 100%;
-    max-width: none;
-  }
-
-  /* Video: stack by default; two columns on wider screens. */
-  .whats-new__billboard--with-video {
-    display: grid;
-    gap: 1.25rem;
-    grid-template-columns: minmax(0, 1fr);
-    align-items: center;
-  }
-
-  .whats-new__billboard-copy h2 {
-    color: #2b4859;
-    margin: 0 0 0.55rem;
-    font-size: 1.45rem;
-    line-height: 1.25;
-  }
-
-  .whats-new__billboard-message {
-    margin: 0;
-    color: #2c3a57;
-    font-size: 1.05rem;
-    line-height: 1.55;
-  }
-
-  .whats-new__billboard-message p {
-    margin: 0 0 0.65rem;
-  }
-
-  .whats-new__billboard-message p:last-child {
-    margin-bottom: 0;
-  }
-
-  .whats-new__billboard-message ul,
-  .whats-new__billboard-message ol {
-    margin: 0.35rem 0 0.65rem;
-    padding-left: 1.35rem;
-  }
-
-  .whats-new__billboard-message a {
-    color: #1f5f7a;
-    text-decoration: underline;
-    text-underline-offset: 2px;
-  }
-
-  .whats-new__billboard-message :global(img) {
-    display: block;
-    max-width: 100%;
-    height: auto;
-    margin: 0 0 0.75rem;
-    object-fit: contain;
-  }
-
-  .whats-new__billboard-message :global(img[width]) {
-    width: attr(width px);
-  }
-
-  .whats-new__billboard-message :global(img:not([width])) {
-    width: auto;
-    max-height: 16rem;
-  }
-
-  .whats-new__billboard-message :global(img.center) {
-    margin-left: auto;
-    margin-right: auto;
-  }
-
-  .whats-new__billboard-cta {
-    display: inline-flex;
-    margin-top: 1rem;
-    text-decoration: none;
-  }
-
-  .whats-new__billboard-media {
-    margin: 0;
   }
 
   .whats-new__board {
@@ -848,10 +720,6 @@ const description =
     .whats-new__board {
       grid-template-columns: repeat(3, minmax(0, 1fr));
       align-items: start;
-    }
-
-    .whats-new__billboard--with-video {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
     }
 
     .whats-new__cards--stack {

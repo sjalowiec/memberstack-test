@@ -76,9 +76,26 @@ function isTriangleScarfPatternBlob(pattern) {
   return o.patternType === "triangle-scarf" || o.patternSystem === "triangle-scarf";
 }
 
+function isMittenPatternBlob(pattern) {
+  const o = asRecord(pattern);
+  return o.patternType === "mittens" || o.patternSystem === "mittens";
+}
+
+/** @param {unknown} pattern */
+export function isQuickHandWarmersPattern(pattern) {
+  const o = asRecord(pattern);
+  return o.patternType === "quick-hand-warmers" || o.patternSystem === "quick-hand-warmers";
+}
+
+/** @param {unknown} pattern */
+export function isMileAMinuteHatsPattern(pattern) {
+  const o = asRecord(pattern);
+  return o.patternType === "mile-a-minute-hats" || o.patternSystem === "mile-a-minute-hats";
+}
+
 /**
  * @param {{ pattern?: unknown, customOverrides?: unknown }} project
- * @returns {"sleeveless" | "drop-shoulder" | "set-in-sleeve" | "sideways-cardigan" | "hat" | "socks" | "christmas-stocking" | "triangle-scarf"}
+ * @returns {"sleeveless" | "drop-shoulder" | "set-in-sleeve" | "sideways-cardigan" | "hat" | "socks" | "christmas-stocking" | "triangle-scarf" | "mittens" | "quick-hand-warmers" | "mile-a-minute-hats"}
  */
 export function resolvePatternSystemFromProject(project) {
   const pattern = asRecord(project?.pattern);
@@ -87,6 +104,15 @@ export function resolvePatternSystemFromProject(project) {
   }
   if (isTriangleScarfPatternBlob(pattern)) {
     return "triangle-scarf";
+  }
+  if (isMittenPatternBlob(pattern)) {
+    return "mittens";
+  }
+  if (isQuickHandWarmersPattern(pattern)) {
+    return "quick-hand-warmers";
+  }
+  if (isMileAMinuteHatsPattern(pattern)) {
+    return "mile-a-minute-hats";
   }
   if (isChristmasStockingPatternBlob(pattern)) {
     return "christmas-stocking";
@@ -120,6 +146,9 @@ export const PATTERN_SYSTEM_DISPLAY_NAMES = {
   socks: "Socks",
   "christmas-stocking": "Christmas Stocking",
   "triangle-scarf": "Weekend Triangle Scarf",
+  mittens: "Mittens",
+  "quick-hand-warmers": "Quick Hand Warmers",
+  "mile-a-minute-hats": "Mile-a-Minute Hats",
 };
 
 /** @param {string} systemId */

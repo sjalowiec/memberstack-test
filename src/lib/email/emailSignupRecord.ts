@@ -15,6 +15,7 @@ export type EmailListSignupOutcome =
   | "created_and_subscribed"
   | "subscribed_existing"
   | "already_subscribed"
+  | "matched_existing"
   | "skipped_unsubscribed"
   | "skipped_bounced"
   | "skipped_unconfirmed"
@@ -57,6 +58,7 @@ const ADDED_OUTCOMES: ReadonlySet<EmailListSignupOutcome> = new Set([
 ]);
 
 const NOT_ADDED_OUTCOMES: ReadonlySet<EmailListSignupOutcome> = new Set([
+  "matched_existing",
   "skipped_unsubscribed",
   "skipped_bounced",
   "skipped_unconfirmed",

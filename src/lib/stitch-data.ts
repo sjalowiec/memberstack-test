@@ -87,6 +87,31 @@ export function getStitchCatalogItems(): StitchCatalogItem[] {
   });
 }
 
+/** Who can download a stitch pattern's files. Omitted means member downloads. */
+export type StitchDownloadAccess = "public" | "member";
+
+/**
+ * Per-pattern download rule.
+ * `public` and `free` open the files for everyone. Anything else, including a
+ * missing field, keeps the member download gate.
+ */
+export function stitchDownloadAccess(
+  pattern: { downloadAccess?: unknown } | null | undefined
+): StitchDownloadAccess {
+  const raw =
+    typeof pattern?.downloadAccess === "string"
+      ? pattern.downloadAccess.trim().toLowerCase()
+      : "";
+  if (raw === "public" || raw === "free") return "public";
+  return "member";
+}
+
+export function stitchDownloadsArePublic(
+  pattern: { downloadAccess?: unknown } | null | undefined
+): boolean {
+  return stitchDownloadAccess(pattern) === "public";
+}
+
 export function getPatternById(id: number) {
   return patterns.find((p: any) => p.id === id);
 }

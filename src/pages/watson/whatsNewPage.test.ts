@@ -6,6 +6,10 @@ import { describe, expect, it } from "vitest";
 describe("Watson What's New page", () => {
   const page = fs.readFileSync(path.resolve("src/pages/watson/whats-new.astro"), "utf8");
   const publicPage = fs.readFileSync(path.resolve("src/pages/whats-new.astro"), "utf8");
+  const billboardFace = fs.readFileSync(
+    path.resolve("src/components/whatsNew/WhatsNewPageBillboard.astro"),
+    "utf8",
+  );
   const shell = fs.readFileSync(
     path.resolve("src/components/watson/WatsonPageShell.astro"),
     "utf8",
@@ -19,7 +23,10 @@ describe("Watson What's New page", () => {
     expect(page).toContain("data-wn-open-create");
     expect(page).toContain("WHATS_NEW_BOARD_COLUMNS");
     expect(page).toContain("boardColumnMeta");
-    expect(page).toContain("What's New Billboard");
+    expect(page).toContain("heading=\"What’s New\"");
+    expect(page).toContain('href="/watson/billboards"');
+    expect(page).not.toContain("data-wn-popup-form");
+    expect(page).not.toContain("data-wn-video-form");
     expect(page).toContain("Archived items");
     expect(page).toContain("data-wn-move");
     expect(page).toContain("initWatsonWhatsNew");
@@ -43,40 +50,10 @@ describe("Watson What's New page", () => {
     expect(page).toContain('value="published"');
     expect(page).toContain("data-wn-status-select");
     expect(page).toContain("data-wn-edit");
-    expect(page).toContain("Pop-up Announcement");
-    expect(page).toContain("No announcement selected.");
-    expect(page).toContain("POPUP_ANNOUNCEMENT_AUDIENCE_LABELS");
-    expect(page).toContain('name="audience"');
-    expect(page).toContain('name="expiresAtLocal"');
-    expect(page).toContain("Expiration (America/Los_Angeles)");
-    const popupForm = page.slice(
-      page.indexOf("data-wn-popup-form"),
-      page.indexOf("data-wn-billboard-panel"),
-    );
-    expect(popupForm).toContain("Button text (optional)");
-    expect(popupForm).toContain('name="buttonText"');
-    expect(popupForm.indexOf('name="buttonText"')).toBeLessThan(
-      popupForm.indexOf('name="buttonDestinationUrl"'),
-    );
-    expect(popupForm).toContain("Button destination URL (optional)");
-    expect(popupForm).toContain('name="buttonDestinationUrl"');
-    expect(popupForm).toContain("Leave the button text blank");
-    expect(popupForm).toContain("Leave the button destination blank");
-    expect(page).toContain("data-wn-popup-edit");
-    expect(page).toContain("data-wn-popup-preview");
-    expect(page).toContain("data-wn-popup-enable");
-    expect(page).toContain("Make this the live billboard");
-    expect(page).toContain("Use as billboard");
-    expect(page).toContain("data-wn-use-billboard");
-    expect(page).toContain("No live billboard right now.");
-    expect(page).toContain("data-wn-popup-publish-note");
-    expect(page).toContain("data-wn-popup-disable");
-    expect(page).toContain("data-wn-popup-search");
-    expect(page).toContain("What's New Billboard");
-    const popupIdx = page.indexOf("data-wn-popup-panel");
-    const boardIdx = page.indexOf("wn-board-heading");
-    expect(popupIdx).toBeGreaterThan(-1);
-    expect(boardIdx).toBeGreaterThan(popupIdx);
+    expect(page).not.toContain("Pop-up Announcement");
+    expect(page).not.toContain("Make this the live billboard");
+    expect(page).not.toContain("Use as billboard");
+    expect(page).not.toContain("data-wn-use-billboard");
     expect(page).not.toContain("Show as popup announcement");
     expect(page).not.toContain("Turn popup off");
     expect(publicPage).toContain("getPublicWhatsNewBoard");
@@ -279,38 +256,32 @@ describe("Watson What's New page", () => {
   });
 
   it("supports flexible public billboard layouts without empty placeholders", () => {
-    expect(publicPage).toContain("whats-new__billboard");
-    expect(publicPage).toContain("whats-new__billboard--with-video");
-    expect(publicPage).toContain("whats-new__billboard--text");
-    expect(publicPage).toContain("billboardHasVideo");
-    expect(publicPage).toContain("billboardHasButton");
+    expect(publicPage).toContain("WhatsNewPageBillboard");
     expect(publicPage).toContain("getPublicBillboardSettings");
+    expect(billboardFace).toContain("whats-new__billboard");
+    expect(billboardFace).toContain("whats-new__billboard--with-video");
+    expect(billboardFace).toContain("whats-new__billboard--text");
+    expect(billboardFace).toContain("safeVimeoEmbedUrl");
+    expect(billboardFace).toContain("buttonDestinationUrl");
     expect(publicPage).toMatch(/@media \(max-width: 899px\)|grid-template-columns: 1fr/);
   });
 
   it("keeps text-only billboards single-column and full width without a media slot", () => {
-    // Media markup is gated on video presence only.
-    expect(publicPage).toMatch(/billboardVideo\s*\?\s*\(/);
-    expect(publicPage).toContain("whats-new__billboard-media");
-
-    // Text-only uses block layout (no reserved second column).
-    expect(publicPage).toMatch(
+    expect(billboardFace).toContain("whats-new__billboard-media");
+    expect(billboardFace).toContain("hidden={!hasVideo}");
+    expect(billboardFace).toMatch(
       /\.whats-new__billboard--text\s*\{[^}]*display:\s*block/,
     );
-    expect(publicPage).toMatch(
-      /\.whats-new__billboard--text\s+\.whats-new__billboard-copy\s*\{[^}]*max-width:\s*none/,
+    expect(billboardFace).toMatch(
+      /\.whats-new__billboard--text \.whats-new__billboard-copy\s*\{[^}]*max-width:\s*none/,
     );
-
-    // Message width is not artificially capped for the video layout.
-    expect(publicPage).not.toMatch(
+    expect(billboardFace).not.toMatch(
       /\.whats-new__billboard-message\s*\{[^}]*max-width:\s*40rem/,
     );
-
-    // Two-column grid is only for the video layout at desktop widths.
-    expect(publicPage).toMatch(
+    expect(billboardFace).toMatch(
       /\.whats-new__billboard--with-video\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)\s+minmax\(0,\s*1\.15fr\)/,
     );
-    expect(publicPage).not.toMatch(
+    expect(billboardFace).not.toMatch(
       /\.whats-new__billboard--text\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)\s+minmax/,
     );
   });
@@ -410,56 +381,10 @@ describe("Watson What's New page", () => {
     expect(page).not.toContain('name="toolIcon"');
   });
 
-  it("collapses the billboard into a native details accordion by default", () => {
-    // Native <details> with our hook, collapsed (no `open`) by default.
-    expect(page).toMatch(
-      /<details[^>]*class="watson__panel watson-wn__billboard"[^>]*data-wn-billboard-panel/,
-    );
-    const detailsTag = page.match(/<details[^>]*data-wn-billboard-panel[^>]*>/)?.[0] ?? "";
-    expect(detailsTag).not.toMatch(/\sopen(\s|=|>)/);
-    // Preserves the existing panel styling/border.
-    expect(detailsTag).toContain("watson__panel");
-    // Uses a <summary> trigger and does not force a large collapsed height.
-    expect(page).toContain("watson-wn__billboard-summary");
-    expect(page).toMatch(/\.watson-wn__billboard-summary\s*\{[^}]*padding:\s*0\.1rem 0/);
-  });
-
-  it("summarizes billboard status, headline, and last updated with an edit cue", () => {
-    const summary = page.slice(page.indexOf("<summary"), page.indexOf("</summary>"));
-    expect(summary).toContain("What's New Billboard");
-    expect(summary).toContain('billboard?.enabled ? "Enabled" : "Disabled"');
-    // Headline shown only when present.
-    expect(summary).toContain("billboard?.headline ?");
-    expect(summary).toContain("{billboard.headline}");
-    // Last updated shown only when present, using the shared quiet-date format.
-    expect(summary).toContain("billboard?.updatedAt ?");
-    expect(summary).toContain("Last updated");
-    expect(summary).toContain("formatQuietPublishDate(billboard.updatedAt.slice(0, 10))");
-    // Clear cue to open the editor.
-    expect(summary).toContain("Edit billboard");
-  });
-
-  it("keeps the full billboard form inside the accordion so opening reveals it", () => {
-    const detailsIdx = page.indexOf("data-wn-billboard-panel");
-    const summaryClose = page.indexOf("</summary>", detailsIdx);
-    const bodyIdx = page.indexOf("watson-wn__billboard-body", detailsIdx);
-    const formIdx = page.indexOf("data-wn-video-form", detailsIdx);
-    const detailsClose = page.indexOf("</details>", detailsIdx);
-    expect(summaryClose).toBeGreaterThan(detailsIdx);
-    expect(bodyIdx).toBeGreaterThan(summaryClose);
-    expect(formIdx).toBeGreaterThan(bodyIdx);
-    expect(detailsClose).toBeGreaterThan(formIdx);
-  });
-
-  it("keeps the billboard rich-text editor inside the accordion, initialized at load", () => {
-    const detailsIdx = page.indexOf("data-wn-billboard-panel");
-    const detailsClose = page.indexOf("</details>", detailsIdx);
-    const rteIdx = page.indexOf("data-wn-rte", detailsIdx);
-    // The billboard RTE wrap lives within the details, so expanding shows a live editor.
-    expect(rteIdx).toBeGreaterThan(detailsIdx);
-    expect(rteIdx).toBeLessThan(detailsClose);
-    // Editor is wired at document scope, so a collapsed accordion is still seeded on load.
-    expect(page).toContain("initWatsonBillboardRichText(document)");
+  it("keeps billboard editing off the What’s New board page", () => {
+    expect(page).not.toContain("data-wn-billboard-panel");
+    expect(page).not.toContain("initWatsonBillboardRichText");
+    expect(page).not.toContain("initWatsonPopupAnnouncement");
   });
 
   it("saves the billboard normally and returns to collapsed after success", () => {
@@ -473,8 +398,8 @@ describe("Watson What's New page", () => {
     expect(script).toContain('closest<HTMLDetailsElement>("[data-wn-billboard-panel]")');
     expect(script).toContain("panel.open = true");
     expect(script).toContain("videoStatus.focus()");
-    // The status target is focusable so the error can receive focus.
-    expect(page).toMatch(/data-wn-video-status[^>]*tabindex="-1"/);
+    const billboards = fs.readFileSync(path.resolve("src/pages/watson/billboards.astro"), "utf8");
+    expect(billboards).toMatch(/data-wn-video-status[^>]*tabindex="-1"/);
   });
 
   it("places the billboard above the board title, without a generic lead paragraph", () => {
@@ -485,7 +410,7 @@ describe("Watson What's New page", () => {
     expect(publicPage).not.toContain("long changelog");
     expect(publicPage).toContain("whats-new--with-billboard");
 
-    const billboardIdx = publicPage.indexOf("whats-new__billboard");
+    const billboardIdx = publicPage.indexOf("WhatsNewPageBillboard");
     const titleIdx = publicPage.indexOf("<h1>{pageTitle}</h1>");
     const boardIdx = publicPage.indexOf('class="whats-new__board"');
     expect(billboardIdx).toBeGreaterThan(-1);

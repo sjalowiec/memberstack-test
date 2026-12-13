@@ -316,7 +316,8 @@ const glossaryJson = JSON.stringify(
         function getSearchableText(entry) {
           const term = (entry.term ?? "").toString();
           const alt = (entry.alt ?? "").toString();
-          return `${term} ${alt}`.toLowerCase();
+          const definition = stripHtml((entry.definition ?? "").toString());
+          return `${term} ${alt} ${definition}`.toLowerCase();
         }
 
         function glossarySearchRank(text, query) {

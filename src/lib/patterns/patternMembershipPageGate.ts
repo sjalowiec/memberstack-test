@@ -19,9 +19,9 @@ import {
 import {
   hostedSetInSleeveDraftOwnerId,
   isHostedMeasurementCopyDevTesting,
-  isHostedSetInSleeveDevTesting,
   setInSleeveDevTestingAccess,
 } from "./setInSleeveDevTesting";
+import { isSetInSleeveTesterSamplePath } from "./setInSleeveTesterSamplePath";
 import { loadCustomPatternProject } from "./customPatternProjectClient";
 import { enforcePatternDraftOwner } from "./patternDraftOwnerGuard";
 import {
@@ -48,6 +48,8 @@ export type PatternMembershipGateState =
   | "unavailable"
   | "locked"
   | "locked-no-access"
+  /** Public locked tester sample. Not a membership session. */
+  | "sample"
   /** Membership could not be verified (network/Memberstack). Offers Retry. */
   | "error";
 
@@ -57,6 +59,7 @@ export type PatternMembershipGateDecision =
   | { state: "unavailable"; access: SleevelessUserAccess; viewer: ViewerAccessState }
   | { state: "locked"; access: SleevelessUserAccess; viewer: ViewerAccessState }
   | { state: "locked-no-access"; access: SleevelessUserAccess; viewer: ViewerAccessState }
+  | { state: "sample" }
   | { state: "error"; reason: string };
 
 /** Upper bound on the whole gate decision so "Checking membership" never hangs. */
@@ -122,7 +125,17 @@ export async function resolvePatternMembershipGateDecision(
     return decidePatternMembershipGate(localPatternTestingAccess());
   }
 
-  if (isHostedSetInSleeveDevTesting() || isHostedMeasurementCopyDevTesting()) {
+  const samplePath =
+    deps.href !== undefined
+      ? deps.href
+      : typeof window !== "undefined"
+        ? window.location?.pathname
+        : "";
+  if (isSetInSleeveTesterSamplePath(samplePath)) {
+    return { state: "sample" };
+  }
+
+  if (isHostedMeasurementCopyDevTesting()) {
     return decidePatternMembershipGate(setInSleeveDevTestingAccess());
   }
 
@@ -185,7 +198,7 @@ function setGateState(root: HTMLElement, state: PatternMembershipGateState): voi
   const unavailable = root.querySelector("[data-sleeveless-pattern-gate-unavailable]");
   const errorPanel = root.querySelector("[data-sleeveless-pattern-gate-error]");
 
-  const showContent = state === "member" || state === "readonly";
+  const showContent = state === "member" || state === "readonly" || state === "sample";
 
   if (content instanceof HTMLElement) {
     content.hidden = !showContent;
@@ -262,8 +275,9 @@ export function nextPatternMembershipGateState(
  * while the check re-runs in the background.
  */
 export async function initPatternMembershipPageGate(root: HTMLElement): Promise<void> {
+  const samplePage = isSetInSleeveTesterSamplePath(window.location?.pathname);
   const cached = readFreshVerifiedMemberAccess();
-  setGateState(root, cached?.viewer === "memberAccess" ? "member" : "pending");
+  setGateState(root, samplePage ? "sample" : cached?.viewer === "memberAccess" ? "member" : "pending");
 
   let generation = 0;
   const run = async (force: boolean): Promise<void> => {
@@ -277,6 +291,10 @@ export async function initPatternMembershipPageGate(root: HTMLElement): Promise<
 
   /** Login/logout: drop cached member state and show Checking while re-verifying. */
   const refresh = (): void => {
+    if (isSetInSleeveTesterSamplePath(window.location?.pathname)) {
+      setGateState(root, "sample");
+      return;
+    }
     invalidateVerifiedMemberAccess();
     setGateState(root, "pending");
     void run(true);
@@ -305,7 +323,7 @@ export async function initPatternMembershipPageGate(root: HTMLElement): Promise<
   // listens here. Membership rules are unchanged: the refresh re-reads the session.
   window.addEventListener("kin:member-access", () => {
     const state = root.dataset.gateState;
-    if (state === "member" || state === "readonly") return;
+    if (state === "member" || state === "readonly" || state === "sample") return;
     void run(true);
     void enforceDraftOwnerForCurrentPage();
   });

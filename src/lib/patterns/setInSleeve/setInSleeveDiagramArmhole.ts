@@ -34,6 +34,37 @@ function rowToken(rows: number): string {
   return n > 0 ? `${n}r` : "";
 }
 
+function paddedRc(rc: number): string {
+  return String(Math.max(0, Math.round(rc))).padStart(3, "0");
+}
+
+/**
+ * The straight-row remainder runs from the row counter after the armhole
+ * decreases through the end of the armhole. That span includes the shoulder
+ * rows, so the diagram names the two counters instead of a knit-even token.
+ */
+export function setInArmholeStraightSpanLabel(plan: {
+  matchedBindOffRows: number;
+  decreaseRows: number;
+  totalRows: number;
+}): string {
+  const start = plan.matchedBindOffRows + plan.decreaseRows;
+  return `RC ${paddedRc(start)}–${paddedRc(plan.totalRows)}`;
+}
+
+/** Replace only a trailing straight-row token on the back notation diagram. */
+export function labelSetInBackArmholeSpan(
+  lines: readonly string[],
+  plan: SetInArmholePlan | null | undefined,
+): string[] {
+  if (!plan || plan.straightRows <= 0) return [...lines];
+  const token = rowToken(plan.straightRows);
+  const last = lines[lines.length - 1];
+  const start = plan.matchedBindOffRows + plan.decreaseRows;
+  if (last !== token || plan.totalRows - start !== plan.straightRows) return [...lines];
+  return [...lines.slice(0, -1), setInArmholeStraightSpanLabel(plan)];
+}
+
 /**
  * Set-in plans keep every bind-off step. Other constructions keep the sleeveless
  * half bind-off / half decrease split the caller already computed.
