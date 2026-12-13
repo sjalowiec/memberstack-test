@@ -125,14 +125,34 @@ function installFetchHook(): void {
   };
 }
 
-export function openAccountPasswordResetModal(prefillEmail = ""): void {
+export function openAccountPasswordResetModal(
+  prefillEmail = "",
+  purpose: "reset" | "setup" = "reset",
+): void {
   const modal = modalEl();
   if (!modal) return;
 
   installFetchHook();
-  setResetRedirect();
+  if (purpose === "setup") {
+    codeForm()?.setAttribute("redirect", "/account#purchase-history");
+  } else {
+    setResetRedirect();
+  }
   showStep(EMAIL_STEP);
   clearCodeFields();
+
+  const title = document.getElementById("kbm-account-reset-title");
+  if (title) {
+    title.textContent =
+      purpose === "setup" ? "Set up your Knit it Now account" : "Reset your password";
+  }
+  const lead = document.getElementById("kbm-account-reset-email-lead");
+  if (lead) {
+    lead.textContent =
+      purpose === "setup"
+        ? "Enter the email from your shop checkout. We'll send a 6-digit code so you can choose a password. Then sign in and open Purchases."
+        : "Enter the email on your Knit it Now account. We'll send a 6-digit code you can enter on the next step.";
+  }
 
   const email = emailInput();
   if (email) {

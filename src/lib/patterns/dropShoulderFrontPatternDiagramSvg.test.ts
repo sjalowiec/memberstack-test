@@ -250,12 +250,10 @@ describe("Front Stitches & Rows neckline depth and cast-on placement", () => {
     const pattern = deepFrontPattern();
     const result = generateDropShoulderPattern(pattern);
     const model = buildDropShoulderFrontStitchesRowsModel(result, pattern, "in")!;
-    expect(model.necklineDepthLabel).toBe("72 rows\n12 in");
+    expect(model.necklineDepthLabel).toMatch(/72 rows \/ 12 in/);
     const svg = buildDropShoulderFrontStitchesRowsSvg(model);
     const group = neckDepthGroup(svg);
-    expect(group).toContain("72 rows");
-    expect(group).toContain("12 in");
-    expect(group).not.toContain("72 rows (12 in)");
+    expect(group).toContain("72 rows / 12 in");
     expect(group).toContain("data-neckline-depth-label");
     expect(group).toContain("rotate(-90)");
     expect(svg).not.toContain('data-body-width="true"');
@@ -283,9 +281,8 @@ describe("Front Stitches & Rows neckline depth and cast-on placement", () => {
     const result = generateDropShoulderPattern(pattern);
     expect(result.debug.frontNeckDepthRows).toBe(72);
     const model = buildDropShoulderFrontStitchesRowsModel(result, pattern, "in")!;
-    expect(model.necklineDepthLabel).toBe("72 rows\n12 in");
-    expect(buildDropShoulderFrontStitchesRowsSvg(model)).toContain("72 rows");
-    expect(buildDropShoulderFrontStitchesRowsSvg(model)).toContain("12 in");
+    expect(model.necklineDepthLabel).toBe("72 rows / 12 in");
+    expect(buildDropShoulderFrontStitchesRowsSvg(model)).toContain("72 rows / 12 in");
   });
 
   it("round scoop deepest Y equals row-scaled neckBottomY for the 72-row / 12-in Front", () => {
@@ -338,7 +335,7 @@ describe("Front Stitches & Rows neckline depth and cast-on placement", () => {
     expect(deepest).toBeCloseTo(frame.neckBottomY, 5);
     expect(neckDepthGroup(svg)).toContain(`data-neck-depth-bottom-y="${fmtNum(deepest)}"`);
     expect(neckDepthGroup(svg)).toContain("rotate(-90)");
-    for (const line of model.necklineDepthLabel.split("\n")) expect(neckDepthGroup(svg)).toContain(line);
+    expect(neckDepthGroup(svg)).toContain(model.necklineDepthLabel);
     for (const line of model.hemStitchesLabel.split("\n")) expect(castOnGroup(svg)).toContain(line);
     expect(svg).not.toContain('data-body-width="true"');
   });

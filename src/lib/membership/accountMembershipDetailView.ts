@@ -10,6 +10,8 @@ import type { AccountMembershipDetail } from "./accountMembershipDetail";
 import {
   ACCOUNT_MEMBERSHIP_UNCONFIRMED_PLAN_LABEL,
   ACCOUNT_MEMBERSHIP_UNCONFIRMED_STATUS_LABEL,
+  ACCOUNT_PAID_THROUGH_LABEL,
+  MANAGE_BILLING_DESCRIPTION_ACTIVE,
   type AccountMembershipPanelAction,
 } from "./accountMembershipPanel";
 import { FREE_MEMBERSHIP_DISPLAY_LABEL } from "./membershipCheckoutDecision";
@@ -23,7 +25,7 @@ export interface AccountMembershipDetailView {
   legacyAccessValue: string | null;
   /**
    * Label for the panel's single primary date row. Legacy members (any state
-   * with a current-status legacy access date) read "Legacy Access Through";
+   * with a current-status legacy access date) read "Paid through";
    * everyone else reads "Member Since". Null when there is no date to show.
    */
   membershipDateLabel: string | null;
@@ -46,13 +48,30 @@ type AccountMembershipDetailViewInput = Pick<
   | "identified"
   | "membershipName"
   | "statusLabel"
+  | "billingLabel"
   | "legacyPaidThroughDate"
   | "legacyAccessActive"
   | "memberSince"
   | "history"
+  | "nextRenewalDate"
 >;
 
-export const LEGACY_ACCESS_THROUGH_LABEL = "Legacy Access Through";
+export type AccountMembershipDetailPaint = {
+  /** Null keeps the label already on screen. */
+  planLabel: string | null;
+  statusLabel: string | null;
+  visibleActions: AccountMembershipPanelAction[] | null;
+  /** Set the panel kind to member after replacing unconfirmed labels. */
+  markMember: boolean;
+  manageBillingDescription: string | null;
+  /**
+   * Stripe next billing label to write on the Next renewal row.
+   * Null hides that row. Never a Watson date.
+   */
+  renewsLabel: string | null;
+};
+
+export const LEGACY_ACCESS_THROUGH_LABEL = ACCOUNT_PAID_THROUGH_LABEL;
 export const MEMBER_SINCE_LABEL = "Member Since";
 
 function historyView(
@@ -141,5 +160,94 @@ export function resolveAccountMembershipDetailView(
     membershipDateValue,
     visibleActions: null,
     history: historyView(true, detail.history),
+  };
+}
+
+function stripeRenewsLabel(detail: AccountMembershipDetailViewInput): string | null {
+  if (!isIdentifiedActivePaid(detail)) return null;
+  const label = detail.nextRenewalDate;
+  return typeof label === "string" && label.trim() ? label.trim() : null;
+}
+
+function currentShowsLegacyMembership(current: { planLabel: string; statusLabel: string }): boolean {
+  return (
+    current.planLabel.trim() === FREE_MEMBERSHIP_DISPLAY_LABEL ||
+    current.statusLabel.trim() === "Legacy Access"
+  );
+}
+
+function blankOrUnconfirmed(value: string): boolean {
+  const text = value.trim();
+  return (
+    text === "" ||
+    text === ACCOUNT_MEMBERSHIP_UNCONFIRMED_PLAN_LABEL ||
+    text === ACCOUNT_MEMBERSHIP_UNCONFIRMED_STATUS_LABEL
+  );
+}
+
+function isIdentifiedActivePaid(detail: AccountMembershipDetailViewInput): boolean {
+  return (
+    detail.identified === true &&
+    (detail.statusLabel === "Active" || detail.statusLabel === "Canceling") &&
+    detail.membershipName != null &&
+    detail.membershipName !== FREE_MEMBERSHIP_DISPLAY_LABEL &&
+    detail.membershipName !== ACCOUNT_MEMBERSHIP_UNCONFIRMED_PLAN_LABEL
+  );
+}
+
+function paidPlanDisplayFromBilling(
+  billingLabel: string | null | undefined,
+  membershipName: string | null,
+): string {
+  if (billingLabel === "Annual") return "Annual Membership";
+  if (billingLabel === "Monthly") return "Monthly Membership";
+  return membershipName ?? "Knit it Now Membership";
+}
+
+/**
+ * Labels to write onto the account panel. An identified active paid detail
+ * replaces unconfirmed or still-blank plan and status text. A panel that
+ * already shows the live membership is left alone so canceling actions stay.
+ */
+export function resolveAccountMembershipDetailPaint(
+  detail: AccountMembershipDetailViewInput,
+  current: { planLabel: string; statusLabel: string },
+): AccountMembershipDetailPaint {
+  const view = resolveAccountMembershipDetailView(detail);
+  const renewsLabel = stripeRenewsLabel(detail);
+  if (view.planOverride || view.statusOverride) {
+    return {
+      planLabel: view.planOverride,
+      statusLabel: view.statusOverride,
+      visibleActions: view.visibleActions,
+      markMember: false,
+      manageBillingDescription: null,
+      renewsLabel,
+    };
+  }
+
+  const currentUnconfirmed =
+    blankOrUnconfirmed(current.planLabel) || blankOrUnconfirmed(current.statusLabel);
+  const replaceLegacyLabels =
+    isIdentifiedActivePaid(detail) &&
+    (currentUnconfirmed || currentShowsLegacyMembership(current));
+  if (replaceLegacyLabels) {
+    return {
+      planLabel: paidPlanDisplayFromBilling(detail.billingLabel, detail.membershipName),
+      statusLabel: detail.statusLabel,
+      visibleActions: ["manageBilling"],
+      markMember: true,
+      manageBillingDescription: MANAGE_BILLING_DESCRIPTION_ACTIVE,
+      renewsLabel,
+    };
+  }
+
+  return {
+    planLabel: null,
+    statusLabel: null,
+    visibleActions: view.visibleActions,
+    markMember: false,
+    manageBillingDescription: null,
+    renewsLabel,
   };
 }

@@ -71,15 +71,6 @@ describe("sizing category and standard size stay locked after generation", () =>
     expect(mittenSummaryScript).not.toContain("draftForBuilderSize");
   });
 
-  it("hides triangle scarf quick sizes on Summary/Edit and keeps them while creating", () => {
-    const fields = source("src/components/patterns/TriangleScarfSetupFields.astro");
-    expect(fields).toContain('part === "size"');
-    expect(fields).toContain('part === "all"');
-    expect(fields).toContain(NOTE);
-    expect(source("src/pages/patterns/triangle-scarf/summary/index.astro")).toContain('part="all"');
-    expect(source("src/pages/patterns/triangle-scarf/builder.astro")).toContain('part="size"');
-  });
-
   it("blocks a new category or size when a generated pattern reopens the builder", () => {
     const express = source("src/scripts/sleeveless-express-page.ts");
     expect(express).toContain("function generatedPatternSizingIsLocked()");

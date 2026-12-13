@@ -102,6 +102,33 @@ export function formatLegacyMemberStatus(active: number | null): string | null {
   return active === 1 ? "Active" : active === 0 ? "Inactive" : String(active);
 }
 
+/** Shown when the shared customer-profile membership lookup cannot be completed. */
+export const MEMBER_DETAIL_CURRENT_MEMBERSHIP_UNAVAILABLE = "Current membership unavailable";
+
+/**
+ * One-line current membership for the legacy member page.
+ * Plan and status come from the customer profile header. Lookup failure uses a
+ * fixed unavailable line. A successful lookup with no plan uses the profile's
+ * own status wording, such as "No Plan" or "Legacy Access".
+ */
+export function formatMemberDetailCurrentMembership(input: {
+  currentPlan: string | null | undefined;
+  membershipStatus: string | null | undefined;
+  lookupFailed?: boolean;
+}): string {
+  if (input.lookupFailed) {
+    return MEMBER_DETAIL_CURRENT_MEMBERSHIP_UNAVAILABLE;
+  }
+
+  const plan = input.currentPlan?.trim() ?? "";
+  const status = input.membershipStatus?.trim() ?? "";
+  if (plan && status && plan !== status) {
+    return `Current membership: ${plan} · ${status}`;
+  }
+  const wording = plan || status || "No Plan";
+  return `Current membership: ${wording}`;
+}
+
 export function formatMailingAddress(
   row: Pick<LegacyMemberDetailRow, "address" | "address2">,
 ): string | null {
@@ -141,7 +168,7 @@ export function buildMemberOverviewFields(row: LegacyMemberDetailRow): MemberOve
 
   push("Birthday", formatBirthdayMonthDay(row.birthdayinfo));
   push("Date joined", formatMemberJoinedDateDisplay(row.datejoined));
-  push("Legacy member status", formatLegacyMemberStatus(row.active));
+  push("Legacy membership status", formatLegacyMemberStatus(row.active));
 
   return fields;
 }

@@ -155,6 +155,17 @@ function pathPoints(d: string): { x: number; y: number }[] {
   return pts;
 }
 
+function expectedInches(count: number, perInch: number): string {
+  if (!(perInch > 0) || !(count > 0)) return "";
+  const n = count / perInch;
+  const rounded = Math.round(n);
+  const text =
+    Math.abs(n - rounded) < 0.05
+      ? String(rounded)
+      : String(Math.round(n * 10) / 10).replace(/\.0$/, "");
+  return `${text} in`;
+}
+
 const UPPER_WIDTH_TOL = 0.51;
 
 function expectUpperSilhouetteMatchesStitchBudget(

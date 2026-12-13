@@ -140,19 +140,21 @@ describe("Mitten Pattern Builder landing page", () => {
     expect(builderPage.indexOf("Get inspired for your next pair")).toBeLessThan(
       builderPage.indexOf('data-express-step="1"'),
     );
-    expect(builderPage).not.toContain("SleevelessPatternMemberGate");
+    expect(builderPage).toContain("SleevelessPatternMemberGate");
     expect(MITTEN_PATTERN_BUILDER_LANDING.cta.memberHref).toBe("/patterns/mittens/builder");
   });
 
-  it("leaves the Coming Soon catalog card unchanged", () => {
-    const start = catalog.indexOf("const comingSoonPatterns");
-    const slice = catalog.slice(start, catalog.indexOf("];", start));
-    expect(slice).toContain("title: 'Mittens'");
-    expect(slice).toContain("image: '/images/patterns/mittens.png'");
-    expect(slice).toContain(
+  it("links the Mittens catalog card to the sales page", () => {
+    expect(catalog).toContain("title: 'Mittens'");
+    expect(catalog).toContain("href: '/patterns/mittens/'");
+    expect(catalog).toContain("image: '/images/patterns/mittens.png'");
+    expect(catalog).toContain(
       "copy: 'A mirrored pair of mittens, with a slotted or gored thumb, from your gauge and hand measurements.'",
     );
-    expect(slice).not.toContain("href:");
-    expect(slice).not.toContain("'/patterns/mittens'");
+    const comingSoon = catalog.slice(
+      catalog.indexOf("const comingSoonPatterns"),
+      catalog.indexOf("];", catalog.indexOf("const comingSoonPatterns")),
+    );
+    expect(comingSoon).not.toContain("Mittens");
   });
 });

@@ -11,6 +11,7 @@
  * V-neck and other non-round back necklines return `null`.
  */
 
+import { straightShoulderBackShortRowMapLeadsWithEvenRows } from "./legoBlocks/straightShoulderBackShortRowNeck";
 import { isSleevelessVNeckChoice } from "./sleevelessFrontDiagramSrc.ts";
 import type { RowEntry, ShapingEvent } from "./shapingTimeline";
 import type { ShapingMapData, ShapingMapStep } from "./shapingMapSvg";
@@ -69,7 +70,7 @@ function edgeAmount(
   const matched = entry.events.filter((e) => {
     if (e.side !== side || e.edge !== edge) return false;
     if (e.amount <= 0) return false;
-    if (edge === "outer") return e.kind === "bindOff" || e.kind === "decrease" || e.kind === "hold";
+    if (edge === "outer") return e.kind === "bindOff" || e.kind === "decrease";
     return e.kind === "bindOff" || e.kind === "decrease" || e.kind === "hold";
   });
   if (matched.length === 0) return null;
@@ -83,27 +84,6 @@ function centerAmount(entry: RowEntry): { amount: number; held: boolean } {
   const amount = matched.reduce((sum, e) => sum + e.amount, 0);
   const held = matched.length > 0 && matched.every((e) => e.kind === "hold");
   return { amount, held };
-}
-
-function shortRowCenterBindOffRequested(patternData: unknown): boolean {
-  if (!patternData || typeof patternData !== "object") return false;
-  const style = (patternData as { style?: unknown }).style;
-  if (!style || typeof style !== "object") return false;
-  return (style as { shoulderShaping?: unknown }).shoulderShaping === "short-row";
-}
-
-/** Shallow maps keep the center-hold gate. Short-row shoulders bind the center off instead. */
-function centerOpensBackMap(
-  entry: RowEntry,
-  patternData: unknown,
-): { amount: number; held: boolean; ok: boolean } {
-  const center = centerAmount(entry);
-  if (center.amount <= 0) return { ...center, ok: false };
-  if (center.held) return { ...center, ok: true };
-  const boundOff = entry.events.some(
-    (event) => event.side === "center" && event.edge === "center" && event.kind === "bindOff" && event.amount > 0,
-  );
-  return { ...center, ok: boundOff && shortRowCenterBindOffRequested(patternData) };
 }
 
 function groupPoints(
@@ -173,7 +153,8 @@ export function isSleevelessRoundBackNeckShapingMapSupported(
   if (isSleevelessVNeckChoice(patternData)) return false;
   if (!timeline || timeline.length === 0) return false;
   const sorted = [...timeline].sort((a, b) => a.row - b.row);
-  return centerOpensBackMap(sorted[0]!, patternData).ok;
+  const center = centerAmount(sorted[0]!);
+  return center.amount > 0 && center.held;
 }
 
 /**
@@ -182,7 +163,7 @@ export function isSleevelessRoundBackNeckShapingMapSupported(
  */
 export function buildSleevelessRoundNeckBackShapingSchedule(
   timeline: readonly RowEntry[] | undefined,
-  options?: { edge?: SleevelessRoundBackShapingEdge; patternData?: unknown },
+  options?: { edge?: SleevelessRoundBackShapingEdge },
 ): SleevelessRoundNeckBackShapingSchedule | null {
   if (!timeline || timeline.length === 0) return null;
 
@@ -190,8 +171,8 @@ export function buildSleevelessRoundNeckBackShapingSchedule(
     options?.edge ?? SLEEVELESS_ROUND_BACK_FIRST_SHOULDER_EDGE;
   const sorted = [...timeline].sort((a, b) => a.row - b.row);
 
-  const center = centerOpensBackMap(sorted[0]!, options?.patternData);
-  if (!center.ok) return null;
+  const center = centerAmount(sorted[0]!);
+  if (center.amount <= 0 || !center.held) return null;
 
   const shoulderPoints = collectEdgePoints(sorted, edge, "outer");
   const neckPoints = collectEdgePoints(sorted, edge, "inner");
@@ -221,15 +202,11 @@ export function buildSleevelessRoundNeckBackShapingSchedule(
 
 function opsToPoints(
   ops: readonly SleevelessRoundNeckBackShapingOp[],
-): { row: number; stitches: number; label?: string }[] {
-  const points: { row: number; stitches: number; label?: string }[] = [];
+): { row: number; stitches: number }[] {
+  const points: { row: number; stitches: number }[] = [];
   for (const op of ops) {
     for (let r = 0; r < op.repetitions; r++) {
-      points.push({
-        row: op.startRow + r * op.rowInterval,
-        stitches: op.stitches,
-        ...(op.kind === "hold" ? { label: `hold ${op.stitches}` } : {}),
-      });
+      points.push({ row: op.startRow + r * op.rowInterval, stitches: op.stitches });
     }
   }
   points.sort((a, b) => a.row - b.row);
@@ -237,7 +214,7 @@ function opsToPoints(
 }
 
 function pathStepsTopDown(
-  points: readonly { row: number; stitches: number; label?: string }[],
+  points: readonly { row: number; stitches: number }[],
   trailingRows: number,
 ): { startRow: number; steps: ShapingMapStep[]; totalStitches: number } {
   if (points.length === 0) {
@@ -251,14 +228,14 @@ function pathStepsTopDown(
     const cur = desc[i]!;
     const next = desc[i + 1];
     const rows = next ? Math.max(1, cur.row - next.row) : Math.max(1, trailingRows);
-    steps.push({ stitches: cur.stitches, rows, ...(cur.label ? { label: cur.label } : {}) });
+    steps.push({ stitches: cur.stitches, rows });
     totalStitches += cur.stitches;
   }
   return { startRow, steps, totalStitches };
 }
 
 function pathStepsBottomUp(
-  points: readonly { row: number; stitches: number; label?: string }[],
+  points: readonly { row: number; stitches: number }[],
 ): { startRow: number; steps: ShapingMapStep[]; totalStitches: number } {
   if (points.length === 0) {
     return { startRow: 0, steps: [], totalStitches: 0 };
@@ -271,7 +248,7 @@ function pathStepsBottomUp(
     const cur = asc[i]!;
     const next = asc[i + 1];
     const rows = next ? Math.max(1, next.row - cur.row) : 0;
-    steps.push({ stitches: cur.stitches, rows, ...(cur.label ? { label: cur.label } : {}) });
+    steps.push({ stitches: cur.stitches, rows });
     totalStitches += cur.stitches;
   }
   return { startRow, steps, totalStitches };
@@ -281,16 +258,9 @@ function pathStepsBottomUp(
  * Convert a back schedule into {@link ShapingMapData} for {@link renderShapingMapSvg}.
  * The displayed map traces the **first shoulder** (right edge); the second shoulder mirrors it.
  */
-function isDropShoulderConstruction(patternData: unknown): boolean {
-  if (!patternData || typeof patternData !== "object") return false;
-  const style = (patternData as { style?: { construction?: unknown; constructionAuthored?: unknown } }).style;
-  const construction = String(style?.constructionAuthored ?? style?.construction ?? "");
-  return construction === "drop-shoulder";
-}
-
 export function backShapingScheduleToMapData(
   schedule: SleevelessRoundNeckBackShapingSchedule,
-  options?: { title?: string; firstArmholeRc?: number | null; patternData?: unknown },
+  options?: { title?: string; firstArmholeRc?: number | null },
 ): ShapingMapData {
   const neckPoints = opsToPoints(schedule.neckOps);
   const neckTrailing = schedule.neckOps[schedule.neckOps.length - 1]?.rowInterval ?? DEFAULT_ROW_INTERVAL;
@@ -355,13 +325,13 @@ export function backShapingScheduleToMapData(
       steps: shoulderSteps,
     });
 
-      if (neck.steps.length > 0) {
+    if (neck.steps.length > 0) {
       const localHighestNeckRow = toLocal(neck.startRow);
       const knitEvenGap = Math.max(0, localEnd - localHighestNeckRow);
       const neckSteps: ShapingMapStep[] = [];
-      // Drop Shoulder back knits two rows after the last hold before the shoulder.
-      // Other constructions keep the previous path, which starts on the last hold.
-      const leadWithEvenRows = isDropShoulderConstruction(options?.patternData);
+      // Straight-shoulder back short rows knit two rows after the last hold.
+      // Shaped shoulders keep the path that starts on the last hold.
+      const leadWithEvenRows = straightShoulderBackShortRowMapLeadsWithEvenRows(schedule);
       if (leadWithEvenRows && knitEvenGap > 0) {
         neckSteps.push({ stitches: 0, rows: knitEvenGap, label: "" });
       }
@@ -389,21 +359,11 @@ export function backShapingScheduleToMapData(
     });
   }
 
-  const centerCount = Math.max(0, Math.floor(schedule.centerStitches));
-  const centerLabel = schedule.centerHeld
-    ? centerCount === 1
-      ? "Hold 1 center stitch"
-      : `Hold ${centerCount} center stitches`
-    : centerCount === 1
-      ? "Bind off 1 center stitch"
-      : `Bind off ${centerCount} center stitches`;
-
   return {
     title: options?.title ?? "Back neckline shaping map",
     rowMin: localStart,
     rowMax: localEnd,
     centerStitches: schedule.centerStitches,
-    ...(centerLabel ? { centerLabel } : {}),
     paths,
     edgeLabels: { shoulder: "Armhole Edge", neck: "Neck Edge" },
   };
@@ -427,7 +387,6 @@ export function buildSleevelessRoundNeckBackShapingMapData(
   }
   const schedule = buildSleevelessRoundNeckBackShapingSchedule(timeline, {
     ...(options?.edge ? { edge: options.edge } : {}),
-    ...(options?.patternData !== undefined ? { patternData: options.patternData } : {}),
   });
   if (!schedule) return null;
   if (schedule.neckStitchesTotal <= 0 && schedule.shoulderStitchesTotal <= 0) {
@@ -436,6 +395,5 @@ export function buildSleevelessRoundNeckBackShapingMapData(
   return backShapingScheduleToMapData(schedule, {
     ...(options?.title ? { title: options.title } : {}),
     ...(options?.firstArmholeRc !== undefined ? { firstArmholeRc: options.firstArmholeRc } : {}),
-    ...(options?.patternData !== undefined ? { patternData: options.patternData } : {}),
   });
 }

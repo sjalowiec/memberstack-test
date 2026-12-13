@@ -2,9 +2,11 @@
 /**
  * Mitten Summary/Edit. Shared workspace: choices and gauge on the left,
  * diagram measurement chips on the right.
+ * Membership-gated (same SleevelessPatternMemberGate as Socks).
  */
 import Layout from "../../../../layouts/Layout.astro";
 import PatternProjectDetails from "../../../../components/patterns/PatternProjectDetails.astro";
+import SleevelessPatternMemberGate from "../../../../components/patterns/SleevelessPatternMemberGate.astro";
 import PatternSizingReference from "../../../../components/patterns/PatternSizingReference.astro";
 import PatternSummaryDiagramStage from "../../../../components/patterns/PatternSummaryDiagramStage.astro";
 import PatternSummaryEditWorkspace from "../../../../components/patterns/PatternSummaryEditWorkspace.astro";
@@ -24,6 +26,7 @@ import "../../../../styles/patterns/pattern-editable-pencil.css";
   bodyClass="pattern-print-global-footer"
   patternWorkspace={true}
 >
+  <SleevelessPatternMemberGate>
   <main
     class="wizard-page sleeveless-pattern-page sleeveless-workspace-subpage pattern-app-shell mitten-summary-page"
     data-mitten-summary
@@ -156,6 +159,7 @@ import "../../../../styles/patterns/pattern-editable-pencil.css";
       </div>
     </div>
   </main>
+  </SleevelessPatternMemberGate>
 </Layout>
 
 <script>

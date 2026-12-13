@@ -246,9 +246,9 @@ describe("Sideways Knit Sweater Pattern Builder landing page", () => {
 });
 
 describe("Sideways landing production safety", () => {
-  it("keeps production hosts blocked and middleware redirecting the landing path", () => {
-    expect(isSidewaysCardiganProductionBlocked("knititnow.com")).toBe(true);
-    expect(isSidewaysCardiganProductionBlocked("www.knititnow.com")).toBe(true);
+  it("keeps production hosts open and leaves the retired gate in middleware", () => {
+    expect(isSidewaysCardiganProductionBlocked("knititnow.com")).toBe(false);
+    expect(isSidewaysCardiganProductionBlocked("www.knititnow.com")).toBe(false);
     expect(isSidewaysCardiganProductionBlocked("localhost", { isViteDev: true })).toBe(false);
     expect(middleware).toContain("isSidewaysCardiganRoute");
     expect(middleware).toContain("isSidewaysCardiganProductionBlocked");

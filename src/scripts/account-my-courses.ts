@@ -11,16 +11,11 @@
  */
 import { escapeHtml } from "../lib/favorites/favoriteStarUi";
 import {
-  accountCoursesForMember,
   accountOwnableCourseCatalogCards,
+  ownedCoursesForAccount,
   shouldShowAccountMyCourses,
   type AccountOwnedCourseCard,
-  type HomeStudyAccountCourseCard,
 } from "../lib/kinCourse/accountMyCourses";
-import {
-  ensureHomeStudyPurchaseContext,
-  rememberedHomeStudyAccountCoursesForMember,
-} from "../lib/homeStudyPurchaseClient";
 import {
   createAccountMyCoursesController,
   findAccountMyCoursesRoot,
@@ -87,26 +82,17 @@ function renderList(root: HTMLElement, courses: AccountOwnedCourseCard[]): void 
 
     li.innerHTML =
       `<p class="account-my-courses__title">${escapeHtml(course.title)}</p>` +
-      (course.href
-        ? `<a class="account-my-courses__view" href="${escapeHtml(course.href)}">View Course</a>`
-        : `<span class="account-my-courses__view">Not on this site yet</span>`);
+      `<a class="account-my-courses__view" href="${escapeHtml(course.href)}">View Course</a>`;
     list.appendChild(li);
   }
 }
 
-export async function applyAccountMyCoursesView(
+export function applyAccountMyCoursesView(
   root: HTMLElement,
   memberOrPayload: unknown,
   catalogCards: AccountOwnedCourseCard[] = readCatalogCards(),
-  homeStudyCourses?: readonly HomeStudyAccountCourseCard[],
-): Promise<AccountOwnedCourseCard[]> {
-  if (memberOrPayload && homeStudyCourses === undefined) {
-    await ensureHomeStudyPurchaseContext(memberOrPayload);
-  }
-  const purchases =
-    homeStudyCourses ??
-    rememberedHomeStudyAccountCoursesForMember(memberOrPayload);
-  const courses = accountCoursesForMember(memberOrPayload, purchases, catalogCards);
+): AccountOwnedCourseCard[] {
+  const courses = ownedCoursesForAccount(memberOrPayload, catalogCards);
   const visible = shouldShowAccountMyCourses(courses);
 
   if (!visible) {
@@ -124,7 +110,7 @@ export async function applyAccountMyCoursesView(
 const controller = createAccountMyCoursesController({
   getRoot: () => findAccountMyCoursesRoot(document),
   applyView: (root, payload) => {
-    void applyAccountMyCoursesView(root, payload);
+    applyAccountMyCoursesView(root, payload);
   },
   readPayload: () => waitForMemberstackPayload(),
   addWindowListener: (type, listener) => {

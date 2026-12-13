@@ -32,11 +32,6 @@ interface Props {
    * is written into a same-origin about:blank tab.
    */
   documentBaseHref?: string;
-  /**
-   * Page-only icon. When set, the shared Knit it Now favicon and apple touch
-   * icon are not emitted.
-   */
-  iconHref?: string;
 }
 
 const {
@@ -47,7 +42,6 @@ const {
   toolPrintTitle,
   hideMembershipCorner = false,
   documentBaseHref = "",
-  iconHref = "",
 } = Astro.props;
 
 const hostname =
@@ -72,6 +66,7 @@ const excludeFromSearch = isExcludedFromSearchDiscovery(pathname);
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    {(Astro.locals as { staffAuthenticated?: boolean }).staffAuthenticated && <meta name="kin-staff-session" content="active" />}
     {documentBaseHref ? <base href={documentBaseHref} /> : null}
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
@@ -94,9 +89,7 @@ const excludeFromSearch = isExcludedFromSearchDiscovery(pathname);
     <RobotsMeta />
 
     <!-- Favicons -->
-    {iconHref ? (
-      <link rel="icon" type="image/svg+xml" href={iconHref} />
-    ) : useWatsonFavicon ? (
+    {useWatsonFavicon ? (
       <link rel="icon" type="image/svg+xml" href="/watson-favicon.svg" />
     ) : (
       <>
@@ -279,12 +272,22 @@ const excludeFromSearch = isExcludedFromSearchDiscovery(pathname);
     setCookieOnRootDomain: true,
   };
 </script>
-<script data-memberstack-app="app_cmfh3d1n802vb0wy706205810" data-memberstack-use-cookies src="https://static.memberstack.com/scripts/v2/memberstack.js" type="text/javascript"></script>
+{!(isAdminPage || isWatsonPage) && (<script data-memberstack-app="app_cmfh3d1n802vb0wy706205810" data-memberstack-use-cookies src="https://static.memberstack.com/scripts/v2/memberstack.js" type="text/javascript"></script>)}
 
 
   
 
   <body class={bodyClass} {...(excludeFromSearch ? { "data-pagefind-ignore": "true" } : {})}>
+    {(isAdminPage || isWatsonPage) && (
+      <nav aria-label="Administration" style="position:relative;z-index:10001;display:flex;gap:1.25rem;align-items:center;padding:.6rem 1rem;background:#243015;color:white;font:16px system-ui;">
+        <a href="/admin" style="color:white;font-weight:700;">All administration</a>
+        <a href="/admin/support-videos" style="color:white;font-weight:700;">Support Videos</a>
+        <form method="post" action="/api/admin/logout" style="margin:0;margin-left:auto;">
+          <button type="submit" style="font:inherit;cursor:pointer;">Sign out of administration</button>
+        </form>
+      </nav>
+    )}
+
     <EnvBanner />
     {import.meta.env.DEV && (
       <div class="preview-banner" id="preview-banner"></div>
@@ -312,7 +315,7 @@ const excludeFromSearch = isExcludedFromSearchDiscovery(pathname);
     <AccountPasswordResetModal />
     <KinCatalogVideoModal />
     <KinImageModal />
-    {!hideMembershipCorner && <MembershipCornerControl />}
+    {!hideMembershipCorner && !isAdminPage && !isWatsonPage && <MembershipCornerControl />}
 
     <script>
       import "../scripts/accountPasswordResetModal.ts";

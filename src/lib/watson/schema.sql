@@ -383,6 +383,36 @@ CREATE TABLE IF NOT EXISTS watson_dak_licenses (
 
 CREATE INDEX IF NOT EXISTS idx_watson_dak_licenses_order_number ON watson_dak_licenses (shopify_order_number);
 
+CREATE TABLE IF NOT EXISTS watson_dak_customer_licenses (
+  id TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
+  legacy_memberid TEXT NOT NULL,
+  memberstack_id TEXT NOT NULL,
+  customer_email TEXT NOT NULL,
+  customer_name TEXT,
+  first_name TEXT NOT NULL,
+  dak_version TEXT NOT NULL,
+  license_number TEXT NOT NULL,
+  license_saved_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  plan_id TEXT NOT NULL,
+  plan_status TEXT NOT NULL DEFAULT 'pending'
+    CHECK (plan_status IN ('pending', 'confirming', 'added', 'already_assigned', 'failed')),
+  plan_confirmed_at TIMESTAMPTZ,
+  plan_error TEXT,
+  email_status TEXT NOT NULL DEFAULT 'pending'
+    CHECK (email_status IN ('pending', 'sending', 'sent', 'failed')),
+  email_sent_at TIMESTAMPTZ,
+  email_provider_id TEXT,
+  email_error TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_watson_dak_customer_licenses_member_license
+ON watson_dak_customer_licenses (legacy_memberid, license_number);
+
+CREATE INDEX IF NOT EXISTS idx_watson_dak_customer_licenses_member_saved
+ON watson_dak_customer_licenses (legacy_memberid, license_saved_at);
+
 CREATE TABLE IF NOT EXISTS watson_legacy_renewal_reminders (
   id BIGSERIAL PRIMARY KEY,
   as_of_date DATE NOT NULL,
@@ -573,41 +603,6 @@ CREATE INDEX IF NOT EXISTS idx_watson_email_signups_source_created ON watson_ema
 
 CREATE INDEX IF NOT EXISTS idx_watson_email_signups_status_created ON watson_email_signups (status, created_at);
 
-CREATE TABLE IF NOT EXISTS watson_ebook_entitlements (
-  id TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
-  item_id TEXT NOT NULL,
-  memberstack_id TEXT,
-  entitlement_email TEXT NOT NULL,
-  legacy_memberid TEXT,
-  reason TEXT NOT NULL CHECK (reason IN (
-    'verified_legacy_purchase',
-    'subscriber_bonus',
-    'included_with_product',
-    'courtesy_replacement',
-    'manual_correction'
-  )),
-  note TEXT,
-  source_storetransactionid BIGINT,
-  granted_by TEXT NOT NULL DEFAULT 'Sue',
-  granted_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  revoked_by TEXT,
-  revoked_at TIMESTAMPTZ
-);
-
-CREATE UNIQUE INDEX IF NOT EXISTS idx_watson_ebook_entitlements_active_memberstack_item
-ON watson_ebook_entitlements (memberstack_id, item_id)
-WHERE revoked_at IS NULL AND memberstack_id IS NOT NULL;
-
-CREATE UNIQUE INDEX IF NOT EXISTS idx_watson_ebook_entitlements_active_email_item
-ON watson_ebook_entitlements (LOWER(TRIM(entitlement_email)), item_id)
-WHERE revoked_at IS NULL AND memberstack_id IS NULL;
-
-CREATE INDEX IF NOT EXISTS idx_watson_ebook_entitlements_email ON watson_ebook_entitlements (LOWER(TRIM(entitlement_email)));
-
-CREATE INDEX IF NOT EXISTS idx_watson_ebook_entitlements_legacy_memberid ON watson_ebook_entitlements (legacy_memberid);
-
-CREATE INDEX IF NOT EXISTS idx_watson_ebook_entitlements_item ON watson_ebook_entitlements (item_id);
-
 CREATE TABLE IF NOT EXISTS watson_vendors (
   id TEXT PRIMARY KEY DEFAULT gen_random_uuid()::text,
   company_name TEXT NOT NULL CHECK (BTRIM(company_name) <> ''),
@@ -663,21 +658,6 @@ CREATE TABLE IF NOT EXISTS watson_contact_messages (
 CREATE INDEX IF NOT EXISTS idx_watson_contact_messages_status_created ON watson_contact_messages (status, created_at DESC);
 
 CREATE INDEX IF NOT EXISTS idx_watson_contact_messages_created ON watson_contact_messages (created_at DESC);
-
-CREATE TABLE IF NOT EXISTS watson_legacy_homestudy_course_plans (
-  course_id INTEGER PRIMARY KEY,
-  recreation_status TEXT NOT NULL DEFAULT 'not_reviewed' CHECK (recreation_status IN (
-    'not_reviewed',
-    'considering',
-    'planned',
-    'in_progress',
-    'recreated',
-    'will_not_recreate'
-  )),
-  other_uses TEXT,
-  private_notes TEXT,
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
 
 CREATE INDEX IF NOT EXISTS idx_legacy_members_email ON legacy_members (LOWER(email));
 

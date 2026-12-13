@@ -37,16 +37,6 @@ export function resolvePatternBuilderLandingCtaMode(
   return hasMemberAccess(memberOrPayload) ? "member" : "prospect";
 }
 
-/**
- * Set-In Sleeve landing uses the same membership CTA as the other builders.
- * The public tester sample is a separate locked pattern, not a builder login.
- */
-export function resolveHostedSetInLandingCtaMode(
-  _options?: HostedSetInSleeveDevTestingOptions,
-): Exclude<PatternBuilderLandingCtaMode, "pending"> | null {
-  return null;
-}
-
 /** CTA mode from the shared verification result. Errors are not prospects. */
 export function landingCtaModeForVerifiedAccess(
   result: VerifiedMemberAccess,
@@ -59,6 +49,16 @@ export function landingCtaModeForViewer(
   viewer: ViewerAccessState,
 ): Exclude<PatternBuilderLandingCtaMode, "pending" | "error"> {
   return viewer === "memberAccess" ? "member" : "prospect";
+}
+
+/**
+ * Set-In Sleeve landing uses the same membership CTA as the other builders.
+ * The public tester sample is a separate locked pattern, not a builder login.
+ */
+export function resolveHostedSetInLandingCtaMode(
+  _options?: HostedSetInSleeveDevTestingOptions,
+): Exclude<PatternBuilderLandingCtaMode, "pending"> | null {
+  return null;
 }
 
 export function applyPatternBuilderLandingCtaMode(

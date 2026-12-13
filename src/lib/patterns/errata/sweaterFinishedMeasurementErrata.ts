@@ -17,10 +17,10 @@ export const SWEATER_FINISHED_MEASUREMENTS_ERRATA_SLUG = "sweater-finished-measu
 
 /**
  * Production release instant for this correction.
- * Null until the production release. Do not set this for a kin-dev deploy.
- * Patterns created before that release can receive the notice.
+ * Patterns created before this instant can receive the notice.
+ * Patterns created at or after it already use the saved finished measurements.
  */
-export const SWEATER_FINISHED_MEASUREMENTS_PRODUCTION_RELEASED_AT: string | null = null;
+export const SWEATER_FINISHED_MEASUREMENTS_PRODUCTION_RELEASED_AT: string | null = "2026-11-06T14:45:00.000Z";
 
 /** Record metadata only. This is not the production cutoff. */
 const SWEATER_FINISHED_MEASUREMENTS_RECORD_AT = "2026-11-06T12:00:00.000Z";
@@ -238,7 +238,8 @@ export function classifySweaterFinishedMeasurementErrata(
     );
   }
 
-  const timing = productionReleaseTiming(createdAtMs(project, pattern), rules.correctedAt);
+  const createdAt = createdAtMs(project, pattern);
+  const timing = productionReleaseTiming(createdAt, rules.correctedAt);
   if (timing === "undated") {
     return blankMatch(
       "uncertain",

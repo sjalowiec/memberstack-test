@@ -84,9 +84,11 @@ describe("generated Drop Shoulder sleeve Stitches & Rows", () => {
     expect(svg).toContain(`data-cuff-rows="${model.cuffRows}"`);
     expect(svg).toContain(`data-sleeve-body-rows="${model.sleeveBodyRows}"`);
     expect(svg).toContain(`data-sleeve-total-rows="${model.sleeveTotalRows}"`);
-    for (const label of [model.wristWidthLabel, model.topWidthLabel, model.cuffDepthLabel, model.sleeveBodyLengthLabel, model.sleeveTotalLengthLabel]) {
-      for (const line of label.split("\n")) expect(svg).toContain(line);
-    }
+    for (const line of model.wristWidthLabel.split("\n")) expect(svg).toContain(line);
+    for (const line of model.topWidthLabel.split("\n")) expect(svg).toContain(line);
+    expect(svg).toContain(model.cuffDepthLabel);
+    expect(svg).toContain(model.sleeveBodyLengthLabel);
+    expect(svg).toContain(model.sleeveTotalLengthLabel);
     expect(svg).toContain('data-wrist-width="true"');
     expect(svg).toContain('data-upper-arm-width="true"');
     expect(svg).toContain('data-cuff-depth="true"');
@@ -114,9 +116,9 @@ describe("generated Drop Shoulder sleeve Stitches & Rows", () => {
     expect(svg).toContain(`data-wrist-stitches="${model.wristStitches}"`);
     expect(svg).toContain(`data-top-stitches="${model.topStitches}"`);
     expect(svg).toContain(`data-sleeve-total-rows="${model.sleeveTotalRows}"`);
-    for (const label of [model.wristWidthLabel, model.topWidthLabel, model.cuffDepthLabel]) {
-      for (const line of label.split("\n")) expect(svg).toContain(line);
-    }
+    for (const line of model.wristWidthLabel.split("\n")) expect(svg).toContain(line);
+    for (const line of model.topWidthLabel.split("\n")) expect(svg).toContain(line);
+    expect(svg).toContain(model.cuffDepthLabel);
 
     const wristY = Number(attr(svg, "data-wrist-y"));
     const upperY = Number(attr(svg, "data-upper-arm-y"));

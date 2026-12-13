@@ -147,6 +147,25 @@ Example:
 
 ---------------------------------------------------
 
+STRAIGHT-SHOULDER BACK SHORT-ROW NECKLINE
+
+Location:
+src/lib/patterns/legoBlocks/straightShoulderBackShortRowNeck.ts
+
+Purpose:
+Shapes a shallow round back neckline with needles in hold when the shoulders are straight. The carriage starts at the shoulder. Two setup rows knit the full shoulder section and return the carriage to the shoulder. Each additional hold is worked opposite the carriage, then knitted for two rows, including after the last hold. Hold groups stay on the measured neck depth from the round-neckline block. This block owns the longer row count: two setup rows plus two rows for every hold. The neckline starts early enough that the shoulder still ends on the same garment row. The written instructions, the shaping notation, and the shaping-map timing come from this block. The map draws the two knit rows after the last hold whenever the back timeline follows this sequence.
+
+Use when:
+A new or existing sweater back has straight shoulders and a shallow round neck worked in short rows. Call `straightShoulderBackNecklineStartRc` for the reset row, pass `straightShoulderBackShortRowNeck` when building the back timeline, and write the neckline with `straightShoulderBackShortRowNeckWrittenLines`. The shaping map reads that timeline. Do not copy the sequence into the garment pattern, and do not turn it on by garment name.
+
+Do not use when:
+The shoulder is bound off on the same row as the neck hold. Sleeveless and set-in sleeve backs do that, and they keep their own checklist and map. Also leave short-row shoulders, sloped shoulders, front necklines, cardigan center fronts, and neckband pickup on their own blocks.
+
+Drop Shoulder uses this block for its straight-shoulder back only.
+
+
+---------------------------------------------------
+
 CROSS SHOULDER MEASUREMENT
 
 Location:
@@ -200,45 +219,3 @@ Use when:
 A pattern has a sizing category, a standard size, or both. Finished measurements and gauge stay editable. Do not add this control to the builder step where the knitter is still choosing the first size.
 
 Built as `src/components/patterns/PatternSizingReference.astro`. Summary/Edit pages paint the stored category and size into it. The builder still uses its own size step while the pattern is being created.
-
-
----------------------------------------------------
-
-HAND TO MACHINE INSPIRATION
-
-Public name:
-Hand to Machine Inspiration
-
-That label sits above the project title. Backend code, Watson, and the routes keep the Knit-ables name. Pages stay at `/knit-ables/{slug}`.
-
-The puzzle-piece logo beside the title is retired from this standard. Earlier Knit-ables that still use `KnitAbleInspirationPage` may show that logo until they are revised. Do not add it to a new page.
-
-References:
-https://knititnow.com/knit-ables/nifty-gifty-stocking
-https://knititnow.com/knit-ables/christmas-stockings-your-way
-
-Primary layout:
-src/pages/knit-ables/nifty-gifty-stocking.astro
-src/lib/knit-ables/niftyGiftyStocking.ts
-
-Second reference, for the same public label and the optional machine-knitter perspective:
-src/pages/knit-ables/christmas-stockings-your-way.astro
-src/lib/knit-ables/christmasStockingsYourWay.ts
-
-Reuse:
-- `KnitAblePageHeader` with eyebrow `Hand to Machine Inspiration` and `showLogo={false}`
-- `KnitAbleYarnCard` for a yarn offer
-- `KnitAblePreviewBanner`, `loadKnitAblePageAccess`, and `?preview=1` for Watson preview
-- `initPatternBuilderLandingCta` for the membership button
-- `FavoritesRuntime` on the project page
-
-Layout, following Nifty Gifty Stocking:
-On a narrow screen the page stacks the introduction, the photo, then the offers. From 768px up, the photo sits on the left. The title block sits to the right of the photo, and the offers sit under the title block. The photo uses `object-fit: contain` and is not cropped. The affiliate disclosure comes before the pattern and yarn links. The pattern link is a text link. The yarn offer uses the yarn card. The Knit It Now link for the machine-knitting instructions comes after those offers, with the membership button. Later sections use the page width.
-
-Include only the optional sections that have content for the project:
-- Pattern and yarn offers, with the affiliate disclosure before those links
-- A member video or lesson, as on the Nifty Gifty ribbed cuff
-- “Through the Eyes of a Machine Knitter,” as on Christmas Stockings, Your Way
-- “Make It Your Own,” including a graph-paper link or motif gallery only when the project uses them
-
-Field notes for pages that still render `KnitAbleInspirationPage` stay in `docs/knit-ables-inspiration-template.md`. New Hand to Machine Inspiration pages follow this block and the Nifty Gifty page.

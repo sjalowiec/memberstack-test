@@ -1,5 +1,8 @@
 import "dotenv/config";
 
+import { shopifyBuyerWelcomeDecision } from "../../src/lib/shopify/shopifyBuyerMemberCreated";
+import { getMemberstackAdminClient } from "./lib/memberstack-admin.js";
+
 const KIN_SIGNUP_TAG_NAME = "source:KIN 2026 signup";
 const LEARNDAK_SIGNUP_TAG_NAME = "source: Learn DAK";
 
@@ -16,6 +19,8 @@ interface MemberstackWebhookBody {
     };
     customFields?: Record<string, string>;
     planConnections?: Array<{ planId?: string } | null>;
+    json?: Record<string, unknown>;
+    metaData?: Record<string, unknown>;
   };
 }
 
@@ -172,16 +177,6 @@ export default async (req: Request): Promise<Response> => {
     return jsonResponse({ error: "Method not allowed" }, 405);
   }
 
-  const config = getActiveCampaignConfig();
-  if (!config) {
-    console.error(
-      "memberstack-created: missing ACTIVECAMPAIGN_API_KEY or ACTIVECAMPAIGN_BASE_URL",
-    );
-    return jsonResponse({ error: "Server configuration error" }, 500);
-  }
-
-  const { baseUrl, apiKey } = config;
-
   let body: MemberstackWebhookBody;
   try {
     body = (await req.json()) as MemberstackWebhookBody;
@@ -203,6 +198,36 @@ export default async (req: Request): Promise<Response> => {
     console.warn("memberstack-created: missing payload.auth.email");
     return jsonResponse({ error: "Missing member email" }, 400);
   }
+
+  // Shopify buyer accounts are created by the order provision step. This
+  // webhook must not tag them as a Knit it Now signup or sync them onto the
+  // welcome series. It also never subscribes anyone to a marketing list.
+  const admin = getMemberstackAdminClient();
+  const welcomeDecision = await shopifyBuyerWelcomeDecision(
+    body.payload,
+    admin ? (lookup) => admin.getMember(lookup) : null,
+  );
+  if (welcomeDecision === "skip") {
+    console.log("memberstack-created: shopify buyer skipped welcome", { email });
+    return jsonResponse(
+      { ok: true, skipped: "shopify-buyer", tagged: false, subscribed: false },
+      200,
+    );
+  }
+  if (welcomeDecision === "retry") {
+    console.error("memberstack-created: shopify buyer check needs retry", { email });
+    return jsonResponse({ error: "Member could not be confirmed" }, 500);
+  }
+
+  const config = getActiveCampaignConfig();
+  if (!config) {
+    console.error(
+      "memberstack-created: missing ACTIVECAMPAIGN_API_KEY or ACTIVECAMPAIGN_BASE_URL",
+    );
+    return jsonResponse({ error: "Server configuration error" }, 500);
+  }
+
+  const { baseUrl, apiKey } = config;
 
   const firstNameRaw = body.payload?.customFields?.["first-name"];
   const firstName =

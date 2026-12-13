@@ -214,6 +214,25 @@ describe("neckband needle-limit warning", () => {
     }
   });
 
+  it("reads a merged machine needle count when the gauge entry has none", () => {
+    const probe = renderedFinishing(sleevelessPattern(400), generateSleevelessBackPattern);
+    const need = probe.pickup.pickupStitches;
+    const { availableNeedles: _omit, ...gaugeOnly } = gauge(400);
+    const pattern = {
+      ...sleevelessPattern(400),
+      yarnGaugeMachine: gaugeOnly,
+      machine: { availableNeedles: String(need - 1) },
+    };
+    const above = renderedFinishing(pattern, generateSleevelessBackPattern);
+    expect(above.pickup.pickupStitches).toBe(need);
+    expect(above.pickup.primaryText).toBe(probe.pickup.primaryText);
+    expect(above.html).toContain(
+      `Your neckband needs approximately ${need} stitches, but your machine has ${need - 1} needles. Before you start knitting, adjust the neckline depth and check the updated count, or plan to knit the neckband in two pieces.`,
+    );
+    expect(above.print).toContain("print-warnings");
+    expect(above.html.match(/sg-pattern-soft-warning/g)).toHaveLength(1);
+  });
+
   it("reads the Set-In Sleeve needle count from the merged machine field", () => {
     const probe = renderedFinishing(setInPattern(400), generateSetInSleevePattern);
     const need = probe.pickup.pickupStitches;

@@ -702,6 +702,8 @@ export function drawArmholeDepth(
   const y1 = frame.top;
   const y2 = frame.armholeMarkerY;
   const midY = (y1 + y2) / 2;
+  const title = escapeXml("Armhole depth");
+  const value = escapeXml(armholeDepthLabel);
   const garmentX = side === "right" ? frame.right : frame.left;
   const labelDir = side === "right" ? 1 : -1;
   return [
@@ -711,15 +713,8 @@ export function drawArmholeDepth(
     `<line x1="${fmtNum(x)}" y1="${fmtNum(y1)}" x2="${fmtNum(x)}" y2="${fmtNum(y2)}" stroke="${DS_ARROW}" stroke-width="1.6" fill="none"/>`,
     endCap(x, y1, true),
     endCap(x, y2, true),
-    `<text transform="translate(${fmtNum(x + 12 * labelDir)} ${fmtNum(midY)}) rotate(-90)" text-anchor="middle" fill="${DS_STROKE}" ${textFont(DS_FS_TITLE, DS_FW_TITLE)}>Armhole depth</text>`,
-    countMeasureText(
-      armholeDepthLabel,
-      0,
-      0,
-      "middle",
-      "",
-      `translate(${fmtNum(x + 28 * labelDir)} ${fmtNum(midY)}) rotate(-90)`,
-    ),
+    `<text transform="translate(${fmtNum(x + 12 * labelDir)} ${fmtNum(midY)}) rotate(-90)" text-anchor="middle" fill="${DS_STROKE}" ${textFont(DS_FS_TITLE, DS_FW_TITLE)}>${title}</text>`,
+    `<text transform="translate(${fmtNum(x + 28 * labelDir)} ${fmtNum(midY)}) rotate(-90)" text-anchor="middle" fill="${DS_MUTED}" ${textFont(DS_FS_MEASURE)}>${value}</text>`,
     `</g>`,
   ].join("");
 }
@@ -740,7 +735,7 @@ export function drawBodyLength(
     `<line x1="${fmtNum(x)}" y1="${fmtNum(y1)}" x2="${fmtNum(x)}" y2="${fmtNum(y2)}" stroke="${DS_ARROW}" stroke-width="1.4" fill="none"/>`,
     endCap(x, y1, true),
     endCap(x, y2, true),
-    countMeasureText(bodyLengthLabel, 0, 0, "middle", "", `translate(${fmtNum(labelX)} ${fmtNum(midY)}) rotate(-90)`),
+    `<text transform="translate(${fmtNum(labelX)} ${fmtNum(midY)}) rotate(-90)" text-anchor="middle" fill="${DS_MUTED}" ${textFont(DS_FS_SMALL)}>${escapeXml(bodyLengthLabel)}</text>`,
     `</g>`,
   ].join("");
 }
@@ -756,7 +751,7 @@ export function drawHemDepth(frame: DropShoulderDiagramFrame, hemDepthLabel: str
     `<line x1="${fmtNum(x)}" y1="${fmtNum(y1)}" x2="${fmtNum(x)}" y2="${fmtNum(y2)}" stroke="${DS_ARROW}" stroke-width="1.4" fill="none"/>`,
     endCap(x, y1, true),
     endCap(x, y2, true),
-    countMeasureText(hemDepthLabel, x + 8, midY + 4, "start"),
+    `<text x="${fmtNum(x + 8)}" y="${fmtNum(midY + 4)}" fill="${DS_MUTED}" ${textFont(DS_FS_SMALL)}>${escapeXml(hemDepthLabel)}</text>`,
     `</g>`,
   ].join("");
 }
@@ -866,21 +861,8 @@ export function drawNecklineDepthDim(
   const towardCenter = frame.midX >= x ? 1 : -1;
   const label =
     placement === "along-line"
-      ? countMeasureText(
-          necklineDepthLabel,
-          0,
-          0,
-          "middle",
-          ` data-neckline-depth-label="true"`,
-          `translate(${fmtNum(x + 12 * towardCenter)} ${fmtNum(midY)}) rotate(-90)`,
-        )
-      : countMeasureText(
-          necklineDepthLabel,
-          (frame.neckLeftX + frame.neckRightX) / 2,
-          y2 + 14,
-          "middle",
-          ` data-neckline-depth-label="true"`,
-        );
+      ? `<text data-neckline-depth-label="true" transform="translate(${fmtNum(x + 12 * towardCenter)} ${fmtNum(midY)}) rotate(-90)" text-anchor="middle" fill="${DS_MUTED}" ${textFont(DS_FS_SMALL)}>${escapeXml(necklineDepthLabel)}</text>`
+      : `<text data-neckline-depth-label="true" x="${fmtNum((frame.neckLeftX + frame.neckRightX) / 2)}" y="${fmtNum(y2 + 14)}" text-anchor="middle" fill="${DS_MUTED}" ${textFont(DS_FS_SMALL)}>${escapeXml(necklineDepthLabel)}</text>`;
   return [
     `<g data-neckline-depth-dim="true" data-neck-depth-top-y="${fmtNum(y1)}" data-neck-depth-bottom-y="${fmtNum(y2)}">`,
     `<line x1="${fmtNum(x)}" y1="${fmtNum(y1)}" x2="${fmtNum(x)}" y2="${fmtNum(y2)}" stroke="${DS_ARROW}" stroke-width="1.3" fill="none"/>`,
