@@ -8,6 +8,7 @@ import {
   applySkillBuilderReactionSelection,
   hydrateSkillBuilderReactions,
   persistSkillBuilderReaction,
+  prepareSkillBuilderHelpPanel,
   readStoredSkillBuilderReaction,
   selectSkillBuilderReaction,
   skillBuilderReactionStorageKey,
@@ -171,5 +172,57 @@ describe("skillBuilderReactions", () => {
     expect(status.textContent).toBe(SKILL_BUILDER_FEEDBACK_SAVE_ERROR);
     expect(status.setAttribute).toHaveBeenCalledWith("role", "alert");
     expect(readStoredSkillBuilderReaction("skill-builder-shoulder-seams")).toBe("will_try");
+  });
+
+  it("notifies a signed-in knitter once and asks an anonymous visitor for email", async () => {
+    const status = { hidden: true, textContent: "", setAttribute() {}, removeAttribute() {} };
+    const emailWrap = { hidden: true };
+    const root = {
+      dataset: {} as Record<string, string>,
+      querySelector(sel: string) {
+        if (sel.includes("help-status")) return status;
+        if (sel.includes("email-wrap")) return emailWrap;
+        return null;
+      },
+    };
+    const fetchImpl = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ ok: true, alreadyNotified: false }),
+    });
+    vi.stubGlobal("window", {
+      location: { pathname: "/learn/skill-builders/short-rows" },
+      $memberstackDom: { getMemberCookie: async () => "good-token" },
+    });
+
+    await prepareSkillBuilderHelpPanel(root as unknown as HTMLElement, "skill-builder-short-rows", {
+      notify: true,
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+    });
+    await prepareSkillBuilderHelpPanel(root as unknown as HTMLElement, "skill-builder-short-rows", {
+      notify: true,
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+    });
+
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    const init = fetchImpl.mock.calls[0][1];
+    expect(init.headers.Authorization).toBe("Bearer good-token");
+    const body = JSON.parse(init.body);
+    expect(body.action).toBe("notify");
+    expect(body.memberId).toBeUndefined();
+    expect(body.email).toBeUndefined();
+    expect(emailWrap.hidden).toBe(true);
+
+    root.dataset = {};
+    vi.stubGlobal("window", {
+      location: { pathname: "/learn/skill-builders/short-rows" },
+      $memberstackDom: { getMemberCookie: async () => null },
+    });
+    await prepareSkillBuilderHelpPanel(root as unknown as HTMLElement, "skill-builder-short-rows", {
+      notify: true,
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+    });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(emailWrap.hidden).toBe(false);
+    vi.unstubAllGlobals();
   });
 });
