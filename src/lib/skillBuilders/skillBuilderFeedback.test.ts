@@ -140,7 +140,13 @@ describe("Skill Builder feedback shared rendering", () => {
     expect(feedback).toContain("SKILL_BUILDER_FEEDBACK_NOTICE");
     expect(feedback).toContain("data-sb-feedback-send");
     expect(feedback).toContain("data-sb-feedback-email");
+    expect(feedback).toContain("data-sb-feedback-email-wrap hidden");
     expect(feedback).toContain("data-sb-feedback-help");
+    const fieldRule = feedback.indexOf(".sb-feedback__field {");
+    const hiddenRule = feedback.indexOf(".sb-feedback [hidden]");
+    expect(fieldRule).toBeGreaterThan(-1);
+    expect(hiddenRule).toBeGreaterThan(fieldRule);
+    expect(feedback.slice(hiddenRule, hiddenRule + 80)).toContain("display: none !important");
     expect(client).toContain('reactionId === "need_help"');
     expect(client).toContain("SKILL_BUILDER_FEEDBACK_SAVE_ERROR");
   });

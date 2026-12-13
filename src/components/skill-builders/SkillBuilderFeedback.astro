@@ -230,6 +230,14 @@ const turnstileSiteKey = (import.meta.env.PUBLIC_TURNSTILE_SITE_KEY || "").trim(
     font-weight: 450;
   }
 
+  /*
+    .sb-feedback__field { display: block } would otherwise beat the browser's
+    [hidden] rule and keep the email label on screen for signed-in members.
+  */
+  .sb-feedback [hidden] {
+    display: none !important;
+  }
+
   .sb-feedback__honeypot {
     position: absolute;
     left: -10000px;

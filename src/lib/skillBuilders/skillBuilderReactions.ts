@@ -7,6 +7,7 @@
  *
  * "I need more help" also creates a Contact Message. Reaction totals stay here.
  */
+import { isMemberstackLoggedInPayload } from "../patterns/memberstackMember";
 import { getTipVisitorId } from "../tipOfTheWeekReactions";
 import {
   SKILL_BUILDER_FEEDBACK_SAVE_ERROR,
@@ -232,21 +233,90 @@ export function hydrateSkillBuilderReactions(
   return existing;
 }
 
-export async function readSkillBuilderSessionToken(): Promise<string | null> {
+const MEMBERSTACK_READY_WAIT_MS = 4000;
+const SESSION_RETRY_MS = 150;
+const SESSION_RETRIES = 8;
+
+export type SkillBuilderHelpSession = {
+  signedIn: boolean;
+  token: string | null;
+};
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/**
+ * Memberstack often is not on the page when the help form first runs.
+ * An empty member read before onReady is still loading, not a signed-out visitor.
+ */
+async function waitForSkillBuilderMemberstack(): Promise<Window["$memberstackDom"] | null> {
   if (typeof window === "undefined") return null;
-  try {
+  const started = Date.now();
+  while (Date.now() - started <= MEMBERSTACK_READY_WAIT_MS) {
     const memberstack = window.$memberstackDom;
-    for (let attempt = 0; attempt < 4; attempt += 1) {
-      const token = await memberstack?.getMemberCookie?.();
-      if (typeof token === "string" && token.trim()) return token.trim();
-      if (attempt < 3) {
-        await new Promise((resolve) => window.setTimeout(resolve, 120));
+    if (memberstack?.getMemberCookie || memberstack?.getCurrentMember || memberstack?.getAppAndMember) {
+      if (memberstack.onReady) {
+        await Promise.race([
+          Promise.resolve(memberstack.onReady).catch(() => undefined),
+          sleep(MEMBERSTACK_READY_WAIT_MS),
+        ]);
       }
+      return window.$memberstackDom ?? memberstack;
     }
-  } catch {
-    return null;
+    await sleep(SESSION_RETRY_MS);
   }
-  return null;
+  return window.$memberstackDom ?? null;
+}
+
+async function memberstackLooksSignedIn(memberstack: Window["$memberstackDom"] | null): Promise<boolean> {
+  const read = memberstack?.getAppAndMember ?? memberstack?.getCurrentMember;
+  if (!read) return false;
+  try {
+    return isMemberstackLoggedInPayload(await read.call(memberstack));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Signed-in members are identified from the Memberstack session, not from a
+ * typed email. The cookie can arrive after getCurrentMember, so keep reading it.
+ */
+export async function readSkillBuilderHelpSession(): Promise<SkillBuilderHelpSession> {
+  if (typeof window === "undefined") return { signedIn: false, token: null };
+  try {
+    const memberstack = await waitForSkillBuilderMemberstack();
+    let signedIn = false;
+    const memberApi = Boolean(memberstack?.getAppAndMember || memberstack?.getCurrentMember);
+    for (let attempt = 0; attempt < SESSION_RETRIES; attempt += 1) {
+      const token = await memberstack?.getMemberCookie?.();
+      if (typeof token === "string" && token.trim()) {
+        return { signedIn: true, token: token.trim() };
+      }
+      if (attempt === 0 || attempt === 3 || attempt === SESSION_RETRIES - 1) {
+        signedIn = (await memberstackLooksSignedIn(memberstack)) || signedIn;
+      }
+      if (!signedIn && memberstack && !memberApi && attempt >= 1) {
+        return { signedIn: false, token: null };
+      }
+      if (!signedIn && memberApi && attempt >= 2) {
+        signedIn = await memberstackLooksSignedIn(memberstack);
+        if (!signedIn) return { signedIn: false, token: null };
+      }
+      if (signedIn && attempt >= SESSION_RETRIES - 1) {
+        return { signedIn: true, token: null };
+      }
+      if (attempt < SESSION_RETRIES - 1) await sleep(SESSION_RETRY_MS);
+    }
+    return { signedIn, token: null };
+  } catch {
+    return { signedIn: false, token: null };
+  }
+}
+
+export async function readSkillBuilderSessionToken(): Promise<string | null> {
+  return (await readSkillBuilderHelpSession()).token;
 }
 
 function helpStatus(root: ParentNode): HTMLElement | null {
@@ -265,6 +335,12 @@ function setHelpStatus(root: ParentNode, message: string, isError = false): void
 function showAnonymousHelpFields(root: ParentNode, anonymous: boolean): void {
   const email = root.querySelector<HTMLElement>("[data-sb-feedback-email-wrap]");
   if (email) email.hidden = !anonymous;
+  const input = root.querySelector<HTMLInputElement>("[data-sb-feedback-email]");
+  if (input) {
+    input.hidden = !anonymous;
+    input.required = anonymous;
+    if (!anonymous) input.value = "";
+  }
   const turnstile = root.querySelector<HTMLElement>("[data-sb-turnstile]");
   if (!turnstile) return;
   turnstile.hidden = !anonymous;
@@ -273,6 +349,21 @@ function showAnonymousHelpFields(root: ParentNode, anonymous: boolean): void {
       ensureTurnstileWidget(turnstile);
     });
   }
+}
+
+/** Hide or show the email field if the member signs in or out while the form is open. */
+function watchSkillBuilderHelpAuth(root: HTMLElement): void {
+  if (root.dataset.sbHelpAuthWatch === "true" || typeof window === "undefined") return;
+  const memberstack = window.$memberstackDom;
+  if (!memberstack?.on) return;
+  root.dataset.sbHelpAuthWatch = "true";
+  const apply = () => {
+    void readSkillBuilderHelpSession().then((session) => {
+      showAnonymousHelpFields(root, !session.signedIn);
+    });
+  };
+  memberstack.on("member.login", apply);
+  memberstack.on("member.logout", apply);
 }
 
 function turnstileToken(root: ParentNode): string {
@@ -334,9 +425,10 @@ export async function prepareSkillBuilderHelpPanel(
   skillBuilderId: string,
   options: { notify: boolean; fetchImpl?: typeof fetch } = { notify: false },
 ): Promise<void> {
-  const token = await readSkillBuilderSessionToken();
-  showAnonymousHelpFields(root, !token);
-  if (!options.notify || !token) return;
+  const session = await readSkillBuilderHelpSession();
+  showAnonymousHelpFields(root, !session.signedIn);
+  watchSkillBuilderHelpAuth(root);
+  if (!options.notify || !session.signedIn || !session.token) return;
   if (root.dataset.sbHelpNotified === "true" || root.dataset.sbHelpNotifying === "true") return;
   root.dataset.sbHelpNotifying = "true";
   setHelpStatus(root, "Notifying Sue…");
@@ -344,7 +436,7 @@ export async function prepareSkillBuilderHelpPanel(
     root,
     skillBuilderId,
     { action: "notify" },
-    token,
+    session.token,
     options.fetchImpl,
   );
   delete root.dataset.sbHelpNotifying;
@@ -358,15 +450,19 @@ export async function submitSkillBuilderHelpDetails(
 ): Promise<void> {
   const honeypot = root.querySelector<HTMLInputElement>("[data-sb-feedback-honeypot]")?.value || "";
   const details = root.querySelector<HTMLTextAreaElement>("[data-sb-feedback-details]")?.value || "";
-  const emailWrap = root.querySelector<HTMLElement>("[data-sb-feedback-email-wrap]");
-  const anonymous = Boolean(emailWrap && !emailWrap.hidden);
   const email = root.querySelector<HTMLInputElement>("[data-sb-feedback-email]")?.value || "";
-  if (anonymous && !email.trim()) {
+  const session = await readSkillBuilderHelpSession();
+  showAnonymousHelpFields(root, !session.signedIn);
+  if (!session.signedIn && !email.trim()) {
     setHelpStatus(root, "Email is required.", true);
     return;
   }
-  const token = anonymous ? null : await readSkillBuilderSessionToken();
-  if (!anonymous && !details.trim()) {
+  if (session.signedIn && !session.token) {
+    setHelpStatus(root, "Please wait a moment and try again.", true);
+    return;
+  }
+  const token = session.signedIn ? session.token : null;
+  if (session.signedIn && !details.trim()) {
     if (root.dataset.sbHelpNotified === "true") {
       setHelpStatus(root, "Add a note if you want Sue to know where you got stuck.");
       return;
@@ -389,8 +485,8 @@ export async function submitSkillBuilderHelpDetails(
     {
       action: "details",
       details,
-      email: anonymous ? email : undefined,
-      turnstileToken: anonymous ? turnstileToken(root) : undefined,
+      email: session.signedIn ? undefined : email,
+      turnstileToken: session.signedIn ? undefined : turnstileToken(root),
       botField: honeypot,
     },
     token,
