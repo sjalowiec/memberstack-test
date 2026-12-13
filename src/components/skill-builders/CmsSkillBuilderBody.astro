@@ -1,5 +1,5 @@
 ---
-import GatedVimeoEmbed from "../videos/GatedVimeoEmbed.astro";
+import CmsSkillBuilderVideoGrid from "./CmsSkillBuilderVideoGrid.astro";
 import SkillBuilderFeedback from "./SkillBuilderFeedback.astro";
 import type { CmsSkillBuilderView } from "../../lib/skillBuilders/cms/view";
 
@@ -32,20 +32,7 @@ const { view } = Astro.props;
   view.showWatch && (
     <section class="sb-worksheet__section" aria-labelledby="sb-watch-heading">
       <h2 id="sb-watch-heading">Watch and Learn</h2>
-      {view.videos.map((video) => (
-        <div class="sb-video-block" data-sb-video-content-id={video.contentId}>
-          {video.introHtml && <div class="sb-rich sb-video-block__intro" set:html={video.introHtml} />}
-          <h3 class="sb-video-block__title">{video.title}</h3>
-          <GatedVimeoEmbed
-            videoId={video.vimeoId}
-            contentId={video.contentId}
-            title={video.title}
-            access_level={video.accessLevel}
-            thumbUrl={video.thumbnailUrl}
-            privacyHash={video.privacyHash}
-          />
-        </div>
-      ))}
+      <CmsSkillBuilderVideoGrid videos={view.videos} labelledBy="sb-watch-heading" />
     </section>
   )
 }
@@ -107,20 +94,9 @@ const { view } = Astro.props;
   view.showFurther && (
     <section class="sb-worksheet__section" aria-labelledby="sb-further-heading">
       <h2 id="sb-further-heading">Take It a Step Further</h2>
-      {view.furtherVideos.map((video) => (
-        <div class="sb-video-block" data-sb-video-content-id={video.contentId}>
-          {video.introHtml && <div class="sb-rich sb-video-block__intro" set:html={video.introHtml} />}
-          <h3 class="sb-video-block__title">{video.title}</h3>
-          <GatedVimeoEmbed
-            videoId={video.vimeoId}
-            contentId={video.contentId}
-            title={video.title}
-            access_level={video.accessLevel}
-            thumbUrl={video.thumbnailUrl}
-            privacyHash={video.privacyHash}
-          />
-        </div>
-      ))}
+      {view.furtherVideos.length > 0 && (
+        <CmsSkillBuilderVideoGrid videos={view.furtherVideos} labelledBy="sb-further-heading" />
+      )}
       {view.furtherLinks.length > 0 && (
         <ul class="sb-resource-list">
           {view.furtherLinks.map((link) => (
@@ -148,6 +124,7 @@ const { view } = Astro.props;
 <script>
   import { bindPracticeCheckList } from "../../lib/skillBuilders/cms/practiceChecks";
   import { SKILL_BUILDER_MEMBER_BODY_MOUNTED_EVENT } from "../../lib/skillBuilders/skillBuilderMemberGate";
+  import { initSkillBuilderVideoGrid } from "../../scripts/skillBuilderVideoGrid";
 
   function bindChecks(root: ParentNode = document): void {
     const storage = typeof localStorage !== "undefined" ? localStorage : null;
@@ -158,6 +135,7 @@ const { view } = Astro.props;
 
   function start(): void {
     bindChecks();
+    initSkillBuilderVideoGrid();
   }
 
   if (document.readyState === "loading") {
@@ -165,7 +143,10 @@ const { view } = Astro.props;
   } else {
     start();
   }
-  document.addEventListener(SKILL_BUILDER_MEMBER_BODY_MOUNTED_EVENT, () => bindChecks());
+  window.addEventListener(SKILL_BUILDER_MEMBER_BODY_MOUNTED_EVENT, () => {
+    bindChecks();
+    initSkillBuilderVideoGrid();
+  });
 </script>
 
 <style>
@@ -213,20 +194,6 @@ const { view } = Astro.props;
     border-radius: 10px;
   }
 
-  .sb-video-block {
-    margin-top: 1rem;
-  }
-
-  .sb-video-block__title {
-    margin: 0 0 0.55rem;
-    font-size: 1.02rem;
-    font-weight: 650;
-    color: #243015;
-  }
-
-  .sb-video-block__intro {
-    margin-bottom: 0.45rem;
-  }
 
   .sb-machine-steps {
     counter-reset: sb-machine-step;
