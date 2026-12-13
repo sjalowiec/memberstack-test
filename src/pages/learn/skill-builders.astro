@@ -121,7 +121,7 @@ const comingSoonItems = [
         <p class="skill-builders-section__note">
           Continue building your skills with Knit it Now membership.
         </p>
-        <ul class="skill-builders-card-list skill-builders-card-list--grid">
+        <ul class="skill-builders-card-list skill-builders-card-list--grid" data-sb-cms-list="guest">
           {
             memberSkillBuilders.map((item) => (
               <li class="skill-builders-card-list__item">
@@ -160,6 +160,37 @@ const comingSoonItems = [
             ))
           }
         </ul>
+        <template data-sb-cms-guest-template>
+          <li class="skill-builders-card-list__item" data-sb-cms-card>
+            <a
+              href="#"
+              class="skill-builders-card skill-builders-card--link"
+              data-sb-state="loggedOut"
+              data-ms-modal="login"
+              data-ms-redirect="current-url"
+              hidden
+            >
+              <span class="skill-builders-card__text">
+                <span class="skill-builders-card__title"></span>
+                <span class="skill-builders-card__subtitle"></span>
+              </span>
+              <span class="skill-builders-card__badge skill-builders-card__badge--members-only">Members only</span>
+            </a>
+            <button
+              type="button"
+              class="skill-builders-card skill-builders-card--link"
+              data-sb-state="loggedInNoAccess"
+              data-sb-membership-prompt
+              hidden
+            >
+              <span class="skill-builders-card__text">
+                <span class="skill-builders-card__title"></span>
+                <span class="skill-builders-card__subtitle"></span>
+              </span>
+              <span class="skill-builders-card__badge skill-builders-card__badge--members-only">Members only</span>
+            </button>
+          </li>
+        </template>
       </section>
 
       <p class="skill-builders-upcoming" id="skill-builders-upcoming">
@@ -171,7 +202,7 @@ const comingSoonItems = [
     <div class="skill-builders-catalog" data-sb-catalog="member" hidden>
       <section class="skill-builders-section" aria-labelledby="skill-builders-all">
         <h2 id="skill-builders-all" class="skill-builders-section__title">Skill Builders</h2>
-        <ul class="skill-builders-card-list skill-builders-card-list--grid">
+        <ul class="skill-builders-card-list skill-builders-card-list--grid" data-sb-cms-list="member">
           {
             allAvailableSkillBuilders.map((item) => (
               <li class="skill-builders-card-list__item">
@@ -202,6 +233,20 @@ const comingSoonItems = [
             ))
           }
         </ul>
+        <template data-sb-cms-member-template>
+          <li class="skill-builders-card-list__item" data-sb-cms-card>
+            <a href="/learn/skill-builders" class="skill-builders-card skill-builders-card--link skill-builders-card--visual">
+              <span class="skill-builders-card__media">
+                <img alt="" hidden />
+                <span class="skill-builders-card__placeholder" hidden>Image coming</span>
+              </span>
+              <span class="skill-builders-card__text">
+                <span class="skill-builders-card__title"></span>
+                <span class="skill-builders-card__subtitle"></span>
+              </span>
+            </a>
+          </li>
+        </template>
       </section>
 
       <hr class="skill-builders-divider" />
@@ -841,6 +886,7 @@ const comingSoonItems = [
     type ViewerAccessState,
   } from "../../lib/memberAccess";
   import { ensureLegacyPaidThroughContext } from "../../lib/memberAccessClient";
+  import { mountPublishedSkillBuilderCards } from "../../scripts/skillBuilderCatalogLive";
 
   async function resolveSkillBuilderViewerState(): Promise<ViewerAccessState> {
     const ms = window.$memberstackDom;
@@ -882,6 +928,7 @@ const comingSoonItems = [
 
   document.addEventListener("DOMContentLoaded", () => {
     bindSkillBuilderCardRefresh();
+    void mountPublishedSkillBuilderCards();
 
     const dialog = document.getElementById("sb-membership-dialog") as HTMLDialogElement | null;
     if (!dialog) return;
@@ -896,11 +943,13 @@ const comingSoonItems = [
       dialog?.close();
     }
 
-    document.querySelectorAll("[data-sb-membership-prompt]").forEach((trigger) => {
-      trigger.addEventListener("click", (event) => {
-        event.preventDefault();
-        openMembershipDialog();
-      });
+    document.addEventListener("click", (event) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const trigger = target.closest("[data-sb-membership-prompt]");
+      if (!trigger) return;
+      event.preventDefault();
+      openMembershipDialog();
     });
 
     document.querySelectorAll("[data-sb-membership-dismiss]").forEach((btn) => {

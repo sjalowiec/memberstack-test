@@ -1,0 +1,104 @@
+---
+import SkillBuilderMemberGate from "./SkillBuilderMemberGate.astro";
+import SkillBuilderPageHeader from "./SkillBuilderPageHeader.astro";
+import SkillBuilderPracticeBackLink from "./SkillBuilderPracticeBackLink.astro";
+import CmsSkillBuilderBody from "./CmsSkillBuilderBody.astro";
+import type { CmsSkillBuilderView } from "../../lib/skillBuilders/cms/view";
+
+interface Props {
+  view: CmsSkillBuilderView;
+  /** Staff preview shows the practice without the membership wall. Videos stay gated. */
+  staffPreview?: boolean;
+}
+
+const { view, staffPreview = false } = Astro.props;
+---
+
+<div class="sb-practice-page" data-sb-cms-builder={view.id} data-sb-builder={view.id}>
+  <SkillBuilderPracticeBackLink />
+
+  <header class="sb-practice-hero">
+    <SkillBuilderPageHeader title={view.title} />
+    {
+      view.introductionHtml && (
+        <div class="sb-practice-hero__intro sb-rich" set:html={view.introductionHtml} />
+      )
+    }
+  </header>
+
+  {
+    view.thumbnailUrl && (
+      <figure class="sb-intro-media">
+        <img src={view.thumbnailUrl} alt={view.thumbnailAlt} />
+      </figure>
+    )
+  }
+
+  {
+    staffPreview ? (
+      <CmsSkillBuilderBody view={view} />
+    ) : (
+      <SkillBuilderMemberGate>
+        <CmsSkillBuilderBody view={view} />
+      </SkillBuilderMemberGate>
+    )
+  }
+</div>
+
+<style>
+  .sb-practice-page {
+    max-width: 52rem;
+    margin: 0 auto;
+    padding: 0 20px 3.5rem;
+    overflow-x: hidden;
+  }
+
+  .sb-practice-hero {
+    margin: 0.5rem 0 1.25rem;
+  }
+
+  .sb-practice-hero :global(h1) {
+    margin: 0;
+    font-size: clamp(1.45rem, 3vw, 1.9rem);
+    font-weight: 600;
+    color: #52682d;
+    line-height: 1.2;
+  }
+
+  .sb-practice-hero__intro {
+    margin: 0.75rem 0 0;
+    font-size: 1rem;
+    line-height: 1.5;
+    color: #4d5a48;
+  }
+
+  .sb-practice-hero__intro :global(p) {
+    margin: 0 0 0.75rem;
+  }
+
+  .sb-practice-hero__intro :global(p:last-child) {
+    margin-bottom: 0;
+  }
+
+  .sb-intro-media {
+    margin: 0 0 1.25rem;
+    max-width: 16rem;
+    padding: 0.65rem;
+    background: #fff;
+    border: 1px solid #d6dbc9;
+    border-radius: 10px;
+    box-sizing: border-box;
+  }
+
+  .sb-intro-media img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  @media (max-width: 600px) {
+    .sb-practice-page {
+      padding-inline: 16px;
+    }
+  }
+</style>

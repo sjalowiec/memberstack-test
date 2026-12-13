@@ -1,0 +1,207 @@
+import { describe, expect, it } from "vitest";
+
+import { toPublicSkillBuilderCatalogItems } from "./catalog";
+import { mockRibbingDocument } from "./mockRibbing";
+import { practiceCheckStorageKey, practiceStepKey, readPracticeCheckMap } from "./practiceChecks";
+import { cmsRichTextIsEmpty, sanitizeCmsRichText } from "./richText";
+import { isReservedSkillBuilderSlug, slugFromTitle } from "./slug";
+import {
+  createMemorySkillBuilderRepository,
+  createSkillBuilder,
+  duplicateSkillBuilder,
+  listPublishedSkillBuilders,
+  saveSkillBuilder,
+  WATSON_SKILL_BUILDER_SCHEMA_SQL,
+} from "./store";
+import { validateSkillBuilderDocument } from "./document";
+import { resolveCmsCatalogVideo } from "./videos";
+import { buildCmsSkillBuilderView, canViewCmsSkillBuilder } from "./view";
+import { SKILL_BUILDER_FEEDBACK_CATALOG } from "../skillBuilderFeedback";
+
+describe("Skill Builder editor documents", () => {
+  it("turns a title into an editable slug and keeps original addresses reserved", () => {
+    expect(slugFromTitle("Mock Ribbing")).toBe("mock-ribbing");
+    expect(slugFromTitle("E-Wrap Cast On Basics")).toBe("e-wrap-cast-on-basics");
+    expect(isReservedSkillBuilderSlug("e-wrap-cast-on-basics")).toBe(true);
+    expect(isReservedSkillBuilderSlug("short-rows")).toBe(true);
+    expect(isReservedSkillBuilderSlug("join-beautiful-shoulder-seams")).toBe(true);
+  });
+
+  it("keeps bold and italic and drops scripts", () => {
+    const clean = sanitizeCmsRichText("<p>Hello <b>mock</b> <i>rib</i></p><script>alert(1)</script>");
+    expect(clean).toContain("<strong>mock</strong>");
+    expect(clean).toContain("<em>rib</em>");
+    expect(clean.toLowerCase()).not.toContain("script");
+    expect(cmsRichTextIsEmpty("<p><br></p>")).toBe(true);
+  });
+
+  it("saves an incomplete draft and refuses an incomplete publish", async () => {
+    const repo = createMemorySkillBuilderRepository();
+    const draft = await createSkillBuilder({ intent: "draft", document: { title: "" } }, repo);
+    expect(draft.ok).toBe(true);
+
+    const published = await createSkillBuilder(
+      { intent: "publish", document: { title: "Only a title" } },
+      repo,
+    );
+    expect(published.ok).toBe(false);
+    if (!published.ok) expect(published.field).toBe("catalogDescription");
+  });
+
+  it("rejects a slug already used by an original Skill Builder", () => {
+    const result = validateSkillBuilderDocument(
+      { ...mockRibbingDocument(), slug: "short-rows" },
+      { intent: "draft" },
+    );
+    expect(result.ok).toBe(false);
+  });
+});
+
+describe("Mock Ribbing draft", () => {
+  it("stores the four Learning Library videos and can be reopened, published, and unpublished", async () => {
+    const repo = createMemorySkillBuilderRepository();
+    const created = await createSkillBuilder(
+      { intent: "draft", document: mockRibbingDocument() },
+      repo,
+    );
+    expect(created.ok).toBe(true);
+    if (!created.ok) return;
+
+    expect(created.record.status).toBe("draft");
+    expect(created.record.document.videos.map((video) => video.contentId)).toEqual([
+      "515",
+      "871",
+      "697",
+      "865",
+    ]);
+    expect(created.record.reactionId.startsWith("skill-builder-cms-")).toBe(true);
+
+    const reopened = await saveSkillBuilder(
+      created.record.id,
+      {
+        intent: "draft",
+        document: {
+          ...created.record.document,
+          catalogDescription: "Practice mock ribbing on your machine.",
+        },
+      },
+      repo,
+    );
+    expect(reopened.ok).toBe(true);
+    if (!reopened.ok) return;
+    expect(reopened.record.document.catalogDescription).toBe("Practice mock ribbing on your machine.");
+
+    const published = await saveSkillBuilder(
+      created.record.id,
+      { intent: "publish", document: reopened.record.document },
+      repo,
+    );
+    expect(published.ok).toBe(true);
+    if (!published.ok) return;
+    expect(published.record.status).toBe("published");
+
+    const cards = toPublicSkillBuilderCatalogItems(await listPublishedSkillBuilders(repo));
+    expect(cards.map((card) => card.href)).toEqual(["/learn/skill-builders/mock-ribbing"]);
+    expect(cards[0]?.title).toBe("Mock Ribbing");
+
+    const hidden = await saveSkillBuilder(
+      created.record.id,
+      { intent: "unpublish", document: published.record.document },
+      repo,
+    );
+    expect(hidden.ok).toBe(true);
+    if (!hidden.ok) return;
+    expect(hidden.record.status).toBe("draft");
+    expect(await listPublishedSkillBuilders(repo)).toEqual([]);
+
+    const copy = await duplicateSkillBuilder(created.record.id, repo);
+    expect(copy.ok).toBe(true);
+    if (!copy.ok) return;
+    expect(copy.record.status).toBe("draft");
+    expect(copy.record.slug).toBe("mock-ribbing-copy");
+    expect(copy.record.title).toBe("Mock Ribbing (copy)");
+    expect(copy.record.id).not.toBe(created.record.id);
+  });
+
+  it("resolves the Mock Ribbing video ids from the Learning Library", () => {
+    expect(resolveCmsCatalogVideo("515")).toMatchObject({
+      title: "Mock Ribbing",
+      accessLevel: "member",
+    });
+    expect(resolveCmsCatalogVideo("871")?.title).toBe("Mock Ribbing How To");
+    expect(resolveCmsCatalogVideo("697")?.title).toBe("Mock Ribbing Variations");
+    expect(resolveCmsCatalogVideo("865")?.title).toBe("Seaming Mock Ribbing");
+    expect(resolveCmsCatalogVideo("515")?.thumbnailUrl).toContain("https://");
+    expect(resolveCmsCatalogVideo("999999")).toBeNull();
+    expect(
+      resolveCmsCatalogVideo("515", [
+        {
+          content_id: 515,
+          title: "Hidden",
+          vimeo_id: 1,
+          access_level: "member",
+          status: "draft",
+        },
+      ]),
+    ).toBeNull();
+  });
+
+  it("hides empty optional sections and keeps practice steps as checkbox keys", () => {
+    const view = buildCmsSkillBuilderView({
+      id: "id",
+      reactionId: "skill-builder-cms-id",
+      document: {
+        ...mockRibbingDocument(),
+        experiment: { heading: "", instructionsHtml: "", questions: [] },
+        further: { videos: [], links: [] },
+        putToWork: { href: "", buttonText: "" },
+      },
+    });
+    expect(view.showWatch).toBe(true);
+    expect(view.videos).toHaveLength(4);
+    expect(view.showMachine).toBe(true);
+    expect(view.steps).toHaveLength(3);
+    expect(view.showSueTip).toBe(true);
+    expect(view.showExperiment).toBe(false);
+    expect(view.showFurther).toBe(false);
+    expect(view.showProject).toBe(false);
+    expect(view.videos[0]?.accessLevel).toBe("member");
+    expect(new Set(view.steps.map((step) => step.key)).size).toBe(3);
+  });
+});
+
+describe("Skill Builder privacy", () => {
+  it("shows drafts only to staff preview and leaves the original reaction catalog alone", () => {
+    expect(canViewCmsSkillBuilder({ status: "draft", previewRequested: false, staff: true })).toEqual({
+      visible: false,
+      staffPreview: false,
+    });
+    expect(canViewCmsSkillBuilder({ status: "draft", previewRequested: true, staff: false })).toEqual({
+      visible: false,
+      staffPreview: false,
+    });
+    expect(canViewCmsSkillBuilder({ status: "draft", previewRequested: true, staff: true }).visible).toBe(
+      true,
+    );
+    expect(canViewCmsSkillBuilder({ status: "published", previewRequested: false, staff: false })).toEqual({
+      visible: true,
+      staffPreview: false,
+    });
+    expect(SKILL_BUILDER_FEEDBACK_CATALOG).toHaveLength(5);
+    expect(toPublicSkillBuilderCatalogItems([])).toEqual([]);
+  });
+
+  it("remembers practice checks in the browser without a server record", () => {
+    const key = practiceStepKey("<p>Knit a short sample and look at the folded edge.</p>");
+    expect(practiceStepKey("<p>Knit a short sample and look at the folded edge.</p>")).toBe(key);
+    expect(practiceCheckStorageKey("skill-builder-cms-1")).toBe("kin_sb_practice_skill-builder-cms-1");
+    expect(readPracticeCheckMap(JSON.stringify({ [key]: true, bad: false }))).toEqual({ [key]: true });
+  });
+
+  it("creates the Watson table when the editor is used", () => {
+    expect(WATSON_SKILL_BUILDER_SCHEMA_SQL.join("\n")).toContain(
+      "CREATE TABLE IF NOT EXISTS watson_skill_builders",
+    );
+    expect(WATSON_SKILL_BUILDER_SCHEMA_SQL.join("\n")).toContain("status IN ('draft', 'published')");
+  });
+});
