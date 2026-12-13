@@ -156,6 +156,10 @@ function playback(video: CmsResolvedVideo) {
     outline-offset: 2px;
   }
 
+  .sb-video-card__play[hidden] {
+    display: none !important;
+  }
+
   .sb-video-card__note {
     min-height: 0;
     color: #243015;
@@ -252,12 +256,13 @@ function playback(video: CmsResolvedVideo) {
     border-color: #fff;
   }
 
-  .sb-video-card__checking {
+  .sb-video-card__gate :global(.sb-video-card__checking) {
     position: absolute;
     inset: 0;
     display: flex;
     align-items: center;
     justify-content: center;
+    box-sizing: border-box;
     padding: 0.55rem;
     background: rgba(16, 22, 12, 0.55);
     color: #fff;
