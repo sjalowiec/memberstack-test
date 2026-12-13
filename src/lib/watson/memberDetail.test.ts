@@ -5,9 +5,7 @@ import {
   buildMemberSearchReturnUrl,
   formatBirthdayMonthDay,
   formatLegacyMemberStatus,
-  formatMemberDetailCurrentMembership,
   getLegacyMemberById,
-  MEMBER_DETAIL_CURRENT_MEMBERSHIP_UNAVAILABLE,
   MEMBER_DETAIL_SQL,
 } from "./memberDetail";
 
@@ -70,46 +68,12 @@ describe("memberDetail", () => {
       "Country",
       "Birthday",
       "Date joined",
-      "Legacy membership status",
+      "Legacy member status",
     ]);
     expect(fields.find((field) => field.label === "Mailing address")?.value).toBe(
       "21 Lorraine Terrace\nSuite 2",
     );
     expect(formatLegacyMemberStatus(1)).toBe("Active");
-  });
-
-  it("shows the customer profile plan and status, and a fixed line when lookup fails", () => {
-    expect(
-      formatMemberDetailCurrentMembership({
-        currentPlan: "Annual Membership",
-        membershipStatus: "Active",
-      }),
-    ).toBe("Current membership: Annual Membership · Active");
-    expect(
-      formatMemberDetailCurrentMembership({
-        currentPlan: "Legacy Membership",
-        membershipStatus: "Legacy Access",
-      }),
-    ).toBe("Current membership: Legacy Membership · Legacy Access");
-    expect(
-      formatMemberDetailCurrentMembership({
-        currentPlan: null,
-        membershipStatus: "No Plan",
-      }),
-    ).toBe("Current membership: No Plan");
-    expect(
-      formatMemberDetailCurrentMembership({
-        currentPlan: null,
-        membershipStatus: "No Memberstack member found for this email",
-      }),
-    ).toBe("Current membership: No Memberstack member found for this email");
-    expect(
-      formatMemberDetailCurrentMembership({
-        currentPlan: "Annual Membership",
-        membershipStatus: "Active",
-        lookupFailed: true,
-      }),
-    ).toBe(MEMBER_DETAIL_CURRENT_MEMBERSHIP_UNAVAILABLE);
   });
 
   it("builds a search return URL when q is present", () => {

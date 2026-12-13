@@ -147,25 +147,6 @@ Example:
 
 ---------------------------------------------------
 
-STRAIGHT-SHOULDER BACK SHORT-ROW NECKLINE
-
-Location:
-src/lib/patterns/legoBlocks/straightShoulderBackShortRowNeck.ts
-
-Purpose:
-Shapes a shallow round back neckline with needles in hold when the shoulders are straight. The carriage starts at the shoulder. Two setup rows knit the full shoulder section and return the carriage to the shoulder. Each additional hold is worked opposite the carriage, then knitted for two rows, including after the last hold. Hold groups stay on the measured neck depth from the round-neckline block. This block owns the longer row count: two setup rows plus two rows for every hold. The neckline starts early enough that the shoulder still ends on the same garment row. The written instructions, the shaping notation, and the shaping-map timing come from this block. The map draws the two knit rows after the last hold whenever the back timeline follows this sequence.
-
-Use when:
-A new or existing sweater back has straight shoulders and a shallow round neck worked in short rows. Call `straightShoulderBackNecklineStartRc` for the reset row, pass `straightShoulderBackShortRowNeck` when building the back timeline, and write the neckline with `straightShoulderBackShortRowNeckWrittenLines`. The shaping map reads that timeline. Do not copy the sequence into the garment pattern, and do not turn it on by garment name.
-
-Do not use when:
-The shoulder is bound off on the same row as the neck hold. Sleeveless and set-in sleeve backs do that, and they keep their own checklist and map. Also leave short-row shoulders, sloped shoulders, front necklines, cardigan center fronts, and neckband pickup on their own blocks.
-
-Drop Shoulder uses this block for its straight-shoulder back only.
-
-
----------------------------------------------------
-
 CROSS SHOULDER MEASUREMENT
 
 Location:
@@ -203,19 +184,3 @@ Reusable inline glossary tooltip used across tools, help panels, and page text.
 import GlossaryTooltip from "../../components/common/GlossaryTooltip.astro";
 
 <GlossaryTooltip id={843}>Proper Swatch</GlossaryTooltip>
-
-
----------------------------------------------------
-
-READ-ONLY SIZING REFERENCE
-
-Standard:
-docs/pattern-system-standards.md — "Sizing category and standard size"
-
-Purpose:
-After a pattern is generated, Summary/Edit shows the original sizing category and standard size as text. It does not offer a way to change them. The sentence, where needed, is: "To start with a different standard size, create a new pattern."
-
-Use when:
-A pattern has a sizing category, a standard size, or both. Finished measurements and gauge stay editable. Do not add this control to the builder step where the knitter is still choosing the first size.
-
-Built as `src/components/patterns/PatternSizingReference.astro`. Summary/Edit pages paint the stored category and size into it. The builder still uses its own size step while the pattern is being created.

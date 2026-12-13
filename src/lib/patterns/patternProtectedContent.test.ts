@@ -53,21 +53,6 @@ describe("protected pattern markup (no flash / fail closed)", () => {
     expect(hatBuilder).not.toMatch(/SleevelessPatternMemberGate/);
   });
 
-  it("gates Mitten builder, summary, and pattern behind the same membership wrap as Socks", () => {
-    const mittenPages = [
-      "src/pages/patterns/mittens/builder.astro",
-      "src/pages/patterns/mittens/summary/index.astro",
-      "src/pages/patterns/mittens/pattern.astro",
-    ].map((rel) => readFileSync(resolve(root, rel), "utf8"));
-    for (const src of mittenPages) {
-      expect(src).toMatch(/SleevelessPatternMemberGate/);
-    }
-    const catalog = readFileSync(resolve(root, "src/pages/patterns/index.astro"), "utf8");
-    expect(catalog.match(/title: 'Mittens'/g)).toEqual(["title: 'Mittens'"]);
-    expect(catalog).toMatch(/href: '\/patterns\/mittens\/'/);
-    expect(catalog).toMatch(/title: 'Triangle Scarf'/);
-  });
-
   it("gates the Sideways V-Neck builder and saved-pattern workspace behind the shared membership wrap", () => {
     const sidewaysPages = [
       "src/pages/patterns/sideways-cardigan/builder.astro",

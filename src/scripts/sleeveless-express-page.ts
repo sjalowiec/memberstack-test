@@ -71,7 +71,6 @@ import {
   interceptBlockedExpressWhoChange,
   syncSavedPatternChartAudienceLockUi,
 } from "../lib/patterns/savedCustomPatternChartAudienceLock";
-import { PATTERN_SIZING_LOCK_NOTE } from "../lib/patterns/patternSizingReference";
 import { syncSleevelessBuilderHeaderTitle } from "../lib/patterns/sleevelessBuilderHeaderUx";
 import {
   EXPRESS_AVAILABLE_NEEDLES_INPUT_ID,
@@ -688,22 +687,15 @@ function initExpressPage() {
     return true;
   }
 
-  /** Category and standard size stay put once this pattern already has a size. */
-  function generatedPatternSizingIsLocked(): boolean {
-    if (!nonEmptyTrimmed(values.selectedSize)) return false;
-    if (setInSleeveGeneratedSizeIsLocked()) return true;
-    if (isEditingSavedCustomPatternProject()) return true;
-    return editChoicesReopen;
-  }
-
   function setInSleeveGeneratedSizeIsLocked(): boolean {
     if (expressPageConstruction() !== SET_IN_SLEEVE_CONSTRUCTION) return false;
     return readSetInSleeveGeneratedSizeLockFromDraft().locked;
   }
 
-  /** Size list/select is interactive on step 1 after a Who choice, until the pattern exists. */
+  /** Size list/select is interactive on step 1 after a Who choice. */
   function canInteractWithSizeStep(): boolean {
-    if (generatedPatternSizingIsLocked()) return false;
+    if (setInSleeveGeneratedSizeIsLocked()) return false;
+    if (editChoicesReopen && openStep === 1 && values.who) return true;
     return keepWhoSizeClusterExpanded();
   }
 
@@ -728,59 +720,17 @@ function initExpressPage() {
     if (!root) return;
     if (expressPageConstruction() === SET_IN_SLEEVE_CONSTRUCTION) {
       pinSetInSleeveWizardValuesToLockedSize(values);
-      syncSetInSleeveGeneratedSizeLockUi(root);
     }
     refreshExpressSizePanel(root, values, canInteractWithSizeStep());
-    showGeneratedSizingLockNote(root);
-  }
-
-  function showGeneratedSizingLockNote(root: HTMLElement): void {
-    const host =
-      root.querySelector("[data-express-size-select-wrap]") ??
-      root.querySelector('[data-express-step="1"]');
-    const existing = root.querySelector<HTMLElement>("[data-pattern-sizing-lock-note]");
-    if (!generatedPatternSizingIsLocked()) {
-      existing?.remove();
-      return;
+    if (expressPageConstruction() === SET_IN_SLEEVE_CONSTRUCTION) {
+      pinSetInSleeveWizardValuesToLockedSize(values);
+      syncSetInSleeveGeneratedSizeLockUi(root);
     }
-    root.querySelectorAll<HTMLElement>('[data-choice][data-field="who"]').forEach((btn) => {
-      const value = (btn.getAttribute("data-value") ?? "").trim().toLowerCase();
-      const current = (values.who ?? "").trim().toLowerCase();
-      if (value && value !== current) btn.setAttribute("aria-disabled", "true");
-    });
-    if (existing || !(host instanceof HTMLElement)) return;
-    const note = document.createElement("p");
-    note.className = "field-help";
-    note.dataset.patternSizingLockNote = "";
-    note.textContent = PATTERN_SIZING_LOCK_NOTE;
-    host.append(note);
-  }
-
-  function showGeneratedSizingLockNote(root: HTMLElement): void {
-    const host =
-      root.querySelector("[data-express-size-select-wrap]") ??
-      root.querySelector('[data-express-step="1"]');
-    const existing = root.querySelector<HTMLElement>("[data-pattern-sizing-lock-note]");
-    if (!generatedPatternSizingIsLocked()) {
-      existing?.remove();
-      return;
-    }
-    root.querySelectorAll<HTMLElement>('[data-choice][data-field="who"]').forEach((btn) => {
-      const value = (btn.getAttribute("data-value") ?? "").trim().toLowerCase();
-      const current = (values.who ?? "").trim().toLowerCase();
-      if (value && value !== current) btn.setAttribute("aria-disabled", "true");
-    });
-    if (existing || !(host instanceof HTMLElement)) return;
-    const note = document.createElement("p");
-    note.className = "field-help";
-    note.dataset.patternSizingLockNote = "";
-    note.textContent = PATTERN_SIZING_LOCK_NOTE;
-    host.append(note);
   }
 
   /** Clears size only — uses same {@link maxReachableFromChoices} / accordion unlock rules as {@link selectExpressSize}. */
   function clearExpressSelectedSize(): void {
-    if (generatedPatternSizingIsLocked()) return;
+    if (setInSleeveGeneratedSizeIsLocked()) return;
     if (!nonEmptyTrimmed(values.selectedSize)) return;
     delete values.selectedSize;
     clearAllLockedFeedback();
@@ -828,12 +778,9 @@ function initExpressPage() {
     if (!field || value == null) return;
 
     if (field === "who") {
-      if (generatedPatternSizingIsLocked()) {
+      if (setInSleeveGeneratedSizeIsLocked()) {
         const lock = readSetInSleeveGeneratedSizeLockFromDraft();
-        const currentWho =
-          (setInSleeveGeneratedSizeIsLocked()
-            ? expressWhoForSetInSleeveChart(lock.chartAudience)
-            : "") || values.who || "";
+        const currentWho = expressWhoForSetInSleeveChart(lock.chartAudience) || values.who || "";
         if (value.trim().toLowerCase() !== currentWho.trim().toLowerCase()) {
           refreshExpressWhoSizePanel();
           return;

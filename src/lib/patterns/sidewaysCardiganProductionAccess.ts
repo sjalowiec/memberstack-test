@@ -1,9 +1,11 @@
 /**
- * Sideways Knit Sweater has launched — it is available on member-facing production hosts.
- * The gate is retired (always returns false); the route matcher below is kept so the
- * gate can be re-enabled later by restoring the env check if needed.
+ * Sideways Knit Sweater is in development — block member-facing production hosts while
+ * keeping localhost, Astro dev, and Netlify deploy previews accessible for testing.
  */
-import { type DetectSiteEnvironmentOptions } from "../env/siteEnvironment";
+import {
+  detectSiteEnvironment,
+  type DetectSiteEnvironmentOptions,
+} from "../env/siteEnvironment";
 
 export const SIDEWAYS_CARDIGAN_PATH_PREFIX = "/patterns/sideways-cardigan";
 
@@ -18,12 +20,11 @@ export function isSidewaysCardiganRoute(pathname: string): boolean {
 
 /**
  * When true, Sideways must not appear as a live catalog card and direct routes should redirect.
- * Sideways is now launched, so this is always false (nothing is blocked). The
- * signature is preserved for the callers in the catalog page and middleware.
+ * Uses the same host/env rules as {@link detectSiteEnvironment} (production custom domains only).
  */
 export function isSidewaysCardiganProductionBlocked(
-  _hostname: string | null | undefined,
-  _options: DetectSiteEnvironmentOptions = {},
+  hostname: string | null | undefined,
+  options: DetectSiteEnvironmentOptions = {},
 ): boolean {
-  return false;
+  return detectSiteEnvironment(hostname, options) === "production";
 }

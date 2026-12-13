@@ -207,9 +207,9 @@ export function isValidExpressSizeForAudience(audience: string, size: unknown): 
 
 /**
  * Size to persist from the edit drawer.
- * The size control can be empty while charts are still loading even when the
- * pattern already has a size. Prefer a valid selected value, otherwise the
- * size already stored on the pattern.
+ * The size `<select>` is empty while charts are still loading ("Loading sizes…")
+ * even when the pattern already has a size. Prefer the select once it is valid,
+ * otherwise the size already stored on the pattern.
  */
 export function resolveExpressSizeForEditSave(
   selectValue: string,

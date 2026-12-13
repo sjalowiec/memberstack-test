@@ -42,8 +42,6 @@ describe("schema", () => {
     expect(labels).toContain("table watson_shopify_order_items");
     expect(labels).toContain("table watson_shopify_sync_runs");
     expect(labels).toContain("table watson_dak_licenses");
-    expect(labels).toContain("table watson_dak_customer_licenses");
-    expect(labels).toContain("index idx_watson_dak_customer_licenses_member_license");
     expect(labels).toContain("table watson_legacy_customers");
     expect(labels).toContain("table watson_legacy_history");
     expect(labels).toContain("table watson_legacy_garments");
@@ -112,6 +110,17 @@ describe("schema", () => {
     expect(
       nativeStatements.find((statement) => statement.label === "table watson_shopify_orders")?.sql,
     ).toContain("source TEXT NOT NULL DEFAULT 'shopify'");
+    expect(labels).toContain("table watson_ebook_entitlements");
+    expect(labels).toContain("index idx_watson_ebook_entitlements_active_memberstack_item");
+    expect(labels).toContain("index idx_watson_ebook_entitlements_active_email_item");
+    const ebookSql = nativeStatements.find(
+      (statement) => statement.label === "table watson_ebook_entitlements",
+    )?.sql;
+    expect(ebookSql).toContain("memberstack_id TEXT");
+    expect(ebookSql).toContain("entitlement_email TEXT NOT NULL");
+    expect(ebookSql).toContain("verified_legacy_purchase");
+    expect(ebookSql).toContain("subscriber_bonus");
+    expect(ebookSql).not.toContain("legacy_store_transactions");
     expect(labels).toContain("table watson_vendors");
     expect(labels).toContain("index idx_watson_vendors_company_name");
     expect(labels).toContain("index idx_watson_vendors_active_company");
@@ -123,6 +132,17 @@ describe("schema", () => {
     expect(vendorSql).toContain("account_number TEXT");
     expect(vendorSql).not.toContain("legacy_members");
     expect(vendorSql).not.toContain("REFERENCES");
+    expect(labels).toContain("table watson_legacy_homestudy_course_plans");
+    const planSql = nativeStatements.find(
+      (statement) => statement.label === "table watson_legacy_homestudy_course_plans",
+    )?.sql;
+    expect(planSql).toContain("course_id INTEGER PRIMARY KEY");
+    expect(planSql).toContain("recreation_status TEXT NOT NULL");
+    expect(planSql).toContain("other_uses TEXT");
+    expect(planSql).toContain("private_notes TEXT");
+    expect(planSql).not.toContain("legacy_course_member_library");
+    expect(planSql).not.toContain("REFERENCES");
+    expect(planSql).not.toContain("memberstack");
     expect(labels).toContain("table pattern_errata");
     expect(labels).toContain("table watson_knit_able_schedules");
     expect(

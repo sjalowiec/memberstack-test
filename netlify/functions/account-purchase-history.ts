@@ -24,8 +24,7 @@ export default async (req: Request): Promise<Response> => {
     return withCors(jsonResponse({ ok: false, error: auth.error }, auth.status));
   }
 
-  // The signed-in member's verified email is the only identity. Query strings,
-  // request bodies, and another account's email are never used.
+  // Intentionally ignore any client-supplied email, member id, or order id.
   const email = auth.member.email;
 
   try {

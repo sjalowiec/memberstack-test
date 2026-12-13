@@ -1,6 +1,5 @@
 ---
 import { kinVimeoPlayerDomId } from "../../lib/kinCourse/vimeoJumpLinks";
-import { publicVimeoPlayerUrl } from "../../lib/videos/publicVimeoPlayerUrl";
 
 interface Props {
   vimeoId: string;
@@ -11,13 +10,6 @@ interface Props {
   muted?: boolean;
   /** When set, chapter buttons on this page can seek this player. */
   playerKey?: string;
-  /** Unlisted Vimeo privacy hash. Omitted from the player URL when blank or invalid. */
-  privacyHash?: string;
-  /** Turn the player control bar on. Omit to leave Vimeo's default. */
-  controls?: boolean;
-  /** When false, hide the Vimeo title overlay. */
-  showPlayerTitle?: boolean;
-  loading?: "lazy" | "eager";
 }
 
 const { 
@@ -28,21 +20,17 @@ const {
   loop = false,
   muted = false,
   playerKey = "",
-  privacyHash,
-  controls,
-  showPlayerTitle,
-  loading = "lazy",
 } = Astro.props;
 
-const vimeoUrl = publicVimeoPlayerUrl({
-  vimeoId,
-  autoplay,
-  loop,
-  muted,
-  privacyHash,
-  controls,
-  showPlayerTitle,
+const params = new URLSearchParams({
+  ...(autoplay && { autoplay: '1' }),
+  ...(loop && { loop: '1' }),
+  ...(muted && { muted: '1' }),
+  byline: '0',
+  portrait: '0',
 });
+
+const vimeoUrl = `https://player.vimeo.com/video/${vimeoId}?${params.toString()}`;
 const paddingBottom = aspectRatio === "16:9" ? "56.25%" : "75%";
 ---
 
@@ -56,7 +44,7 @@ const paddingBottom = aspectRatio === "16:9" ? "56.25%" : "75%";
       frameborder="0"
       allow="autoplay; fullscreen; picture-in-picture; clipboard-write"
       allowfullscreen
-      loading={loading}
+      loading="lazy"
       aria-label={title}
     ></iframe>
   </div>

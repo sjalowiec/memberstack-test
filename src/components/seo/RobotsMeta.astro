@@ -1,7 +1,7 @@
 ---
-import { shouldEmitRobotsNoindex } from "../../lib/seo/siteIndexing";
+import { isSiteNoindexEnabled } from "../../lib/seo/siteIndexing";
 
-const noindex = shouldEmitRobotsNoindex(Astro.url.pathname);
+const noindex = isSiteNoindexEnabled();
 ---
 
 {noindex && <meta name="robots" content="noindex, nofollow" />}

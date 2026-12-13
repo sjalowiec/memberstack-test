@@ -6,13 +6,9 @@ import {
   consumeHelpHubCardOpen,
   HELP_HUB_GA_LOCATION_PARAM,
   HELP_HUB_GA_SLUG_PARAM,
-  HELP_HUB_SURPRISE_ME_EVENT,
   helpHubGaLocationFromControl,
-  helpHubGtagFromPage,
-  isHelpHubSurpriseAnalyticsExcluded,
   reportHelpHubAction,
   reportHelpHubFavoriteCommitted,
-  reportHelpHubSurpriseMe,
   reportHelpHubTipPageOpen,
   resetHelpHubGaForTests,
   shouldReportHelpHubToProductionGa,
@@ -87,21 +83,14 @@ describe("Help Hub GA environment", () => {
 });
 
 describe("Help Hub GA events", () => {
-  it("sends help_hub_surprise_me with the published slug and nothing personal", () => {
+  it("sends the slug and control location and nothing personal", () => {
     resetHelpHubGaForTests();
     const { calls, context } = productionContext();
-    expect(
-      reportHelpHubSurpriseMe("Newer-Tip", {
-        ...context,
-        pathname: "/help-hub",
-        search: "",
-        draftPreview: false,
-      }),
-    ).toBe(true);
+    expect(reportHelpHubAction("surprise_me", "Newer-Tip", "discovery_card", context)).toBe(true);
     expect(calls).toEqual([
       [
         "event",
-        HELP_HUB_SURPRISE_ME_EVENT,
+        "surprise_me",
         {
           [HELP_HUB_GA_SLUG_PARAM]: "newer-tip",
           [HELP_HUB_GA_LOCATION_PARAM]: "discovery_card",
@@ -113,58 +102,6 @@ describe("Help Hub GA events", () => {
     expect(sent).not.toContain("@");
     expect(sent).not.toContain("mem_");
     expect(sent).not.toContain("question");
-  });
-
-  it("uses the existing dataLayer when the layout does not publish window.gtag", () => {
-    const dataLayer: unknown[] = [["js", {}], ["config", "G-WK4VG3CNQM"]];
-    const gtag = helpHubGtagFromPage({ dataLayer });
-    expect(typeof gtag).toBe("function");
-    gtag!("event", HELP_HUB_SURPRISE_ME_EVENT, {
-      [HELP_HUB_GA_SLUG_PARAM]: "newer-tip",
-      [HELP_HUB_GA_LOCATION_PARAM]: "discovery_card",
-    });
-    expect(dataLayer).toHaveLength(3);
-    expect(Array.from(dataLayer[2] as ArrayLike<unknown>)).toEqual([
-      "event",
-      HELP_HUB_SURPRISE_ME_EVENT,
-      {
-        [HELP_HUB_GA_SLUG_PARAM]: "newer-tip",
-        [HELP_HUB_GA_LOCATION_PARAM]: "discovery_card",
-      },
-    ]);
-    expect(helpHubGtagFromPage({})).toBeUndefined();
-  });
-
-  it("does not record Surprise Me from admin or draft preview", () => {
-    expect(
-      isHelpHubSurpriseAnalyticsExcluded({ pathname: "/admin/help-hub", search: "" }),
-    ).toBe(true);
-    expect(
-      isHelpHubSurpriseAnalyticsExcluded({ pathname: "/help-hub/preview", search: "" }),
-    ).toBe(true);
-    expect(
-      isHelpHubSurpriseAnalyticsExcluded({ pathname: "/help-hub", search: "?preview=true" }),
-    ).toBe(true);
-    expect(isHelpHubSurpriseAnalyticsExcluded({ pathname: "/help-hub", draftPreview: true })).toBe(
-      true,
-    );
-    expect(
-      isHelpHubSurpriseAnalyticsExcluded({ pathname: "/help-hub", search: "", draftPreview: false }),
-    ).toBe(false);
-
-    resetHelpHubGaForTests();
-    const { calls, context } = productionContext();
-    expect(
-      reportHelpHubSurpriseMe("sponge-bar", { ...context, pathname: "/admin/help-hub-edit" }),
-    ).toBe(false);
-    expect(
-      reportHelpHubSurpriseMe("sponge-bar", {
-        ...context,
-        pathname: "/help-hub",
-        draftPreview: true,
-      }),
-    ).toBe(false);
-    expect(calls).toEqual([]);
   });
 
   it("does not call gtag from local or dev, or when the measurement id is missing", () => {
@@ -209,7 +146,7 @@ describe("Help Hub GA events", () => {
   it("rejects a personal-looking slug", () => {
     resetHelpHubGaForTests();
     const { calls, context } = productionContext();
-    expect(reportHelpHubSurpriseMe("sue@example.com", context)).toBe(false);
+    expect(reportHelpHubAction("surprise_me", "sue@example.com", "discovery_card", context)).toBe(false);
     expect(reportHelpHubAction("favorite_save", "mem_sb_123", "accordion", context)).toBe(false);
     expect(calls).toEqual([]);
   });
@@ -329,12 +266,8 @@ describe("Help Hub analytics wiring", () => {
     const trackStart = discovery.indexOf("function track(");
     const trackEnd = discovery.indexOf("export function initHelpHubDiscovery");
     const track = discovery.slice(trackStart, trackEnd);
-    expect(track).toContain('eventType === "surprise_me"');
-    expect(track).toContain("isHelpHubSurpriseAnalyticsExcluded(surpriseSurface())");
-    expect(track).toContain("reportHelpHubSurpriseMe(slug)");
+    expect(track).toContain('eventType === "surprise_me" || eventType === "discovery_open"');
     expect(track).toContain('reportHelpHubAction(eventType, slug, "discovery_card")');
-    expect(track).toContain("eventType,");
-    expect(track).not.toContain("HELP_HUB_SURPRISE_ME_EVENT");
 
     const controller = readFileSync(
       join(here, "..", "favorites", "favoriteStarController.ts"),

@@ -18,34 +18,6 @@ const symbolImages = yarnWeights.map((yarn) => ({
   src: `/images/yarn/${yarn.symbol}`,
   alt: yarn.category,
 }));
-
-const yarnGuideFaqs = [
-  {
-    question: "What yarns work best for machine knitting?",
-    answer:
-      "Smooth, consistent, tightly-spun yarns work best — especially those sold on cones, which are designed for machine use. Avoid yarns with slubs or excessive fuzz.",
-  },
-  {
-    question: "Can I use hand knitting yarn with my knitting machine?",
-    answer:
-      "Yes, but expect to swatch and experiment. Hand knitting yarn can work well if it’s rewound properly and behaves consistently through the machine.",
-  },
-  {
-    question: "Why is my yarn breaking or snagging?",
-    answer:
-      "This usually points to poor yarn quality, dryness, static, or improper tension. Try waxing the yarn or adjusting how it’s fed into the machine.",
-  },
-  {
-    question: "Do I have to swatch for every yarn?",
-    answer:
-      "Absolutely. Every yarn behaves differently on the machine. Swatching helps avoid wasted time and materials and ensures your garment will fit as expected.",
-  },
-  {
-    question: "What’s the difference between cone yarn and regular yarn?",
-    answer:
-      "Cone yarn is often waxed, wound for tension consistency, and designed to flow smoothly through a knitting machine. Regular yarn in balls can be used, but may require rewinding and more attention.",
-  },
-];
 ---
 
 <!DOCTYPE html>
@@ -98,58 +70,6 @@ const yarnGuideFaqs = [
         </p>
 
         <YarnWeightsTable />
-      </section>
-
-      <section class="reference-card yarn-guide" aria-labelledby="yarn-guide-heading">
-        <h2 id="yarn-guide-heading">Essential Yarn Guide for Machine Knitters</h2>
-
-        <h3>Not All Yarn Is Created Equal</h3>
-        <p>
-          Just because a yarn says “DK weight” or “fingering” doesn’t mean it’ll work smoothly with your machine. Unlike hand knitting, machine knitting demands yarn that glides across needles without excessive resistance or slippage. It’s not just about weight - it’s about <strong>behavior</strong>.
-        </p>
-
-        <h3>What to Look For in Machine Knitting Yarn</h3>
-        <ul>
-          <li><strong>Consistency:</strong> Even thickness with minimal slubs or variation for predictable results.</li>
-          <li><strong>Fiber Content:</strong> Yarn choice matters more than fiber content alone. While acrylics and blends are commonly used, natural fibers can work beautifully too—just be mindful of how they behave on your specific machine.</li>
-          <li><strong>Structure:</strong> Smooth, tightly spun yarns glide better than fuzzy or loosely plied ones.</li>
-        </ul>
-
-        <h3>Cone Yarn vs. Ball Yarn</h3>
-        <p>
-          Cone yarn is made for machine knitting - consistent, often waxed, and ready to go. But don’t rule out yarn in balls or skeins. With the right setup (think tension mast and careful winding), they’re usable too.
-        </p>
-
-        <h3>Label Lies</h3>
-        <p>
-          Ignore the “recommended needle size” and instead <strong>swatch</strong> with your machine. Yarn labels are for hand knitting. Gauge rules everything in machine knitting.
-        </p>
-
-        <h3>Don’t Skip the Swatch</h3>
-        <p>
-          We can’t say it enough: <strong>Always</strong> knit and measure a swatch. Even cone yarns behave differently based on fiber content, humidity, and machine condition.
-        </p>
-
-        <h3>Special Considerations</h3>
-        <ul>
-          <li>Wax vintage or dry yarns to reduce friction and static.</li>
-          <li>Rewind yarn from balls or skeins onto cones or cakes for more consistent tension and smoother knitting.</li>
-        </ul>
-
-        <h3>Final Word</h3>
-        <p>
-          The perfect yarn for one knitter might be a nightmare for another. Get to know how <strong>your machine</strong> behaves with different yarns. Build your own stash of trusted yarns. And above all - swatch.
-        </p>
-
-        <h3 id="yarn-guide-faq-heading">Frequently Asked Questions</h3>
-        <div class="yarn-guide-faq">
-          {yarnGuideFaqs.map((item) => (
-            <details class="yarn-guide-faq__item">
-              <summary>{item.question}</summary>
-              <p>{item.answer}</p>
-            </details>
-          ))}
-        </div>
       </section>
     </main>
 
@@ -236,112 +156,6 @@ const yarnGuideFaqs = [
     border-radius: 0 8px 8px 0;
   }
 
-  .yarn-guide {
-    margin-top: 1.25rem;
-  }
-
-  .yarn-guide h2 {
-    margin: 0 0 1.25rem;
-    font-size: 1.65rem;
-    line-height: 1.3;
-    color: #1f2937;
-  }
-
-  .yarn-guide h3 {
-    margin: 1.5rem 0 0.55rem;
-    font-size: 1.2rem;
-    line-height: 1.35;
-    color: #52682d;
-  }
-
-  .yarn-guide p,
-  .yarn-guide li {
-    line-height: 1.65;
-    color: #374151;
-  }
-
-  .yarn-guide p {
-    margin: 0 0 0.85rem;
-  }
-
-  .yarn-guide ul {
-    margin: 0 0 0.85rem;
-    padding-left: 1.25rem;
-  }
-
-  .yarn-guide li + li {
-    margin-top: 0.4rem;
-  }
-
-  .yarn-guide-faq {
-    display: flex;
-    flex-direction: column;
-    border: 1px solid rgba(82, 104, 45, 0.16);
-    border-radius: 12px;
-    overflow: hidden;
-    background: #fff;
-  }
-
-  .yarn-guide-faq__item {
-    border-top: 1px solid rgba(82, 104, 45, 0.12);
-  }
-
-  .yarn-guide-faq__item:first-child {
-    border-top: 0;
-  }
-
-  .yarn-guide-faq__item summary {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    min-height: 3rem;
-    padding: 0.75rem 1rem;
-    color: #243015;
-    font-weight: 600;
-    line-height: 1.4;
-    cursor: pointer;
-    list-style: none;
-  }
-
-  .yarn-guide-faq__item summary::-webkit-details-marker {
-    display: none;
-  }
-
-  .yarn-guide-faq__item summary::after {
-    content: "";
-    flex: 0 0 auto;
-    width: 0.55rem;
-    height: 0.55rem;
-    margin-top: -0.15rem;
-    border-right: 2px solid #52682d;
-    border-bottom: 2px solid #52682d;
-    transform: rotate(45deg);
-  }
-
-  .yarn-guide-faq__item[open] summary {
-    background: #f0f4e8;
-  }
-
-  .yarn-guide-faq__item[open] summary::after {
-    margin-top: 0.2rem;
-    transform: rotate(-135deg);
-  }
-
-  .yarn-guide-faq__item summary:hover {
-    background: #f7faf4;
-  }
-
-  .yarn-guide-faq__item summary:focus-visible {
-    outline: 2px solid #52682d;
-    outline-offset: -2px;
-  }
-
-  .yarn-guide-faq__item p {
-    margin: 0;
-    padding: 0.15rem 1rem 1rem;
-  }
-
   @media (max-width: 700px) {
     .reference-card {
       padding: 1rem;
@@ -351,12 +165,5 @@ const yarnGuideFaqs = [
       padding: 2rem 0.75rem 3rem;
     }
 
-    .yarn-guide h2 {
-      font-size: 1.4rem;
-    }
-
-    .yarn-guide-faq__item summary {
-      align-items: flex-start;
-    }
   }
 </style>

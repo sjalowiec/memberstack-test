@@ -134,7 +134,7 @@ describe("sweater pattern hem instructions", () => {
     const armholeRc = hemRows + calculated.body.rowsToArmhole;
     expect(back).toContain(`Cast on ${calculated.body.bodyBlock.hemStitches} stitches for the back.`);
     expect(back).toContain(`RC: 000 The finished hem is ${calculated.body.bodyBlock.hemStitches} stitches and ${hemRows} rows deep`);
-    expect(back).toContain(`hung hem for ${hemRows * 2} rows so the hem can be folded. Reset the row counter to ${formatRcColon(hemRows)}.`);
+    expect(back).toContain(`hung hem for ${hemRows * 2} rows. Reset the row counter to ${formatRcColon(hemRows)}.`);
     expect(back).toContain(`Knit in pattern to ${formatRcColon(armholeRc)}.`);
     const front = setInSleeveInstructionSection(doc, "front");
     expect(front).toContain("RC: 000 Finish your hem to match the back.");
@@ -244,7 +244,6 @@ describe("sweater pattern hem instructions", () => {
     for (const text of [visible(cardiganRows), visible(pulloverRows)]) {
       expect(text).toContain(sidewaysFoldedHemCastOnSentence(needle));
       expect(text).toContain(SIDEWAYS_BODY_HEM_ROW_COUNTER_NOTE);
-      expect(text).not.toContain("Reset the row counter");
     }
     const firstV = cardiganRows.find(
       (row) => row.kind === "block" && row.bodyShapingChartId === "sideways-cardigan-first-v-neck",

@@ -17,8 +17,12 @@ import {
   type SidewaysCardiganSleeveLengthChoice,
 } from "../lib/patterns/sidewaysCardiganConstructionIdentity";
 import { readSidewaysCardiganBuilderStateFromDraft } from "../lib/patterns/sidewaysCardiganBuilderState";
-import { sidewaysCardiganChartAudienceDisplayLabel } from "../lib/patterns/sidewaysCardiganSizeCharts";
-import { paintPatternSizingReference } from "../lib/patterns/patternSizingReference";
+import {
+  getSidewaysCardiganChartRowsForAudience,
+  SIDEWAYS_CARDIGAN_CHART_GROUPS,
+  sidewaysCardiganChartAudienceDisplayLabel,
+} from "../lib/patterns/sidewaysCardiganSizeCharts";
+import { loadExpressSweaterCharts, normalizeChartRowSize } from "../lib/patterns/sleevelessExpressSizeChartClient";
 import {
   buildSidewaysCardiganEditMeasurementDiagramSvg,
   derivedSidewaysSummaryInches,
@@ -253,6 +257,7 @@ function initWorkspace(root: HTMLElement): void {
   const unitSuffixEls = Array.from(
     workspace.querySelectorAll<HTMLElement>("[data-sideways-edit-unit-suffix]"),
   );
+  const sizeSelect = workspace.querySelector<HTMLSelectElement>("[data-sideways-edit-size]");
   const titleInput = workspace.querySelector<HTMLInputElement>("#sl-edit-title");
   if (entryPath === "from-builder") {
     void logGeneratedPatternOnce({
@@ -297,11 +302,28 @@ function initWorkspace(root: HTMLElement): void {
     if (rpiInput) rpiInput.setAttribute("aria-label", `Row gauge, ${rowDesc}`);
   }
 
-  function paintLockedSizing(): void {
-    paintPatternSizingReference(workspace, {
-      category: sidewaysCardiganChartAudienceDisplayLabel(state.chartAudience),
-      size: state.selectedSize ? `Size ${state.selectedSize}` : "",
-    });
+  function populateSizeOptions(selected: string): void {
+    if (!sizeSelect) return;
+    sizeSelect.replaceChildren();
+    const placeholder = document.createElement("option");
+    placeholder.value = "";
+    placeholder.textContent = "Choose a size";
+    sizeSelect.append(placeholder);
+    for (const group of SIDEWAYS_CARDIGAN_CHART_GROUPS) {
+      const optgroup = document.createElement("optgroup");
+      optgroup.label = group.heading;
+      for (const row of getSidewaysCardiganChartRowsForAudience(group.audience)) {
+        const size = normalizeChartRowSize(row);
+        if (!size) continue;
+        const option = document.createElement("option");
+        option.value = size;
+        option.textContent = size;
+        if (size === selected) option.selected = true;
+        optgroup.append(option);
+      }
+      sizeSelect.append(optgroup);
+    }
+    if (selected) sizeSelect.value = selected;
   }
 
   function fillProjectDetails(): void {
@@ -339,7 +361,7 @@ function initWorkspace(root: HTMLElement): void {
   }
 
   function fillQuickEdits(): void {
-    paintLockedSizing();
+    if (sizeSelect) sizeSelect.value = state.selectedSize;
     setRadio(workspace, "sideways-edit-garment", state.garmentStyle);
     setRadio(workspace, "sideways-edit-fit", state.fit || "standard");
     setRadio(workspace, "sideways-edit-sleeve-length", state.sleeveLengthChoice || "long");
@@ -462,8 +484,17 @@ function initWorkspace(root: HTMLElement): void {
   }
 
   fillProjectDetails();
-  paintLockedSizing();
+  populateSizeOptions(state.selectedSize);
   refreshFromStored();
+  void loadExpressSweaterCharts()
+    .then(() => {
+      populateSizeOptions(state.selectedSize);
+    })
+    .catch(() => {
+      if (sizeSelect) {
+        sizeSelect.innerHTML = `<option value="">Could not load sizes — refresh and try again.</option>`;
+      }
+    });
 
   tablist.addEventListener("click", (ev: Event) => {
     const btn = ev.target instanceof Element ? ev.target.closest("[data-ds-edit-preview-tab]") : null;
@@ -519,6 +550,9 @@ function initWorkspace(root: HTMLElement): void {
     });
   }
 
+  sizeSelect?.addEventListener("change", () => {
+    applyQuickEdit({ selectedSize: sizeSelect.value.trim() });
+  });
   workspace.querySelectorAll<HTMLInputElement>('input[name="sideways-edit-garment"]').forEach((el) => {
     el.addEventListener("change", () => {
       if (!el.checked) return;

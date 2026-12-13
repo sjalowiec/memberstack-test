@@ -57,6 +57,7 @@ const sidewaysLandingPage = readFileSync(
 );
 const capSleevePage = readFileSync(resolve("src/pages/knit-ables/cap-sleeve-tank.astro"), "utf8");
 const cocoLocoPage = readFileSync(resolve("src/pages/knit-ables/coco-loco-tank.astro"), "utf8");
+const vestInShowPage = readFileSync(resolve("src/pages/knit-ables/vest-in-show.astro"), "utf8");
 const teenageKicksPage = readFileSync(
   resolve("src/pages/knit-ables/teenage-kicks-socks.astro"),
   "utf8",
@@ -87,10 +88,10 @@ describe("Rhythmic Colour Top Knit-able page", () => {
     expect(KNIT_ABLE_INITIAL_PUBLISH_DATES["rhythmic-colour-top"]).toBeUndefined();
     expect(RHYTHMIC_COLOUR_TOP_PAGE.lessons).toBeUndefined();
     expect(RHYTHMIC_COLOUR_TOP_PAGE.palette).toBeUndefined();
-    expect(KNIT_ABLES_CARDS[4]?.href).toBe(RHYTHMIC_COLOUR_TOP_PATH);
-    expect(KNIT_ABLES_CARDS[4]?.title).toBe(RHYTHMIC_COLOUR_TOP_TITLE);
-    expect(KNIT_ABLES_CARDS[4]?.description).toBe(RHYTHMIC_COLOUR_TOP_CARD_COPY);
-    expect(KNIT_ABLES_CARDS[4]?.image.src).toBe(RHYTHMIC_COLOUR_TOP_IMAGES.hero.src);
+    expect(KNIT_ABLES_CARDS[2]?.href).toBe(RHYTHMIC_COLOUR_TOP_PATH);
+    expect(KNIT_ABLES_CARDS[2]?.title).toBe(RHYTHMIC_COLOUR_TOP_TITLE);
+    expect(KNIT_ABLES_CARDS[2]?.description).toBe(RHYTHMIC_COLOUR_TOP_CARD_COPY);
+    expect(KNIT_ABLES_CARDS[2]?.image.src).toBe(RHYTHMIC_COLOUR_TOP_IMAGES.hero.src);
   });
 
   it("uses the existing thumbnail for the hero and catalog card", () => {
@@ -238,9 +239,11 @@ describe("Rhythmic Colour Top Knit-able page", () => {
     expect(templateSource).not.toContain("Jewelspun Aran");
     expect(capSleevePage).not.toContain("rhythmic-colour-top");
     expect(cocoLocoPage).not.toContain("rhythmic-colour-top");
+    expect(vestInShowPage).not.toContain("rhythmic-colour-top");
     expect(teenageKicksPage).not.toContain("rhythmic-colour-top");
     expect(worstedPage).not.toContain("rhythmic-colour-top");
     expect(capSleevePage).not.toContain("Rhythmic Colour");
     expect(cocoLocoPage).not.toContain("Rhythmic Colour");
+    expect(vestInShowPage).not.toContain("Rhythmic Colour");
   });
 });

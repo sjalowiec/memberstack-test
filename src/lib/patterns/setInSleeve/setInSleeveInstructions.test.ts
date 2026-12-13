@@ -266,17 +266,14 @@ describe("set-in sleeve written instructions", () => {
     expect(sleeves).toContain(`Both sides. ${alternate.sleeve.upperArmStitches} stitches.`);
     expect(sleeves).toContain("82 stitches remain.");
     expect(sleeves).toContain(
-      `${formatRcColon(alternate.sleeve.rowsCuffToUpperArm)} Begin with ${alternate.sleeve.upperArmStitches} stitches and the carriage on the`,
+      `${formatRcColon(alternate.sleeve.rowsCuffToUpperArm)} Bind off 6 stitches at the beginning of each of the next 2 rows.`,
     );
-    expect(sleeves).toContain("Bind off 6 stitches at the beginning of each of the next 2 rows.");
     expect(sleeves).toContain("Bind off 2 stitches at the beginning of each of the next 6 rows.");
-    expect(sleeves).not.toContain("Lower cap:");
-    expect(sleeves).not.toContain("Middle cap:");
-    expect(sleeves).not.toContain("Upper cap:");
-    expect(sleeves).not.toContain("Upper slope.");
-    expect(sleeves).toMatch(/Decrease \d+ stitch(?:es)? at each end every/);
-    expect(alternate.sleeveCap.totals.finalStitches).toBe(6);
-    expect(sleeves).toContain("Bind off the remaining 6 stitches without knitting another row.");
+    expect(sleeves).toContain("Lower cap:");
+    expect(sleeves).toContain("Middle cap:");
+    expect(sleeves).toContain("Upper cap:");
+    expect(sleeves).toContain("Upper slope.");
+    expect(sleeves).toContain("Bind off the remaining 18 stitches.");
     expect(remainCounts(sleeves).every((count) => Number.isInteger(count) && count >= 0)).toBe(true);
   });
 
@@ -292,11 +289,9 @@ describe("set-in sleeve written instructions", () => {
     );
     expect(back).not.toContain("Knit these rows even");
     expect(sleeves).toContain(
-      `${formatRcColon(standard.sleeve.rowsCuffToUpperArm)} Begin with ${standard.sleeve.upperArmStitches} stitches and the carriage on the`,
+      `${formatRcColon(standard.sleeve.rowsCuffToUpperArm)} Bind off 5 stitches at the beginning of each of the next 2 rows.`,
     );
-    expect(sleeves).toContain("Bind off 5 stitches at the beginning of each of the next 2 rows.");
-    expect(standard.sleeveCap.totals.finalStitches).toBe(4);
-    expect(sleeves).toContain("Bind off the remaining 4 stitches without knitting another row.");
+    expect(sleeves).toContain("Bind off the remaining 22 stitches.");
     expect(sleeves).toContain("88 stitches remain.");
   });
 
@@ -378,13 +373,25 @@ describe("set-in sleeve written instructions", () => {
       expect(capText, label).not.toContain("Knit these rows even");
       expect(capText, label).not.toContain("before knitting that row");
 
-      expect(capText, label).toMatch(/Decrease \d+ stitch(?:es)? at each end every/);
-      expect(capText, label).not.toMatch(/(?:Lower|Middle|Upper) cap:/);
-      expect(capText, label).not.toMatch(/\(RC: \d{3}(?:, \d{3})*\)/);
+      const writtenDecreaseRcs = [
+        ...capText.matchAll(
+          /(?:Lower|Middle|Upper) cap: Decrease (\d+) stitch(?:es)? at each end (?:every row|every (\d+) rows), (\d+) time(?:s)?\. \((RC: \d{3}(?:, \d{3})*)\)/g,
+        ),
+      ];
+      const writtenActions = writtenDecreaseRcs.flatMap((match) => {
+        const everyRows = match[2] ? Number(match[2]) : 1;
+        const times = Number(match[3]);
+        const readings = match[4]!.split(",").map((part) => Number(part.replace(/RC:\s*/i, "").trim()));
+        expect(readings, label).toHaveLength(times);
+        for (let index = 1; index < readings.length; index += 1) {
+          expect(readings[index]! - readings[index - 1]!, label).toBe(everyRows);
+        }
+        return readings;
+      });
       expect(
-        parsed.filter((chartRow) => chartRow.action.startsWith("Decrease")).length,
+        parsed.filter((chartRow) => chartRow.action.startsWith("Decrease")).map((chartRow) => chartRow.rc),
         label,
-      ).toBeGreaterThan(0);
+      ).toEqual(writtenActions);
       schedules.add(
         sweater.sleeveCap.workingCap.zones.middle.steps.map((step) => `${step.everyRows}x${step.times}`).join("+"),
       );

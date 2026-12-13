@@ -137,8 +137,7 @@ describe("pattern catalog possibility counts", () => {
     );
     expect(catalog).toContain('catalog-card__status catalog-card__status--soon">Coming soon</span>');
     expect(catalog).toContain("title: 'Raglan Sweater'");
-    expect(catalog).not.toContain("title: 'Set-In Sleeve Sweater'");
-    expect(catalog).not.toContain("/patterns/set-in-sleeve/sample/");
+    expect(catalog).toContain("title: 'Set-In Sleeve Sweater'");
   });
 
   it("uses the approved short pill copy with no formulas or helper lines", () => {

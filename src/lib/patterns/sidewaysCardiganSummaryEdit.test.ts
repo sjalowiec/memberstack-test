@@ -191,8 +191,7 @@ describe("Sideways Summary/Edit first-time routing", () => {
     );
     expect(summaryScript).toContain("sidewaysCardiganSummaryCancelHref");
     expect(summaryPage).toContain("Garment style");
-    expect(summaryPage).toContain("PatternSizingReference");
-    expect(summaryPage).not.toContain("data-sideways-edit-size");
+    expect(summaryPage).toContain("Starting size");
     const reviewAstro = readFileSync(
       resolve("src/pages/patterns/sideways-cardigan/review.astro"),
       "utf8",

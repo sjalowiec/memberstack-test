@@ -111,18 +111,6 @@ export async function loadTipCatalogWithPosters(): Promise<PublicVideoRow[]> {
   return applyVideoPosterOverrides(catalog, posters) as PublicVideoRow[];
 }
 
-/**
- * Catalog content id for a tip's video favorite.
- * Empty when the tip has no published Learning Library video. Does not guess.
- */
-export function tipVideoFavoriteContentId(
-  videoContentId: number | string | null | undefined,
-  catalog: PublicVideoRow[] = videosPublic as PublicVideoRow[],
-): string {
-  if (videoContentId == null || String(videoContentId).trim() === "") return "";
-  return resolveTipCatalogVideo({ videoContentId }, catalog)?.contentId ?? "";
-}
-
 /** Vimeo ID and thumbnail come from one catalog row, then the stored thumbnail wins. */
 export async function loadResolvedTipCatalogVideo(
   videoContentId: number | string,

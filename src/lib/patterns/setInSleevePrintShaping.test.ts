@@ -9,6 +9,10 @@ import { formatRcColon } from "./sleevelessPatternOutput";
 import { withSetInSleeveConstructionAuthored } from "./setInSleeveConstructionIdentity";
 import { generateSetInSleevePattern, SET_IN_LEFT_FRONT_REVERSE_TITLE, SET_IN_RIGHT_BACK_REVERSE_TITLE } from "./setInSleevePatternOutput";
 import {
+  SET_IN_HELD_NECKLINE_FINISH_SENTENCE,
+  SET_IN_NECKLINE_TECHNIQUE_NOTE,
+  SET_IN_PRINT_CARRIAGE_DEFINITION,
+  SET_IN_PRINT_INTERVENING_ROWS,
   condenseChecklistRows,
   setInBackPrintShapingOptions,
   setInFrontPrintShapingOptions,
@@ -91,44 +95,81 @@ function visibleText(rows: readonly { kind: string; paragraphs?: string[]; trust
     .join("\n");
 }
 
-function sliceFor(paragraphs: readonly string[], side: "first" | "second"): string[] {
-  const secondAt = paragraphs.findIndex((line) => line === "Second shoulder." || line === "Second side.");
-  if (side === "first") return secondAt < 0 ? [...paragraphs] : paragraphs.slice(0, secondAt);
-  return secondAt < 0 ? [] : paragraphs.slice(secondAt + 1);
+function rowRcs(row: ActiveSideInstructionTableRow): number[] {
+  const end = row.rcEnd !== undefined && row.rcEnd > row.rc ? row.rcEnd : row.rc;
+  const rcs: number[] = [];
+  for (let rc = row.rc; rc <= end; rc += 1) rcs.push(rc);
+  return rcs;
 }
 
-function assertChecklistRows(paragraphs: readonly string[], rows: readonly ActiveSideInstructionTableRow[]): void {
-  for (const row of rows) {
-    const rc = formatRcColon(row.rc);
-    const sentence = paragraphs.find((line) => line.includes(rc));
-    expect(sentence, rc).toBeTruthy();
-    const line = sentence ?? "";
-    if (row.rcEnd !== undefined && row.rcEnd !== row.rc) {
-      expect(line).toContain(String(row.rcEnd).padStart(3, "0"));
-    }
-    if (/^right$/i.test(row.carriagePosition)) expect(line).toMatch(/carriage on the right/i);
-    if (/^left$/i.test(row.carriagePosition)) expect(line).toMatch(/carriage on the left/i);
-    if (/alternating/i.test(row.carriagePosition)) expect(line).toMatch(/alternating/i);
-    expect(line.toLowerCase()).toContain(row.action.trim().replace(/\.$/, "").toLowerCase());
-    const display = row.stitchesRemainingDisplay?.trim();
-    if (display) expect(line).toContain(display.replace(/\.$/, ""));
-    else expect(line).toContain(String(Math.max(0, Math.floor(row.stitchesRemaining))));
-    if (row.passNote) expect(line).toContain(row.passNote.trim());
-    if (row.action !== NECK_SHOULDER_PRINT_KNIT_EVEN_LABEL) {
-      expect(line).toMatch(/hold|bind off|decrease|scrap|return|knit/i);
+function assertAccountsForEveryRow(rows: readonly ActiveSideInstructionTableRow[]): void {
+  const condensed = condenseChecklistRows(rows);
+  const shaping = rows
+    .filter((row) => row.action !== NECK_SHOULDER_PRINT_KNIT_EVEN_LABEL)
+    .flatMap(rowRcs)
+    .sort((a, b) => a - b);
+  const knit = rows
+    .filter((row) => row.action === NECK_SHOULDER_PRINT_KNIT_EVEN_LABEL)
+    .flatMap(rowRcs)
+    .sort((a, b) => a - b);
+  expect([...condensed.shapingRcs].sort((a, b) => a - b)).toEqual(shaping);
+  const knitAccounted = [...condensed.interveningKnitRcs, ...condensed.plainKnitRcs].sort((a, b) => a - b);
+  expect(knitAccounted).toEqual(knit);
+  expect(new Set(condensed.shapingRcs).size).toBe(condensed.shapingRcs.length);
+  expect(new Set(knitAccounted).size).toBe(knitAccounted.length);
+  const covered = new Set<number>();
+  for (const group of condensed.groups) {
+    expect(condensed.lines).toContain(group.line);
+    expect(group.line).toContain(group.carriage);
+    expect(group.line).toContain(formatRcColon(group.rcs[0]!));
+    if (group.times > 1) expect(group.line).toContain(`${group.times} times`);
+    for (const rc of group.rcs) {
+      expect(covered.has(rc)).toBe(false);
+      covered.add(rc);
     }
   }
 }
 
 describe("set-in instructions-only neckline shaping", () => {
-  it("prints the on-screen neckline instead of a second essay", () => {
+  it("replaces the checklist pointer with the calculated back and front steps", () => {
     const result = generateSetInSleevePattern(pattern());
     const back = printParagraphs(result.displayRows);
     const front = printParagraphs(result.frontDisplayRows);
     expect(visibleText(result.displayRows)).toMatch(/Use the checklist below/i);
     expect(visibleText(result.frontDisplayRows)).toMatch(/Use the checklist below/i);
-    expect(back).toEqual([]);
-    expect(front).toEqual([]);
+    expect(back.join("\n")).not.toMatch(/checklist/i);
+    expect(front.join("\n")).not.toMatch(/checklist/i);
+    expect(back).toContain("First shoulder.");
+    expect(back).toContain("Second shoulder.");
+    expect(back.some((line) => /return the \d+ held stitches/i.test(line))).toBe(true);
+    expect(back.some((line) => /Set the row counter to RC: \d{3}/.test(line))).toBe(true);
+    expect(back.some((line) => /Free Pass the carriage/i.test(line))).toBe(true);
+    if (result.debug.backNeckRoundNecklineStrategy === "shallow-round") {
+      expect(back).toContain(SET_IN_HELD_NECKLINE_FINISH_SENTENCE);
+    }
+    expect(front.some((line) => /Second shoulder\.|Second side\./.test(line))).toBe(true);
+    expect(back.filter((line) => line === SET_IN_PRINT_CARRIAGE_DEFINITION)).toHaveLength(1);
+    expect(front.filter((line) => line === SET_IN_PRINT_CARRIAGE_DEFINITION)).toHaveLength(1);
+    expect(back.join("\n")).toMatch(/COR|COL/);
+    expect(front.join("\n")).toMatch(/\bCOR\b/);
+    expect(front.join("\n")).toContain(SET_IN_PRINT_INTERVENING_ROWS);
+    expect(back.join("\n")).toContain(
+      "with the carriage on the left (COL), bind off or hold 4 stitches at the shoulder edge every other row 4 times",
+    );
+    expect(back.join("\n")).toContain("hold 3 stitches at the neck edge every other row 2 times");
+    expect(back.join("\n")).toContain(
+      "At the same time, at RC: 053, with the carriage on the left (COL), hold 4 stitches at the neck edge.",
+    );
+    expect(back.join("\n")).toContain("Leave those stitches on the machine.");
+    expect(back.join("\n")).toContain(SET_IN_NECKLINE_TECHNIQUE_NOTE);
+    expect(back.join("\n")).toContain("Swap Left and Right.");
+    expect(back.join("\n")).not.toContain("hold 3 stitches at the neck edge every other row 3 times");
+    expect(front.join("\n")).toContain("decrease 1 stitch at the neck edge every other row 6 times");
+    expect(front.join("\n")).toContain("This is a decrease: move 1 stitch in. Do not bind it off.");
+    expect(front.join("\n")).toContain("Knit in pattern to RC: 047.");
+    expect(front.join("\n")).toContain(
+      "At the same time, beginning at RC: 019, with the carriage on the left (COL), bind off 3 stitches at the neck edge every other row 2 times.",
+    );
     const backShaping = setInNecklinePrintShaping(
       result.neckShoulderShapingChart,
       result.debug.armholeStartRow,
@@ -146,9 +187,8 @@ describe("set-in instructions-only neckline shaping", () => {
         centerBindOff: Number(result.debug.frontCenterNeckBindOffStitches) || 0,
       }),
     );
-    expect(backShaping.paragraphs.length).toBeGreaterThan(0);
-    expect(frontShaping.paragraphs.length).toBeGreaterThan(0);
-    expect(backShaping.paragraphs.join("\n")).not.toMatch(/checklist/i);
+    expect(back).toEqual(backShaping.paragraphs);
+    expect(front).toEqual(frontShaping.paragraphs);
     assertAccountsForEveryRow(backShaping.firstRows);
     assertAccountsForEveryRow(backShaping.secondRows);
     assertAccountsForEveryRow(frontShaping.firstRows);
@@ -159,10 +199,10 @@ describe("set-in instructions-only neckline shaping", () => {
 
     const backHtml = renderPatternDisplayRowsHtml(result.displayRows, { pieceSectionId: "back" });
     const frontHtml = renderPatternDisplayRowsHtml(result.frontDisplayRows, { pieceSectionId: "front" });
-    expect(backHtml).not.toContain("pattern-print-written-shaping");
+    expect(backHtml).toContain("pattern-print-written-shaping");
     expect(backHtml).toContain("pattern-print-checklist-pointer");
-    expect(backHtml).toContain("Use the checklist below for row-by-row neckline and shoulder shaping.");
-    expect(frontHtml).not.toContain("pattern-print-written-shaping");
+    expect(backHtml).not.toContain('pattern-print-written-shaping" hidden');
+    expect(frontHtml).toContain("pattern-print-written-shaping");
     expect(frontHtml).toContain("pattern-print-checklist-pointer");
   });
 
@@ -188,8 +228,25 @@ describe("set-in instructions-only neckline shaping", () => {
     expect(frontText).toMatch(/carriage on the opposite side/);
     expect(frontText).toMatch(/Decrease 1 stitch at the center edge on row /);
 
-    expect(printParagraphs(result.displayRows)).toEqual([]);
-    expect(printParagraphs(result.frontDisplayRows)).toEqual([]);
+    const back = printParagraphs(result.displayRows);
+    const front = printParagraphs(result.frontDisplayRows);
+    expect(back.length).toBeGreaterThan(0);
+    expect(front.length).toBeGreaterThan(0);
+    expect(back.join("\n")).not.toMatch(/checklist/i);
+    expect(front.join("\n")).not.toMatch(/checklist/i);
+    expect(back).not.toContain("Second shoulder.");
+    expect(front).not.toContain("Second shoulder.");
+    expect(back.filter((line) => line === SET_IN_PRINT_CARRIAGE_DEFINITION)).toHaveLength(1);
+    expect(front.filter((line) => line === SET_IN_PRINT_CARRIAGE_DEFINITION)).toHaveLength(1);
+    expect(back.join("\n")).toMatch(/\bCOR\b/);
+    expect(front.join("\n")).toMatch(/\bCOL\b/);
+    expect(front.join("\n")).toContain("decrease 1 stitch at the neck edge every 4 rows 5 times");
+    expect(back.join("\n")).toContain("hold 14 stitches at the neck edge");
+    expect(back.join("\n")).toContain("hold 2 stitches at the neck edge every other row 5 times");
+    expect(back.join("\n")).toContain("bind off 3 stitches at the neck edge");
+    expect(back.join("\n")).not.toContain("decrease 2 stitches");
+    expect(back.join("\n")).toContain(SET_IN_HELD_NECKLINE_FINISH_SENTENCE);
+    expect(back.join("\n")).toContain("If you held the shoulder stitches, bind off those held shoulder stitches.");
     const backShaping = setInNecklinePrintShaping(
       result.neckShoulderShapingChart,
       result.debug.armholeStartRow,
@@ -204,30 +261,29 @@ describe("set-in instructions-only neckline shaping", () => {
       result.debug.armholeStartRow,
       setInFrontPrintShapingOptions({ splitFront: true, roundNeck: false, centerBindOff: 0 }),
     );
-    expect(backShaping.paragraphs.join("\n")).not.toMatch(/checklist/i);
-    expect(frontShaping.paragraphs.join("\n")).not.toMatch(/checklist/i);
+    expect(back).toEqual(backShaping.paragraphs);
+    expect(front).toEqual(frontShaping.paragraphs);
     assertAccountsForEveryRow(backShaping.firstRows);
     assertAccountsForEveryRow(frontShaping.firstRows);
     expect(backShaping.secondRows).toEqual([]);
     expect(frontShaping.secondRows).toEqual([]);
 
     const frontHtml = renderPatternDisplayRowsHtml(result.frontDisplayRows, { pieceSectionId: "front" });
-    expect(frontHtml).toContain("Decrease 1 stitch at the center edge");
-    expect(frontHtml).not.toContain("pattern-print-written-shaping");
+    expect(frontHtml).toContain("pattern-print-summary-line");
+    expect(frontHtml).toContain("pattern-print-written-shaping");
   });
 
-  it("keeps diagrams and checklists with the on-screen instructions", () => {
+  it("keeps both diagram types and hides the checklist in instructions only", () => {
     const page = readFileSync("src/pages/patterns/set-in-sleeve/pattern/index.astro", "utf8");
-    const dropShoulder = readFileSync("src/pages/patterns/drop-shoulder/pattern/index.astro", "utf8");
     const choiceCss = readFileSync("src/styles/patterns/pattern-print-choice.css", "utf8");
-    expect(page).toContain('class="sleeveless-pattern-mount pattern-print-keep-charts"');
-    expect(page).not.toContain("pattern-print-written-shaping");
-    expect(dropShoulder).toContain('class="sleeveless-pattern-mount"');
-    expect(dropShoulder).not.toContain("pattern-print-keep-charts");
+    expect(page).toContain(
+      'html[data-pattern-print-choice="instructions"] .set-in-sleeve-pattern-page .pattern-print-written-shaping',
+    );
+    expect(page).toContain("pattern-print-checklist-pointer");
     expect(page).toContain(
       'html[data-pattern-print-choice="instructions"] .set-in-sleeve-pattern-page #pattern-content .sleeveless-pattern-reading-layout .sleeveless-pattern-diagram-tabs__panel[data-pattern-diagram-panel="shaping-notation"]',
     );
-    expect(choiceCss).toContain(".pattern-print-keep-charts .ns-shaping-chart");
+    expect(choiceCss).toContain('html[data-pattern-print-choice="instructions"] #pattern-content .ns-shaping-chart');
     expect(choiceCss).toContain(".pattern-print-written-shaping");
   });
 });

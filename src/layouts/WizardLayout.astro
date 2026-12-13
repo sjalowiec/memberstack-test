@@ -24,7 +24,6 @@ import BaseLayout from "./BaseLayout.astro";
 import Footer from "../components/Footer.astro";
 import LoadingState from "../components/ui/LoadingState.astro";
 import ToolPrintFooter from "../components/tools/ToolPrintFooter.astro";
-import { isExcludedFromSearchDiscovery } from "../lib/seo/siteIndexing";
 
 interface Props {
   title: string;
@@ -35,7 +34,6 @@ interface Props {
 }
 
 const { title, description = "", schemaMarkup, toolPrintTitle } = Astro.props;
-const excludeFromSearch = isExcludedFromSearchDiscovery(Astro.url.pathname);
 ---
 
 <BaseLayout title={title} description={description}>
@@ -53,13 +51,7 @@ const excludeFromSearch = isExcludedFromSearchDiscovery(Astro.url.pathname);
       />
     </div>
     
-    <div
-      id="wizard-content"
-      class="wizard-content"
-      {...(excludeFromSearch
-        ? { "data-pagefind-ignore": "true" }
-        : { "data-pagefind-body": "true" })}
-    >
+    <div id="wizard-content" class="wizard-content" data-pagefind-body>
       <slot />
       {toolPrintTitle && <ToolPrintFooter toolTitle={toolPrintTitle} />}
     </div>

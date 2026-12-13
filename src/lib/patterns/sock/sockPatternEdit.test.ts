@@ -135,8 +135,7 @@ describe("edit loads existing kbm_socks_draft", () => {
     expect(editScript).toContain("writeForm");
     expect(editScript).not.toContain("applySockNewSessionFromUrl");
     expect(editScript).not.toContain("clearSockDraftStorage");
-    expect(editPage).toContain("PatternSizingReference");
-    expect(editPage).not.toContain('data-testid="socks-edit-size"');
+    expect(editPage).toContain('data-testid="socks-edit-size"');
     expect(editPage).toContain('data-testid="socks-edit-construction"');
     expect(editPage).toContain('data-testid="socks-edit-stitch-gauge"');
     expect(editPage).toContain('data-testid="socks-edit-row-gauge"');
@@ -171,8 +170,7 @@ describe("Edit measurements are chips only", () => {
     expect(editScript).not.toMatch(/\bwriteMeasures\b/);
     expect(editPage).toContain("Pattern choices");
     expect(editPage).toContain("Gauge / machine");
-    expect(editPage).toContain("PatternSizingReference");
-    expect(editPage).not.toContain('data-testid="socks-edit-size"');
+    expect(editPage).toContain('data-testid="socks-edit-size"');
     expect(editPage).toContain('data-testid="socks-edit-construction"');
     expect(editPage).toContain('data-testid="socks-edit-stitch-gauge"');
     expect(editPage).toContain('data-testid="socks-edit-row-gauge"');
@@ -399,9 +397,9 @@ describe("validation still blocks impossible updates", () => {
     expect(next.sizeSel).toBe("woman_lg");
     expect(next.footCircumference).toBe(lg.footCircumference);
     expect(next.footLength).toBe(lg.footLength);
-    expect(editScript).toContain("paintPatternSizingReference");
-    expect(editScript).toContain("lockedSize");
-    expect(editScript).not.toContain("applySizeChartDefaults");
+    expect(editScript).toContain("writeChipMeasures(defaults)");
+    expect(editScript).toContain("measurementsFromSockSize");
+    expect(editScript).toContain("applySizeChartDefaults");
   });
 
   it("keeps the saved pattern name when applying edit form values", () => {

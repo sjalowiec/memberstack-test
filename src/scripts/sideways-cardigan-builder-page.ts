@@ -42,7 +42,6 @@ import {
   stampSidewaysCardiganWorkingDraftFromPage,
 } from "../lib/patterns/sidewaysCardiganConstructionIdentity";
 import { syncSidewaysCardiganBuilderToPatternStorage } from "../lib/patterns/syncSidewaysCardiganBuilderToPatternStorage";
-import { PATTERN_SIZING_LOCK_NOTE } from "../lib/patterns/patternSizingReference";
 import { SIDEWAYS_CARDIGAN_SUMMARY_EDIT_FROM_BUILDER_HREF } from "../lib/patterns/customPatternProjectNavigation";
 import { validateSidewaysCardiganBuilder } from "../lib/patterns/sidewaysCardiganBuilderValidation";
 import { formatInchesWithUnit } from "../lib/patterns/sidewaysCardiganDisplayFormat";
@@ -396,20 +395,6 @@ function refreshUi(state: BuilderState, openStep: number): void {
   syncExpressNeedleBlockVisibility(document, gaugeOk());
 }
 
-function showSidewaysGeneratedSizingLock(root: ParentNode | null): void {
-  if (!root) return;
-  if (root.querySelector("[data-pattern-sizing-lock-note]")) return;
-  const host =
-    root.querySelector("[data-express-size-select-wrap]") ??
-    root.querySelector('[data-express-step="2"]') ??
-    root;
-  const note = document.createElement("p");
-  note.className = "field-help";
-  note.dataset.patternSizingLockNote = "";
-  note.textContent = PATTERN_SIZING_LOCK_NOTE;
-  host.append(note);
-}
-
 function selectSize(state: BuilderState, sz: string, audience: SidewaysCardiganChartAudience): void {
   if (state.chartAudience !== audience) {
     state.userEditedStyle = {};
@@ -421,13 +406,11 @@ function selectSize(state: BuilderState, sz: string, audience: SidewaysCardiganC
 }
 
 function init(): void {
-  const startedFresh = applySleevelessExpressNewSessionFromUrl();
+  applySleevelessExpressNewSessionFromUrl();
   clearStaleActiveProjectLink();
   stampSidewaysCardiganWorkingDraftFromPage();
 
   const state = readStateFromDraft();
-  const sizingLocked = !startedFresh && Boolean(state.chartAudience && state.selectedSize);
-  if (sizingLocked) showSidewaysGeneratedSizingLock(document);
   applySidewaysCardiganDraftToGaugeInputs(state);
   let openStep = 1;
 
@@ -455,7 +438,6 @@ function init(): void {
   const root = document.querySelector("[data-express-builder]");
 
   const onSizeActivate = (ev: Event): void => {
-    if (sizingLocked) return;
     const target = ev.target;
     if (!(target instanceof Element)) return;
     const sizeRow = target.closest("[data-sideways-size-row]");
@@ -479,7 +461,6 @@ function init(): void {
     const target = ev.target;
     if (!(target instanceof Element)) return;
     if (target.closest("[data-sideways-size-row]")) {
-      if (sizingLocked) return;
       onSizeActivate(ev);
       return;
     }
@@ -498,7 +479,6 @@ function init(): void {
     }
     const chartAudience = parseSidewaysCardiganChartAudience(value);
     if (field === "chartAudience" && chartAudience) {
-      if (sizingLocked) return;
       applySidewaysCardiganStartingChartSelection(state, chartAudience);
       persist(state);
       openStep = 2;

@@ -6,12 +6,9 @@ import {
 } from "../config/memberships";
 import {
   clearRememberedLegacyPaidThroughForAccess,
-  clearRememberedServerConfirmedPaidAccess,
   hasMemberAccess,
   rememberedLegacyPaidThroughYmdForMember,
-  rememberedServerConfirmedPaidBillingInterval,
 } from "./memberAccess";
-import { resolveAccountMembershipPanelView } from "./membership/accountMembershipPanel";
 import {
   clearVerifiedMemberAccessCache,
   ensureLegacyPaidThroughContext,
@@ -40,7 +37,6 @@ function payload(planId: string, id = "mem_client") {
 
 afterEach(() => {
   clearRememberedLegacyPaidThroughForAccess();
-  clearRememberedServerConfirmedPaidAccess();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -99,76 +95,6 @@ describe("ensureLegacyPaidThroughContext", () => {
 
   it("uses the member-access API path", () => {
     expect(MEMBER_ACCESS_API_PATH).toBe("/.netlify/functions/member-access");
-  });
-
-  it("uses a server-confirmed annual plan when the browser payload only has the free legacy plan", async () => {
-    const res = payload(LEGACY_FREE);
-    const status = await ensureLegacyPaidThroughContext(res, {
-      fetchAccessDates: async () => ({
-        legacyPaidThroughYmd: null,
-        legacyPaidThroughLookup: "not_loaded",
-        complimentaryThroughYmd: null,
-        serverConfirmedPaidAccess: true,
-        serverConfirmedPaidBillingInterval: "annual",
-      }),
-    });
-    expect(status).toBe("ready");
-    expect(rememberedLegacyPaidThroughYmdForMember("mem_client")).toBeUndefined();
-    expect(rememberedServerConfirmedPaidBillingInterval("mem_client")).toBe("annual");
-    expect(hasMemberAccess(res, { todayYmd: "2026-10-28" })).toBe(true);
-    expect(resolveAccountMembershipPanelView(res, { todayYmd: "2026-10-28" })).toMatchObject({
-      planDisplayLabel: "Annual Membership",
-      statusLabel: "Active",
-      visibleActions: ["manageBilling"],
-      renewsLabel: null,
-      membershipDateLabel: null,
-    });
-  });
-
-  it("shows the Stripe renewal date and does not use the Watson date", async () => {
-    const res = payload(LEGACY_FREE);
-    await ensureLegacyPaidThroughContext(res, {
-      fetchAccessDates: async () => ({
-        legacyPaidThroughYmd: "2026-01-15",
-        legacyPaidThroughLookup: "found",
-        complimentaryThroughYmd: null,
-        serverConfirmedPaidAccess: true,
-        serverConfirmedPaidBillingInterval: "annual",
-        serverConfirmedPaidRenewsLabel: "November 30, 2027",
-      }),
-    });
-    expect(resolveAccountMembershipPanelView(res, { todayYmd: "2026-10-28" })).toMatchObject({
-      planDisplayLabel: "Annual Membership",
-      statusLabel: "Active",
-      visibleActions: ["manageBilling"],
-      renewsLabel: "November 30, 2027",
-      membershipDateLabel: null,
-    });
-  });
-
-  it("remembers a completed Watson miss as not found", async () => {
-    const res = payload(LEGACY_FREE);
-    await ensureLegacyPaidThroughContext(res, {
-      fetchAccessDates: async () => ({
-        legacyPaidThroughYmd: null,
-        legacyPaidThroughLookup: "not_found",
-        complimentaryThroughYmd: null,
-        serverConfirmedPaidAccess: false,
-        serverConfirmedPaidBillingInterval: null,
-      }),
-    });
-    expect(rememberedLegacyPaidThroughYmdForMember("mem_client")).toBeNull();
-    expect(hasMemberAccess(res, { todayYmd: "2026-10-28" })).toBe(false);
-  });
-
-  it("leaves the Watson date unloaded when the access request fails", async () => {
-    const res = payload(LEGACY_FREE);
-    const status = await ensureLegacyPaidThroughContext(res, {
-      fetchAccessDates: async () => null,
-    });
-    expect(status).toBe("unavailable");
-    expect(rememberedLegacyPaidThroughYmdForMember("mem_client")).toBeUndefined();
-    expect(hasMemberAccess(res, { todayYmd: "2026-10-28" })).toBe(false);
   });
 });
 
@@ -280,57 +206,6 @@ describe("ensureLegacyPaidThroughContext failures", () => {
     await ensureLegacyPaidThroughContext(res, { fetchAccessDates });
     expect(fetchAccessDates).toHaveBeenCalledTimes(1);
     expect(hasMemberAccess(res)).toBe(true);
-  });
-
-  it("keeps Annual Membership and the Stripe date in a cached session", async () => {
-    stubBrowser({ memberId: "mem_client" });
-    const res = payload(LEGACY_FREE);
-    const fetchAccessDates = vi.fn(async () => ({
-      legacyPaidThroughYmd: "2026-01-15",
-      legacyPaidThroughLookup: "found" as const,
-      complimentaryThroughYmd: null,
-      serverConfirmedPaidAccess: true,
-      serverConfirmedPaidBillingInterval: "annual" as const,
-      serverConfirmedPaidRenewsLabel: "November 30, 2027",
-    }));
-    await ensureLegacyPaidThroughContext(res, { fetchAccessDates });
-    clearRememberedLegacyPaidThroughForAccess();
-    clearRememberedServerConfirmedPaidAccess();
-    await ensureLegacyPaidThroughContext(res, { fetchAccessDates });
-    expect(fetchAccessDates).toHaveBeenCalledTimes(1);
-    expect(resolveAccountMembershipPanelView(res, { todayYmd: "2026-10-28" })).toMatchObject({
-      planDisplayLabel: "Annual Membership",
-      statusLabel: "Active",
-      visibleActions: ["manageBilling"],
-      renewsLabel: "November 30, 2027",
-      membershipDateLabel: null,
-    });
-  });
-
-  it("keeps Paid through for a cached legacy-only session", async () => {
-    stubBrowser({ memberId: "mem_client" });
-    const res = payload(LEGACY_FREE);
-    const fetchAccessDates = vi.fn(async () => ({
-      legacyPaidThroughYmd: "2027-11-30",
-      legacyPaidThroughLookup: "found" as const,
-      complimentaryThroughYmd: null,
-      serverConfirmedPaidAccess: false,
-      serverConfirmedPaidBillingInterval: null,
-      serverConfirmedPaidRenewsLabel: null,
-    }));
-    await ensureLegacyPaidThroughContext(res, { fetchAccessDates });
-    clearRememberedLegacyPaidThroughForAccess();
-    clearRememberedServerConfirmedPaidAccess();
-    await ensureLegacyPaidThroughContext(res, { fetchAccessDates });
-    expect(fetchAccessDates).toHaveBeenCalledTimes(1);
-    expect(resolveAccountMembershipPanelView(res, { todayYmd: "2026-10-28" })).toMatchObject({
-      planDisplayLabel: "Legacy Membership",
-      statusLabel: "Legacy Access",
-      visibleActions: ["renewAnnual", "becomeMonthly"],
-      renewsLabel: null,
-      membershipDateLabel: "Paid through",
-      membershipDateValue: "November 30, 2027",
-    });
   });
 
   it("refetches once the cached date is older than the freshness window", async () => {

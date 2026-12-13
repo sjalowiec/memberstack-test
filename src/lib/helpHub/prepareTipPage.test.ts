@@ -122,7 +122,7 @@ describe("prepareHelpHubTipPage member resources", () => {
       solutionText: stored,
     };
     const view = prepareHelpHubTipPage(tip, lessons, videosPublic);
-    expect(view.whyBody).toBe('<p><img src="/images/thank-you.jpg" alt=""></p>');
+    expect(view.whyBody).toBe('<img src="/images/thank-you.jpg">');
     expect(tip.solutionText).toBe(stored);
   });
 
@@ -244,31 +244,6 @@ describe("prepareHelpHubTipPage member resources", () => {
       note: "",
       label: "Find Repair Help",
       href: "https://knititnow.com/reference/repairs",
-      memberOnly: false,
-      modal: null,
-    });
-
-    expect(
-      prepareHelpHubTipPage(
-        {
-          slug: "do-i-need-designaknit",
-          status: "published",
-          question: "Do I Need DesignaKnit?",
-          relatedToolEyebrow: "Ready to explore?",
-          relatedToolNote:
-            "Explore step-by-step courses. Paid courses are purchased separately and aren’t included with Knit It Now membership.",
-          relatedToolLabel: "Explore Learn DesignaKnit",
-          relatedToolUrl: "https://learndesignaknit.com/",
-        },
-        lessons,
-        videosPublic,
-      ).relatedTool,
-    ).toEqual({
-      eyebrow: "Ready to explore?",
-      title: "",
-      note: "Explore step-by-step courses. Paid courses are purchased separately and aren’t included with Knit It Now membership.",
-      label: "Explore Learn DesignaKnit",
-      href: "https://learndesignaknit.com/",
       memberOnly: false,
       modal: null,
     });

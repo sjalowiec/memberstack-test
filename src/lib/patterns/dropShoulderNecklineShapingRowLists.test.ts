@@ -11,6 +11,7 @@ import {
   calculateBackRoundNecklinePlan,
   compressHoldGroupsToSegments,
 } from "./legoBlocks/roundNeckline";
+import { alignShallowHoldGroupsToShoulderSections } from "./straightShoulderShallowRoundNeck";
 import {
   roundNeckBackShallowExecutionWrittenLines,
   roundNeckPlanOneSideNeckEdgeWrittenLines,
@@ -105,15 +106,35 @@ function frontBlockParagraphs(rows: SleevelessPatternDisplayRow[]): string[] {
 }
 
 describe("drop-shoulder neckline shaping row lists", () => {
-  it("back short-row holds start after two setup rows and finish two rows after the last hold", () => {
+  it("back shallow neck-edge actions use odd local RC lists after the setup row", () => {
     const result = generateDropShoulderPattern(DROP_SHOULDER_PATTERN);
-    const text = blockText(result.displayRows);
-    expect(text).toContain("Knit 41 stitches on needles");
-    expect(text).toContain("RC: 002");
-    expect(text).toContain("opposite the carriage, put 3 additional needles into hold.");
-    expect(text).toContain("RC: 010");
-    expect(text).toContain("32 stitches remaining.");
-    expect(text).not.toContain("Put 3 needles into hold every other row");
+    const plan = calculateBackRoundNecklinePlan({
+      necklineStitches: result.debug.necklineStitches!,
+      necklineDepthRows: result.debug.backNeckDepthRows!,
+    });
+    const bodyWidth =
+      (result.debug.shoulderStitches ?? 0) * 2 + (result.debug.necklineStitches ?? 0);
+    const aligned = alignShallowHoldGroupsToShoulderSections(
+      bodyWidth,
+      plan.centerBindOff,
+      plan.left.holdGroups,
+      plan.right.holdGroups,
+    );
+    const rightSegments = compressHoldGroupsToSegments(aligned.rightGroups);
+    let rc = 1;
+    for (const seg of rightSegments) {
+      const expected = formatParentheticalShapingRowNumbers(
+        shapingActionRowNumbers(rc, seg.repeatCount, 2),
+      );
+      const times = `${seg.repeatCount} time${seg.repeatCount === 1 ? "" : "s"}`;
+      const instruction =
+        seg.stitchCount === 1
+          ? `Decrease 1 stitch at the neck edge, fully fashioned, every other row ${times}.`
+          : `Bind off ${seg.stitchCount} stitches every other row ${times}.`;
+      expect(blockText(result.displayRows)).toContain(`${instruction} ${expected}`);
+      rc += 2 * seg.repeatCount;
+    }
+    expect(rc - 2).toBe(result.debug.backNeckDepthRows! - 1);
   });
 
   it("pullover round front shaping lines include local row lists in the neckline section", () => {

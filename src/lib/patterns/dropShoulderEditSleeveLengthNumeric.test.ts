@@ -266,8 +266,7 @@ describe("Drop Shoulder sleeve length ? builder vs Edit page UI", () => {
   it("7. no other Edit page quick-edit fields were removed", () => {
     expect(dropShoulderPatternWorkspaceAstro).toContain('name="sl-edit-garment"');
     expect(dropShoulderPatternWorkspaceAstro).toContain('name="sl-edit-neckline"');
-    expect(dropShoulderPatternWorkspaceAstro).toContain("PatternSizingReference");
-    expect(dropShoulderPatternWorkspaceAstro).not.toContain("data-sl-edit-size");
+    expect(dropShoulderPatternWorkspaceAstro).toContain("data-sl-edit-size");
     expect(dropShoulderPatternWorkspaceAstro).toContain("EditWorkspaceGaugeFields");
     expect(editWorkspaceGaugeFieldsAstro).toContain('id="sl-edit-spi"');
     expect(editWorkspaceGaugeFieldsAstro).toContain('id="sl-edit-rpi"');

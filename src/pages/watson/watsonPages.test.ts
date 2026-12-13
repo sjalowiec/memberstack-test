@@ -54,6 +54,9 @@ describe("Watson member search pages", () => {
     expect(shell).toContain('<a href="/watson/vendors">Vendors</a>');
     expect(shell).toContain('<a href="/watson/current">Current</a>');
     expect(shell).toContain('<a href="/watson/course-admin/111">Course editor</a>');
+    expect(shell).toContain(
+      '<a href="/watson/legacy-home-study-courses">Legacy Home Study</a>',
+    );
     expect(shell).toContain('<a href="/watson/video-replies">Video Replies</a>');
     expect(shell).toContain('href="/watson/whats-new"');
     expect(shell).toContain('href="/watson/tip-of-the-week"');
@@ -62,13 +65,9 @@ describe("Watson member search pages", () => {
     expect(shell).toContain('<a href="/watson/responses">Responses</a>');
     expect(shell).toContain('href="/watson/contact-messages"');
     expect(shell).toContain("Contact Messages");
-    expect(shell).toContain("WatsonNavContactCount");
-    const contactCount = fs.readFileSync(
-      path.resolve("src/components/watson/WatsonNavContactCount.astro"),
-      "utf8",
-    );
-    expect(contactCount).toContain("countNewContactMessages");
-    expect(contactCount).toContain("newContactCount");
+    expect(shell).toContain("countNewContactMessages");
+    expect(shell).toContain("newContactCount");
+    expect(shell).toContain('<a href="/watson/member-account-repair">Account Repair</a>');
     expect(shell).toContain("watsonAdminNavHref");
     expect(shell).toContain("<a href={adminHref}>Admin</a>");
     expect(shell.match(/href=\{adminHref\}>Admin<\/a>/g)).toHaveLength(1);
@@ -168,19 +167,10 @@ describe("Watson member search pages", () => {
       "utf8",
     );
 
-    const currentAccess = fs.readFileSync(
-      path.resolve("src/pages/watson/reports/current-members.astro"),
-      "utf8",
-    );
-
-    expect(reportsIndex).toContain("/watson/reports/current-members");
     expect(reportsIndex).toContain("/watson/reports/current-legacy-members");
     expect(reportsIndex).toContain("/watson/reports/remaining-annual-access");
     expect(reportsIndex).toContain("/watson/reports/former-members-no-memberstack");
     expect(reportsIndex).toContain("/watson/pattern-inspector");
-    expect(currentAccess).toContain("loadCurrentMembersReport");
-    expect(currentAccess).toContain('export const prerender = false');
-    expect(currentAccess).toContain("Current Members");
     expect(currentMembers).toContain("loadCurrentLegacyMembersReport");
     expect(currentMembers).toContain('export const prerender = false');
     expect(annualAccess).toContain("loadRemainingAnnualAccessReport");
@@ -213,9 +203,8 @@ describe("Watson member search pages", () => {
     expect(component).toContain("Renewal Reminder Preview");
     expect(component).toContain("Refresh Preview");
     expect(component).toContain("Legacy Expiration Date");
-    expect(component).toContain("Days After Paid-Through");
+    expect(component).toContain("Days Until Expiration");
 
-    expect(shell).toContain('<a href="/watson/reports/current-members">Current Members</a>');
     expect(shell).toContain('<a href="/watson/legacy-renewals">Legacy Renewals</a>');
   });
 
@@ -243,12 +232,6 @@ describe("Watson member search pages", () => {
     expect(detailPage).toContain("buildMemberOverviewFields");
     expect(detailPage).toContain("watsonMemberNotFoundHtml");
     expect(detailPage).toContain("Back to Search");
-    expect(detailPage).toContain("loadLegacyCustomerProfile");
-    expect(detailPage).toContain("formatMemberDetailCurrentMembership");
-    expect(detailPage).toContain("View customer profile");
-    expect(detailPage).toContain("data-customer-profile-link");
-    expect(detailPage).toContain("buildLegacyCustomerProfileUrl");
-    expect(detailPage).toContain("WatsonMemberMembership");
     expect(detailPage).toContain("WatsonMemberNotes");
     expect(detailPage).toContain("getMemberWatsonNoteCount");
     expect(detailPage).toContain("legacyNoteCount");

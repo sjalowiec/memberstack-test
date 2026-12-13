@@ -38,7 +38,7 @@ const MENS_MED_CHART_ROW: ChartRow = {
   size: "Med",
   bust_or_chest: 36,
   waist: 30,
-  hip: 38.5,
+  hip: 19.25,
   garment_back_length: 26,
   armhole_depth: 9,
   shoulder_width: 16.5,

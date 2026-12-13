@@ -17,7 +17,7 @@ import {
   type SockDraftUnit,
 } from "../lib/patterns/sock/sockDraft";
 import { maybeFillSockGaugeSlotFromOtherUnit } from "../lib/patterns/sock/sockBuilderUnits";
-import { paintPatternSizingReference } from "../lib/patterns/patternSizingReference";
+import { measurementsFromSockSize } from "../lib/patterns/sock/sockBuilderValidation";
 import {
   convertSockSummaryMeasurements,
   sockSummaryUnitSuffix,
@@ -116,7 +116,7 @@ async function initSocksEditPage(): Promise<void> {
   const overlay = workspace.querySelector<HTMLElement>("[data-socks-edit-overlay]");
   const formError = workspace.querySelector<HTMLElement>("[data-socks-edit-form-error]");
   const updateBtn = workspace.querySelector<HTMLButtonElement>("[data-socks-edit-update]");
-  let lockedSize = "";
+  const sizeSelect = workspace.querySelector<HTMLSelectElement>("[data-socks-edit-size]");
   const constructionSelect = workspace.querySelector<HTMLSelectElement>(
     "[data-socks-edit-construction]",
   );
@@ -163,7 +163,7 @@ async function initSocksEditPage(): Promise<void> {
     const measures = readChipMeasures();
     return {
       unit: activeUnit,
-      sizeSel: lockedSize,
+      sizeSel: sizeSelect?.value ?? "",
       constructionDirection: constructionSelect?.value ?? "",
       footCircumference: measures.footCircumference,
       footLength: measures.footLength,
@@ -175,11 +175,13 @@ async function initSocksEditPage(): Promise<void> {
     };
   }
 
-  function paintLockedSockSize(unit: SockDraftUnit, sizeSel: string): void {
-    lockedSize = sizeSel;
-    const row = adapter.measurements.find((entry) => entry.size === sizeSel);
-    paintPatternSizingReference(workspace, {
-      size: row ? buildSockSizeOptionLabel(row, unit) : sizeSel,
+  function refreshSizeOptionLabels(unit: SockDraftUnit): void {
+    if (!sizeSelect) return;
+    Array.from(sizeSelect.options).forEach((opt) => {
+      if (!opt.value) return;
+      const row = adapter.measurements.find((s) => s.size === opt.value);
+      if (!row) return;
+      opt.textContent = buildSockSizeOptionLabel(row, unit);
     });
   }
 
@@ -192,12 +194,12 @@ async function initSocksEditPage(): Promise<void> {
     const suffix = sockSummaryUnitSuffix(unit);
     for (const el of unitSuffixEls) el.textContent = suffix;
     if (gaugeHelp) gaugeHelp.textContent = gaugeHelper(unit);
-    paintLockedSockSize(unit, lockedSize);
+    refreshSizeOptionLabels(unit);
   }
 
   function writeForm(values: SockEditFormValues): void {
     activeUnit = values.unit === "cm" ? "cm" : "inches";
-    paintLockedSockSize(activeUnit, values.sizeSel);
+    if (sizeSelect) sizeSelect.value = values.sizeSel;
     if (constructionSelect) constructionSelect.value = values.constructionDirection;
     if (stitchInput) stitchInput.value = values.stitchGauge;
     if (rowInput) rowInput.value = values.rowGauge;
@@ -277,6 +279,14 @@ async function initSocksEditPage(): Promise<void> {
     writeForm(nextForm);
   }
 
+  function applySizeChartDefaults(): void {
+    const sizeSel = sizeSelect?.value ?? "";
+    const defaults = measurementsFromSockSize(sizeSel, adapter, activeUnit);
+    if (!defaults) return;
+    writeChipMeasures(defaults);
+    lastDraft = applySockEditFormToDraft(lastDraft, readForm());
+  }
+
   function updatePattern(): void {
     void persistAndNavigate();
   }
@@ -328,6 +338,8 @@ async function initSocksEditPage(): Promise<void> {
   }
 
   updateBtn?.addEventListener("click", () => updatePattern());
+
+  sizeSelect?.addEventListener("change", () => applySizeChartDefaults());
 
   for (const input of [chipFootCirc, chipFootLength, chipLegCirc, chipLegLength]) {
     input?.addEventListener("input", () => {

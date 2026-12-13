@@ -3,13 +3,11 @@ import type { CustomPatternProject } from "./customPatternProjectTypes";
 import { hasAuthoritativeDropShoulderConstruction } from "./patternConstructionIdentity";
 import { hasAuthoritativeSetInSleeveConstruction } from "./setInSleeveConstructionIdentity";
 import { hasAuthoritativeSidewaysCardiganConstruction } from "./sidewaysCardiganConstructionIdentity";
-import { QUICK_HAND_WARMERS_PATH } from "../knit-ables/quickHandWarmers";
 import {
   isChristmasStockingCustomPatternProject,
   isHatCustomPatternProject,
-  isMittenCustomPatternProject,
-  isQuickHandWarmersCustomPatternProject,
   isSockCustomPatternProject,
+  isTriangleScarfCustomPatternProject,
 } from "./patternSystemId";
 import { PATTERN_WORKSPACE_BUILDER_HANDOFF_QUERY } from "./patternWorkspaceBuilderGenerationHandoff";
 import { withSavedPatternProjectId } from "./savedPatternViewUrl";
@@ -29,12 +27,12 @@ export const SIDEWAYS_CARDIGAN_OPEN_PATTERN_HREF = "/patterns/sideways-cardigan/
 export const SIDEWAYS_CARDIGAN_SUMMARY_EDIT_HREF = "/patterns/sideways-cardigan/summary/";
 export const HAT_OPEN_PATTERN_HREF = "/patterns/hat/pattern/";
 export const HAT_SUMMARY_EDIT_HREF = "/patterns/hat/summary/";
+export const TRIANGLE_SCARF_OPEN_PATTERN_HREF = "/patterns/triangle-scarf/pattern/";
+export const TRIANGLE_SCARF_SUMMARY_EDIT_HREF = "/patterns/triangle-scarf/summary/";
 export const SOCK_OPEN_PATTERN_HREF = "/patterns/socks/pattern/";
 export const SOCK_SUMMARY_EDIT_HREF = "/patterns/socks/edit/";
 export const CHRISTMAS_STOCKING_OPEN_PATTERN_HREF = "/patterns/christmas-stocking/pattern/";
 export const CHRISTMAS_STOCKING_SUMMARY_EDIT_HREF = "/patterns/christmas-stocking/edit/";
-export const MITTEN_OPEN_PATTERN_HREF = "/patterns/mittens/pattern/";
-export const MITTEN_SUMMARY_EDIT_HREF = "/patterns/mittens/summary/?edit=1";
 
 /**
  * Query flag appended to {@link OPEN_PATTERN_HREF} when the knitter chose Edit (not View).
@@ -59,6 +57,9 @@ export const SIDEWAYS_CARDIGAN_OPEN_PATTERN_EDIT_WORKSPACE_HREF =
 /** Saved hat Summary/Edit workspace (hat uses a dedicated summary page, not an overlay drawer). */
 export const HAT_OPEN_PATTERN_EDIT_WORKSPACE_HREF =
   `${HAT_SUMMARY_EDIT_HREF}?${PATTERN_WORKSPACE_EDIT_QUERY}`;
+
+export const TRIANGLE_SCARF_OPEN_PATTERN_EDIT_WORKSPACE_HREF =
+  `${TRIANGLE_SCARF_SUMMARY_EDIT_HREF}?${PATTERN_WORKSPACE_EDIT_QUERY}`;
 
 /** Saved socks Edit workspace (socks uses a dedicated Summary/Edit page, not an overlay drawer). */
 export const SOCK_OPEN_PATTERN_EDIT_WORKSPACE_HREF =
@@ -123,23 +124,13 @@ function hatEditHrefForProject(
     : HAT_OPEN_PATTERN_EDIT_WORKSPACE_HREF;
 }
 
-/** Saved mitten Summary page. Measurements stay editable there. */
-export const MITTEN_OPEN_PATTERN_EDIT_WORKSPACE_HREF = MITTEN_SUMMARY_EDIT_HREF;
-
-function mittenEditHrefForProject(
+function triangleScarfEditHrefForProject(
   project: Pick<CustomPatternProject, "pattern" | "customOverrides"> & { id?: string },
 ): string {
   const id = project.id?.trim() ?? "";
   return id
-    ? withSavedPatternProjectId(MITTEN_OPEN_PATTERN_EDIT_WORKSPACE_HREF, id)
-    : MITTEN_OPEN_PATTERN_EDIT_WORKSPACE_HREF;
-}
-
-function handWarmerHrefForProject(
-  project: { id?: string } | undefined,
-): string {
-  const id = project?.id?.trim() ?? "";
-  return id ? withSavedPatternProjectId(QUICK_HAND_WARMERS_PATH, id) : QUICK_HAND_WARMERS_PATH;
+    ? withSavedPatternProjectId(TRIANGLE_SCARF_OPEN_PATTERN_EDIT_WORKSPACE_HREF, id)
+    : TRIANGLE_SCARF_OPEN_PATTERN_EDIT_WORKSPACE_HREF;
 }
 
 function christmasStockingEditHrefForProject(
@@ -167,17 +158,14 @@ export function getContinueEditingHref(
   // Drop Shoulder is an Express-only construction with no Custom Build route, so a Drop Shoulder
   // project always edits on the drop-shoulder workspace — never a /patterns/sleeveless/ builder
   // route, regardless of the stored source.
-  if (project && isQuickHandWarmersCustomPatternProject(project)) {
-    return handWarmerHrefForProject(project);
-  }
   if (project && isHatCustomPatternProject(project)) {
     return hatEditHrefForProject(project);
   }
+  if (project && isTriangleScarfCustomPatternProject(project)) {
+    return triangleScarfEditHrefForProject(project);
+  }
   if (project && isChristmasStockingCustomPatternProject(project)) {
     return christmasStockingEditHrefForProject(project);
-  }
-  if (project && isMittenCustomPatternProject(project)) {
-    return mittenEditHrefForProject(project);
   }
   if (project && isSockCustomPatternProject(project)) {
     return sockEditHrefForProject(project);
@@ -231,10 +219,9 @@ export function isDropShoulderCustomPatternProject(
 export function getOpenPatternHrefForProject(
   project: Pick<CustomPatternProject, "pattern" | "customOverrides">,
 ): string {
-  if (isQuickHandWarmersCustomPatternProject(project)) return QUICK_HAND_WARMERS_PATH;
   if (isHatCustomPatternProject(project)) return HAT_OPEN_PATTERN_HREF;
+  if (isTriangleScarfCustomPatternProject(project)) return TRIANGLE_SCARF_OPEN_PATTERN_HREF;
   if (isChristmasStockingCustomPatternProject(project)) return CHRISTMAS_STOCKING_OPEN_PATTERN_HREF;
-  if (isMittenCustomPatternProject(project)) return MITTEN_OPEN_PATTERN_HREF;
   if (isSockCustomPatternProject(project)) return SOCK_OPEN_PATTERN_HREF;
   if (isSidewaysCardiganCustomPatternProject(project)) return SIDEWAYS_CARDIGAN_OPEN_PATTERN_HREF;
   if (isSetInSleeveCustomPatternProject(project)) return SET_IN_SLEEVE_OPEN_PATTERN_HREF;
@@ -264,17 +251,14 @@ export function getSavedCustomPatternOpenHref(
   // Drop Shoulder is an Express-only construction with no Custom Build route, so every Drop Shoulder
   // project edits on the drop-shoulder pattern workspace — never a /patterns/sleeveless/ builder
   // route, regardless of the stored source.
-  if (project && isQuickHandWarmersCustomPatternProject(project)) {
-    return handWarmerHrefForProject(project);
-  }
   if (project && isHatCustomPatternProject(project)) {
     return hatEditHrefForProject(project);
   }
+  if (project && isTriangleScarfCustomPatternProject(project)) {
+    return triangleScarfEditHrefForProject(project);
+  }
   if (project && isChristmasStockingCustomPatternProject(project)) {
     return christmasStockingEditHrefForProject(project);
-  }
-  if (project && isMittenCustomPatternProject(project)) {
-    return mittenEditHrefForProject(project);
   }
   if (project && isSockCustomPatternProject(project)) {
     return sockEditHrefForProject(project);

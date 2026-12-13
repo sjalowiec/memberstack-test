@@ -20,15 +20,19 @@ import {
   KIN_DEV_MEASUREMENT_COPY_PROJECT_ID,
   KIN_DEV_SLEEVELESS_NOTICE_PROJECT_ID,
   KIN_DEV_SET_IN_SLEEVE_TEST_USER_ID,
+  SET_IN_DEV_TEST_HEADER,
 } from "./setInSleeveDevTesting";
+
+/** A visitor with Memberstack loaded and no session (the real signed-out state). */
+const signedOutMemberstack = () => ({
+  getAppAndMember: async () => ({ data: { app: {}, member: null } }),
+  getCurrentMember: async () => ({ data: null }),
+});
 
 function stubPage(hostname: string, pathname: string): void {
   vi.stubGlobal("window", {
     location: { hostname, pathname, search: "?allowDev=1&setInDevTest=1" },
-    $memberstackDom: {
-      getCurrentMember: async () => ({ data: null }),
-      getAppAndMember: async () => ({ data: { app: {}, member: null } }),
-    },
+    $memberstackDom: signedOutMemberstack(),
   });
   invalidateSleevelessUserAccessCache();
 }
@@ -89,14 +93,16 @@ describe("hosted Set-In Sleeve dev testing", () => {
     });
   });
 
-  it("keeps the Set-In Sleeve builder locked on kin-dev without a membership plan", async () => {
+  it("unlocks the Set-In Sleeve page on kin-dev without a membership plan", async () => {
     vi.stubEnv("PUBLIC_ALLOW_DEV_PATTERN_USER", "false");
     stubPage("kin-dev.netlify.app", "/patterns/set-in-sleeve/builder");
     const decision = await resolvePatternMembershipGateDecision();
-    expect(decision.state).toBe("locked");
+    expect(decision.state).toBe("member");
+    expect(decision.access.memberId).toBe(KIN_DEV_SET_IN_SLEEVE_TEST_USER_ID);
+    expect(decision.access.activePlanIds).toBeUndefined();
     await expect(resolveSleevelessUserAccess()).resolves.toMatchObject({
-      loggedIn: false,
-      hasSystemAccess: false,
+      hasSystemAccess: true,
+      memberId: KIN_DEV_SET_IN_SLEEVE_TEST_USER_ID,
     });
   });
 
@@ -150,12 +156,13 @@ describe("hosted Set-In Sleeve dev testing", () => {
     await expect(resolveSleevelessUserAccess()).resolves.toMatchObject({ hasSystemAccess: false });
   });
 
-  it("does not give a signed-out Set-In Sleeve page the development test identity", async () => {
-    vi.stubEnv("PUBLIC_ALLOW_DEV_PATTERN_USER", "false");
+  it("saves with the fixed test header and does not send a member token", async () => {
     stubPage("kin-dev.netlify.app", "/patterns/set-in-sleeve/pattern/");
     const auth = await resolveCustomPatternProjectAuth();
-    expect(auth.mode).toBe("none");
-    expect(authHeadersForCustomPatternProjects(auth)).toEqual({});
+    expect(auth).toEqual({ mode: "dev", devUserId: KIN_DEV_SET_IN_SLEEVE_TEST_USER_ID });
+    expect(authHeadersForCustomPatternProjects(auth)).toEqual({
+      [SET_IN_DEV_TEST_HEADER]: "1",
+    });
   });
 
   it("keeps the set-in draft owner on the test identity when a member is also signed in", () => {
