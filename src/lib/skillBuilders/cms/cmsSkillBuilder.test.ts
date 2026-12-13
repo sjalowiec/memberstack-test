@@ -157,6 +157,32 @@ describe("Mock Ribbing draft", () => {
     const cards = toPublicSkillBuilderCatalogItems(await listPublishedSkillBuilders(repo));
     expect(cards.map((card) => card.href)).toEqual(["/learn/skill-builders/mock-ribbing"]);
     expect(cards[0]?.title).toBe("Mock Ribbing");
+    expect(cards[0]?.image).toBe("/images/skill-builders/mock-rib-thumbnail.gif");
+    expect(published.record.publishedAt).toBeTruthy();
+
+    const cleared = await saveSkillBuilder(
+      created.record.id,
+      {
+        intent: "publish",
+        document: { ...published.record.document, thumbnailUrl: "" },
+      },
+      repo,
+    );
+    expect(cleared.ok).toBe(true);
+    if (!cleared.ok) return;
+    expect(cleared.record.status).toBe("published");
+    expect(cleared.record.publishedAt).toBe(published.record.publishedAt);
+    expect(toPublicSkillBuilderCatalogItems(await listPublishedSkillBuilders(repo))[0]?.image).toBe("");
+
+    const restored = await saveSkillBuilder(
+      created.record.id,
+      { intent: "publish", document: published.record.document },
+      repo,
+    );
+    expect(restored.ok).toBe(true);
+    if (!restored.ok) return;
+    expect(restored.record.status).toBe("published");
+    expect(restored.record.publishedAt).toBe(published.record.publishedAt);
 
     const hidden = await saveSkillBuilder(
       created.record.id,

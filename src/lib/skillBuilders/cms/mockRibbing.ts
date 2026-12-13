@@ -8,7 +8,7 @@ export function mockRibbingDocument(): CmsSkillBuilderDocument {
     catalogDescription: "Practice a mock rib hem, then try variations and seaming.",
     introductionHtml:
       "<p>Mock ribbing is a quick hem that looks like ribbing. You can knit it on a single-bed machine.</p>",
-    thumbnailUrl: "",
+    thumbnailUrl: "/images/skill-builders/mock-rib-thumbnail.gif",
     thumbnailAlt: "",
     practice: {
       descriptionHtml: "<p>You will knit a mock rib hem and look at how the edge pulls in.</p>",

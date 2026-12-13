@@ -33,6 +33,10 @@ function fillCard(root: HTMLElement, item: { title: string; subtitle: string; hr
   });
   const link = root.querySelector("a.skill-builders-card--visual");
   if (link instanceof HTMLAnchorElement) link.href = item.href;
+  const media = root.querySelector(".skill-builders-card__media");
+  if (media instanceof HTMLElement) {
+    media.classList.toggle("skill-builders-card__media--contain", Boolean(item.image));
+  }
   const image = root.querySelector("img");
   const placeholder = root.querySelector(".skill-builders-card__placeholder");
   if (image instanceof HTMLImageElement && item.image) {

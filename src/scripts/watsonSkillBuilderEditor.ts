@@ -488,7 +488,7 @@ export function mountWatsonSkillBuilderAdmin(root: ParentNode = document): void 
       slug: field("slug").value,
       catalogDescription: field("catalogDescription").value,
       introductionHtml: readRich("introductionHtml"),
-      thumbnailUrl: editor.querySelector<HTMLElement>("[data-thumbnail]")?.dataset.url ?? "",
+      thumbnailUrl: field("thumbnailUrl").value,
       thumbnailAlt: field("thumbnailAlt").value,
       practice: {
         descriptionHtml: readRich("practiceDescriptionHtml"),
@@ -581,21 +581,22 @@ export function mountWatsonSkillBuilderAdmin(root: ParentNode = document): void 
     rememberSnapshot();
   }
 
-  function setThumbnail(url: string): void {
-    const holder = editor.querySelector<HTMLElement>("[data-thumbnail]");
+  function showThumbnailPreview(url: string): void {
     const image = editor.querySelector<HTMLImageElement>("[data-thumbnail-preview]");
-    const path = editor.querySelector<HTMLElement>("[data-thumbnail-path]");
-    if (holder) holder.dataset.url = url;
-    if (path) path.textContent = url;
-    if (image) {
-      if (url) {
-        image.src = url;
-        image.hidden = false;
-      } else {
-        image.hidden = true;
-        image.removeAttribute("src");
-      }
+    if (!image) return;
+    const path = url.trim();
+    if (path) {
+      image.src = path;
+      image.hidden = false;
+    } else {
+      image.hidden = true;
+      image.removeAttribute("src");
     }
+  }
+
+  function setThumbnail(url: string): void {
+    field("thumbnailUrl").value = url;
+    showThumbnailPreview(url);
   }
 
   function revealHome(pushHistory: boolean): void {
@@ -836,6 +837,10 @@ export function mountWatsonSkillBuilderAdmin(root: ParentNode = document): void 
     if (!file) return;
     void uploadThumbnail(file);
     fileInput.value = "";
+  });
+  field("thumbnailUrl").addEventListener("input", () => {
+    if (hydrating) return;
+    showThumbnailPreview(field("thumbnailUrl").value);
   });
   editor.querySelector("[data-thumbnail-remove]")?.addEventListener("click", () => setThumbnail(""));
 

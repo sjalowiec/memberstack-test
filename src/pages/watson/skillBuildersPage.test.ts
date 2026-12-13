@@ -57,6 +57,12 @@ describe("Watson Skill Builder reactions page", () => {
     expect(page).not.toContain("tip-of-the-week-reactions");
   });
 
+  it("edits the catalog thumbnail as an image path", () => {
+    expect(page).toContain("Thumbnail image path");
+    expect(page).toContain('data-field="thumbnailUrl"');
+    expect(page).toContain('placeholder="/images/skill-builders/…"');
+  });
+
   it("does not send automatic alerts or email from the report", () => {
     expect(page).not.toMatch(/mailto:|nodemailer|sendgrid|alert Sue/i);
     expect(apiIndex).not.toMatch(/email|mailto|nodemailer|sendgrid/i);
