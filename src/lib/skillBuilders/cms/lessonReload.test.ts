@@ -67,6 +67,15 @@ describe("Skill Builder lesson reload", () => {
         alreadyReloaded: false,
       }),
     ).toBe(false);
+    expect(
+      shouldRequestSkillBuilderLessonReload({
+        lessonOnPage: false,
+        serverSignedIn: false,
+        snapshot: { hasMemberAccess: true, viewerAccessState: "memberAccess" },
+        alreadyReloaded: false,
+        loggedOutHold: true,
+      }),
+    ).toBe(false);
   });
 
   it("publishes the session and reloads one time", () => {

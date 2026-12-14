@@ -213,6 +213,12 @@ export function bindSkillBuilderMemberGate(): void {
 
   applyFromSnapshot(readSharedMemberAccessSnapshot());
 
+  window.addEventListener("pageshow", (event) => {
+    if (!event.persisted) return;
+    confirmedMember = false;
+    applySkillBuilderMemberGatePaint("pending");
+  });
+
   window.addEventListener("kin:member-access", ((event: Event) => {
     const detail = (event as CustomEvent<SkillBuilderMemberAccessSnapshot>).detail;
     applyFromSnapshot(detail ?? readSharedMemberAccessSnapshot());
