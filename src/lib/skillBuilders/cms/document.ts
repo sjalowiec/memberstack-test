@@ -2,6 +2,10 @@
  * Fill-in-the-blanks Skill Builder document.
  * Stored as JSON in Watson. Staff edit fields, never this shape directly.
  */
+import {
+  emptySkillBuilderPromotion,
+  type CmsSkillBuilderPromotion,
+} from "./promotion";
 import { cmsPlainText, cmsRichTextIsEmpty, sanitizeCmsMachineStep, sanitizeCmsRichText } from "./richText";
 import {
   isReservedSkillBuilderSlug,
@@ -25,6 +29,10 @@ export const CMS_SKILL_BUILDER_LIMITS = {
   button: 80,
   heading: 140,
   href: 500,
+  promoHeadline: 120,
+  promoSubheadline: 240,
+  promoBullet: 200,
+  promoBullets: 12,
 } as const;
 
 export type CmsVideoRef = {
@@ -67,6 +75,8 @@ export type CmsSkillBuilderDocument = {
     href: string;
     buttonText: string;
   };
+  /** Sales page for visitors. Empty until a Skill Builder has its own public preview. */
+  promotion: CmsSkillBuilderPromotion;
 };
 
 export type CmsSkillBuilderIntent = "draft" | "publish" | "unpublish";
@@ -92,6 +102,7 @@ export function emptySkillBuilderDocument(): CmsSkillBuilderDocument {
     experiment: { heading: "", instructionsHtml: "", questions: [] },
     further: { videos: [], links: [] },
     putToWork: { href: "", buttonText: "" },
+    promotion: emptySkillBuilderPromotion(),
   };
 }
 
@@ -274,6 +285,9 @@ export function validateSkillBuilderDocument(
   const links = readLinks(further.links);
   if (!links.ok) return links;
 
+  const promotion = readPromotion(record.promotion);
+  if (!promotion.ok) return promotion;
+
   const project = asRecord(record.putToWork) ?? {};
   const projectHref = typeof project.href === "string" ? project.href.trim() : "";
   const projectButton = plain(project.buttonText, CMS_SKILL_BUILDER_LIMITS.button);
@@ -336,6 +350,37 @@ export function validateSkillBuilderDocument(
         href: projectHref,
         buttonText: projectButton,
       },
+      promotion: promotion.promotion,
+    },
+  };
+}
+
+function readPromotion(
+  value: unknown,
+): { ok: true; promotion: CmsSkillBuilderPromotion } | CmsFieldError {
+  const record = asRecord(value) ?? {};
+  const headline = plain(record.headline, CMS_SKILL_BUILDER_LIMITS.promoHeadline);
+  const subheadline = plain(record.subheadline, CMS_SKILL_BUILDER_LIMITS.promoSubheadline);
+  const introduction = rich(record.introductionHtml);
+  if (!introduction.ok) return { ...introduction, field: "promotion.introductionHtml" };
+  const learnBullets = stringList(
+    record.learnBullets,
+    CMS_SKILL_BUILDER_LIMITS.promoBullets,
+    CMS_SKILL_BUILDER_LIMITS.promoBullet,
+  );
+  const includesBullets = stringList(
+    record.includesBullets,
+    CMS_SKILL_BUILDER_LIMITS.promoBullets,
+    CMS_SKILL_BUILDER_LIMITS.promoBullet,
+  );
+  return {
+    ok: true,
+    promotion: {
+      headline,
+      subheadline,
+      introductionHtml: introduction.html,
+      learnBullets,
+      includesBullets,
     },
   };
 }

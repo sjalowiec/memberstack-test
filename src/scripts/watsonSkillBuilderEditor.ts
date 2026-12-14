@@ -8,6 +8,7 @@ import {
   type CmsResourceLink,
   type CmsVideoRef,
 } from "../lib/skillBuilders/cms/document";
+import { resolveSkillBuilderPromotion } from "../lib/skillBuilders/cms/promotion";
 import { slugFromTitle } from "../lib/skillBuilders/cms/slug";
 import { buildGlossaryLinkHtml } from "../lib/glossary/glossaryPickerCatalog";
 
@@ -513,6 +514,13 @@ export function mountWatsonSkillBuilderAdmin(root: ParentNode = document): void 
         href: field("projectHref").value,
         buttonText: field("projectButton").value,
       },
+      promotion: {
+        headline: field("promoHeadline").value,
+        subheadline: field("promoSubheadline").value,
+        introductionHtml: readRich("promoIntroductionHtml"),
+        learnBullets: texts("learnBullets", "[data-learn-text]"),
+        includesBullets: texts("includesBullets", "[data-includes-text]"),
+      },
     };
   }
 
@@ -555,19 +563,29 @@ export function mountWatsonSkillBuilderAdmin(root: ParentNode = document): void 
     field("experimentHeading").value = documentValue.experiment.heading;
     field("projectHref").value = documentValue.putToWork.href;
     field("projectButton").value = documentValue.putToWork.buttonText;
+    const promotion = resolveSkillBuilderPromotion(documentValue.slug, documentValue.promotion);
+    field("promoHeadline").value = promotion.headline;
+    field("promoSubheadline").value = promotion.subheadline;
     writeRich("introductionHtml", documentValue.introductionHtml);
+    writeRich("promoIntroductionHtml", promotion.introductionHtml);
     writeRich("practiceDescriptionHtml", documentValue.practice.descriptionHtml);
     writeRich("machineIntroHtml", documentValue.atYourMachine.introHtml);
     writeRich("sueTipHtml", documentValue.sueTipHtml);
     writeRich("experimentInstructionsHtml", documentValue.experiment.instructionsHtml);
     setThumbnail(documentValue.thumbnailUrl);
     clearList("bullets");
+    clearList("learnBullets");
+    clearList("includesBullets");
     clearList("videos");
     clearList("steps");
     clearList("questions");
     clearList("furtherVideos");
     clearList("links");
     for (const bullet of documentValue.practice.bullets) textRow("bullets", "data-bullet-text", "Point", bullet);
+    for (const bullet of promotion.learnBullets) textRow("learnBullets", "data-learn-text", "Point", bullet);
+    for (const bullet of promotion.includesBullets) {
+      textRow("includesBullets", "data-includes-text", "Point", bullet);
+    }
     for (const video of documentValue.videos) videoRow("videos", video);
     for (const step of documentValue.atYourMachine.steps) richRow("steps", "Step", step);
     for (const question of documentValue.experiment.questions) {
@@ -823,6 +841,8 @@ export function mountWatsonSkillBuilderAdmin(root: ParentNode = document): void 
     button.addEventListener("click", () => {
       const name = button.dataset.add;
       if (name === "bullets") textRow("bullets", "data-bullet-text", "Point");
+      if (name === "learnBullets") textRow("learnBullets", "data-learn-text", "Point");
+      if (name === "includesBullets") textRow("includesBullets", "data-includes-text", "Point");
       if (name === "questions") textRow("questions", "data-question-text", "Question");
       if (name === "steps") richRow("steps", "Step");
       if (name === "videos") videoRow("videos");

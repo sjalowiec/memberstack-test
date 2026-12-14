@@ -81,7 +81,7 @@ const reactionRows = [...rows, ...cmsRows];
 
     <section class="sb-admin-section">
       <h2>Basics</h2>
-      <p class="sb-admin-note">The title and introduction appear at the top of the practice page. The short description and thumbnail appear on the catalog card. The URL slug is filled in from the title and can be edited.</p>
+      <p class="sb-admin-note">The title and introduction appear at the top of the practice page for members. The short description and thumbnail appear on the catalog card. The URL slug is filled in from the title and can be edited.</p>
       <label class="sb-admin-label">Title
         <input data-field="title" type="text" maxlength="160" />
       </label>
@@ -119,8 +119,34 @@ const reactionRows = [...rows, ...cmsRows];
     </section>
 
     <section class="sb-admin-section">
+      <h2>Public preview</h2>
+      <p class="sb-admin-note">This is the page visitors see before they join. It sells the Skill Builder. Leave it blank to use the title, thumbnail, and catalog description. Videos, machine steps, Sue's tip, and the experiment stay off this page.</p>
+      <label class="sb-admin-label">Headline
+        <input data-field="promoHeadline" type="text" maxlength="120" />
+      </label>
+      <label class="sb-admin-label">Subheadline
+        <textarea data-field="promoSubheadline" rows="2" maxlength="240"></textarea>
+      </label>
+      <div data-rich="promoIntroductionHtml">
+        <p class="sb-admin-label" id="sb-admin-promo-intro-label">Introduction</p>
+        <div class="sb-admin-toolbar" role="toolbar" aria-label="Public introduction formatting">
+          <button type="button" class="sb-admin-tool" data-rich-cmd="bold">Bold</button>
+          <button type="button" class="sb-admin-tool" data-rich-cmd="italic">Italic</button>
+        </div>
+        <div class="sb-admin-rich__editor" data-rich-editor contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="sb-admin-promo-intro-label"></div>
+      </div>
+      <p class="sb-admin-error" data-field-error="promotion.introductionHtml" hidden></p>
+      <p class="sb-admin-label">What you'll learn</p>
+      <div data-list="learnBullets"></div>
+      <button type="button" class="sb-admin-tool" data-add="learnBullets">Add another</button>
+      <p class="sb-admin-label">Inside this Skill Builder</p>
+      <div data-list="includesBullets"></div>
+      <button type="button" class="sb-admin-tool" data-add="includesBullets">Add another</button>
+    </section>
+
+    <section class="sb-admin-section">
       <h2>What You'll Practice</h2>
-      <p class="sb-admin-note">Shown under What You'll Practice, after the membership check. Leave the description and the list empty to hide this section.</p>
+      <p class="sb-admin-note">Members see this on the practice page. Visitors do not. Leave the description and the list empty to hide this section.</p>
       <div data-rich="practiceDescriptionHtml">
         <p class="sb-admin-label" id="sb-admin-practice-label">Description</p>
         <div class="sb-admin-toolbar" role="toolbar" aria-label="Practice description formatting">
