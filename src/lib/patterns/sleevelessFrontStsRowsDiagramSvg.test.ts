@@ -11,12 +11,6 @@ import {
 import { cardiganFrontNeckOpeningStitches } from "./roundNeckNotation";
 import { sleevelessCardiganFrontEdgeFinishingMode } from "./sleevelessPatternFinishing";
 import { resolveSleevelessFrontDiagramSrc } from "./sleevelessFrontJapaneseNotation";
-import {
-  formatKnittedCountMeasurement,
-  formatKnittedDiagramMeasurement,
-  formatPatternDiagramMeasurement,
-  knittedWidthInches,
-} from "./patternStitchesRowsDiagramLabel";
 import { buildSleevelessFrontStsRowsDiagramModel } from "./sleevelessFrontStsRowsDiagramModel";
 import {
   buildSleevelessFrontStsRowsDiagramSvg,
@@ -26,6 +20,12 @@ import {
   tryBuildLiveSleevelessFrontStsRowsDiagramSvg,
   tryBuildSleevelessFrontStsRowsDiagramSvg,
 } from "./sleevelessFrontStsRowsDiagramSvg";
+import {
+  formatKnittedCountMeasurement,
+  formatKnittedDiagramMeasurement,
+  formatPatternDiagramMeasurement,
+  knittedWidthInches,
+} from "./patternStitchesRowsDiagramLabel";
 import { generateSleevelessBackPattern } from "./sleevelessPatternOutput";
 
 const srcRoot = join(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -431,17 +431,6 @@ function measureTextYs(svg: string, measure: string): number[] {
     "g",
   );
   return [...svg.matchAll(re)].map((m) => Number(m[1]));
-}
-
-function expectedInches(count: number, perInch: number): string {
-  if (!(perInch > 0) || !(count > 0)) return "";
-  const n = count / perInch;
-  const rounded = Math.round(n);
-  const text =
-    Math.abs(n - rounded) < 0.05
-      ? String(rounded)
-      : String(Math.round(n * 10) / 10).replace(/\.0$/, "");
-  return `${text} in`;
 }
 
 function expectNormalizedSectionHeights(svg: string): void {

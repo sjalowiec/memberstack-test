@@ -16,6 +16,9 @@
   ALLOW_DEV_PATTERN_USER = "true"
   # Reduce Windows EPERM failures from chokidar on `.netlify/functions-serve`
   CHOKIDAR_USEPOLLING = "true"
+  # Local `netlify dev` only. Production My Downloads stays CSV until a reviewed
+  # production env sets LEGACY_EBOOK_WATSON_LOOKUP=true.
+  LEGACY_EBOOK_WATSON_LOOKUP = "true"
 
 # Watson live Shopify order sync (every 6 hours). Requires WATSON_DATABASE_URL +
 # SHOPIFY_* env vars in the Netlify site. Manual sync: POST /api/watson/shopify/sync
@@ -60,11 +63,12 @@
 # is not used. Tags legacy annual members whose Watson paid-through date was
 # yesterday in America/Los_Angeles, after re-checking Memberstack for an active
 # or trialing paid plan. Scheduled runs perform LIVE changes ONLY when
-# LEGACY_RENEWAL_REMINDER_LIVE_ENABLED === "true"; otherwise they run dry-run.
-# Manual HTTP is dry-run by default; a live manual run requires POST ?confirm=LIVE
-# AND a correct X-Legacy-Renewal-Secret header. Never modifies Watson dates.
-# Requires WATSON_DATABASE_URL + MEMBERSTACK_SECRET_KEY + ACTIVECAMPAIGN_*
-# (API key, base url, KIN list id, paid-through field id).
+# LEGACY_RENEWAL_REMINDER_LIVE_ENABLED === "true" and this is the production
+# site. kin-dev stays dry-run. Manual HTTP is dry-run by default; a live manual
+# run requires POST ?confirm=LIVE AND a correct X-Legacy-Renewal-Secret header.
+# Never modifies Watson dates. Requires WATSON_DATABASE_URL +
+# MEMBERSTACK_SECRET_KEY + ACTIVECAMPAIGN_* (API key, base url, KIN list id,
+# paid-through field id).
 [functions."legacy-renewal-reminders"]
   schedule = "0 9 * * *"
 
@@ -77,9 +81,9 @@
 # to three times. Completed field values stay in place. A second worker exits
 # while that chain holds a lock under 16 minutes.
 # Writes require CURRENT_MEMBERSHIP_ACCESS_SYNC_LIVE_ENABLED exactly "true" on
-# the production site. The worker does not send email or change other contact
-# fields. The sync function itself is not scheduled, so a manual request without
-# next_run stays a dry run.
+# the production site. kin-dev stays dry-run. The worker does not send email or
+# change other contact fields. The sync function itself is not scheduled, so a
+# manual request without next_run stays a dry run.
 [functions."current-membership-access-schedule"]
   schedule = "45 9 * * *"
 
@@ -145,16 +149,10 @@
   to = "/reference/DAK-brother-cables"
   status = 301
 
-# Restore exact legacy machine-shopping and reference URLs.
+# Skill Builder help must run in the Astro server, which uses the Contact
+# Messages database. Keep a cached function URL on that same route.
 [[redirects]]
-  from = "/store/catalog/5/machines"
-  to = "/shop/machines"
-  status = 301
+  from = "/.netlify/functions/skill-builder-help"
+  to = "/api/skill-builder-help"
+  status = 200
   force = true
-
-[[redirects]]
-  from = "/machines/254/brother-knitking-iv-KH940"
-  to = "/reference/machines/brother-knitking-iv-kh940/"
-  status = 301
-  force = true
-

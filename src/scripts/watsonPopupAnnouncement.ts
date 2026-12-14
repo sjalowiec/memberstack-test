@@ -174,6 +174,7 @@ export function initWatsonPopupAnnouncement(root: ParentNode = document): void {
       "Loaded from that entry. It is not live until you choose Make this the live billboard. The What's New entry is not changed.",
     );
     form.querySelector<HTMLElement>("[name='title']")?.focus();
+    form.dispatchEvent(new Event("input", { bubbles: true }));
   };
 
   const useEntryAsBillboard = (entry: PopupEntry): void => {

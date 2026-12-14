@@ -7,8 +7,10 @@ import Layout from "../../layouts/Layout.astro";
 import FavoriteStar from "../../components/favorites/FavoriteStar.astro";
 import FavoritesRuntime from "../../components/favorites/FavoritesRuntime.astro";
 import { applyKnitAbleCacheHeaders } from "../../lib/knit-ables/pageAccess";
-import { KNIT_ABLES_CANONICAL_URL } from "../../lib/knit-ables/knitAblesLanding";
-import { QUICK_HAND_WARMERS_PATH } from "../../lib/knit-ables/quickHandWarmers";
+import {
+  KNIT_ABLES_CANONICAL_URL,
+  knitAbleCardHasFreePatternBadge,
+} from "../../lib/knit-ables/knitAblesLanding";
 import { listPublicKnitAbleCards } from "../../lib/knit-ables/scheduleStore";
 
 applyKnitAbleCacheHeaders(Astro.response.headers);
@@ -71,7 +73,7 @@ try {
             <div class="knit-ables-card-list">
               {publicCards.map((card) => {
                 const slug = knitAbleSlugFromPath(card.href);
-                const showFreePattern = card.href === QUICK_HAND_WARMERS_PATH;
+                const showFreePattern = knitAbleCardHasFreePatternBadge(card.href);
                 return (
                   <div class="knit-ables-card-wrap">
                     <a class="kbm-card knit-ables-feature-card" href={card.href}>

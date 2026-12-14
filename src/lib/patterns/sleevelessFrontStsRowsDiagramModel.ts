@@ -6,7 +6,7 @@
  * No pattern math, no SVG.
  */
 
-import { type FrontArmholeEvent } from "./frontArmholeNecklineComposition";
+import type { FrontArmholeEvent } from "./frontArmholeNecklineComposition";
 import { sweaterCrossShoulderSpans, type SweaterShoulderSpan } from "./legoBlocks/crossShoulderMeasurement";
 import { resolveArmholeDiagramShaping } from "./setInSleeve/setInSleeveDiagramArmhole";
 import { resolveEffectiveFrontNeckDepthInches } from "./customBuildEffectiveNeckDepth";

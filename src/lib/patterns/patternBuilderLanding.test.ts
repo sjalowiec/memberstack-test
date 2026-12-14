@@ -12,8 +12,8 @@ import {
 } from "./patternBuilderLanding";
 import {
   applyPatternBuilderLandingCtaMode,
-  landingCtaModeForVerifiedAccess,
   resolveHostedSetInLandingCtaMode,
+  landingCtaModeForVerifiedAccess,
   resolvePatternBuilderLandingCtaMode,
 } from "./patternBuilderLandingCta";
 import { MEMBERSHIPS } from "../../config/memberships";
@@ -288,6 +288,29 @@ describe("pattern builder landing CTA mode", () => {
   });
 });
 
+describe("hosted Set-In Sleeve landing CTA", () => {
+  it("uses the normal membership CTA on Set-In Sleeve pages", () => {
+    expect(
+      resolveHostedSetInLandingCtaMode({
+        hostname: "kin-dev.netlify.app",
+        pathname: "/patterns/set-in-sleeve",
+      }),
+    ).toBeNull();
+    expect(
+      resolveHostedSetInLandingCtaMode({
+        hostname: "kin-dev.netlify.app",
+        pathname: "/patterns/sleeveless",
+      }),
+    ).toBeNull();
+    expect(
+      resolveHostedSetInLandingCtaMode({
+        hostname: "knititnow.com",
+        pathname: "/patterns/set-in-sleeve",
+      }),
+    ).toBeNull();
+  });
+});
+
 describe("pattern builder landing CTA verification states", () => {
   it("maps verification errors to Try again, never to the prospect CTA", () => {
     expect(
@@ -343,28 +366,5 @@ describe("pattern builder landing CTA verification states", () => {
     );
     expect(hero).toContain("data-pattern-builder-landing-cta-error");
     expect(hero).toContain("data-pattern-builder-landing-cta-retry");
-  });
-});
-
-describe("hosted Set-In Sleeve landing CTA", () => {
-  it("uses the normal membership CTA on Set-In Sleeve pages", () => {
-    expect(
-      resolveHostedSetInLandingCtaMode({
-        hostname: "kin-dev.netlify.app",
-        pathname: "/patterns/set-in-sleeve",
-      }),
-    ).toBeNull();
-    expect(
-      resolveHostedSetInLandingCtaMode({
-        hostname: "kin-dev.netlify.app",
-        pathname: "/patterns/sleeveless",
-      }),
-    ).toBeNull();
-    expect(
-      resolveHostedSetInLandingCtaMode({
-        hostname: "knititnow.com",
-        pathname: "/patterns/set-in-sleeve",
-      }),
-    ).toBeNull();
   });
 });

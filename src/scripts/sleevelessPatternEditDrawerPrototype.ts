@@ -1050,7 +1050,6 @@ function initSleevelessPatternEditDrawer(): void {
   let measureInitialized = false;
   let measureStorageBaseline: StorageSnapshot | null = null;
   let measureFieldBaseline: Map<string, string> | null = null;
-
   function ensureDropShoulderMeasurementEditorReady(): void {
     if (!isDropShoulderWorkspaceMeasurementSummaryPage() || !measurePane || measureInitialized) return;
     measureInitialized = true;

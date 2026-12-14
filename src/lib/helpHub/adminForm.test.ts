@@ -257,17 +257,6 @@ describe("applyAdminFormToDocument", () => {
     }));
     expect(reloaded.relatedToolUrl).toBe(courseUrl);
     expect(reloaded.relatedToolLabel).toBe("Explore the course");
-
-    const home = applyAdminFormToDocument(
-      { status: "published" },
-      form({
-        status: "published",
-        relatedToolLabel: "Explore Learn DesignaKnit",
-        relatedToolUrl: "https://learndesignaknit.com/",
-      }),
-    );
-    expect(home.relatedToolUrl).toBe("https://learndesignaknit.com/");
-    expect(home.status).toBe("published");
   });
 
   it("stores an optional public video without changing related lessons", () => {

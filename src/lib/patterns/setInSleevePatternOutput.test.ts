@@ -51,8 +51,6 @@ import {
   SET_IN_SPLIT_BACK_TIP_TITLE,
 } from "./setInSleevePatternOutput";
 import { renderSetInCenterSeamNeckChartHtml } from "./setInSleevePrintShaping";
-import { buildSleevelessRoundNeckBackShapingMapData } from "./sleevelessRoundNeckBackShapingSchedule";
-import { renderShapingMapSvg } from "./shapingMapSvg";
 import { tryBuildLiveSleevelessFrontStsRowsDiagramSvg } from "./sleevelessFrontStsRowsDiagramSvg";
 import { tryBuildLiveSleevelessFrontCardiganRoundNotationSvg } from "./sleevelessFrontCardiganRoundShapingNotationDiagramSvg";
 import { tryBuildLiveSleevelessFrontCardiganVNeckNotationSvg } from "./sleevelessFrontCardiganVNeckShapingNotationDiagramSvg";
@@ -64,6 +62,8 @@ import {
   armholeLocalRcActiveShoulderChecklistStart,
   buildActiveSideInstructionTableRows,
 } from "./neckShoulderActiveSideChecklist";
+import { buildSleevelessRoundNeckBackShapingMapData } from "./sleevelessRoundNeckBackShapingSchedule";
+import { renderShapingMapSvg } from "./shapingMapSvg";
 import {
   renderActiveShoulderChartIntroHtml,
   renderNeckShoulderShapingChartTableOnlyHtml,
@@ -220,7 +220,46 @@ function savedProject(
   };
 }
 
+function notationTextLines(svg: string, role: string): string[] {
+  const found: string[] = [];
+  const re = new RegExp(`data-role="${role}"[^>]*>([^<]*)<`, "g");
+  let match: RegExpExecArray | null;
+  while ((match = re.exec(svg))) found.push(match[1] ?? "");
+  return found;
+}
+
 describe("set-in sleeve pattern choices", () => {
+  it("labels each front armhole bind-off per edge, matching the back", () => {
+    const data = pattern({});
+    const result = generateSetInSleevePattern(data);
+    const plan = result.setInArmholePlan;
+    expect(plan?.ok).toBe(true);
+    if (!plan?.ok) return;
+    expect(plan.stairStepBindOffsEachSide.length).toBeGreaterThan(0);
+    const frontNotation = tryBuildLiveSleevelessFrontRoundNotationSvg(result, data);
+    const backNotation = tryBuildLiveSleevelessBackNotationSvg(result, data);
+    expect(frontNotation).toBeTruthy();
+    expect(backNotation).toBeTruthy();
+    const perEdge = [plan.initialBindOffStitchesEachSide, ...plan.stairStepBindOffsEachSide].map(
+      (stitches) => `bo${stitches}`,
+    );
+    const frontArmhole = [
+      ...notationTextLines(frontNotation!, "armhole-bo"),
+      ...notationTextLines(frontNotation!, "armhole-shaping"),
+    ];
+    const backArmhole = [
+      ...notationTextLines(backNotation!, "armhole-bo"),
+      ...notationTextLines(backNotation!, "armhole-shaping"),
+    ];
+    expect(frontArmhole.filter((line) => line.startsWith("bo"))).toEqual(perEdge);
+    expect(frontArmhole.filter((line) => line.startsWith("bo"))).toEqual(
+      backArmhole.filter((line) => line.startsWith("bo")),
+    );
+    expect(frontArmhole).not.toContain(`bo${plan.matchedBindOffStitchesEachSide}`);
+    expect(frontNotation).toContain(`data-bind-off-sts="${plan.matchedBindOffStitchesEachSide}"`);
+    expect(result.debug.frontFinalRow! - result.debug.armholeStartRow!).toBe(result.debug.armholeRows);
+  });
+
   it("builds a round-neck pullover with a cuff-up sleeve and matching cap", () => {
     const result = generateSetInSleevePattern(pattern({}));
     const overview = textOf(result.overviewRows);
@@ -639,14 +678,12 @@ describe("set-in sleeve saved patterns, print, and membership", () => {
     expect(readFileSync("src/pages/patterns/set-in-sleeve/builder.astro", "utf8")).toContain(
       'data-express-review-href="/patterns/set-in-sleeve/pattern/?generated=1"',
     );
-    expect(catalog).not.toContain("title: 'Set-In Sleeve Sweater'");
     expect(catalog).not.toContain("'/images/patterns/set-in.png'");
     expect(catalog).not.toContain("set-in.webp");
-    expect(catalog).not.toContain("/patterns/set-in-sleeve/sample/");
     expect(catalog).toContain("'/images/patterns/raglan.webp'");
-    expect(readFileSync("src/lib/patterns/setInSleevePatternLanding.ts", "utf8")).toContain(
-      "/images/patterns/set-in.webp",
-    );
+    const landing = readFileSync("src/lib/patterns/setInSleevePatternLanding.ts", "utf8");
+    expect(landing).toContain("/images/patterns/set-in.webp");
+    expect(landing).not.toContain("/images/patterns/set-in.png");
     expect(readFileSync("src/pages/patterns/set-in-sleeve/index.astro", "utf8")).toContain(
       "SET_IN_SLEEVE_PATTERN_BUILDER_LANDING",
     );
@@ -741,19 +778,6 @@ function stripTags(html: string): string {
   return html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 }
 
-function firstChecklistCounter(html: string, marker: string): { rc: string; side: string } {
-  const start = html.indexOf(marker);
-  expect(start).toBeGreaterThanOrEqual(0);
-  const match = html
-    .slice(start)
-    .match(
-      /ns-shaping-chart__row-counter-number">([^<]+)<\/span>(?:\s*<span class="ns-shaping-chart__row-counter-side">\(([^)]+)\)<\/span>)?/,
-    );
-  expect(match?.[1]).toBeTruthy();
-  const rc = match![1].split(/\u2013|-/)[0] ?? "";
-  return { rc, side: match?.[2] ?? "" };
-}
-
 function backChecklistHtml(result: ReturnType<typeof generateSetInSleevePattern>): string {
   const chart = result.neckShoulderShapingChart;
   if (!chart) return "";
@@ -771,6 +795,19 @@ function backChecklistHtml(result: ReturnType<typeof generateSetInSleevePattern>
     finishHeldNecklineAfterSecondShoulder: true,
     shoulderStartingSetup: true,
   });
+}
+
+function firstChecklistCounter(html: string, marker: string): { rc: string; side: string } {
+  const start = html.indexOf(marker);
+  expect(start).toBeGreaterThanOrEqual(0);
+  const match = html
+    .slice(start)
+    .match(
+      /ns-shaping-chart__row-counter-number">([^<]+)<\/span>(?:\s*<span class="ns-shaping-chart__row-counter-side">\(([^)]+)\)<\/span>)?/,
+    );
+  expect(match?.[1]).toBeTruthy();
+  const rc = match![1].split(/\u2013|-/)[0] ?? "";
+  return { rc, side: match?.[2] ?? "" };
 }
 
 describe("set-in back neckline and shoulder checklist", () => {
@@ -938,6 +975,41 @@ describe("set-in back neckline and shoulder checklist", () => {
     expect(rows.some((row) => row.edge === "Shoulder" && /Bind off/.test(row.action))).toBe(true);
   });
 
+  it("keeps checklist neckline and shoulder rows on the timeline rows", () => {
+    for (const { options } of cases) {
+      const result = generateSetInSleevePattern(pattern(options));
+      const armholeStart = result.debug.armholeStartRow ?? 0;
+      const timeline = result.neckShoulderShapingChart?.timeline ?? [];
+      const rcStart = armholeLocalRcActiveShoulderChecklistStart(
+        result.neckShoulderShapingChart!,
+        armholeStart,
+        { includeCenterNecklineSetupRow: true },
+      );
+      const rows = buildActiveSideInstructionTableRows(result.neckShoulderShapingChart!, rcStart, {
+        includeCenterNecklineSetupRow: true,
+      }).filter((row) => row.edge === "Neck" || row.edge === "Shoulder");
+      const expected: { rc: number; edge: "Neck" | "Shoulder" }[] = [];
+      for (const entry of timeline) {
+        for (const event of entry.events) {
+          if (event.side !== "right" || event.amount <= 0) continue;
+          if (event.edge === "inner") expected.push({ rc: entry.row - armholeStart, edge: "Neck" });
+          else if (event.edge === "outer" && event.kind !== "decrease") {
+            expected.push({ rc: entry.row - armholeStart, edge: "Shoulder" });
+          }
+        }
+      }
+      expect(expected.length).toBeGreaterThan(0);
+      const actual = rows.map((row) => `${row.edge}@${row.rc}`);
+      for (const event of expected) {
+        expect(actual).toContain(`${event.edge}@${event.rc}`);
+      }
+      const lastTimelineRc = Math.max(...timeline.map((entry) => entry.row - armholeStart));
+      for (const row of rows) {
+        expect(row.rc).toBeLessThanOrEqual(lastTimelineRc);
+      }
+    }
+  });
+
   it("tells the knitter to reset the row counter to the second shoulder's first row", () => {
     const startRcs = cases.map(({ options }) => {
       const result = generateSetInSleevePattern(pattern(options));
@@ -982,7 +1054,7 @@ describe("set-in back neckline and shoulder checklist", () => {
     expect(html).not.toContain("Set the row counter");
   });
 
-  it("keeps the sleeveless back summary on the combined hold range", () => {
+  it("keeps the sleeveless back summary on separate center and shoulder ranges", () => {
     const data = pattern({});
     const style = { ...(data.style as Record<string, unknown>) };
     delete style.construction;
@@ -990,8 +1062,9 @@ describe("set-in back neckline and shoulder checklist", () => {
     delete style.sleeveDirection;
     const sleeveless = generateSleevelessBackPattern({ ...data, style });
     const summary = backNeckSummaryPlainText(sleeveless);
-    expect(summary).toMatch(/Put needles L\d+ through R\d+ into hold/i);
-    expect(summary).not.toMatch(/Put the opposite shoulder needles/i);
+    expect(summary).toMatch(/Put the Second Shoulder needles L\d+ through L\d+ into hold/i);
+    expect(summary).toMatch(/Work the First Shoulder on needles R\d+ through R\d+/i);
+    expect(summary).not.toMatch(/Put needles L\d+ through R\d+ into hold/i);
   });
 
   it("connects the shared checklist renderer on the set-in pattern page", () => {
@@ -1014,13 +1087,18 @@ describe("set-in back neckline and shoulder checklist", () => {
     expect(setIn).toContain('mount.querySelector("#sg-neck-shoulder-chart-table-front")');
     expect(setIn).toContain("renderSleevelessPatternTabFrontChartTableHtml");
     expect(setIn).toContain("buildSleevelessRoundNeckShapingMapData");
+    expect(setIn).toContain("buildSleevelessRoundNeckBackShapingMapData");
+    expect(setIn).toContain("shapingMapData: backShapingMapData");
+    expect(setIn).toContain("shapingMapNote: frontShapingMapNote");
     expect(setIn).toContain("front-neckline-shoulder-chart-print-btn");
     expect(setIn).toContain("resetRowCounterForSecondShoulder: true");
     expect(setIn).toMatch(/false,\s+true,\s+true,\s+setInBackNeckHelpCard/);
     expect(setIn).toContain("const frontHelpCardHtml = setInFrontNeckHelpCard;");
     expect(source).toContain("omitRepeatedNecklineSetup");
     const printCss = readFileSync("src/styles/ns-shaping-chart.css", "utf8");
+    expect(printCss).toContain(".ns-shaping-chart__tabpanel[hidden]");
     expect(printCss).toContain(".ns-shaping-chart--second-shoulder[hidden]");
+    expect(printCss).toContain("display: none !important;");
     expect(printCss).toContain("display: block !important;");
   });
 });

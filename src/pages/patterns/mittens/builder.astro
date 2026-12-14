@@ -6,7 +6,6 @@
  */
 import Layout from "../../../layouts/Layout.astro";
 import PatternPhoneWorkspaceNotice from "../../../components/patterns/PatternPhoneWorkspaceNotice.astro";
-import SleevelessPatternMemberGate from "../../../components/patterns/SleevelessPatternMemberGate.astro";
 import MittenInspiration from "../../../components/patterns/MittenInspiration.astro";
 import GaugeInput from "../../../components/wizards/GaugeInput.astro";
 import UnitToggle from "../../../components/wizards/UnitToggle.astro";
@@ -27,7 +26,6 @@ const expressNavSteps = MITTEN_BUILDER_STEPS;
   description="Create a machine-knit mitten pattern from a chart size, thumb construction, and your gauge."
   patternWorkspace={true}
 >
-  <SleevelessPatternMemberGate>
   <main
     class="express-page wizard-page sleeveless-express-page mitten-express-builder-page"
     data-express-page="mitten-builder"
@@ -383,7 +381,6 @@ const expressNavSteps = MITTEN_BUILDER_STEPS;
       </div>
     </div>
   </main>
-  </SleevelessPatternMemberGate>
   <MittenInspiration />
 </Layout>
 

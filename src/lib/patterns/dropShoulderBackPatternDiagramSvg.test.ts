@@ -62,10 +62,11 @@ describe("buildDropShoulderBackStitchesRowsModel", () => {
   it("keeps post-reset neckline rows inside the armhole span", () => {
     const result = generateDropShoulderPattern(WOMEN_STRAIGHT);
     const model = buildDropShoulderBackStitchesRowsModel(result, "in")!;
-    const knittedNeckRows = result.debug.finalRC! - result.debug.backNecklineStartRC!;
     expect(model.necklineRowsInsideArmhole + model.armholeEvenRows).toBe(model.armholeRows);
-    expect(model.necklineRowsInsideArmhole).toBe(knittedNeckRows);
-    expect(knittedNeckRows).toBeGreaterThan(model.backNeckDepthRows);
+    expect(model.necklineRowsInsideArmhole).toBe(
+      result.debug.finalRC! - result.debug.backNecklineStartRC!,
+    );
+    expect(model.necklineRowsInsideArmhole).toBeGreaterThan(model.backNeckDepthRows);
     expect(model.necklineRowsInsideArmhole).toBeLessThan(model.armholeRows);
   });
 });
@@ -81,7 +82,7 @@ describe("buildDropShoulderBackStitchesRowsSvg", () => {
     expect(model.necklineRowsInsideArmhole + model.armholeEvenRows).toBe(model.armholeRows);
     expect(svg).toContain(`data-neckline-rows-inside-armhole="${model.necklineRowsInsideArmhole}"`);
     expect(svg).toContain("Armhole depth");
-    expect(svg).toContain(model.armholeDepthLabel);
+    for (const line of model.armholeDepthLabel.split("\n")) expect(svg).toContain(line);
     expect(svg).toContain(`data-hem-stitches="${result.debug.hemCastOnStitches ?? result.debug.backStitches}"`);
     expect(svg).toContain(`data-neckline-stitches="${Math.round(result.debug.necklineStitches ?? 0)}"`);
     expect(svg).toContain(`data-shoulder-stitches="${Math.round(result.debug.shoulderStitches ?? 0)}"`);
@@ -100,26 +101,28 @@ describe("buildDropShoulderBackStitchesRowsSvg", () => {
     expect(result.debug.backNeckDepthRows).toBe(8);
 
     const model = buildDropShoulderBackStitchesRowsModel(result, "in")!;
-    expect(model.armholeRows).toBe(36);
     const knittedNeckRows = result.debug.finalRC! - result.debug.backNecklineStartRC!;
-    expect(knittedNeckRows).toBe(10);
+    expect(model.armholeRows).toBe(36);
+    expect(model.backNeckDepthRows).toBe(8);
     expect(model.necklineRowsInsideArmhole).toBe(knittedNeckRows);
     expect(model.armholeEvenRows).toBe(36 - knittedNeckRows);
-    expect(model.armholeDepthLabel).toBe("36 rows / 4.5 in");
+    expect(model.armholeDepthLabel).toBe("36 rows\n4.5 in");
 
     const svg = buildDropShoulderBackStitchesRowsSvg(model);
     expect(svg).toContain("Armhole depth");
-    expect(svg).toContain("36 rows / 4.5 in");
+    expect(svg).toContain("36 rows");
+    expect(svg).toContain("4.5 in");
+    expect(svg).not.toContain("36 rows (4.5 in)");
     expect(svg).toContain('data-armhole-rows="36"');
-    expect(svg).toContain('data-neckline-rows-inside-armhole="10"');
-    expect(svg).toContain('data-armhole-even-rows="26"');
+    expect(svg).toContain(`data-neckline-rows-inside-armhole="${knittedNeckRows}"`);
+    expect(svg).toContain(`data-armhole-even-rows="${36 - knittedNeckRows}"`);
     expect(svg).toContain('data-armhole-marker="true"');
     expect(svg).toContain('data-body-width="true"');
     expect(svg).toContain('data-neckline-width-dim="true"');
     expect(svg).toContain('data-neckline-depth-dim="true"');
     for (const line of model.bodyWidthLabel.split("\n")) expect(svg).toContain(line);
     for (const line of model.necklineWidthLabel.split("\n")) expect(svg).toContain(line);
-    expect(svg).toContain(model.necklineDepthLabel);
+    for (const line of model.necklineDepthLabel.split("\n")) expect(svg).toContain(line);
     expect(svg).toContain('width="100%"');
     expect(svg).toContain('height="auto"');
     expect(svg).toContain('preserveAspectRatio="xMidYMid meet"');

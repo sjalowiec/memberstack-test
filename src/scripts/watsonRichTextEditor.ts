@@ -240,11 +240,7 @@ export function initCompactRichText(wrap: HTMLElement, options: CompactRichTextO
 
   const sync = (): void => {
     editor.style.whiteSpace = "";
-    const clean = options.sanitize(editor.innerHTML);
-    hidden.value = clean;
-    if (clean.includes("help-hub-split") && !editor.querySelector(".help-hub-split")) {
-      editor.innerHTML = clean;
-    }
+    hidden.value = options.sanitize(editor.innerHTML);
     wrap.dataset.wnRteEdited = "1";
   };
 

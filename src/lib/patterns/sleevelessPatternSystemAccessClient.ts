@@ -261,7 +261,6 @@ async function resolveAccessUncached(): Promise<SleevelessUserAccess> {
     if (memberAccess) return memberAccess;
   }
 
-  // No localhost/dev bypass: pattern access always requires active membership.
   if (!ms?.getCurrentMember && !ms?.getAppAndMember) {
     return loggedOutAccessSnapshot("memberstack-dom-unavailable");
   }

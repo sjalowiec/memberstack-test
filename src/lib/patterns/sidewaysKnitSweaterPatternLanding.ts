@@ -8,7 +8,7 @@
  * The builder asks for sleeve length only. Cuff-up and top-down instructions
  * are both on the finished pattern. Sideways sleeve knitting is not offered here.
  *
- * Production hosts serve every `/patterns/sideways-cardigan` route.
+ * Production hosts still block every `/patterns/sideways-cardigan` route.
  */
 
 import { PATTERNS_LANDING_BECOME_MEMBER_HREF } from "./patternsLandingCta";

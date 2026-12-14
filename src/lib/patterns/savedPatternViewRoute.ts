@@ -7,7 +7,6 @@ import { readSavedPatternProjectIdFromUrl } from "./savedPatternViewUrl";
 const PAID_VIEW_PATHS = [
   /^\/patterns\/christmas-stocking\/pattern\/?$/,
   /^\/patterns\/socks\/pattern\/?$/,
-  /^\/patterns\/mittens\/pattern\/?$/,
   /^\/patterns\/sleeveless\/pattern\/?$/,
   /^\/patterns\/sleeveless\/print\/?$/,
   /^\/patterns\/drop-shoulder\/pattern\/?$/,
@@ -21,8 +20,6 @@ const PAID_MUTATION_PATHS = [
   /^\/patterns\/socks\/builder\/?$/,
   /^\/patterns\/socks\/summary\/?$/,
   /^\/patterns\/socks\/edit\/?$/,
-  /^\/patterns\/mittens\/builder\/?$/,
-  /^\/patterns\/mittens\/summary\/?$/,
   /^\/patterns\/sleeveless\/builder\/?$/,
   /^\/patterns\/sleeveless\/custom-build(?:\/|$)/,
   /^\/patterns\/sleeveless\/custom-style\/?$/,

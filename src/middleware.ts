@@ -44,7 +44,7 @@ import {
 import {
   isWatsonPublicPath,
   isWatsonSessionAuthenticated,
-  sanitizeStaffLoginNextPath,
+  sanitizeWatsonLoginNextPath,
 } from "./lib/watson/watsonAuth";
 import { adminGateResponse, isAdminProtectedPath } from "./lib/admin/adminPageGate";
 import { requireAdminForRequest } from "./lib/admin/requireAdminRequest";
@@ -73,22 +73,9 @@ export const onRequest = defineMiddleware(async (context, next) => {
     return context.rewrite("/patterns/set-in-sleeve/pattern/");
   }
 
-  const staffSignedIn = isWatsonSessionAuthenticated(context.cookies);
-  (context.locals as { staffAuthenticated?: boolean }).staffAuthenticated = staffSignedIn;
-
-  if (normalizedPathname.replace(/\/+$/, "") === "/admin/login" && staffSignedIn) {
-    return context.redirect(sanitizeStaffLoginNextPath(u.searchParams.get("next")), 302);
-  }
-
   if (isAdminProtectedPath(normalizedPathname)) {
-    // Admin pages require the staff session. Customer Memberstack sessions never
-    // substitute for signing in as staff. API handlers share the verified gate.
-    const isApi = normalizedPathname.startsWith("/api/");
-    const localDevelopment = import.meta.env.DEV && ["localhost", "127.0.0.1"].includes(u.hostname);
-    const auth = isApi || staffSignedIn || localDevelopment
-      ? await requireAdminForRequest(request, context.cookies)
-      : { ok: false as const, status: 401, error: "Sign in required." };
-    const denied = adminGateResponse(auth, normalizedPathname, `${normalizedPathname}${u.search}`);
+    const auth = await requireAdminForRequest(request, context.cookies);
+    const denied = adminGateResponse(auth, normalizedPathname);
     if (denied) return denied;
   }
 
@@ -115,13 +102,6 @@ export const onRequest = defineMiddleware(async (context, next) => {
     isSidewaysCardiganProductionBlocked(u.hostname, devOnlyRouteEnv)
   ) {
     return context.redirect("/patterns/", 302);
-  }
-
-  if (
-    isChristmasStockingRoute(u.pathname) &&
-    isChristmasStockingProductionBlocked(u.hostname, devOnlyRouteEnv)
-  ) {
-    return christmasStockingTemporarilyUnavailableResponse();
   }
 
   if (
@@ -153,15 +133,22 @@ export const onRequest = defineMiddleware(async (context, next) => {
   }
 
   if (
-    isHobbyKnitNeedlesRoute(u.pathname) &&
-    isHobbyKnitNeedlesProductionBlocked(u.hostname, devOnlyRouteEnv)
+    isEasyCutYarnCutterRoute(u.pathname) &&
+    isEasyCutYarnCutterProductionBlocked(u.hostname, devOnlyRouteEnv)
   ) {
     return new Response("Not found", { status: 404 });
   }
 
   if (
-    isEasyCutYarnCutterRoute(u.pathname) &&
-    isEasyCutYarnCutterProductionBlocked(u.hostname, devOnlyRouteEnv)
+    isChristmasStockingRoute(u.pathname) &&
+    isChristmasStockingProductionBlocked(u.hostname, devOnlyRouteEnv)
+  ) {
+    return christmasStockingTemporarilyUnavailableResponse();
+  }
+
+  if (
+    isHobbyKnitNeedlesRoute(u.pathname) &&
+    isHobbyKnitNeedlesProductionBlocked(u.hostname, devOnlyRouteEnv)
   ) {
     return new Response("Not found", { status: 404 });
   }
@@ -170,7 +157,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
   const isWatsonApi = isWatsonApiRoute(u.pathname);
 
   if (isWatsonPage && u.pathname === "/watson/login" && isWatsonSessionAuthenticated(context.cookies)) {
-    return context.redirect(sanitizeStaffLoginNextPath(u.searchParams.get("next")), 302);
+    return context.redirect(sanitizeWatsonLoginNextPath(u.searchParams.get("next")), 302);
   }
 
   if ((isWatsonPage || isWatsonApi) && !isWatsonPublicPath(u.pathname)) {
@@ -180,7 +167,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
       }
 
       const next = encodeURIComponent(`${u.pathname}${u.search}`);
-      return context.redirect(`/admin/login?next=${next}`, 302);
+      return context.redirect(`/watson/login?next=${next}`, 302);
     }
 
     context.locals.watsonAuthenticated = true;
@@ -199,9 +186,6 @@ export const onRequest = defineMiddleware(async (context, next) => {
     return next();
   }
 
-  const response = await next();
-  if (isWatsonPage || normalizedPathname === "/admin" || normalizedPathname.startsWith("/admin/")) {
-    response.headers.set("Cache-Control", "no-store");
-  }
-  return response;
+  // For non-API routes, just continue
+  return next();
 });

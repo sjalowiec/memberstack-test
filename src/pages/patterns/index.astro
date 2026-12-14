@@ -28,17 +28,16 @@ import {
 // This page is the public pattern catalog — pick a builder to start.
 // Membership CTA is informational only; sweater builders enforce their own gates.
 
+const hideChristmasStockingInCatalog = isChristmasStockingProductionBlocked(Astro.url.hostname, {
+  isViteDev: import.meta.env.DEV,
+  publicSiteEnv: import.meta.env.PUBLIC_SITE_ENV,
+});
 const hideDropShoulderInCatalog = isDropShoulderProductionBlocked(Astro.url.hostname, {
   isViteDev: import.meta.env.DEV,
   publicSiteEnv: import.meta.env.PUBLIC_SITE_ENV,
 });
 
 const showSidewaysAsComingSoon = isSidewaysCardiganProductionBlocked(Astro.url.hostname, {
-  isViteDev: import.meta.env.DEV,
-  publicSiteEnv: import.meta.env.PUBLIC_SITE_ENV,
-});
-
-const hideChristmasStockingInCatalog = isChristmasStockingProductionBlocked(Astro.url.hostname, {
   isViteDev: import.meta.env.DEV,
   publicSiteEnv: import.meta.env.PUBLIC_SITE_ENV,
 });
@@ -101,19 +100,9 @@ const christmasStockingPattern = {
   pillRest: 'Stocking in 1 Builder',
 };
 
-const mittenPattern = {
-  title: 'Mittens',
-  href: '/patterns/mittens/',
-  image: '/images/patterns/mittens.png',
-  copy: 'A mirrored pair of mittens, with a slotted or gored thumb, from your gauge and hand measurements.',
-  button: 'Create your mittens',
-  pillCount: 2,
-  pillRest: 'Mittens in 1 Builder',
-};
-
 const sidewaysPattern = {
   title: 'Sideways Knit Sweater',
-  // Public landing page. Cardigan and pullover are styles in this one builder.
+  // Public landing page on DEV. Production still hides this live card.
   href: '/patterns/sideways-cardigan',
   image: '/images/patterns/sideways.png',
   copy: 'Custom cardigan or pullover knitted sideways, with flexible sizing that works especially well for larger sizes and limited needle-bed widths.',
@@ -125,7 +114,6 @@ const sidewaysPattern = {
 const sweaterPatterns = [
   sleevelessPattern,
   socksPattern,
-  mittenPattern,
   ...(hideChristmasStockingInCatalog ? [] : [christmasStockingPattern]),
   ...(hideDropShoulderInCatalog ? [] : [dropShoulderPattern]),
   ...(showSidewaysAsComingSoon ? [] : [sidewaysPattern]),
@@ -135,7 +123,6 @@ const availablePatterns = [
   sleevelessPattern,
   hatPattern,
   socksPattern,
-  mittenPattern,
   ...(hideChristmasStockingInCatalog ? [] : [christmasStockingPattern]),
   ...(hideDropShoulderInCatalog ? [] : [dropShoulderPattern]),
   ...(showSidewaysAsComingSoon ? [] : [sidewaysPattern]),
@@ -166,9 +153,9 @@ const comingSoonPatterns = [
     copy: 'A flexible raglan sweater system with custom fit and clear shaping guidance.',
   },
   {
-    title: 'Triangle Scarf',
-    image: '/images/patterns/triangle-scarf.png',
-    copy: 'A point-to-point triangle scarf shaped from your gauge, depth, and length.',
+    title: 'Mittens',
+    image: '/images/patterns/mittens.png',
+    copy: 'A mirrored pair of mittens, with a slotted or gored thumb, from your gauge and hand measurements.',
   },
 ];
 ---

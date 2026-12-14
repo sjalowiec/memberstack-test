@@ -1,5 +1,4 @@
 import { catalogVideoIsPublic } from "../videoPublic";
-import { videoContentIdKey } from "../videos/videoPosterOverrides";
 import {
   describeRelatedLessonRefs,
   lessonNumericId,
@@ -15,24 +14,21 @@ export const MEMBER_LESSON_SOURCE = "lesson" as const;
 
 export type MemberResourceSource = typeof LEARNING_LIBRARY_SOURCE | typeof MEMBER_LESSON_SOURCE;
 
-/** Whole-number catalog ids stay numbers. Older clip ids such as "249-1" stay text. */
-export type HelpHubLibraryContentId = number | string;
-
 export type HelpHubLibraryVideoRef = {
   type: "library";
-  contentId: HelpHubLibraryContentId;
+  contentId: number;
 };
 
 export type MemberResourcePickerItem = {
   source: MemberResourceSource;
-  id: number | string;
+  id: number;
   title: string;
   slug: string;
 };
 
 export type SelectedMemberResource = {
   source: MemberResourceSource;
-  id: number | string | null;
+  id: number | null;
   title: string;
   slug: string;
   state: "published" | "unpublished" | "missing";
@@ -51,12 +47,12 @@ export type HelpHubMemberResourceCard = {
   title: string;
   summary: string;
   href: string;
-  resourceId?: number | string;
+  resourceId?: number;
 };
 
 export type MemberResourceOrderRef = {
   source: MemberResourceSource;
-  id: number | string;
+  id: number;
 };
 
 export function memberResourceSourceLabel(source: MemberResourceSource): string {
@@ -72,36 +68,21 @@ function asPositiveInt(value: unknown): number | null {
   return null;
 }
 
-/** Digit ids become numbers so "249" and 249 stay the same saved connection. */
-export function libraryContentId(value: unknown): HelpHubLibraryContentId | null {
-  const key = videoContentIdKey(value);
-  if (!key || key.startsWith("-")) return null;
-  if (/^\d+$/.test(key)) return asPositiveInt(key);
-  return key;
-}
-
-function sameLibraryContentId(left: unknown, right: unknown): boolean {
-  const a = libraryContentId(left);
-  const b = libraryContentId(right);
-  return a != null && a === b;
-}
-
 /** Store only catalog type + content id. Never copy Vimeo ids. */
 export function normalizeRelatedLibraryVideos(value: unknown): HelpHubLibraryVideoRef[] {
   if (!Array.isArray(value)) return [];
   const out: HelpHubLibraryVideoRef[] = [];
-  const seen = new Set<string>();
+  const seen = new Set<number>();
   for (const item of value) {
-    let contentId: HelpHubLibraryContentId | null = null;
+    let contentId: number | null = null;
     if (typeof item === "number" || typeof item === "string") {
-      contentId = libraryContentId(item);
+      contentId = asPositiveInt(item);
     } else if (item && typeof item === "object" && !Array.isArray(item)) {
       const rec = item as Record<string, unknown>;
-      contentId = libraryContentId(rec.contentId ?? rec.content_id ?? rec.id);
+      contentId = asPositiveInt(rec.contentId ?? rec.content_id ?? rec.id);
     }
-    const key = contentId == null ? "" : videoContentIdKey(contentId);
-    if (contentId == null || !key || seen.has(key)) continue;
-    seen.add(key);
+    if (contentId == null || seen.has(contentId)) continue;
+    seen.add(contentId);
     out.push({ type: LEARNING_LIBRARY_SOURCE, contentId });
   }
   return out;
@@ -118,7 +99,7 @@ export function libraryVideosForPicker(videos: unknown): MemberResourcePickerIte
     if (!video || typeof video !== "object" || Array.isArray(video)) continue;
     const row = video as CatalogVideoForPicker;
     if (!catalogVideoIsPublic(row)) continue;
-    const id = libraryContentId(row.content_id);
+    const id = asPositiveInt(row.content_id);
     if (id == null) continue;
     const title =
       typeof row.title === "string" && row.title.trim()
@@ -132,13 +113,7 @@ export function libraryVideosForPicker(videos: unknown): MemberResourcePickerIte
       slug,
     });
   }
-  return items.sort(comparePickerItems);
-}
-
-function comparePickerItems(a: MemberResourcePickerItem, b: MemberResourcePickerItem): number {
-  const title = a.title.localeCompare(b.title);
-  if (title !== 0) return title;
-  return String(a.id).localeCompare(String(b.id), undefined, { numeric: true });
+  return items.sort((a, b) => a.title.localeCompare(b.title) || a.id - b.id);
 }
 
 export function memberLessonsForResourcePicker(
@@ -157,7 +132,7 @@ export function combinedMemberResourcePickerItems(
   videos: unknown,
 ): MemberResourcePickerItem[] {
   return [...libraryVideosForPicker(videos), ...memberLessonsForResourcePicker(lessons)].sort(
-    comparePickerItems,
+    (a, b) => a.title.localeCompare(b.title) || a.id - b.id,
   );
 }
 
@@ -213,7 +188,7 @@ export function memberResourceOptionLabel(item: MemberResourcePickerItem): strin
 export type MemberResourceSelection = {
   lessonIds: number[];
   unresolvedLessons: (string | number)[];
-  libraryContentIds: HelpHubLibraryContentId[];
+  libraryContentIds: number[];
   /** Display order for resolved lessons. Omitted selections fall back to library, then lessons. */
   order?: MemberResourceOrderRef[];
 };
@@ -229,8 +204,7 @@ export function normalizeMemberResourceOrder(value: unknown): MemberResourceOrde
       rec.source === LEARNING_LIBRARY_SOURCE || rec.source === MEMBER_LESSON_SOURCE
         ? rec.source
         : null;
-    const id =
-      source === LEARNING_LIBRARY_SOURCE ? libraryContentId(rec.id) : asPositiveInt(rec.id);
+    const id = asPositiveInt(rec.id);
     if (!source || id == null) continue;
     const key = `${source}:${id}`;
     if (seen.has(key)) continue;
@@ -247,10 +221,7 @@ function selectionWithOrder(
   return {
     order,
     unresolvedLessons,
-    lessonIds: order
-      .filter((ref) => ref.source === MEMBER_LESSON_SOURCE)
-      .map((ref) => ref.id)
-      .filter((id): id is number => typeof id === "number"),
+    lessonIds: order.filter((ref) => ref.source === MEMBER_LESSON_SOURCE).map((ref) => ref.id),
     libraryContentIds: order
       .filter((ref) => ref.source === LEARNING_LIBRARY_SOURCE)
       .map((ref) => ref.id),
@@ -275,7 +246,7 @@ export function selectionFromStoredResources(
   memberResourceOrder?: unknown,
 ): MemberResourceSelection {
   const lessonState = pickerStateFromRefs(relatedLessons, lessons);
-  const libraryContentIds: HelpHubLibraryContentId[] = [];
+  const libraryContentIds: number[] = [];
   const publishedLibraryIds = new Set(
     libraryItems.filter((item) => item.source === LEARNING_LIBRARY_SOURCE).map((item) => item.id),
   );
@@ -289,12 +260,9 @@ export function selectionFromStoredResources(
   const order: MemberResourceOrderRef[] = [];
   const seen = new Set<string>();
   for (const ref of normalizeMemberResourceOrder(memberResourceOrder)) {
+    const available = ref.source === LEARNING_LIBRARY_SOURCE ? librarySet : lessonSet;
     const key = `${ref.source}:${ref.id}`;
-    const available =
-      ref.source === LEARNING_LIBRARY_SOURCE
-        ? librarySet.has(ref.id)
-        : typeof ref.id === "number" && lessonSet.has(ref.id);
-    if (!available || seen.has(key)) continue;
+    if (!available.has(ref.id) || seen.has(key)) continue;
     seen.add(key);
     order.push(ref);
   }
@@ -321,10 +289,7 @@ export function serializeMemberResources(selection: MemberResourceSelection): {
   const order = selectionDisplayOrder(selection);
   return {
     relatedLessons: relatedLessonIdsForStorage(
-      order
-        .filter((ref) => ref.source === MEMBER_LESSON_SOURCE)
-        .map((ref) => ref.id)
-        .filter((id): id is number => typeof id === "number"),
+      order.filter((ref) => ref.source === MEMBER_LESSON_SOURCE).map((ref) => ref.id),
       selection.unresolvedLessons,
     ),
     relatedLibraryVideos: normalizeRelatedLibraryVideos(
@@ -459,7 +424,7 @@ export function resolveRelatedLibraryVideoCards(
   for (const ref of normalizeRelatedLibraryVideos(relatedLibraryVideos)) {
     const row = list.find((video) => {
       if (!video || typeof video !== "object" || Array.isArray(video)) return false;
-      return sameLibraryContentId((video as CatalogVideoForCard).content_id, ref.contentId);
+      return asPositiveInt((video as CatalogVideoForCard).content_id) === ref.contentId;
     }) as CatalogVideoForCard | undefined;
     if (!row || !catalogVideoIsPublic(row)) continue;
     const title =

@@ -3,7 +3,8 @@
  * Create a saved Custom Pattern project from the current kbm_current_pattern payload.
  *
  * Auth: Bearer JWT. Sweater, hat, and other builder saves still require active membership.
- * Quick Hand Warmers can be saved by any signed-in account. Client entitlement flags are ignored.
+ * Quick Hand Warmers and Mile-a-Minute Hats can be saved by any signed-in account.
+ * Client entitlement flags are ignored.
  */
 import {
   buildProjectRecord,
@@ -15,7 +16,7 @@ import {
   upsertProjectSummaryInIndex,
   withCors,
 } from "./lib/custom-pattern-projects-store.js";
-import { isQuickHandWarmersPattern } from "./lib/pattern-system-id.js";
+import { isMileAMinuteHatsPattern, isQuickHandWarmersPattern } from "./lib/pattern-system-id.js";
 import {
   requirePatternProjectAccess,
   requirePatternProjectIdentity,
@@ -44,9 +45,10 @@ export default async (req) => {
     return withCors(jsonResponse({ ok: false, error: body.error }, 400));
   }
 
-  const access = isQuickHandWarmersPattern(body.data.pattern)
-    ? await requirePatternProjectIdentity(req)
-    : await requirePatternProjectAccess(req);
+  const access =
+    isQuickHandWarmersPattern(body.data.pattern) || isMileAMinuteHatsPattern(body.data.pattern)
+      ? await requirePatternProjectIdentity(req)
+      : await requirePatternProjectAccess(req);
   if (!access.ok) {
     return withCors(jsonResponse({ ok: false, error: access.error }, access.status));
   }

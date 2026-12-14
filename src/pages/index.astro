@@ -9,12 +9,11 @@ import {
   HOME_HERO_MEMBER_SECONDARY_HREF,
   HOME_HERO_MEMBER_SECONDARY_LABEL,
 } from "../lib/home/homeHeroPromo";
+import { loadHomepageFeaturedKnitAble } from "../lib/knit-ables/everydayStore";
 import { PATTERN_BUILDERS_HOME_HREF } from "../lib/patterns/customPatternProjectNavigation";
 import "../styles/global.css";
 
-const featuredImage = "/images/knit-ables/puppy-love/puppy-love.jpg";
-
-export const prerender = true;
+export const prerender = false;
 
 const pageTitle = "Knit it Now | Learn, Build Skills & Machine Knit with Confidence";
 const pageDescription =
@@ -149,6 +148,12 @@ const sueIntroParagraphs = [
   "Knit It Now grew from the real questions knitters ask every day — at the machine, mid-project, when something doesn't look quite right.",
   "My goal is simple: give you clear guidance, practical tools, and a place you can come back to whenever you knit.",
 ];
+
+const featuredKnitAble = await loadHomepageFeaturedKnitAble();
+
+Astro.response.headers.set("Cache-Control", "public, max-age=0, must-revalidate");
+Astro.response.headers.set("CDN-Cache-Control", "public, max-age=0, must-revalidate");
+Astro.response.headers.set("Netlify-CDN-Cache-Control", "public, max-age=0, must-revalidate");
 ---
 
 <Layout
@@ -160,40 +165,49 @@ const sueIntroParagraphs = [
     <link
       rel="preload"
       as="image"
-      href={featuredImage}
+      href={featuredKnitAble.image.src}
       fetchpriority="high"
     />
   </Fragment>
   <div class="home-v2">
-    <!-- Static hero mockup. Same block for visitors and members. -->
+    <!-- Homepage inspiration feature. Same block for visitors and members. -->
     <section class="home-v2-featured" aria-labelledby="home-featured-knitable-heading">
       <div class="home-v2-featured__panel">
         <div class="home-v2-featured__copy">
           <div class="home-v2-featured__intro">
-            <h1 id="home-featured-knitable-heading">Hand to Machine</h1>
-            <p>
-              Get inspired by hand-knitting patterns and find ideas and resources to make them on your knitting machine.
-            </p>
+            <div class="home-v2-featured__brand">
+              <img
+                class="home-v2-featured__logo"
+                src="/icons/hand-machine.svg"
+                alt=""
+                width="150"
+                height="150"
+              />
+              <div class="home-v2-featured__brand-text">
+                <h1 id="home-featured-knitable-heading">Hand → Machine</h1>
+                <p>
+                  Get inspired by hand-knitting patterns and find ideas and resources to make them on your knitting machine.
+                </p>
+              </div>
+            </div>
           </div>
           <div class="home-v2-featured__offer">
-            <h2>Puppy Love Mittens</h2>
-            <p>
-              Knit a pair of mittens by machine, then add a puppy motif with duplicate stitch.
-            </p>
-            <a href="/knit-ables/puppy-love-mittens" class="kbm-btn kbm-btn-accent">
-              Explore Puppy Love Mittens
+            <h2>{featuredKnitAble.title}</h2>
+            <p>{featuredKnitAble.description}</p>
+            <a href={featuredKnitAble.href} class="kbm-btn kbm-btn-accent">
+              {featuredKnitAble.exploreLabel}
             </a>
             <a href="/knit-ables" class="home-v2-featured__more">
-              Browse all Hand to Machine ideas
+              Browse all Hand → Machine ideas
             </a>
           </div>
         </div>
         <figure class="home-v2-featured__photo">
           <img
-            src={featuredImage}
-            alt="Cream mittens with dark ribbed cuffs, vertical stripes, and a puppy motif."
-            width="501"
-            height="560"
+            src={featuredKnitAble.image.src}
+            alt={featuredKnitAble.image.alt}
+            width={featuredKnitAble.image.width}
+            height={featuredKnitAble.image.height}
             fetchpriority="high"
             decoding="async"
           />
@@ -500,6 +514,28 @@ const sueIntroParagraphs = [
     order: 3;
   }
 
+  .home-v2-featured__brand {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    min-width: 0;
+  }
+
+  .home-v2-featured__logo {
+    width: min(125px, 100%);
+    height: auto;
+    aspect-ratio: 1 / 1;
+    flex: 0 0 auto;
+    display: block;
+    object-fit: contain;
+  }
+
+  .home-v2-featured__brand-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 40rem;
+  }
+
   .home-v2-featured__intro h1 {
     margin: 0 0 0.6rem;
     font-size: clamp(1.85rem, 3.8vw, 2.6rem);
@@ -588,6 +624,18 @@ const sueIntroParagraphs = [
 
     .home-v2-featured__offer {
       order: 0;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .home-v2-featured__brand {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .home-v2-featured__logo {
+      width: min(84px, 100%);
     }
   }
 

@@ -16,11 +16,11 @@ import { dropShoulderSleeveShapingVerb } from "./dropShoulderSleeveShaping";
 import type { SleevelessBackPatternResult } from "./sleevelessPatternOutput";
 import {
   DS_FILL,
+  DS_FONT,
   DS_FS_TITLE,
   DS_FW_TITLE,
   DS_MUTED,
   DS_STROKE,
-  DS_VB_H,
   escapeXml,
   fmtNum,
   textFont,
@@ -28,8 +28,14 @@ import {
 } from "./dropShoulderPatternDiagramSvgShared";
 import {
   DS_FS_NOTATION,
+  DS_FS_RC,
   dropShoulderNotationFontFace,
 } from "./dropShoulderShapingNotationDiagramShared";
+import { dropShoulderSleeveBodyRowSpans } from "./dropShoulderSleeveShapingChart";
+import {
+  layoutSleeveShapingNotationLabels,
+  renderSleeveShapingRcLandmarks,
+} from "./sleeveShapingNotationLayout";
 import {
   buildDropShoulderSleeveFrame,
   dropShoulderSleeveBodyPath,
@@ -56,36 +62,47 @@ function notationText(
   x: number,
   y: number,
   anchor: "middle" | "start" | "end" = "middle",
+  extra = "",
 ): string {
   if (!label) return "";
   return (
-    `<text data-role="${escapeXml(role)}" data-notation="${escapeXml(label)}" x="${fmtNum(x)}" y="${fmtNum(y)}"` +
-    ` text-anchor="${anchor}" fill="${DS_MUTED}" ${textFont(DS_FS_NOTATION)}>${escapeXml(label)}</text>`
+    `<text data-role="${escapeXml(role)}" x="${fmtNum(x)}" y="${fmtNum(y)}"` +
+    ` text-anchor="${anchor}" fill="${DS_MUTED}" ${textFont(DS_FS_NOTATION)}${extra}>${escapeXml(label)}</text>`
   );
 }
 
 function drawSleeveNotationLabels(
   frame: DropShoulderSleeveDiagramFrame,
+  model: DropShoulderSleeveStitchesRowsModel,
   repl: Record<string, string>,
 ): string {
-  const castOn = repl["jp-caston"] ?? "";
-  const cuff = repl["jp-cuff"] ?? "";
-  const sleeve = repl["jp-sleeve"] ?? "";
-  const capSts = repl["jp-sleeve_cap_sts"] ?? "";
-  const cuffMidY = (frame.wristY + frame.cuffJoinY) / 2;
-  const bodyTop = Math.min(frame.cuffJoinY, frame.upperArmY);
-  const bodyBottom = Math.max(frame.cuffJoinY, frame.upperArmY);
-  const shapingY = bodyTop + (bodyBottom - bodyTop) * 0.32;
-  const bodyRight = Math.max(frame.wristRight, frame.upperRight);
-  const castOnY = Math.min(DS_VB_H - 8, frame.bottom + 16);
-  const capY = frame.top - 14;
-
-  return [
-    notationText("cast-on", castOn, frame.midX, castOnY),
-    notationText("sleeve-cap-sts", capSts, frame.midX, capY),
-    notationText("cuff", cuff, frame.midX, cuffMidY + 5),
-    notationText("sleeve-shaping", sleeve, bodyRight + 10, shapingY, "start"),
-  ].join("");
+  const spans = dropShoulderSleeveBodyRowSpans({
+    topSts: model.topStitches,
+    wristSts: model.wristStitches,
+    cuffRows: model.cuffRows,
+    sleeveBodyRows: model.sleeveBodyRows,
+    sleeveTotalRows: model.sleeveTotalRows,
+    direction: model.direction,
+  });
+  const shaping = (repl["jp-sleeve"] ?? "").split(" ").filter(Boolean);
+  const tokens = [
+    spans.rowsBeforeShaping > 0 ? `${spans.rowsBeforeShaping}r` : "",
+    ...shaping,
+    spans.rowsAfterShaping > 0 ? `${spans.rowsAfterShaping}r` : "",
+  ].filter(Boolean);
+  return layoutSleeveShapingNotationLabels({
+    frame,
+    direction: model.direction,
+    sleeveBodyRows: model.sleeveBodyRows,
+    cuffLabel: repl["jp-cuff"] ?? "",
+    castOnLabel: repl["jp-caston"] ?? "",
+    bindOffLabel: repl["jp-sleeve_cap_sts"] ?? "",
+    workingTokens: tokens,
+    fontSize: DS_FS_NOTATION,
+    bindOffRole: "sleeve-cap-sts",
+  })
+    .map((label) => notationText(label.role, label.text, label.x, label.y, label.anchor, label.extra))
+    .join("");
 }
 
 export function buildDropShoulderSleeveShapingNotationSvgFromModel(
@@ -99,7 +116,23 @@ export function buildDropShoulderSleeveShapingNotationSvgFromModel(
     `<path class="ds-sleeve-diagram__body" d="${dropShoulderSleeveBodyPath(frame)}" fill="${DS_FILL}" stroke="${DS_STROKE}" stroke-width="1.75"/>`,
     drawSleeveCuffJoin(frame),
     drawSleevePieceLabel(frame),
-    drawSleeveNotationLabels(frame, repl),
+    drawSleeveNotationLabels(frame, model, repl),
+    renderSleeveShapingRcLandmarks({
+      frame,
+      input: {
+        topSts: model.topStitches,
+        wristSts: model.wristStitches,
+        cuffRows: model.cuffRows,
+        sleeveBodyRows: model.sleeveBodyRows,
+        sleeveTotalRows: model.sleeveTotalRows,
+        direction: model.direction,
+      },
+      fontSize: DS_FS_RC,
+      fill: DS_MUTED,
+      font: DS_FONT,
+      escape: escapeXml,
+      formatNumber: fmtNum,
+    }),
   ].join("");
 
   return wrapGeneratedDiagramSvg({

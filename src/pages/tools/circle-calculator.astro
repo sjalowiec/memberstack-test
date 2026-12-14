@@ -958,7 +958,12 @@ const circleVideoHelpHtml = renderCircleCalculatorVideoHelpSectionHtml(undefined
         plan: result.plan,
       };
       paint(unit);
-
+      if (reviewEl) {
+        reviewEl.innerHTML = `<h2>Review notes</h2><ul>${result.reviewNotes
+          .map((note) => `<li>${note.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</li>`)
+          .join("")}</ul>`;
+        reviewEl.hidden = false;
+      }
       resultsPanel.hidden = false;
       resultsPanel.scrollIntoView({ behavior: "smooth", block: "start" });
     });

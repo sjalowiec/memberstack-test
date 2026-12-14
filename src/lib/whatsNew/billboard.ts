@@ -91,3 +91,9 @@ export function billboardHasVideo(settings: WhatsNewBillboardSettings): boolean 
 export function billboardHasButton(settings: WhatsNewBillboardSettings): boolean {
   return Boolean(settings.buttonText && settings.buttonDestinationUrl);
 }
+
+/** Player URL used by the What’s New page billboard. */
+export function billboardVimeoPlayerSrc(safeVimeoEmbedUrl: string): string {
+  const join = safeVimeoEmbedUrl.includes("?") ? "&" : "?";
+  return `${safeVimeoEmbedUrl}${join}title=0&byline=0&portrait=0`;
+}

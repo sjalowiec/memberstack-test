@@ -19,8 +19,6 @@
 import {
   clearRememberedComplimentaryThroughForAccess,
   clearRememberedLegacyPaidThroughForAccess,
-  clearRememberedServerConfirmedPaidAccess,
-  clearRememberedServerConfirmedPaidAccessForMember,
   complimentaryThroughYmdForAccess,
   getViewerAccessState,
   hasComplimentaryMemberAccess,
@@ -33,12 +31,8 @@ import {
   needsLegacyPaidThroughForAccess,
   rememberComplimentaryThroughForAccess,
   rememberLegacyPaidThroughForAccess,
-  rememberServerConfirmedPaidAccess,
   rememberedComplimentaryThroughYmdForMember,
   rememberedLegacyPaidThroughYmdForMember,
-  rememberedServerConfirmedPaidBillingInterval,
-  type LegacyPaidThroughLookup,
-  type PaidBillingInterval,
   type ViewerAccessState,
 } from "./memberAccess";
 import { getMembershipStatusAuthHeaders } from "./membership/membershipStatusClient";
@@ -50,12 +44,8 @@ import { isSharedMemberstackPayloadResolved } from "./sharedMemberAccessPublish"
 
 export const MEMBER_ACCESS_API_PATH = "/.netlify/functions/member-access";
 
-/**
- * sessionStorage key for the verified access snapshot (per tab).
- * v2 drops snapshots that stored a skipped Watson date as "not found".
- */
-/** v3 stores the server-confirmed paid plan separately from a cached Watson date. */
-export const MEMBER_ACCESS_CACHE_KEY = "kbm:member-access:v3";
+/** sessionStorage key for the verified access snapshot (per tab). */
+export const MEMBER_ACCESS_CACHE_KEY = "kbm:member-access:v1";
 
 /** How long a verified result is reused across page loads before re-checking Watson. */
 export const MEMBER_ACCESS_FRESH_MS = 10 * 60 * 1000;
@@ -76,42 +66,15 @@ function memberIdForAccessContext(memberOrPayload: unknown): string | undefined 
 type MemberAccessApiBody = {
   ok?: boolean;
   legacyPaidThroughYmd?: string | null;
-  legacyPaidThroughLookup?: LegacyPaidThroughLookup;
   complimentaryThroughYmd?: string | null;
   /** Server could not reach Watson: membership is unconfirmed, not denied. */
   legacyLookupFailed?: boolean;
-  serverConfirmedPaidAccess?: boolean;
-  serverConfirmedPaidBillingInterval?: PaidBillingInterval | null;
-  /** Stripe next billing label. Present only when the paid plan was confirmed. */
-  serverConfirmedPaidRenewsLabel?: string | null;
 };
 
 export type MemberAccessDateContext = {
   legacyPaidThroughYmd: string | null;
-  legacyPaidThroughLookup: LegacyPaidThroughLookup;
   complimentaryThroughYmd: string | null;
-  serverConfirmedPaidAccess: boolean;
-  serverConfirmedPaidBillingInterval: PaidBillingInterval | null;
-  serverConfirmedPaidRenewsLabel?: string | null;
 };
-
-function paidBillingIntervalFromBody(value: unknown): PaidBillingInterval | null {
-  return value === "monthly" || value === "annual" ? value : null;
-}
-
-function legacyLookupFromBody(body: MemberAccessApiBody): LegacyPaidThroughLookup {
-  if (
-    body.legacyPaidThroughLookup === "found" ||
-    body.legacyPaidThroughLookup === "not_found" ||
-    body.legacyPaidThroughLookup === "not_loaded"
-  ) {
-    return body.legacyPaidThroughLookup;
-  }
-  if (body.legacyLookupFailed === true) return "not_loaded";
-  return typeof body.legacyPaidThroughYmd === "string" && body.legacyPaidThroughYmd.trim()
-    ? "found"
-    : "not_loaded";
-}
 
 /** `ready` = dates known (or not needed). `unavailable` = lookup failed; retry later. */
 export type MemberAccessContextStatus = "ready" | "unavailable";
@@ -135,11 +98,6 @@ export type CachedMemberAccess = {
   legacyPaidThroughYmd?: string | null;
   /** Present only when the complimentary date was loaded successfully. */
   complimentaryThroughYmd?: string | null;
-  /** Present once Admin has answered whether a paid plan is active. */
-  serverConfirmedPaidAccess?: boolean;
-  serverConfirmedPaidBillingInterval?: PaidBillingInterval | null;
-  /** Stripe next billing label. Null when confirmed and Stripe omitted the date. */
-  serverConfirmedPaidRenewsLabel?: string | null;
 };
 
 function sessionStore(): Storage | null {
@@ -262,7 +220,6 @@ export function readFreshVerifiedMemberAccess(now: Date = new Date()): CachedMem
  */
 function accessThroughYmdForGrant(payload: unknown, memberId: string): string | null {
   if (hasPaidMemberAccess(payload)) return null;
-  if (rememberedServerConfirmedPaidBillingInterval(memberId) !== undefined) return null;
   const dates: string[] = [];
   if (hasCurrentComplimentaryAccess(payload)) {
     const complimentary = complimentaryThroughYmdForAccess(payload);
@@ -285,7 +242,6 @@ export function clearVerifiedMemberAccessCache(): void {
   }
   clearRememberedLegacyPaidThroughForAccess();
   clearRememberedComplimentaryThroughForAccess();
-  clearRememberedServerConfirmedPaidAccess();
   inFlightByMemberId.clear();
 }
 
@@ -329,37 +285,11 @@ async function fetchMemberAccessDatesFromApi(): Promise<MemberAccessDateContext 
   } catch {
     return null;
   }
-  if (!body || body.ok === false) return null;
-  const serverConfirmedPaidAccess = body.serverConfirmedPaidAccess === true;
-  if (body.legacyLookupFailed === true && !serverConfirmedPaidAccess) return null;
-  const legacyPaidThroughLookup = legacyLookupFromBody(body);
-  const legacyPaidThroughYmd =
-    legacyPaidThroughLookup === "found"
-      ? memberAccessYmdFromDateOnlyValue(body.legacyPaidThroughYmd ?? null)
-      : null;
+  if (!body || body.ok === false || body.legacyLookupFailed === true) return null;
   return {
-    legacyPaidThroughYmd,
-    legacyPaidThroughLookup:
-      legacyPaidThroughLookup === "found" && !legacyPaidThroughYmd
-        ? "not_found"
-        : legacyPaidThroughLookup,
+    legacyPaidThroughYmd: memberAccessYmdFromDateOnlyValue(body.legacyPaidThroughYmd ?? null),
     complimentaryThroughYmd: memberAccessYmdFromDateOnlyValue(body.complimentaryThroughYmd ?? null),
-    serverConfirmedPaidAccess,
-    serverConfirmedPaidBillingInterval: paidBillingIntervalFromBody(
-      body.serverConfirmedPaidBillingInterval,
-    ),
-    serverConfirmedPaidRenewsLabel: serverConfirmedPaidAccess
-      ? stripeRenewsLabel(body.serverConfirmedPaidRenewsLabel)
-      : null,
   };
-}
-
-function stripeRenewsLabel(value: unknown): string | null {
-  return typeof value === "string" && value.trim() ? value.trim() : null;
-}
-
-function paidBillingIntervalFromCache(value: unknown): PaidBillingInterval | null {
-  return value === "monthly" || value === "annual" ? value : null;
 }
 
 export type EnsureLegacyPaidThroughContextDeps = {
@@ -375,13 +305,6 @@ function hydrateDatesFromCache(
 ): void {
   const entry = freshCachedEntryForMember(memberId);
   if (!entry) return;
-  if (entry.serverConfirmedPaidAccess === true) {
-    rememberServerConfirmedPaidAccess(
-      memberId,
-      paidBillingIntervalFromCache(entry.serverConfirmedPaidBillingInterval),
-      stripeRenewsLabel(entry.serverConfirmedPaidRenewsLabel),
-    );
-  }
   if (
     needsLegacy &&
     rememberedLegacyPaidThroughYmdForMember(memberId) === undefined &&
@@ -399,9 +322,9 @@ function hydrateDatesFromCache(
 }
 
 /**
- * Load Watson and any Admin-confirmed paid plan when the browser payload has
- * no paid connection. A cached Watson date is not enough: the paid-plan answer
- * has to be in that same cache, or this fetches again. The free legacy plan
+ * Load and remember the Watson paid-through date when the visitor has no
+ * active paid plan. No-op for paid members, logged-out visitors, and users
+ * who already have a remembered (or fresh cached) date. The free legacy plan
  * is not required.
  *
  * Resolves `unavailable` when the lookup fails. The date then stays unknown,
@@ -414,7 +337,6 @@ export async function ensureLegacyPaidThroughContext(
   if (!isMemberLoggedIn(memberOrPayload)) {
     clearRememberedLegacyPaidThroughForAccess();
     clearRememberedComplimentaryThroughForAccess();
-    clearRememberedServerConfirmedPaidAccess();
     return "ready";
   }
   if (hasPaidMemberAccess(memberOrPayload)) return "ready";
@@ -431,13 +353,7 @@ export async function ensureLegacyPaidThroughContext(
   const legacyKnown = rememberedLegacyPaidThroughYmdForMember(memberId) !== undefined;
   const complimentaryKnown =
     rememberedComplimentaryThroughYmdForMember(memberId) !== undefined;
-  const paidConfirmationKnown =
-    typeof freshCachedEntryForMember(memberId)?.serverConfirmedPaidAccess === "boolean";
-  if (
-    paidConfirmationKnown &&
-    (!needsLegacy || legacyKnown) &&
-    (!needsComplimentary || complimentaryKnown)
-  ) {
+  if ((!needsLegacy || legacyKnown) && (!needsComplimentary || complimentaryKnown)) {
     return "ready";
   }
 
@@ -449,40 +365,16 @@ export async function ensureLegacyPaidThroughContext(
       if (deps.fetchPaidThroughYmd && !deps.fetchAccessDates) {
         const ymd = await deps.fetchPaidThroughYmd();
         rememberLegacyPaidThroughForAccess(memberId, ymd);
-        persistDates(memberId, {
-          legacyPaidThroughYmd: ymd,
-          serverConfirmedPaidAccess: false,
-          serverConfirmedPaidBillingInterval: null,
-          serverConfirmedPaidRenewsLabel: null,
-        });
+        persistDates(memberId, { legacyPaidThroughYmd: ymd });
         return "ready";
       }
       const load = deps.fetchAccessDates ?? fetchMemberAccessDatesFromApi;
       const dates = await load();
       if (!dates) return "unavailable";
-      const renewsLabel = dates.serverConfirmedPaidAccess
-        ? stripeRenewsLabel(dates.serverConfirmedPaidRenewsLabel)
-        : null;
-      if (dates.serverConfirmedPaidAccess) {
-        rememberServerConfirmedPaidAccess(
-          memberId,
-          dates.serverConfirmedPaidBillingInterval ?? null,
-          renewsLabel,
-        );
-      } else {
-        clearRememberedServerConfirmedPaidAccessForMember(memberId);
-      }
+      rememberLegacyPaidThroughForAccess(memberId, dates.legacyPaidThroughYmd);
       const persisted: Partial<MemberAccessDateContext> = {
-        serverConfirmedPaidAccess: dates.serverConfirmedPaidAccess === true,
-        serverConfirmedPaidBillingInterval: dates.serverConfirmedPaidAccess
-          ? dates.serverConfirmedPaidBillingInterval ?? null
-          : null,
-        serverConfirmedPaidRenewsLabel: renewsLabel,
+        legacyPaidThroughYmd: dates.legacyPaidThroughYmd,
       };
-      if (dates.legacyPaidThroughLookup !== "not_loaded") {
-        rememberLegacyPaidThroughForAccess(memberId, dates.legacyPaidThroughYmd);
-        persisted.legacyPaidThroughYmd = dates.legacyPaidThroughYmd;
-      }
       if (needsComplimentary) {
         rememberComplimentaryThroughForAccess(memberId, dates.complimentaryThroughYmd);
         persisted.complimentaryThroughYmd = dates.complimentaryThroughYmd;

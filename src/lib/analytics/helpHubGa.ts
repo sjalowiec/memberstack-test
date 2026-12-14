@@ -164,37 +164,14 @@ function browserDraftPreview(): boolean {
   );
 }
 
-/**
- * The layout installs gtag inside its own script, so window.gtag is not set.
- * The same dataLayer that script already uses is the existing GA4 queue.
- */
-export function helpHubGtagFromPage(page: {
-  gtag?: GtagEvent;
-  dataLayer?: unknown[];
-} | null | undefined): GtagEvent | undefined {
-  if (!page) return undefined;
-  if (typeof page.gtag === "function") return page.gtag;
-  if (!Array.isArray(page.dataLayer)) return undefined;
-  const dataLayer = page.dataLayer;
-  // gtag.js reads the arguments object used by the layout snippet, not a plain array.
-  return function helpHubGtag(
-    command: "event",
-    name: string,
-    params: Record<string, string>,
-  ) {
-    if (command !== "event" || !name || !params) return;
-    dataLayer.push(arguments);
-  };
-}
-
 function browserContext(): HelpHubGaContext {
-  const page =
+  const gtag =
     typeof window !== "undefined"
-      ? (window as Window & { gtag?: GtagEvent; dataLayer?: unknown[] })
+      ? (window as Window & { gtag?: GtagEvent }).gtag
       : undefined;
   return {
     now: Date.now(),
-    gtag: helpHubGtagFromPage(page),
+    gtag: typeof gtag === "function" ? gtag : undefined,
     hostname: typeof window !== "undefined" ? window.location.hostname : "",
     pathname: typeof window !== "undefined" ? window.location.pathname : "",
     search: typeof window !== "undefined" ? window.location.search : "",

@@ -1,0 +1,185 @@
+---
+interface Props {
+  headline: string;
+  messageHtml: string;
+  buttonText?: string | null;
+  buttonDestinationUrl?: string | null;
+  safeVimeoEmbedUrl?: string | null;
+  headingId?: string;
+  themeStyle?: string;
+  /** Admin previews open the button in a new tab so the editor stays put. */
+  openInNewTab?: boolean;
+}
+
+const {
+  headline,
+  messageHtml,
+  buttonText = null,
+  buttonDestinationUrl = null,
+  safeVimeoEmbedUrl = null,
+  headingId = "whats-new-billboard-heading",
+  themeStyle,
+  openInNewTab = false,
+} = Astro.props;
+
+const hasVideo = Boolean(safeVimeoEmbedUrl);
+const hasButton = Boolean(buttonText && buttonDestinationUrl);
+const playerSrc = safeVimeoEmbedUrl
+  ? `${safeVimeoEmbedUrl}${safeVimeoEmbedUrl.includes("?") ? "&" : "?"}title=0&byline=0&portrait=0`
+  : "";
+---
+
+<section
+  class:list={[
+    "whats-new__billboard",
+    hasVideo ? "whats-new__billboard--with-video" : "whats-new__billboard--text",
+  ]}
+  style={themeStyle}
+  aria-labelledby={headingId}
+  data-page-billboard
+>
+  <div class="whats-new__billboard-copy">
+    <h2 id={headingId} data-page-billboard-title>{headline}</h2>
+    <div class="whats-new__billboard-message" data-page-billboard-message set:html={messageHtml} />
+    <a
+      class="kbm-btn kbm-btn-primary whats-new__billboard-cta"
+      data-page-billboard-cta
+      href={buttonDestinationUrl || "#"}
+      hidden={!hasButton}
+      target={openInNewTab ? "_blank" : undefined}
+      rel={openInNewTab ? "noopener noreferrer" : undefined}
+    >
+      {buttonText}
+    </a>
+  </div>
+  <div class="whats-new__billboard-media vimeo-embed-wrapper" data-page-billboard-media hidden={!hasVideo}>
+    <div class="vimeo-embed-container" style="padding-bottom: 56.25%">
+      <iframe
+        data-page-billboard-player
+        src={playerSrc}
+        title={headline}
+        frameborder="0"
+        allow="fullscreen; picture-in-picture; clipboard-write"
+        allowfullscreen
+        loading="lazy"
+      ></iframe>
+    </div>
+  </div>
+</section>
+
+<style>
+  .whats-new__billboard {
+    margin: 0 0 2rem;
+    padding: 1.35rem 1.4rem 1.5rem;
+    border-radius: 18px;
+    background: linear-gradient(
+      135deg,
+      var(--wn-video-bg-start) 0%,
+      var(--wn-video-bg-mid) 52%,
+      var(--wn-video-bg-end) 100%
+    );
+    border: 1px solid var(--wn-video-border);
+    border-left: 6px solid var(--wn-col-just-added);
+  }
+
+  .whats-new__billboard--text {
+    display: block;
+  }
+
+  .whats-new__billboard--text .whats-new__billboard-copy {
+    width: 100%;
+    max-width: none;
+  }
+
+  .whats-new__billboard--with-video {
+    display: grid;
+    gap: 1.25rem;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: center;
+  }
+
+  .whats-new__billboard-copy h2 {
+    color: #2b4859;
+    margin: 0 0 0.55rem;
+    font-size: 1.45rem;
+    line-height: 1.25;
+  }
+
+  .whats-new__billboard-message {
+    margin: 0;
+    color: #2c3a57;
+    font-size: 1.05rem;
+    line-height: 1.55;
+  }
+
+  .whats-new__billboard-message :global(p) {
+    margin: 0 0 0.65rem;
+  }
+
+  .whats-new__billboard-message :global(p:last-child) {
+    margin-bottom: 0;
+  }
+
+  .whats-new__billboard-message :global(ul),
+  .whats-new__billboard-message :global(ol) {
+    margin: 0.35rem 0 0.65rem;
+    padding-left: 1.35rem;
+  }
+
+  .whats-new__billboard-message :global(a) {
+    color: #1f5f7a;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  .whats-new__billboard-message :global(img) {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 0 0 0.75rem;
+    object-fit: contain;
+  }
+
+  .whats-new__billboard-message :global(img[width]) {
+    width: attr(width px);
+  }
+
+  .whats-new__billboard-message :global(img:not([width])) {
+    width: auto;
+    max-height: 16rem;
+  }
+
+  .whats-new__billboard-message :global(img.center) {
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .whats-new__billboard-cta {
+    display: inline-flex;
+    margin-top: 1rem;
+    text-decoration: none;
+  }
+
+  .whats-new__billboard-cta[hidden] {
+    display: none !important;
+  }
+
+  .whats-new__billboard-media {
+    margin: 0;
+  }
+
+  .whats-new__billboard-media[hidden] {
+    display: none !important;
+  }
+
+  @media (min-width: 900px) {
+    .whats-new__billboard--with-video {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    }
+  }
+
+  /* Admin width switch: the frame is narrower than the browser. */
+  :global([data-preview-frame][data-width="mobile"]) .whats-new__billboard--with-video {
+    grid-template-columns: minmax(0, 1fr);
+  }
+</style>

@@ -18,14 +18,14 @@ import {
 
 export const BUILTIN_HOMEPAGE_FEATURED_SLUG = "nifty-gifty-stocking";
 
-export const HOMEPAGE_FEATURED_INTRO_HEADING = "Hand to Machine";
+export const HOMEPAGE_FEATURED_INTRO_HEADING = "Hand → Machine";
 
 export const HOMEPAGE_FEATURED_INTRO_COPY =
   "Get inspired by hand-knitting patterns and find ideas and resources to make them on your knitting machine.";
 
 export const HOMEPAGE_FEATURED_MORE_HREF = "/knit-ables";
 
-export const HOMEPAGE_FEATURED_MORE_LABEL = "Browse all Hand to Machine ideas";
+export const HOMEPAGE_FEATURED_MORE_LABEL = "Browse all Hand → Machine ideas";
 
 export type HomepageFeaturedKnitAble = {
   slug: string;

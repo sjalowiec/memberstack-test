@@ -4,12 +4,10 @@
  * Copies already-calculated pattern values into a structured model for SVG
  * renderers. Does not compute stitches, rows, shaping, or sizing.
  *
- * Width/length *labels* convert existing stitch and row counts through gauge
- * (same as current garment-diagram tokens). That is display formatting, not
- * a second pattern calculator.
+ * Width/length labels use finished measurements already stored on the pattern.
+ * A span with no stored measurement keeps its stitch or row count only.
  */
 
-import { lengthFromRowsForDiagram } from "./sleevelessRowAccounting";
 import {
   shoulderSpanCaption,
   sweaterCrossShoulderSpans,
@@ -78,17 +76,6 @@ function positiveInt(n: unknown): number {
   return Math.max(0, Math.round(n));
 }
 
-function formatLengthNumber(n: number): string {
-  const rounded = Math.round(n);
-  if (Math.abs(n - rounded) < 1e-9) return String(rounded);
-  const one = Math.round(n * 10) / 10;
-  return String(one).replace(/\.0$/, "");
-}
-
-function formatLength(inchesOrCm: number, unit: DropShoulderDiagramUnit): string {
-  return `${formatLengthNumber(inchesOrCm)} ${unit}`;
-}
-
 function storedInches(n: unknown): number | undefined {
   return typeof n === "number" && Number.isFinite(n) && n > 0 ? n : undefined;
 }
@@ -118,15 +105,12 @@ function crossShoulderCaption(
 
 function formatRowsLengthLabel(
   rows: number,
-  rowsPerInch: number,
+  inches: number | undefined,
   unit: DropShoulderDiagramUnit,
-  inchRows = rows,
 ): string {
   const rowN = Math.max(0, Math.round(rows));
   if (rowN <= 0) return "";
-  const fromRows = lengthFromRowsForDiagram(Math.max(0, Math.round(inchRows)) || rowN, rowsPerInch, unit);
-  if (fromRows === undefined) return `${rowN} rows`;
-  return `${rowN} rows / ${formatLength(fromRows, unit)}`;
+  return formatStitchesRowsDiagramLabel(rowN, "rows", formatPatternDiagramMeasurement(inches, unit));
 }
 
 /**
@@ -201,14 +185,17 @@ export function buildDropShoulderBackStitchesRowsModel(
     ),
     shoulderStitchesLabel:
       shoulderStitchesEach > 0 ? `${shoulderStitchesEach} sts` : "",
-    hemDepthLabel: formatRowsLengthLabel(hemRows, rpi, unit),
-    bodyLengthLabel: formatRowsLengthLabel(bodyRowsToArmhole, rpi, unit),
-    armholeDepthLabel: formatRowsLengthLabel(armholeRows, rpi, unit),
+    hemDepthLabel: formatRowsLengthLabel(hemRows, undefined, unit),
+    bodyLengthLabel: formatRowsLengthLabel(
+      bodyRowsToArmhole,
+      storedInches(d.bodyInchesToArmhole),
+      unit,
+    ),
+    armholeDepthLabel: formatRowsLengthLabel(armholeRows, storedInches(d.armholeDepth), unit),
     necklineDepthLabel: formatRowsLengthLabel(
       necklineRowsInsideArmhole,
-      rpi,
+      storedInches(d.reservedNecklineShoulderInches),
       unit,
-      backNeckDepthRows,
     ),
   };
 }
@@ -266,7 +253,6 @@ export function buildDropShoulderFrontStitchesRowsModel(
   const neckWidthInches = storedInches(d.necklineWidthInches);
   const panelNeckInches =
     neckWidthInches === undefined ? undefined : isCardigan ? neckWidthInches / 2 : neckWidthInches;
-  const rpi = base.rowsPerInch;
 
   return {
     ...base,
@@ -286,6 +272,10 @@ export function buildDropShoulderFrontStitchesRowsModel(
     bodyWidthLabel: formatStitchWidthLabel(panelBody, panelWidthInches, unit),
     crossShoulderLabel: isCardigan ? "" : crossShoulderCaption(panelTop, base.stitchesPerInch, unit),
     necklineWidthLabel: formatStitchWidthLabel(frontNecklineStitches, panelNeckInches, unit),
-    necklineDepthLabel: formatRowsLengthLabel(frontNeckDepthRows, rpi, unit),
+    necklineDepthLabel: formatRowsLengthLabel(
+      frontNeckDepthRows,
+      storedInches(d.frontNeckDepth),
+      unit,
+    ),
   };
 }
