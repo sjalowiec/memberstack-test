@@ -10,10 +10,43 @@ interface Props {
 }
 
 const { view, practiceOnly = false } = Astro.props;
+const showLeadImage = !practiceOnly && Boolean(view.thumbnailUrl);
 ---
 
 {
-  view.showPractice && (
+  !practiceOnly && (
+    <div class:list={["sb-lesson-lead", showLeadImage && "sb-lesson-lead--split"]}>
+      <div class="sb-lesson-lead__copy">
+        {view.introductionHtml && (
+          <div class="sb-lesson-lead__intro sb-rich" set:html={view.introductionHtml} />
+        )}
+        {view.showPractice && (
+          <section class="sb-worksheet__section" aria-labelledby="sb-practice-heading">
+            <h2 id="sb-practice-heading">What You'll Practice</h2>
+            {view.practiceDescriptionHtml && (
+              <div class="sb-rich" set:html={view.practiceDescriptionHtml} />
+            )}
+            {view.practiceBullets.length > 0 && (
+              <ul class="sb-learn-list">
+                {view.practiceBullets.map((item) => (
+                  <li>{item}</li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
+      </div>
+      {showLeadImage && (
+        <figure class="sb-intro-media">
+          <img src={view.thumbnailUrl} alt={view.thumbnailAlt || view.title} />
+        </figure>
+      )}
+    </div>
+  )
+}
+
+{
+  practiceOnly && view.showPractice && (
     <section class="sb-worksheet__section" aria-labelledby="sb-practice-heading">
       <h2 id="sb-practice-heading">What You'll Practice</h2>
       {view.practiceDescriptionHtml && (
@@ -152,6 +185,55 @@ const { view, practiceOnly = false } = Astro.props;
 </script>
 
 <style>
+  .sb-lesson-lead {
+    margin: 0 0 0.35rem;
+  }
+
+  .sb-lesson-lead--split {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    column-gap: 1.75rem;
+    align-items: start;
+  }
+
+  .sb-lesson-lead__copy {
+    min-width: 0;
+  }
+
+  .sb-lesson-lead__intro {
+    margin: 0 0 1rem;
+    font-size: 1rem;
+    line-height: 1.5;
+    color: #4d5a48;
+  }
+
+  .sb-lesson-lead__intro :global(p) {
+    margin: 0 0 0.75rem;
+    color: #4d5a48;
+  }
+
+  .sb-lesson-lead__intro :global(p:last-child) {
+    margin-bottom: 0;
+  }
+
+  .sb-intro-media {
+    width: 100%;
+    max-width: 320px;
+    margin: 0;
+    padding: 0.65rem;
+    background: #fff;
+    border: 1px solid #d6dbc9;
+    border-radius: 10px;
+    box-sizing: border-box;
+  }
+
+  .sb-intro-media img {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+  }
+
   .sb-worksheet__section {
     margin-bottom: 1.1rem;
   }
@@ -169,6 +251,10 @@ const { view, practiceOnly = false } = Astro.props;
     line-height: 1.55;
     color: #243015;
     font-size: 1rem;
+  }
+
+  .sb-lesson-lead__intro :global(p) {
+    color: #4d5a48;
   }
 
   .sb-rich :global(p:last-child) {
@@ -302,6 +388,13 @@ const { view, practiceOnly = false } = Astro.props;
   .sb-project-link:focus {
     background: #445925;
     color: #fff;
+  }
+
+  @media (max-width: 720px) {
+    .sb-lesson-lead--split {
+      grid-template-columns: 1fr;
+      row-gap: 1.15rem;
+    }
   }
 
   @media (max-width: 600px) {

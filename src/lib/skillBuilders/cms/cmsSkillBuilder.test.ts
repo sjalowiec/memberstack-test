@@ -446,6 +446,12 @@ describe("Skill Builder privacy", () => {
     expect(component).not.toContain("CmsSkillBuilderBody");
     expect(lesson).toContain("CmsSkillBuilderBody");
     expect(lesson).not.toContain("Join Knit It Now");
+    expect(lesson).not.toContain("sb-lesson-lead");
+    expect(component).not.toContain("sb-lesson-lead");
+    expect(body).toContain("sb-lesson-lead--split");
+    expect(body).toContain("max-width: 320px");
+    expect(body).toContain("What You'll Practice");
+    expect(body).toContain("Watch and Learn");
     expect(body).toContain("practiceOnly");
     expect(body).toContain("!practiceOnly && view.showWatch");
     expect(body).toContain("!practiceOnly && view.showMachine");
