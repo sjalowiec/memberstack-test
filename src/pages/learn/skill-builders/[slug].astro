@@ -14,6 +14,12 @@ import {
   loadSkillBuilderLessonAccess,
 } from "../../../lib/skillBuilders/cms/pageAccess";
 import { isWatsonSessionAuthenticated } from "../../../lib/watson/watsonAuth";
+import SkillBuilderLessonDebug from "../../../components/skill-builders/SkillBuilderLessonDebug.astro";
+import {
+  membershipCookieOnRequest,
+  skillBuilderDebugRequested,
+  skillBuilderSalesPageReason,
+} from "../../../lib/skillBuilders/cms/lessonDebug";
 
 export const prerender = false;
 
@@ -44,19 +50,37 @@ if (!visible) {
 }
 applySkillBuilderPageCacheHeaders(Astro.response.headers);
 
+const showLessonDebug = skillBuilderDebugRequested(Astro.url);
+let verificationReason = "Membership was not checked.";
 const lessonAccess =
   visible && record && !staffPreview
     ? await loadSkillBuilderLessonAccess({
         request: Astro.request,
         cookies: Astro.cookies,
+        collectReason: showLessonDebug
+          ? (reason) => {
+              verificationReason = reason;
+            }
+          : undefined,
       })
     : { signedIn: false, hasMemberAccess: false, unconfirmed: false };
+const debugCookieOnRequest = showLessonDebug
+  ? membershipCookieOnRequest(Astro.request.headers.get("cookie"))
+  : false;
 
 const includeLesson =
   decideSkillBuilderLessonDelivery({
     staffPreview,
     hasMemberAccess: lessonAccess.hasMemberAccess,
   }) === "lesson";
+const debugSalesReason = showLessonDebug
+  ? skillBuilderSalesPageReason({
+      lessonIncluded: includeLesson,
+      staffPreview,
+      cookieOnRequest: debugCookieOnRequest,
+      verification: verificationReason,
+    })
+  : "";
 
 const lessonView =
   visible && record && includeLesson
@@ -84,6 +108,14 @@ const pageDescription = lessonView?.description || publicPage?.description || ""
       description={pageDescription}
       bodyClass="page--tight-header"
     >
+      {showLessonDebug && (
+        <SkillBuilderLessonDebug
+          verification={verificationReason}
+          cookieOnRequest={debugCookieOnRequest}
+          lessonRequestStatus={Astro.response.status}
+          salesPageReason={debugSalesReason}
+        />
+      )}
       {staffPreview && (
         <p class="sb-staff-preview" role="status">
           Staff preview. {record?.status === "published"

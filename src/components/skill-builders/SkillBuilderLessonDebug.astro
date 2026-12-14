@@ -1,0 +1,147 @@
+---
+interface Props {
+  verification: string;
+  cookieOnRequest: boolean;
+  lessonRequestStatus: number;
+  salesPageReason: string;
+}
+
+const { verification, cookieOnRequest, lessonRequestStatus, salesPageReason } = Astro.props;
+---
+
+<aside class="sb-lesson-debug" data-sb-lesson-debug>
+  <p class="sb-lesson-debug__title">Skill Builder debug</p>
+  <dl>
+    <div>
+      <dt>Memberstack initialized</dt>
+      <dd data-sb-debug="memberstack">checking</dd>
+    </div>
+    <div>
+      <dt>Logged in</dt>
+      <dd data-sb-debug="logged-in">checking</dd>
+    </div>
+    <div>
+      <dt>Membership cookie established</dt>
+      <dd data-sb-debug="cookie">checking</dd>
+    </div>
+    <div>
+      <dt>Server membership verification result</dt>
+      <dd>{verification}{cookieOnRequest ? " Membership cookie was on this request." : " No membership cookie was on this request."}</dd>
+    </div>
+    <div>
+      <dt>Protected lesson request attempted</dt>
+      <dd data-sb-debug="attempt">checking</dd>
+    </div>
+    <div>
+      <dt>Response status code</dt>
+      <dd>{lessonRequestStatus}</dd>
+    </div>
+    <div>
+      <dt>Reason the sales page is being displayed</dt>
+      <dd>{salesPageReason}</dd>
+    </div>
+  </dl>
+</aside>
+
+<script is:inline>
+  (function () {
+    var panel = document.querySelector("[data-sb-lesson-debug]");
+    if (!panel) return;
+    var host = String(location.hostname || "").toLowerCase();
+    var onDev = host === "kin-dev.netlify.app" || host.slice(-21) === "--kin-dev.netlify.app";
+    if (!onDev || location.search.indexOf("debug=1") === -1) {
+      panel.remove();
+      return;
+    }
+    var attempt = panel.querySelector('[data-sb-debug="attempt"]');
+    if (!attempt) return;
+    var attempted = "no";
+    try {
+      attempted = sessionStorage.getItem("kin-sb-lesson-reload:" + location.pathname) === "1" ? "yes" : "no";
+    } catch (e) {
+      attempted = "no";
+    }
+    attempt.textContent = attempted;
+  })();
+</script>
+
+<script>
+  const panel = document.querySelector<HTMLElement>("[data-sb-lesson-debug]");
+
+  function write(name: string, value: "yes" | "no"): void {
+    const node = panel?.querySelector(`[data-sb-debug="${name}"]`);
+    if (node) node.textContent = value;
+  }
+
+  function jwtCookiePresent(): boolean {
+    const names = ["_ms_cookie", "_ms-mid", "_ms_mid", "memberstack", "memberstack_access_token"];
+    return document.cookie.split(";").some((part) => {
+      const separator = part.indexOf("=");
+      if (separator === -1) return false;
+      const name = part.slice(0, separator).trim();
+      const value = part.slice(separator + 1).trim();
+      return names.includes(name) && value.split(".").length === 3 && value.length > 20;
+    });
+  }
+
+  async function fill(): Promise<void> {
+    if (!panel) return;
+    const memberstack = window.$memberstackDom;
+    if (memberstack?.onReady && typeof memberstack.onReady.then === "function") {
+      await memberstack.onReady.catch(() => undefined);
+    }
+    write("memberstack", memberstack ? "yes" : "no");
+    write("cookie", jwtCookiePresent() ? "yes" : "no");
+    let loggedIn = false;
+    try {
+      const result = await memberstack?.getCurrentMember?.();
+      const data = (result as { data?: unknown } | null)?.data ?? result;
+      const member = (data as { member?: unknown } | null)?.member ?? data;
+      const record = member as { id?: unknown; _id?: unknown; auth?: unknown } | null;
+      loggedIn = Boolean(record && (record.id || record._id || record.auth));
+    } catch {
+      loggedIn = false;
+    }
+    write("logged-in", loggedIn ? "yes" : "no");
+  }
+
+  void fill();
+</script>
+
+<style>
+  .sb-lesson-debug {
+    max-width: 52rem;
+    margin: 0.75rem auto 0;
+    padding: 0.75rem 1rem;
+    border: 1px solid #c9a227;
+    border-radius: 8px;
+    background: #fff8e6;
+    color: #3f3420;
+    font-size: 0.85rem;
+    line-height: 1.45;
+  }
+
+  .sb-lesson-debug__title {
+    margin: 0 0 0.4rem;
+    font-weight: 700;
+  }
+
+  .sb-lesson-debug dl {
+    margin: 0;
+  }
+
+  .sb-lesson-debug div {
+    display: grid;
+    grid-template-columns: 16rem 1fr;
+    gap: 0.35rem 0.75rem;
+    margin: 0.2rem 0;
+  }
+
+  .sb-lesson-debug dt {
+    font-weight: 600;
+  }
+
+  .sb-lesson-debug dd {
+    margin: 0;
+  }
+</style>

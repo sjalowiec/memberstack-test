@@ -67,13 +67,19 @@ async function defaultLoadRecord(memberId: string): Promise<unknown> {
 }
 
 export async function loadSkillBuilderLessonAccess(
-  options: { request: Request; cookies?: CookieStore },
+  options: {
+    request: Request;
+    cookies?: CookieStore;
+    /** Debug-only. Must not affect the access decision. */
+    collectReason?: (reason: string) => void;
+  },
   deps: LessonAccessDeps = {
     verify: requireVerifiedMemberForRequest,
     loadRecord: defaultLoadRecord,
     evaluate: evaluateMemberAccessForRecord,
   },
 ): Promise<SkillBuilderLessonAccess> {
+  const note = (reason: string) => options.collectReason?.(reason);
   let auth: RequireAdminResult;
   try {
     auth = await deps.verify(options.request, options.cookies);
@@ -82,10 +88,18 @@ export async function loadSkillBuilderLessonAccess(
       "[skill-builder] membership verification failed:",
       error instanceof Error ? error.message : "unknown error",
     );
+    note("Verification failed before a session could be confirmed.");
     return SIGNED_OUT;
   }
 
-  if (!auth.ok || auth.mode === "dev") return SIGNED_OUT;
+  if (!auth.ok || auth.mode === "dev") {
+    note(
+      auth.ok
+        ? "Dev bypass was ignored."
+        : "Session was not verified.",
+    );
+    return SIGNED_OUT;
+  }
 
   let record: unknown;
   try {
@@ -95,27 +109,33 @@ export async function loadSkillBuilderLessonAccess(
       "[skill-builder] membership lookup failed:",
       error instanceof Error ? error.message : "unknown error",
     );
+    note("Session verified. Membership lookup failed.");
     return { signedIn: true, hasMemberAccess: false, unconfirmed: true };
   }
 
   if (!record || typeof record !== "object") {
+    note("Session verified. Membership record was missing.");
     return { signedIn: true, hasMemberAccess: false, unconfirmed: false };
   }
 
   try {
     const evaluated = await deps.evaluate(record);
     if (evaluated.hasMemberAccess) {
+      note("Active membership verified.");
       return { signedIn: true, hasMemberAccess: true, unconfirmed: false };
     }
     if (evaluated.legacyLookupFailed) {
+      note("Session verified. Membership could not be confirmed.");
       return { signedIn: true, hasMemberAccess: false, unconfirmed: true };
     }
+    note("Session verified. No active membership.");
     return { signedIn: true, hasMemberAccess: false, unconfirmed: false };
   } catch (error) {
     console.error(
       "[skill-builder] membership decision failed:",
       error instanceof Error ? error.message : "unknown error",
     );
+    note("Session verified. Membership decision failed.");
     return { signedIn: true, hasMemberAccess: false, unconfirmed: true };
   }
 }
