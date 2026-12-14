@@ -38,14 +38,17 @@ export function bindSkillBuilderLessonReload(options: {
   pathname: string;
   storage: Pick<Storage, "getItem" | "setItem" | "removeItem"> | null;
   readSnapshot: () => { hasMemberAccess?: boolean; viewerAccessState?: string } | null | undefined;
-  publishSession: () => void;
+  /** True only after the server-readable session cookie is actually present. */
+  publishSession: () => boolean | Promise<boolean>;
   reload: () => void;
   /** Clears the logout hold before the next membership snapshot can request the lesson. */
   subscribeLogin?: (onLogin: () => void) => void;
 }): () => void {
   const key = skillBuilderLessonReloadKey(options.pathname);
+  let pending = false;
 
-  function consider(): void {
+  async function consider(): Promise<void> {
+    if (pending) return;
     const alreadyReloaded = options.storage?.getItem(key) === "1";
     if (
       !shouldRequestSkillBuilderLessonReload({
@@ -58,16 +61,25 @@ export function bindSkillBuilderLessonReload(options: {
     ) {
       return;
     }
-    options.publishSession();
-    options.storage?.setItem(key, "1");
-    options.reload();
+    pending = true;
+    try {
+      const ready = await options.publishSession();
+      if (!ready) return;
+      if (options.storage?.getItem(key) === "1") return;
+      options.storage?.setItem(key, "1");
+      options.reload();
+    } finally {
+      pending = false;
+    }
   }
 
-  consider();
-  const onAccess = () => consider();
+  void consider();
+  const onAccess = () => {
+    void consider();
+  };
   const onLogin = () => {
     options.storage?.removeItem(SKILL_BUILDER_LOGGED_OUT_KEY);
-    consider();
+    void consider();
   };
   window.addEventListener("kin:member-access", onAccess);
   window.addEventListener("auth:updated", onAccess);

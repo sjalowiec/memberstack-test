@@ -107,7 +107,7 @@ const showSignIn = !signedIn && !membershipUnconfirmed;
 
 <script>
   import { bindSkillBuilderLessonReload } from "../../lib/skillBuilders/cms/lessonReload";
-  import { publishBrowserMemberstackSessionCookie } from "../../lib/memberstackSessionBridge";
+  import { ensureBrowserMemberstackSessionCookie } from "../../lib/memberstackSessionBridge";
 
   function subscribeLogin(onLogin: () => void): void {
     const bind = () => window.$memberstackDom?.on?.("member.login", onLogin);
@@ -125,7 +125,7 @@ const showSignIn = !signedIn && !membershipUnconfirmed;
       pathname: window.location.pathname,
       storage: typeof sessionStorage !== "undefined" ? sessionStorage : null,
       readSnapshot: () => window.__KIN_MEMBER_ACCESS__ ?? null,
-      publishSession: () => publishBrowserMemberstackSessionCookie(),
+      publishSession: () => ensureBrowserMemberstackSessionCookie(),
       reload: () => window.location.reload(),
       subscribeLogin,
     });
