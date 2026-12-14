@@ -272,12 +272,21 @@ const excludeFromSearch = isExcludedFromSearchDiscovery(pathname);
     page load. On apex knititnow.com Memberstack often sets a host-only
     cookie; deleting it before the SDK boots makes login succeed and the
     next load look logged out.
+
+    *.netlify.app cannot use a root-domain cookie. Domain=netlify.app is a
+    public suffix, so the browser drops it. Login then updates the header
+    from the member cache and the server never receives a session. Those
+    hosts keep a host-only cookie. knititnow.com still uses the root domain.
 -->
 <script is:inline>
+  var memberstackHost = String(location.hostname || "").toLowerCase().replace(/\.$/, "");
   var memberstackConfig = {
     useCookies: true,
     setCookieOnRootDomain: true,
   };
+  if (memberstackHost === "netlify.app" || memberstackHost.endsWith(".netlify.app")) {
+    memberstackConfig.setCookieOnRootDomain = false;
+  }
 </script>
 <script data-memberstack-app="app_cmfh3d1n802vb0wy706205810" data-memberstack-use-cookies src="https://static.memberstack.com/scripts/v2/memberstack.js" type="text/javascript"></script>
 

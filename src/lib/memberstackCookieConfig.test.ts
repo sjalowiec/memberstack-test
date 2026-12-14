@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { memberstackSessionUsesRootDomain } from "./memberstackRootCookie";
+
 const baseLayout = readFileSync(resolve("src/layouts/BaseLayout.astro"), "utf8");
 const kinCourseLayout = readFileSync(
   resolve("src/layouts/KinCourseLayout.astro"),
@@ -23,6 +25,8 @@ function expectRootCookieSession(layout: string, label: string): void {
   const configBlock = layout.slice(configIdx, scriptIdx);
   expect(configBlock).toContain("useCookies: true");
   expect(configBlock).toContain("setCookieOnRootDomain: true");
+  expect(configBlock).toContain('memberstackHost.endsWith(".netlify.app")');
+  expect(configBlock).toContain("memberstackConfig.setCookieOnRootDomain = false");
   expect(configBlock).not.toContain('"_ms-mid"');
   expect(configBlock).not.toContain("Max-Age=0; Path=/");
   expect(configBlock).not.toContain("clearMsStorage");
@@ -36,6 +40,15 @@ function expectRootCookieSession(layout: string, label: string): void {
 }
 
 describe("Memberstack root-domain cookie session", () => {
+  it("keeps the root-domain cookie on Knit it Now and a host-only cookie on Netlify", () => {
+    expect(memberstackSessionUsesRootDomain("knititnow.com")).toBe(true);
+    expect(memberstackSessionUsesRootDomain("www.knititnow.com")).toBe(true);
+    expect(memberstackSessionUsesRootDomain("courses.knititnow.com")).toBe(true);
+    expect(memberstackSessionUsesRootDomain("kin-dev.netlify.app")).toBe(false);
+    expect(memberstackSessionUsesRootDomain("deploy-preview--kin-dev.netlify.app")).toBe(false);
+    expect(memberstackSessionUsesRootDomain("localhost")).toBe(true);
+  });
+
   it("defines cookie config before the Memberstack CDN script", () => {
     expectRootCookieSession(baseLayout, "BaseLayout");
   });
