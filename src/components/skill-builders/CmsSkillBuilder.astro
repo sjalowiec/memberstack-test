@@ -31,8 +31,9 @@ const { view } = Astro.props;
 
 <script>
   import { skillBuilderLessonReloadKey } from "../../lib/skillBuilders/cms/lessonReload";
-  import { bindSkillBuilderLessonLogout } from "../../lib/skillBuilders/cms/lessonLogout";
-  import { readStoredMemberstackJwt } from "../../lib/memberstackSessionBridge";
+  import { bindSkillBuilderLessonLogout, bindStaleSignedOutLesson } from "../../lib/skillBuilders/cms/lessonLogout";
+  import { forgetMemberstackBrowserSession, readStoredMemberstackJwt } from "../../lib/memberstackSessionBridge";
+  import { resolveVerifiedMemberAccess } from "../../lib/memberAccessClient";
 
   function start(): void {
     try {
@@ -53,6 +54,32 @@ const { view } = Astro.props;
             cookie: document.cookie,
           }),
         ),
+      clearLesson: () => {
+        if (!lesson) return;
+        lesson.replaceChildren();
+        lesson.hidden = true;
+      },
+      reload: () => window.location.replace(window.location.pathname + window.location.search),
+    });
+    bindStaleSignedOutLesson({
+      pathname: window.location.pathname,
+      storage: typeof sessionStorage !== "undefined" ? sessionStorage : null,
+      lessonOnPage: () => Boolean(document.querySelector("[data-sb-lesson='member']")),
+      staffPreview: () => Boolean(document.querySelector(".sb-staff-preview")),
+      readClientLoggedOut: async () => {
+        const verified = await resolveVerifiedMemberAccess();
+        return verified.status === "verified" && verified.viewer === "loggedOut";
+      },
+      forgetSession: () => {
+        forgetMemberstackBrowserSession({
+          hostname: window.location.hostname,
+          setCookie: (value) => {
+            document.cookie = value;
+          },
+          localStorage: window.localStorage,
+          sessionStorage: window.sessionStorage,
+        });
+      },
       clearLesson: () => {
         if (!lesson) return;
         lesson.replaceChildren();

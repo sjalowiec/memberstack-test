@@ -32,6 +32,67 @@ export function restoredSkillBuilderLessonShouldReload(input: {
   return input.persisted && input.lessonOnPage && !input.staffPreview && !input.hasSession;
 }
 
+/** One reload after a stale membership cookie served the lesson to a signed-out browser. */
+export function staleSignedOutLessonKey(pathname: string): string {
+  return `kin-sb-stale-session:${pathname}`;
+}
+
+/**
+ * The server sent the lesson because a membership cookie was on the request.
+ * The header and video gate say nobody is logged in. Drop that cookie and load
+ * the sales page once. Do not treat a Memberstack error as signed out.
+ */
+export function staleSignedOutLessonShouldReload(input: {
+  lessonOnPage: boolean;
+  staffPreview: boolean;
+  clientLoggedOut: boolean;
+  alreadyRetried: boolean;
+}): boolean {
+  return (
+    input.lessonOnPage &&
+    !input.staffPreview &&
+    input.clientLoggedOut &&
+    !input.alreadyRetried
+  );
+}
+
+export function bindStaleSignedOutLesson(options: {
+  pathname: string;
+  storage: Pick<Storage, "getItem" | "setItem" | "removeItem"> | null;
+  lessonOnPage: () => boolean;
+  staffPreview: () => boolean;
+  /** True only after Memberstack has finished and reported a signed-out visitor. */
+  readClientLoggedOut: () => Promise<boolean>;
+  forgetSession: () => void;
+  clearLesson: () => void;
+  reload: () => void;
+}): void {
+  const key = staleSignedOutLessonKey(options.pathname);
+  void (async () => {
+    if (!options.lessonOnPage() || options.staffPreview()) return;
+    const loggedOut = await options.readClientLoggedOut();
+    if (!options.lessonOnPage() || options.staffPreview()) return;
+    if (!loggedOut) {
+      options.storage?.removeItem(key);
+      return;
+    }
+    options.forgetSession();
+    options.clearLesson();
+    if (
+      !staleSignedOutLessonShouldReload({
+        lessonOnPage: true,
+        staffPreview: false,
+        clientLoggedOut: true,
+        alreadyRetried: options.storage?.getItem(key) === "1",
+      })
+    ) {
+      return;
+    }
+    options.storage?.setItem(key, "1");
+    options.reload();
+  })();
+}
+
 type LogoutWindow = Window & {
   __kbmAfterMemberstackLogout?: () => void;
 };

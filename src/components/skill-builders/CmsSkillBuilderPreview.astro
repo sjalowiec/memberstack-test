@@ -107,6 +107,7 @@ const showSignIn = !signedIn && !membershipUnconfirmed;
 
 <script>
   import { bindSkillBuilderLessonReload } from "../../lib/skillBuilders/cms/lessonReload";
+  import { staleSignedOutLessonKey } from "../../lib/skillBuilders/cms/lessonLogout";
   import { ensureBrowserMemberstackSessionCookie } from "../../lib/memberstackSessionBridge";
 
   function subscribeLogin(onLogin: () => void): void {
@@ -119,6 +120,11 @@ const showSignIn = !signedIn && !membershipUnconfirmed;
 
   function start(): void {
     if (!page) return;
+    try {
+      sessionStorage.removeItem(staleSignedOutLessonKey(window.location.pathname));
+    } catch {
+      /* storage blocked */
+    }
     bindSkillBuilderLessonReload({
       lessonOnPage: false,
       serverSignedIn: page.dataset.sbSignedIn === "true",

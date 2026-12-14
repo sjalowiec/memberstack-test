@@ -2,8 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import { SKILL_BUILDER_LOGGED_OUT_KEY, skillBuilderLessonReloadKey } from "./lessonReload";
 import {
+  bindStaleSignedOutLesson,
   prepareSkillBuilderLogout,
   restoredSkillBuilderLessonShouldReload,
+  staleSignedOutLessonKey,
+  staleSignedOutLessonShouldReload,
 } from "./lessonLogout";
 
 describe("Skill Builder logout", () => {
@@ -74,6 +77,127 @@ describe("Skill Builder logout", () => {
         hasSession: true,
       }),
     ).toBe(false);
+    expect(
+      staleSignedOutLessonShouldReload({
+        lessonOnPage: true,
+        staffPreview: false,
+        clientLoggedOut: true,
+        alreadyRetried: false,
+      }),
+    ).toBe(true);
+    expect(
+      staleSignedOutLessonShouldReload({
+        lessonOnPage: true,
+        staffPreview: false,
+        clientLoggedOut: false,
+        alreadyRetried: false,
+      }),
+    ).toBe(false);
+    expect(
+      staleSignedOutLessonShouldReload({
+        lessonOnPage: true,
+        staffPreview: true,
+        clientLoggedOut: true,
+        alreadyRetried: false,
+      }),
+    ).toBe(false);
+    expect(
+      staleSignedOutLessonShouldReload({
+        lessonOnPage: true,
+        staffPreview: false,
+        clientLoggedOut: true,
+        alreadyRetried: true,
+      }),
+    ).toBe(false);
+  });
+
+  it("clears a stale session and reloads the sales page once", async () => {
+    const storage = new Map<string, string>();
+    const key = staleSignedOutLessonKey("/learn/skill-builders/mock-ribbing");
+    let forgotten = 0;
+    let cleared = 0;
+    let reloads = 0;
+    bindStaleSignedOutLesson({
+      pathname: "/learn/skill-builders/mock-ribbing",
+      storage: {
+        getItem: (name) => storage.get(name) ?? null,
+        setItem: (name, value) => storage.set(name, value),
+        removeItem: (name) => storage.delete(name),
+      },
+      lessonOnPage: () => true,
+      staffPreview: () => false,
+      readClientLoggedOut: async () => true,
+      forgetSession: () => {
+        forgotten += 1;
+      },
+      clearLesson: () => {
+        cleared += 1;
+      },
+      reload: () => {
+        reloads += 1;
+      },
+    });
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(forgotten).toBe(1);
+    expect(cleared).toBe(1);
+    expect(reloads).toBe(1);
+    expect(storage.get(key)).toBe("1");
+
+    bindStaleSignedOutLesson({
+      pathname: "/learn/skill-builders/mock-ribbing",
+      storage: {
+        getItem: (name) => storage.get(name) ?? null,
+        setItem: (name, value) => storage.set(name, value),
+        removeItem: (name) => storage.delete(name),
+      },
+      lessonOnPage: () => true,
+      staffPreview: () => false,
+      readClientLoggedOut: async () => true,
+      forgetSession: () => {
+        forgotten += 1;
+      },
+      clearLesson: () => {
+        cleared += 1;
+      },
+      reload: () => {
+        reloads += 1;
+      },
+    });
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(reloads).toBe(1);
+    expect(cleared).toBe(2);
+  });
+
+  it("leaves the lesson in place for a signed-in member", async () => {
+    let reloads = 0;
+    bindStaleSignedOutLesson({
+      pathname: "/learn/skill-builders/mock-ribbing",
+      storage: {
+        getItem: () => null,
+        setItem: () => undefined,
+        removeItem: () => undefined,
+      },
+      lessonOnPage: () => true,
+      staffPreview: () => false,
+      readClientLoggedOut: async () => false,
+      forgetSession: () => {
+        throw new Error("should not clear a member session");
+      },
+      clearLesson: () => {
+        throw new Error("should not clear the member lesson");
+      },
+      reload: () => {
+        reloads += 1;
+      },
+    });
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(reloads).toBe(0);
+  });
+
+  it("reloads a restored member page only after the session is gone", () => {
     expect(
       restoredSkillBuilderLessonShouldReload({
         persisted: false,
