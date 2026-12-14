@@ -5,9 +5,11 @@ import type { CmsSkillBuilderView } from "../../lib/skillBuilders/cms/view";
 
 interface Props {
   view: CmsSkillBuilderView;
+  /** Public preview. Renders What you'll practice and leaves the lesson out. */
+  practiceOnly?: boolean;
 }
 
-const { view } = Astro.props;
+const { view, practiceOnly = false } = Astro.props;
 ---
 
 {
@@ -29,7 +31,7 @@ const { view } = Astro.props;
 }
 
 {
-  view.showWatch && (
+  !practiceOnly && view.showWatch && (
     <section class="sb-worksheet__section" aria-labelledby="sb-watch-heading">
       <h2 id="sb-watch-heading">Watch and Learn</h2>
       <CmsSkillBuilderVideoGrid videos={view.videos} labelledBy="sb-watch-heading" />
@@ -38,7 +40,7 @@ const { view } = Astro.props;
 }
 
 {
-  view.showMachine && (
+  !practiceOnly && view.showMachine && (
     <section class="sb-card" aria-labelledby="sb-machine-heading">
       <h2 id="sb-machine-heading">At Your Machine</h2>
       {view.machineIntroHtml && <div class="sb-rich" set:html={view.machineIntroHtml} />}
@@ -64,7 +66,7 @@ const { view } = Astro.props;
 }
 
 {
-  view.showSueTip && (
+  !practiceOnly && view.showSueTip && (
     <aside class="sb-sue-tip" aria-labelledby="sb-sue-tip-heading" data-sb-sue-tip>
       <h2 id="sb-sue-tip-heading">Sue's Tip</h2>
       <div class="sb-rich" set:html={view.sueTipHtml} />
@@ -73,7 +75,7 @@ const { view } = Astro.props;
 }
 
 {
-  view.showExperiment && (
+  !practiceOnly && view.showExperiment && (
     <section class="sb-card" aria-labelledby="sb-experiment-heading">
       <h2 id="sb-experiment-heading">{view.experimentHeading}</h2>
       {view.experimentInstructionsHtml && (
@@ -91,7 +93,7 @@ const { view } = Astro.props;
 }
 
 {
-  view.showFurther && (
+  !practiceOnly && view.showFurther && (
     <section class="sb-worksheet__section" aria-labelledby="sb-further-heading">
       <h2 id="sb-further-heading">Take It a Step Further</h2>
       {view.furtherVideos.length > 0 && (
@@ -111,7 +113,7 @@ const { view } = Astro.props;
 }
 
 {
-  view.showProject && (
+  !practiceOnly && view.showProject && (
     <section class="sb-worksheet__section" aria-labelledby="sb-project-heading">
       <h2 id="sb-project-heading">Put Your Skills to Work</h2>
       <a class="sb-project-link" href={view.projectHref}>{view.projectButtonText}</a>
@@ -119,7 +121,7 @@ const { view } = Astro.props;
   )
 }
 
-<SkillBuilderFeedback skillBuilderId={view.reactionId} title={view.title} />
+{!practiceOnly && <SkillBuilderFeedback skillBuilderId={view.reactionId} title={view.title} />}
 
 <script>
   import { bindPracticeCheckList } from "../../lib/skillBuilders/cms/practiceChecks";

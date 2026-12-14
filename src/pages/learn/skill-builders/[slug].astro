@@ -2,7 +2,16 @@
 import Layout from "../../../layouts/Layout.astro";
 import CmsSkillBuilder from "../../../components/skill-builders/CmsSkillBuilder.astro";
 import { getSkillBuilderBySlug } from "../../../lib/skillBuilders/cms/store";
-import { buildCmsSkillBuilderView, canViewCmsSkillBuilder } from "../../../lib/skillBuilders/cms/view";
+import {
+  buildCmsSkillBuilderView,
+  canViewCmsSkillBuilder,
+  toCmsSkillBuilderPublicPreview,
+} from "../../../lib/skillBuilders/cms/view";
+import {
+  applySkillBuilderPageCacheHeaders,
+  decideSkillBuilderLessonDelivery,
+  loadSkillBuilderLessonAccess,
+} from "../../../lib/skillBuilders/cms/pageAccess";
 import { isWatsonSessionAuthenticated } from "../../../lib/watson/watsonAuth";
 
 export const prerender = false;
@@ -32,15 +41,31 @@ const visible = Boolean(record && access.visible);
 if (!visible) {
   Astro.response.status = loadError ? 503 : 404;
 }
-Astro.response.headers.set("Cache-Control", "no-store");
+applySkillBuilderPageCacheHeaders(Astro.response.headers);
 
-const view = visible && record
-  ? buildCmsSkillBuilderView({
-      id: record.id,
-      reactionId: record.reactionId,
-      document: record.document,
-    })
-  : null;
+const lessonAccess =
+  visible && record && !staffPreview
+    ? await loadSkillBuilderLessonAccess({
+        request: Astro.request,
+        cookies: Astro.cookies,
+      })
+    : { signedIn: false, hasMemberAccess: false, unconfirmed: false };
+
+const includeLesson =
+  decideSkillBuilderLessonDelivery({
+    staffPreview,
+    hasMemberAccess: lessonAccess.hasMemberAccess,
+  }) === "lesson";
+
+const fullView =
+  visible && record
+    ? buildCmsSkillBuilderView({
+        id: record.id,
+        reactionId: record.reactionId,
+        document: record.document,
+      })
+    : null;
+const view = fullView && !includeLesson ? toCmsSkillBuilderPublicPreview(fullView) : fullView;
 ---
 
 {
@@ -57,7 +82,13 @@ const view = visible && record
             : "This draft is private. Visitors cannot open it, and it is not on the catalog."}
         </p>
       )}
-      <CmsSkillBuilder view={view} staffPreview={staffPreview} />
+      <CmsSkillBuilder
+        view={view}
+        staffPreview={staffPreview}
+        includeLesson={includeLesson}
+        signedIn={lessonAccess.signedIn}
+        membershipUnconfirmed={lessonAccess.unconfirmed}
+      />
     </Layout>
   ) : (
     <Layout title="Skill Builder not found | Knit it Now" description="This Skill Builder is not available.">

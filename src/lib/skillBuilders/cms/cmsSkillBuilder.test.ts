@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { toPublicSkillBuilderCatalogItems } from "./catalog";
@@ -15,7 +17,7 @@ import {
 } from "./store";
 import { validateSkillBuilderDocument } from "./document";
 import { resolveCmsCatalogVideo } from "./videos";
-import { buildCmsSkillBuilderView, canViewCmsSkillBuilder } from "./view";
+import { buildCmsSkillBuilderView, canViewCmsSkillBuilder, toCmsSkillBuilderPublicPreview } from "./view";
 import { SKILL_BUILDER_FEEDBACK_CATALOG } from "../skillBuilderFeedback";
 
 describe("Skill Builder editor documents", () => {
@@ -324,6 +326,33 @@ describe("Mock Ribbing draft", () => {
     expect(view.videos[0]?.accessLevel).toBe("member");
     expect(new Set(view.steps.map((step) => step.key)).size).toBe(3);
   });
+
+  it("keeps the Mock Ribbing preview and leaves the lesson out of the public view", () => {
+    const full = buildCmsSkillBuilderView({
+      id: "id",
+      reactionId: "skill-builder-cms-id",
+      document: mockRibbingDocument(),
+    });
+    const preview = toCmsSkillBuilderPublicPreview(full);
+    expect(preview.title).toBe("Mock Ribbing");
+    expect(preview.thumbnailUrl).toBe("/images/skill-builders/mock-rib-thumbnail.gif");
+    expect(preview.introductionHtml).toContain("single-bed machine");
+    expect(preview.practiceBullets).toEqual([
+      "Knit a basic mock rib hem",
+      "Compare needle arrangements",
+      "Seam a mock rib edge",
+    ]);
+    expect(preview.showPractice).toBe(true);
+    expect(preview.videos).toEqual([]);
+    expect(preview.steps).toEqual([]);
+    expect(preview.sueTipHtml).toBe("");
+    expect(preview.experimentQuestions).toEqual([]);
+    expect(preview.furtherVideos).toEqual([]);
+    expect(preview.projectHref).toBe("");
+    expect(JSON.stringify(preview)).not.toContain("Mock Ribbing How To");
+    expect(JSON.stringify(preview)).not.toContain("871");
+    expect(JSON.stringify(preview)).not.toContain("Use yarn you already know");
+  });
 });
 
 describe("Skill Builder privacy", () => {
@@ -359,5 +388,33 @@ describe("Skill Builder privacy", () => {
       "CREATE TABLE IF NOT EXISTS watson_skill_builders",
     );
     expect(WATSON_SKILL_BUILDER_SCHEMA_SQL.join("\n")).toContain("status IN ('draft', 'published')");
+  });
+
+  it("renders the Watson lesson only after the server verifies membership", () => {
+    const page = readFileSync(
+      join(process.cwd(), "src/pages/learn/skill-builders/[slug].astro"),
+      "utf8",
+    );
+    const component = readFileSync(
+      join(process.cwd(), "src/components/skill-builders/CmsSkillBuilder.astro"),
+      "utf8",
+    );
+    const body = readFileSync(
+      join(process.cwd(), "src/components/skill-builders/CmsSkillBuilderBody.astro"),
+      "utf8",
+    );
+    expect(page).toContain("loadSkillBuilderLessonAccess");
+    expect(page).toContain("toCmsSkillBuilderPublicPreview");
+    expect(page).toContain("applySkillBuilderPageCacheHeaders");
+    expect(page).not.toContain("data-sb-member-body-template");
+    expect(component).toContain('href="/membership"');
+    expect(component).toContain("Become a Member");
+    expect(component).toContain("Already a member?");
+    expect(component).toContain('data-ms-modal="login"');
+    expect(component).toContain("practiceOnly");
+    expect(component).not.toContain("SkillBuilderMemberGate");
+    expect(body).toContain("practiceOnly");
+    expect(body).toContain("!practiceOnly && view.showWatch");
+    expect(body).toContain("!practiceOnly && view.showMachine");
   });
 });

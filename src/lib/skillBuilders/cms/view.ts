@@ -121,3 +121,30 @@ export function buildCmsSkillBuilderView(input: {
     showProject,
   };
 }
+
+/**
+ * Fields a signed-out visitor may receive.
+ * Videos, machine steps, tips, experiments, and project links are removed.
+ */
+export function toCmsSkillBuilderPublicPreview(view: CmsSkillBuilderView): CmsSkillBuilderView {
+  return {
+    ...view,
+    videos: [],
+    machineIntroHtml: "",
+    steps: [],
+    sueTipHtml: "",
+    experimentHeading: "",
+    experimentInstructionsHtml: "",
+    experimentQuestions: [],
+    furtherVideos: [],
+    furtherLinks: [],
+    projectHref: "",
+    projectButtonText: "",
+    showWatch: false,
+    showMachine: false,
+    showSueTip: false,
+    showExperiment: false,
+    showFurther: false,
+    showProject: false,
+  };
+}
