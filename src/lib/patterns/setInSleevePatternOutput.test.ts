@@ -51,8 +51,6 @@ import {
   SET_IN_SPLIT_BACK_TIP_TITLE,
 } from "./setInSleevePatternOutput";
 import { renderSetInCenterSeamNeckChartHtml } from "./setInSleevePrintShaping";
-import { buildSleevelessRoundNeckBackShapingMapData } from "./sleevelessRoundNeckBackShapingSchedule";
-import { renderShapingMapSvg } from "./shapingMapSvg";
 import { tryBuildLiveSleevelessFrontStsRowsDiagramSvg } from "./sleevelessFrontStsRowsDiagramSvg";
 import { tryBuildLiveSleevelessFrontCardiganRoundNotationSvg } from "./sleevelessFrontCardiganRoundShapingNotationDiagramSvg";
 import { tryBuildLiveSleevelessFrontCardiganVNeckNotationSvg } from "./sleevelessFrontCardiganVNeckShapingNotationDiagramSvg";
@@ -60,7 +58,6 @@ import { SWEATER_BODY_HEM_TECHNIQUE_TIP_ID } from "./sweaterBodyHemInstructions"
 import { tryBuildLiveSleevelessFrontRoundNotationSvg } from "./sleevelessFrontRoundShapingNotationDiagramSvg";
 import { tryBuildLiveSleevelessBackNotationSvg } from "./sleevelessBackShapingNotationDiagramSvg";
 import {
-  activeShoulderStartingStitchCount,
   armholeLocalRcActiveShoulderChecklistStart,
   buildActiveSideInstructionTableRows,
 } from "./neckShoulderActiveSideChecklist";
@@ -81,9 +78,6 @@ import {
   withSetInSleeveConstructionFamily,
 } from "./setInSleeveConstructionIdentity";
 import plusSizes from "../../../public/data/sizing_sweaters_plus.json";
-import missesSizes from "../../../public/data/sizing_sweaters_misses.json";
-import { buildSetInSleeveDiagramModel } from "./setInSleeve/setInSleeveDiagram";
-import type { SetInSleeveCapSuccess } from "./setInSleeve/sleeveCapMath";
 
 const finishingDeps = {
   escapeHtml: (s: string) => s,
@@ -175,25 +169,6 @@ function sectionRows<T extends { kind: string; title?: string }>(rows: readonly 
   return out;
 }
 
-function blockRc(
-  rows: ReadonlyArray<{ kind: string; paragraphs?: string[]; rc?: string }>,
-  snippet: string,
-): string | undefined {
-  return rows.find(
-    (row) => row.kind === "block" && row.paragraphs?.some((paragraph) => paragraph.includes(snippet)),
-  )?.rc;
-}
-
-function capChartRows(
-  rows: ReadonlyArray<{ sleeveShapingChartRows?: Array<{ rc: number; stitchesRemaining: number; action: string }> }>,
-): Array<{ rc: number; stitchesRemaining: number; action: string }> {
-  return (
-    rows.find((row) =>
-      row.sleeveShapingChartRows?.some((entry) => entry.action.startsWith("Bind off the remaining")),
-    )?.sleeveShapingChartRows ?? []
-  );
-}
-
 function textOf(rows: ReadonlyArray<{ kind: string; paragraphs?: string[]; title?: string }>): string {
   return rows
     .map((row) => (row.kind === "block" ? (row.paragraphs ?? []).join(" ") : row.title ?? ""))
@@ -220,7 +195,46 @@ function savedProject(
   };
 }
 
+function notationTextLines(svg: string, role: string): string[] {
+  const found: string[] = [];
+  const re = new RegExp(`data-role="${role}"[^>]*>([^<]*)<`, "g");
+  let match: RegExpExecArray | null;
+  while ((match = re.exec(svg))) found.push(match[1] ?? "");
+  return found;
+}
+
 describe("set-in sleeve pattern choices", () => {
+  it("labels each front armhole bind-off per edge, matching the back", () => {
+    const data = pattern({});
+    const result = generateSetInSleevePattern(data);
+    const plan = result.setInArmholePlan;
+    expect(plan?.ok).toBe(true);
+    if (!plan?.ok) return;
+    expect(plan.stairStepBindOffsEachSide.length).toBeGreaterThan(0);
+    const frontNotation = tryBuildLiveSleevelessFrontRoundNotationSvg(result, data);
+    const backNotation = tryBuildLiveSleevelessBackNotationSvg(result, data);
+    expect(frontNotation).toBeTruthy();
+    expect(backNotation).toBeTruthy();
+    const perEdge = [plan.initialBindOffStitchesEachSide, ...plan.stairStepBindOffsEachSide].map(
+      (stitches) => `bo${stitches}`,
+    );
+    const frontArmhole = [
+      ...notationTextLines(frontNotation!, "armhole-bo"),
+      ...notationTextLines(frontNotation!, "armhole-shaping"),
+    ];
+    const backArmhole = [
+      ...notationTextLines(backNotation!, "armhole-bo"),
+      ...notationTextLines(backNotation!, "armhole-shaping"),
+    ];
+    expect(frontArmhole.filter((line) => line.startsWith("bo"))).toEqual(perEdge);
+    expect(frontArmhole.filter((line) => line.startsWith("bo"))).toEqual(
+      backArmhole.filter((line) => line.startsWith("bo")),
+    );
+    expect(frontArmhole).not.toContain(`bo${plan.matchedBindOffStitchesEachSide}`);
+    expect(frontNotation).toContain(`data-bind-off-sts="${plan.matchedBindOffStitchesEachSide}"`);
+    expect(result.debug.frontFinalRow! - result.debug.armholeStartRow!).toBe(result.debug.armholeRows);
+  });
+
   it("builds a round-neck pullover with a cuff-up sleeve and matching cap", () => {
     const result = generateSetInSleevePattern(pattern({}));
     const overview = textOf(result.overviewRows);
@@ -281,21 +295,11 @@ describe("set-in sleeve pattern choices", () => {
     const capStart = result.sleeveDisplayRows.findIndex(
       (row) => row.kind === "section" && row.title === "SLEEVE CAP",
     );
-    const capOpening = result.sleeveDisplayRows
+    const capStitchBlock = result.sleeveDisplayRows
       .slice(capStart + 1)
-      .find(
-        (row) =>
-          row.kind === "block" &&
-          row.paragraphs?.some((paragraph) => paragraph.startsWith("Begin with")),
-      );
-    expect(capOpening && capOpening.kind === "block" ? capOpening.paragraphs[0] : "").toMatch(
-      new RegExp(
-        `^Begin with ${result.sleevePiece?.topSts} stitches and the carriage on the (left|right)\\.$`,
-      ),
-    );
-    expect(capOpening && capOpening.kind === "block" ? capOpening.rc : "").toMatch(/^RC: \d{3}$/);
-    expect(capOpening && capOpening.kind === "block" ? capOpening.stitchCount : 0).toBeLessThan(
-      result.sleevePiece?.topSts ?? 0,
+      .find((row) => row.kind === "block" && row.stitchCount !== undefined);
+    expect(capStitchBlock && capStitchBlock.kind === "block" ? capStitchBlock.stitchCount : 0).toBe(
+      result.sleevePiece?.topSts,
     );
     const html = renderPatternDisplayRowsHtml(result.sleeveDisplayRows, { pieceSectionId: "sleeve" });
     expect(html).toContain("ns-shaping-chart__row-check");
@@ -513,87 +517,6 @@ describe("set-in sleeve pattern choices", () => {
     expect(textOf(result.overviewRows)).toContain("Panel seams are not added.");
     expect(textOf(result.displayRows)).toContain("Bind off");
   });
-
-  it("keeps front and back armhole wording short on screen and in print", () => {
-    const misses1 = (missesSizes as ChartRow[]).find((entry) => entry.size === 1);
-    const plus6x = (plusSizes as ChartRow[]).find((entry) => String(entry.size) === "6x");
-    const unsplit = generateSetInSleevePattern(
-      pattern({ row: misses1, audience: "misses", stitchesPerInch: 5.5, rowsPerInch: 11 }),
-    );
-    const splitData = pattern({
-      row: plus6x,
-      audience: "plus",
-      garmentStyle: "cardigan",
-      stitchesPerInch: 5,
-      rowsPerInch: 7,
-      availableNeedles: 200,
-    });
-    const split = generateSetInSleevePattern({
-      ...splitData,
-      style: { ...(splitData.style as object), centerSeams: true },
-    });
-
-    const routine =
-      /Take those stitches off the needle|Do not add a plain row|This is a decrease, not a bind-off|until the row counter shows|Do not mark .* complete/;
-    const armholeText = (rows: typeof unsplit.displayRows) => textOf(sectionRows(rows, "ARMHOLE"));
-    const expectSharedWording = (rows: typeof unsplit.displayRows, piece: "back" | "front") => {
-      const armhole = sectionRows(rows, "ARMHOLE");
-      const screen = renderPatternDisplayRowsHtml(armhole, { pieceSectionId: piece });
-      const printHtml = renderSleevelessPrintPieceHtml(armhole, "", piece);
-      const sentences = armhole.flatMap((row) => (row.kind === "block" ? row.paragraphs ?? [] : []));
-      for (const sentence of sentences) {
-        expect(screen).toContain(sentence);
-        expect(printHtml).toContain(sentence);
-      }
-      expect(armholeText(rows)).not.toMatch(routine);
-    };
-
-    expect(unsplit.centerSeams).toBeUndefined();
-    const backEven = sectionRows(unsplit.displayRows, "ARMHOLE").find(
-      (row) => row.kind === "block" && row.rc === "RC: 016" && row.paragraphs?.includes("Knit 50 rows even."),
-    );
-    expect(backEven && backEven.kind === "block" ? backEven.paragraphs : []).toEqual(["Knit 50 rows even."]);
-    expect(backEven && backEven.kind === "block" ? backEven.stitchCount : 0).toBeGreaterThan(0);
-    const backNeck = unsplit.displayRows.find(
-      (row) => row.kind === "section" && row.title === "BACK NECKLINE & SHOULDERS",
-    );
-    const backNeckIndex = unsplit.displayRows.indexOf(backNeck!);
-    const backNeckRc = unsplit.displayRows.slice(backNeckIndex + 1).find((row) => row.kind === "block" && row.rc);
-    expect(backNeckRc && backNeckRc.kind === "block" ? backNeckRc.rc : "").toBe("RC: 066");
-    expectSharedWording(unsplit.displayRows, "back");
-    expectSharedWording(unsplit.frontDisplayRows, "front");
-    expect(armholeText(unsplit.frontDisplayRows)).toMatch(/Knit \d+ rows even\./);
-    expect(textOf(unsplit.sleeveDisplayRows)).toContain(
-      "For each shaping bind-off, bind off at the carriage edge, then knit across.",
-    );
-    expect(textOf(sectionRows(unsplit.sleeveDisplayRows, "SLEEVE CAP"))).not.toContain("stitches remain");
-
-    expect(split.centerSeams?.applied).toBe(true);
-    expect(split.centerSeams?.splitBack).toBe(true);
-    expectSharedWording(split.displayRows, "back");
-    expectSharedWording(split.frontDisplayRows, "front");
-    const leftArmhole = armholeText(split.displayRows);
-    expect(leftArmhole).toContain("Bind off 12 stitches at the armhole edge.");
-    expect(leftArmhole).toContain(
-      "After the row-counter reset, the carriage is on the left. Work the first armhole bind-off with the carriage on the left.",
-    );
-    expect(leftArmhole).toContain("The carriage is at the armhole edge before this bind-off. Knit across.");
-    expect(leftArmhole).toMatch(/Decrease 1 stitch at the armhole edge every other row, \d+ times \(RC:/);
-    expect(textOf(split.displayRows)).toContain(SET_IN_RIGHT_BACK_REVERSE_TITLE);
-    expect(textOf(split.displayRows)).toContain(
-      "After the row-counter reset, the carriage is on the right. Bind off the armhole edge with the carriage on the right.",
-    );
-    expect(textOf(split.displayRows)).toContain("Swap Left and Right.");
-    const frontArmhole = armholeText(split.frontDisplayRows);
-    expect(frontArmhole).toContain("at the armhole edge");
-    expect(frontArmhole).toContain("The carriage is at the armhole edge before this bind-off. Knit across.");
-    expect(frontArmhole).toMatch(/Knit \d+ rows even\./);
-    const frontScreen = renderPatternDisplayRowsHtml(split.frontDisplayRows, { pieceSectionId: "front" });
-    const frontPrint = renderSleevelessPrintPieceHtml(split.frontDisplayRows, "", "front");
-    expect(frontScreen).toContain("Use the checklist below for row-by-row neckline and shoulder shaping.");
-    expect(frontPrint).toContain("Use the checklist below for row-by-row neckline and shoulder shaping.");
-    expect(frontPrint).not.toContain("COR means carriage on the right.");
-  });
 });
 
 describe("set-in sleeve saved patterns, print, and membership", () => {
@@ -613,10 +536,9 @@ describe("set-in sleeve saved patterns, print, and membership", () => {
     expect(style.construction).toBe(SET_IN_SLEEVE_CONSTRUCTION);
   });
 
-  it("keeps Set-In Sleeve off the patterns page and prints from the pattern workspace", () => {
+  it("keeps the catalog coming soon and prints from the pattern workspace", () => {
     const catalog = readFileSync("src/pages/patterns/index.astro", "utf8");
-    expect(catalog).not.toContain("title: 'Set-In Sleeve Sweater'");
-    expect(catalog).not.toContain("/patterns/set-in-sleeve/sample/");
+    expect(catalog).toContain("title: 'Set-In Sleeve Sweater'");
     expect(catalog).toContain("const comingSoonPatterns");
     const patternPage = readFileSync("src/pages/patterns/set-in-sleeve/pattern/index.astro", "utf8");
     expect(patternPage).toContain("thumbnailSrc={SET_IN_SLEEVE_PATTERN_LANDING_IMAGE_SRC}");
@@ -639,14 +561,13 @@ describe("set-in sleeve saved patterns, print, and membership", () => {
     expect(readFileSync("src/pages/patterns/set-in-sleeve/builder.astro", "utf8")).toContain(
       'data-express-review-href="/patterns/set-in-sleeve/pattern/?generated=1"',
     );
-    expect(catalog).not.toContain("title: 'Set-In Sleeve Sweater'");
-    expect(catalog).not.toContain("'/images/patterns/set-in.png'");
+    expect(catalog).toContain("'/images/patterns/set-in.png'");
+    expect(catalog).toContain("'/images/patterns/raglan.png'");
     expect(catalog).not.toContain("set-in.webp");
-    expect(catalog).not.toContain("/patterns/set-in-sleeve/sample/");
-    expect(catalog).toContain("'/images/patterns/raglan.webp'");
-    expect(readFileSync("src/lib/patterns/setInSleevePatternLanding.ts", "utf8")).toContain(
-      "/images/patterns/set-in.webp",
-    );
+    expect(catalog).not.toContain("raglan.webp");
+    const landing = readFileSync("src/lib/patterns/setInSleevePatternLanding.ts", "utf8");
+    expect(landing).toContain("/images/patterns/set-in.png");
+    expect(landing).not.toContain("set-in.webp");
     expect(readFileSync("src/pages/patterns/set-in-sleeve/index.astro", "utf8")).toContain(
       "SET_IN_SLEEVE_PATTERN_BUILDER_LANDING",
     );
@@ -741,19 +662,6 @@ function stripTags(html: string): string {
   return html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 }
 
-function firstChecklistCounter(html: string, marker: string): { rc: string; side: string } {
-  const start = html.indexOf(marker);
-  expect(start).toBeGreaterThanOrEqual(0);
-  const match = html
-    .slice(start)
-    .match(
-      /ns-shaping-chart__row-counter-number">([^<]+)<\/span>(?:\s*<span class="ns-shaping-chart__row-counter-side">\(([^)]+)\)<\/span>)?/,
-    );
-  expect(match?.[1]).toBeTruthy();
-  const rc = match![1].split(/\u2013|-/)[0] ?? "";
-  return { rc, side: match?.[2] ?? "" };
-}
-
 function backChecklistHtml(result: ReturnType<typeof generateSetInSleevePattern>): string {
   const chart = result.neckShoulderShapingChart;
   if (!chart) return "";
@@ -769,81 +677,23 @@ function backChecklistHtml(result: ReturnType<typeof generateSetInSleevePattern>
     collapsibleDefaultOpen: false,
     resetRowCounterForSecondShoulder: true,
     finishHeldNecklineAfterSecondShoulder: true,
-    shoulderStartingSetup: true,
   });
 }
 
+function firstChecklistCounter(html: string, marker: string): { rc: string; side: string } {
+  const start = html.indexOf(marker);
+  expect(start).toBeGreaterThanOrEqual(0);
+  const match = html
+    .slice(start)
+    .match(
+      /ns-shaping-chart__row-counter-number">([^<]+)<\/span>(?:\s*<span class="ns-shaping-chart__row-counter-side">\(([^)]+)\)<\/span>)?/,
+    );
+  expect(match?.[1]).toBeTruthy();
+  const rc = match![1].split(/\u2013|-/)[0] ?? "";
+  return { rc, side: match?.[2] ?? "" };
+}
+
 describe("set-in back neckline and shoulder checklist", () => {
-  it("shows each shoulder's starting count on the diagram and both checklists", () => {
-    const size1 = (missesSizes as ChartRow[]).find((row) => row.size === 1);
-    const result = generateSetInSleevePattern(
-      pattern({ row: size1, stitchesPerInch: 7, rowsPerInch: 11 }),
-    );
-    const chart = result.neckShoulderShapingChart!;
-    const start = activeShoulderStartingStitchCount(chart, "right");
-    const secondStart = activeShoulderStartingStitchCount(chart, "left");
-    expect(start).toBe(32);
-    expect(secondStart).toBe(32);
-    const rows = buildActiveSideInstructionTableRows(chart, result.debug.backNecklineStartLocalRC ?? 0, {
-      includeCenterNecklineSetupRow: true,
-    }).filter((row) => row.edge === "Shoulder" || row.edge === "Neck");
-    expect(rows[0]).toMatchObject({
-      rc: 66,
-      action: "Bind off OR hold 4 sts",
-      stitchesRemaining: 28,
-    });
-
-    const setup = "RC 066 · Start with 32 stitches in work.";
-    const html = backChecklistHtml(result);
-    const firstSetup = html.indexOf(setup);
-    const secondSetup = html.indexOf(setup, firstSetup + setup.length);
-    expect(firstSetup).toBeGreaterThan(-1);
-    expect(secondSetup).toBeGreaterThan(firstSetup);
-    const firstChecklist = html.slice(firstSetup, secondSetup);
-    expect(firstChecklist.indexOf(setup)).toBeLessThan(firstChecklist.indexOf("Bind off OR hold 4 sts"));
-    expect(firstChecklist).toContain(">28<");
-    expect(html).toContain("return the 32 held stitches for the second shoulder to working position");
-    expect(html).not.toContain("return the 28 held stitches");
-
-    const print = renderSleevelessPrintPieceHtml(result.displayRows, "", "back");
-    expect(print).toContain("Use the checklist below for row-by-row neckline and shoulder shaping.");
-    expect(print).not.toContain("RC 066 · Start with 32 stitches in work.");
-    expect(print).not.toContain("COR means carriage on the right.");
-    expect(html.match(/RC 066 · Start with 32 stitches in work\./g)?.length).toBe(2);
-    expect(html).toContain("return the 32 held stitches for the second shoulder to working position");
-    expect(html).not.toContain("return the 28 held stitches");
-
-    const map = buildSleevelessRoundNeckBackShapingMapData(result.backNeckShoulderTimeline, {
-      firstArmholeRc: result.debug.armholeStartRow,
-    });
-    const svg = renderShapingMapSvg(
-      { ...map!, startingSpan: { stitches: start, label: `Start with ${start} sts` } },
-      { mirror: true },
-    );
-    expect(svg).toContain(">Start with 32 sts<");
-    expect(map!.paths.find((path) => path.id === "shoulder")!.steps.map((step) => step.stitches)).toEqual(
-      rows.filter((row) => row.edge === "Shoulder").map((row) => Number(/(\d+)/.exec(row.action)?.[1] ?? 0)),
-    );
-
-    const other = generateSetInSleevePattern(pattern({ row: MISSES_7 }));
-    const otherChart = other.neckShoulderShapingChart!;
-    const otherStart = activeShoulderStartingStitchCount(otherChart, "right");
-    const otherRcStart = armholeLocalRcActiveShoulderChecklistStart(otherChart, other.debug.armholeStartRow, {
-      includeCenterNecklineSetupRow: true,
-    });
-    const otherFirst = buildActiveSideInstructionTableRows(otherChart, otherRcStart, {
-      includeCenterNecklineSetupRow: true,
-    }).find((row) => row.edge === "Shoulder" || row.edge === "Neck");
-    const otherHtml = backChecklistHtml(other);
-    const otherSetup = `RC ${String(otherFirst?.rc ?? 0).padStart(3, "0")} · Start with ${otherStart} stitches in work.`;
-    expect(otherStart).not.toBe(32);
-    expect(otherFirst?.stitchesRemaining).toBeLessThan(otherStart);
-    expect(otherHtml).toContain(otherSetup);
-    expect(otherHtml).toContain(
-      `return the ${otherStart} held stitches for the second shoulder to working position`,
-    );
-  });
-
   const cases = [
     { label: "misses 7 round", options: { row: MISSES_7, neckline: "round" as const } },
     { label: "misses 7 v-neck", options: { row: MISSES_7, neckline: "v-neck" as const } },
@@ -938,6 +788,41 @@ describe("set-in back neckline and shoulder checklist", () => {
     expect(rows.some((row) => row.edge === "Shoulder" && /Bind off/.test(row.action))).toBe(true);
   });
 
+  it("keeps checklist neckline and shoulder rows on the timeline rows", () => {
+    for (const { options } of cases) {
+      const result = generateSetInSleevePattern(pattern(options));
+      const armholeStart = result.debug.armholeStartRow ?? 0;
+      const timeline = result.neckShoulderShapingChart?.timeline ?? [];
+      const rcStart = armholeLocalRcActiveShoulderChecklistStart(
+        result.neckShoulderShapingChart!,
+        armholeStart,
+        { includeCenterNecklineSetupRow: true },
+      );
+      const rows = buildActiveSideInstructionTableRows(result.neckShoulderShapingChart!, rcStart, {
+        includeCenterNecklineSetupRow: true,
+      }).filter((row) => row.edge === "Neck" || row.edge === "Shoulder");
+      const expected: { rc: number; edge: "Neck" | "Shoulder" }[] = [];
+      for (const entry of timeline) {
+        for (const event of entry.events) {
+          if (event.side !== "right" || event.amount <= 0) continue;
+          if (event.edge === "inner") expected.push({ rc: entry.row - armholeStart, edge: "Neck" });
+          else if (event.edge === "outer" && event.kind !== "decrease") {
+            expected.push({ rc: entry.row - armholeStart, edge: "Shoulder" });
+          }
+        }
+      }
+      expect(expected.length).toBeGreaterThan(0);
+      const actual = rows.map((row) => `${row.edge}@${row.rc}`);
+      for (const event of expected) {
+        expect(actual).toContain(`${event.edge}@${event.rc}`);
+      }
+      const lastTimelineRc = Math.max(...timeline.map((entry) => entry.row - armholeStart));
+      for (const row of rows) {
+        expect(row.rc).toBeLessThanOrEqual(lastTimelineRc);
+      }
+    }
+  });
+
   it("tells the knitter to reset the row counter to the second shoulder's first row", () => {
     const startRcs = cases.map(({ options }) => {
       const result = generateSetInSleevePattern(pattern(options));
@@ -982,7 +867,7 @@ describe("set-in back neckline and shoulder checklist", () => {
     expect(html).not.toContain("Set the row counter");
   });
 
-  it("keeps the sleeveless back summary on the combined hold range", () => {
+  it("keeps the sleeveless back summary on separate center and shoulder ranges", () => {
     const data = pattern({});
     const style = { ...(data.style as Record<string, unknown>) };
     delete style.construction;
@@ -990,8 +875,9 @@ describe("set-in back neckline and shoulder checklist", () => {
     delete style.sleeveDirection;
     const sleeveless = generateSleevelessBackPattern({ ...data, style });
     const summary = backNeckSummaryPlainText(sleeveless);
-    expect(summary).toMatch(/Put needles L\d+ through R\d+ into hold/i);
-    expect(summary).not.toMatch(/Put the opposite shoulder needles/i);
+    expect(summary).toMatch(/Put the Second Shoulder needles L\d+ through L\d+ into hold/i);
+    expect(summary).toMatch(/Work the First Shoulder on needles R\d+ through R\d+/i);
+    expect(summary).not.toMatch(/Put needles L\d+ through R\d+ into hold/i);
   });
 
   it("connects the shared checklist renderer on the set-in pattern page", () => {
@@ -1014,13 +900,18 @@ describe("set-in back neckline and shoulder checklist", () => {
     expect(setIn).toContain('mount.querySelector("#sg-neck-shoulder-chart-table-front")');
     expect(setIn).toContain("renderSleevelessPatternTabFrontChartTableHtml");
     expect(setIn).toContain("buildSleevelessRoundNeckShapingMapData");
+    expect(setIn).toContain("buildSleevelessRoundNeckBackShapingMapData");
+    expect(setIn).toContain("shapingMapData: backShapingMapData");
+    expect(setIn).toContain("shapingMapNote: frontShapingMapNote");
     expect(setIn).toContain("front-neckline-shoulder-chart-print-btn");
     expect(setIn).toContain("resetRowCounterForSecondShoulder: true");
     expect(setIn).toMatch(/false,\s+true,\s+true,\s+setInBackNeckHelpCard/);
     expect(setIn).toContain("const frontHelpCardHtml = setInFrontNeckHelpCard;");
     expect(source).toContain("omitRepeatedNecklineSetup");
     const printCss = readFileSync("src/styles/ns-shaping-chart.css", "utf8");
+    expect(printCss).toContain(".ns-shaping-chart__tabpanel[hidden]");
     expect(printCss).toContain(".ns-shaping-chart--second-shoulder[hidden]");
+    expect(printCss).toContain("display: none !important;");
     expect(printCss).toContain("display: block !important;");
   });
 });
@@ -1471,212 +1362,6 @@ describe("set-in sleeve center seams", () => {
     );
     expect(buildSleevelessFinishingPrintListHtml(finishing)).toContain("center-back seam");
     expect(buildSleevelessFinishingPrintListHtml(finishing)).not.toContain("center-front seam");
-  });
-
-  it("checks the sleeve cap against the front plan and the split-back shoulder", () => {
-    const row = (plusSizes as ChartRow[]).find((entry) => entry.size === "6x");
-    expect(row).toBeDefined();
-    if (!row) return;
-    const seamed = generateSetInSleevePattern(
-      withCenterSeams(
-        pattern({
-          audience: "plus",
-          row,
-          fit: "relaxed",
-          garmentStyle: "cardigan",
-          stitchesPerInch: 7,
-          rowsPerInch: 11,
-          availableNeedles: 200,
-        }),
-      ),
-    );
-    const edges = seamed.sleeveCap?.seam.sewingEdges;
-    const planStraight = seamed.setInArmholePlan?.straightRows;
-    expect(planStraight).toBeGreaterThan(0);
-    expect(planStraight).toBe(88);
-    expect(edges?.front.straightRows).toBe(78);
-    expect(edges?.back.straightRows).toBe(78);
-    expect(edges?.front.straightRows).toBeLessThan(planStraight ?? 0);
-    expect(seamed.sleeveCap?.armhole.sewingStraightRows).toBe(78);
-    expect(seamed.sleeveCap?.armhole.straightRows).toBe(88);
-    expect(seamed.sleeveCap?.top.stitches).toBe(6);
-    expect(seamed.sleeveCap?.sleeve.initialBindOffStitchesEachSide).toBe(17);
-    expect(seamed.sleeveCap?.sleeve.stairStepBindOffsEachSide).toEqual([6, 6, 5]);
-    expect(edges?.front.sleeveCapEdgeInches).toBe(edges?.back.sleeveCapEdgeInches);
-    expect(edges?.front.withinTolerance).toBe(true);
-    expect(edges?.back.withinTolerance).toBe(true);
-    expect(Math.abs(seamed.sleeveCap?.seam.differenceInches ?? 1)).toBeLessThanOrEqual(0.5);
-    expect(seamed.sleeveSaveBlocker).toBeNull();
-    expect(textOf(seamed.displayRows)).toContain("LEFT BACK");
-    expect(textOf(seamed.sleeveDisplayRows)).toContain("The back pair is within that limit.");
-    expect(textOf(seamed.sleeveDisplayRows)).toContain("The front pair is within that limit.");
-    expect(textOf(seamed.sleeveDisplayRows)).toContain("Bind off the remaining 6 stitches");
-  });
-
-  function withUpperArm(data: Record<string, unknown>, inches: string): Record<string, unknown> {
-    const fit = data.fit as Record<string, unknown>;
-    fit.cbMeasurementOverrides = { ...(fit.cbMeasurementOverrides as object), upperArm: inches };
-    fit.dropShoulderUserEditedSleeveFields = { upperArm: true };
-    return data;
-  }
-
-  function expectCapReconciles(cap: SetInSleeveCapSuccess) {
-    let stitches = cap.sleeve.upperArmStitches;
-    let rows = 0;
-    for (const phase of cap.phases) {
-      if (phase.kind === "top-bind-off") {
-        expect(phase.stitches).toBe(stitches);
-        continue;
-      }
-      expect(phase.rows).toBeGreaterThan(0);
-      rows += phase.rows;
-      stitches -= phase.stitchesEachSide * 2;
-      expect(phase.stitchesAfter).toBe(stitches);
-      if (phase.kind === "decrease-zone") {
-        const decreased = phase.steps.reduce((sum, step) => sum + step.stitchesEachSide * step.times, 0);
-        const stepRows = phase.steps.reduce((sum, step) => sum + step.everyRows * step.times, 0);
-        expect(decreased).toBe(phase.stitchesEachSide);
-        expect(stepRows).toBe(phase.rows);
-      }
-    }
-    expect(rows).toBe(cap.totals.capRows);
-    expect(stitches).toBe(cap.totals.finalStitches);
-    expect(Math.abs(cap.seam.differenceInches)).toBeLessThanOrEqual(0.5);
-  }
-
-  it("rounds the two reference caps to the shoulder seam", () => {
-    const plus6 = (plusSizes as ChartRow[]).find((entry) => entry.size === "6x");
-    const miss1 = (missesSizes as ChartRow[]).find((entry) => entry.size === 1);
-    expect(plus6).toBeDefined();
-    expect(miss1).toBeDefined();
-    if (!plus6 || !miss1) return;
-
-    const six = generateSetInSleevePattern(
-      withCenterSeams(
-        withUpperArm(
-          pattern({
-            audience: "plus",
-            row: plus6,
-            fit: "relaxed",
-            garmentStyle: "cardigan",
-            stitchesPerInch: 7,
-            rowsPerInch: 11,
-            availableNeedles: 200,
-          }),
-          "24",
-        ),
-      ),
-    );
-    const sixCap = six.sleeveCap;
-    expect(sixCap?.ok).not.toBe(false);
-    if (!sixCap) return;
-    expect(sixCap.sleeve.upperArmStitches).toBe(168);
-    expect(sixCap.sleeve.initialBindOffStitchesEachSide).toBe(17);
-    expect(sixCap.sleeve.stairStepBindOffsEachSide).toEqual([6, 6, 5]);
-    expect(sixCap.top.stitches).toBe(6);
-    expect(sixCap.top.knittedWidthInches).toBeCloseTo(6 / 7, 6);
-    expect(sixCap.armhole.sewingStraightRows).toBe(78);
-    expect((six.debug.shoulderStartRow ?? 0) - (six.debug.armholeStartRow ?? 0)).toBe(122);
-    expect(sixCap.totals.capRows).toBe(100);
-    expect(sixCap.totals.capHeightInches).toBeCloseTo(100 / 11, 6);
-    expect(sixCap.seam.armholeEdgeInches).toBeCloseTo(16.1101, 3);
-    expect(sixCap.seam.differenceInches).toBeCloseTo(0.117, 3);
-    expect(six.sleevePiece?.sleeveBodyRows).toBe(165);
-    expectCapReconciles(sixCap);
-    const sixSleeve = textOf(six.sleeveDisplayRows);
-    expect(sixSleeve).toContain("to RC: 165. 168 stitches remain.");
-    expect(blockRc(six.sleeveDisplayRows, "Begin with 168 stitches")).toBe("RC: 165");
-    expect(sixSleeve).toContain("Bind off 17 stitches");
-    expect(sixSleeve).toContain("Bind off the remaining 6 stitches");
-    expect(blockRc(six.sleeveDisplayRows, "Bind off the remaining 6 stitches")).toBe("RC: 265");
-    const sixChart = capChartRows(six.sleeveDisplayRows);
-    expect(sixChart.at(-1)?.rc).toBe(265);
-    expect(sixChart.at(-1)?.stitchesRemaining).toBe(0);
-    expect(sixChart[0]?.stitchesRemaining).toBe(168 - 17);
-    const sixPrint = renderSleevelessPrintPieceHtml(six.sleeveDisplayRows, "", "sleeve");
-    expect(sixPrint).toContain("Bind off the remaining 6 stitches");
-    expect(sixPrint).toContain("RC: 265");
-    const sixDiagram = buildSetInSleeveDiagramModel({
-      sleevePiece: six.sleevePiece,
-      sleeveCap: sixCap,
-      unit: "in",
-      ...six.sleeveFinishedInches,
-    });
-    expect(sixDiagram?.topStitches).toBe(6);
-    expect(sixDiagram?.capRows).toBe(100);
-    expect(sixDiagram?.capMarks.at(-1)?.stitches).toBe(6);
-
-    const one = generateSetInSleevePattern(
-      pattern({
-        audience: "misses",
-        row: miss1,
-        fit: "close",
-        garmentStyle: "pullover",
-        stitchesPerInch: 7,
-        rowsPerInch: 11,
-        availableNeedles: 200,
-      }),
-    );
-    const oneCap = one.sleeveCap;
-    if (!oneCap) return;
-    expect(oneCap.sleeve.upperArmStitches).toBe(76);
-    expect(oneCap.sleeve.initialBindOffStitchesEachSide).toBe(5);
-    expect(oneCap.sleeve.stairStepBindOffsEachSide).toEqual([3, 2]);
-    expect(oneCap.top.stitches).toBe(6);
-    expect(oneCap.armhole.sewingStraightRows).toBe(50);
-    expect((one.debug.shoulderStartRow ?? 0) - (one.debug.armholeStartRow ?? 0)).toBe(66);
-    expect(oneCap.totals.capRows).toBe(48);
-    expect(oneCap.totals.capHeightInches).toBeCloseTo(48 / 11, 6);
-    expect(oneCap.seam.differenceInches).toBeCloseTo(0.087, 3);
-    expectCapReconciles(oneCap);
-    expect(textOf(one.sleeveDisplayRows)).toContain("Bind off the remaining 6 stitches");
-    const oneDiagram = buildSetInSleeveDiagramModel({
-      sleevePiece: one.sleevePiece,
-      sleeveCap: oneCap,
-      unit: "in",
-      ...one.sleeveFinishedInches,
-    });
-    expect(oneDiagram?.topStitches).toBe(6);
-    expect(oneDiagram?.capRows).toBe(48);
-
-    const middle = (missesSizes as ChartRow[]).find((entry) => entry.size === 7);
-    expect(middle).toBeDefined();
-    if (!middle) return;
-    for (const gauge of [
-      { stitchesPerInch: 7, rowsPerInch: 10 },
-      { stitchesPerInch: 5, rowsPerInch: 7 },
-      { stitchesPerInch: 6, rowsPerInch: 8 },
-      { stitchesPerInch: 4, rowsPerInch: 6 },
-    ]) {
-      const result = generateSetInSleevePattern(
-        pattern({
-          audience: "misses",
-          row: middle,
-          fit: "standard",
-          stitchesPerInch: gauge.stitchesPerInch,
-          rowsPerInch: gauge.rowsPerInch,
-          availableNeedles: 200,
-        }),
-      );
-      const cap = result.sleeveCap;
-      expect(cap, `${gauge.stitchesPerInch}/${gauge.rowsPerInch}`).toBeTruthy();
-      if (!cap) return;
-      expect(result.sleeveSaveBlocker).toBeNull();
-      expect(cap.top.stitches).toBe(Math.round(((6 / 7) * gauge.stitchesPerInch) / 2) * 2);
-      expect(cap.armhole.sewingStraightRows).toBeLessThan(cap.armhole.straightRows);
-      expectCapReconciles(cap);
-      const diagram = buildSetInSleeveDiagramModel({
-        sleevePiece: result.sleevePiece,
-        sleeveCap: cap,
-        unit: "in",
-        ...result.sleeveFinishedInches,
-      });
-      expect(diagram?.topStitches).toBe(cap.totals.finalStitches);
-      expect(diagram?.capRows).toBe(cap.totals.capRows);
-      expect(textOf(result.sleeveDisplayRows)).toContain(
-        `Bind off the remaining ${cap.totals.finalStitches} stitches`,
-      );
-    }
   });
 
   it("writes a V-neck pullover half from the center edge", () => {

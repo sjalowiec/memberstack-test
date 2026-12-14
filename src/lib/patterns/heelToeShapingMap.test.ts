@@ -9,11 +9,8 @@ import {
 } from "./christmasStocking/christmasStockingInstructions";
 import {
   buildHeelToeShapingMap,
-  buildSingleShortRowShapingMap,
   describeHeelToeDepthAlignment,
   HEEL_TOE_SHAPING_MAP_TITLE,
-  MITTEN_TOP_SHAPING_MAP_TITLE,
-  renderHeelToeShapingMapHtml,
   renderHeelToeShapingMapSvg,
   replayShortRowActions,
 } from "./heelToeShapingMap";
@@ -132,42 +129,6 @@ describe("heel and toe share one short-row map", () => {
     expect(passes[15]).toMatchObject({ inWorkStitches: 13, inWorkLeft: 0, inWorkRight: 13 });
     expect(passes.filter((pass) => pass.action === "hold" && pass.side === "left")).toHaveLength(4);
     expect(passes.filter((pass) => pass.action === "hold" && pass.side === "right")).toHaveLength(4);
-  });
-
-  it("draws one sequence from a single section and leaves the shared sock map unchanged", () => {
-    const doc = buildBasicSockInstructions(mustCalc(), 1);
-    const shared = buildHeelToeShapingMap(doc);
-    const heel = doc.sections.find((section) => section.id === "heel");
-    expect(heel).toBeTruthy();
-    if (!heel) return;
-    const single = buildSingleShortRowShapingMap(heel, {
-      title: MITTEN_TOP_SHAPING_MAP_TITLE,
-      marker: "mitten-top",
-    });
-    expect(shared.ok && single.ok).toBe(true);
-    if (!shared.ok || !single.ok) return;
-    expect(single.map.passes).toEqual(shared.map.passes);
-    expect(single.map.workingStitches).toBe(shared.map.workingStitches);
-    expect(single.map.remainingStitches).toBe(shared.map.remainingStitches);
-    expect(single.map.carriageStartSide).toBe(shared.map.carriageStartSide);
-    const sockHtml = renderHeelToeShapingMapHtml(shared.map);
-    expect(sockHtml).toContain(
-      `data-heel-toe-shaping-map data-sock="${doc.sock}" data-construction="${doc.constructionDirection}"`,
-    );
-    expect(sockHtml).not.toContain("data-mitten-top-shaping-map");
-    expect(sockHtml).not.toContain("pattern-print-keep-charts");
-    expect(sockHtml).toContain("Heel &amp; Toe Shaping Map");
-    expect(sockHtml).toContain(
-      "Numbers on the right count those passes for this map only. -1 places a needle into hold. +1 returns a needle to work.",
-    );
-    expect(sockHtml).not.toContain("The row counter remains stopped during fingertip shaping.");
-    const singleHtml = renderHeelToeShapingMapHtml(single.map);
-    expect(singleHtml).toContain(MITTEN_TOP_SHAPING_MAP_TITLE);
-    expect(singleHtml).toContain(
-      "The row counter remains stopped during fingertip shaping. Numbers on this map show the order of carriage passes, starting at 1.",
-    );
-    expect(singleHtml).not.toContain("Numbers on the right count those passes for this map only.");
-    expect(renderHeelToeShapingMapSvg(shared.map)).toBe(renderHeelToeShapingMapSvg({ ...single.map, title: shared.map.title, marker: "heel-toe" }));
   });
 });
 
@@ -542,105 +503,5 @@ describe("map, written actions, and finished depth", () => {
         footRequested: 4,
       },
     ]);
-  });
-
-  it("knits Mini at 16/24 and 12/16 over 4 inches in both directions", () => {
-    const gauges = [
-      {
-        stitchGaugeDisplay: 16,
-        rowGaugeDisplay: 24,
-        stitches: 24,
-        legRows: 24,
-        straightFootRows: 8,
-        working: 12,
-        remaining: 4,
-        depthRows: 8,
-      },
-      {
-        stitchGaugeDisplay: 12,
-        rowGaugeDisplay: 16,
-        stitches: 18,
-        legRows: 16,
-        straightFootRows: 4,
-        working: 9,
-        remaining: 3,
-        depthRows: 6,
-      },
-    ];
-    for (const gauge of gauges) {
-      const geometries: string[] = [];
-      for (const direction of ["cuff-down", "toe-up"] as const) {
-        const label = `${gauge.stitchGaugeDisplay}x${gauge.rowGaugeDisplay} ${direction}`;
-        const result = calculateChristmasStockingPattern({
-          direction,
-          legLengthInches: 4,
-          footCircumferenceInches: 6,
-          footLengthInches: 4,
-          stitchGaugeDisplay: gauge.stitchGaugeDisplay,
-          rowGaugeDisplay: gauge.rowGaugeDisplay,
-          displayUnit: "inches",
-        });
-        expect(result.ok, label).toBe(true);
-        if (!result.ok) continue;
-        const calc = result.calc;
-        expect(calc.totalSockStitches, label).toBe(gauge.stitches);
-        expect(calc.legRows, label).toBe(gauge.legRows);
-        expect(calc.legCircumferenceInches, label).toBe(6);
-        expect(calc.legLengthInches, label).toBe(4);
-        expect(calc.footLengthInches, label).toBe(4);
-        expect(calc.straightFootRows, label).toBe(gauge.straightFootRows);
-        expect(calc.heel.workingStitches, label).toBe(gauge.working);
-        expect(calc.heel.remainingStitches, label).toBe(gauge.remaining);
-        expect(calc.heel.shortRowDepthRows, label).toBe(gauge.depthRows);
-        expect(calc.toe.shortRowDepthRows, label).toBe(calc.heel.shortRowDepthRows);
-        expect(calc.toe.shortRowKnittingRows, label).toBe(calc.heel.shortRowKnittingRows);
-
-        const doc = buildChristmasStockingInstructions(calc);
-        const built = buildHeelToeShapingMap(doc);
-        expect(built.ok, label).toBe(true);
-        if (!built.ok) continue;
-        for (const part of ["heel", "toe"] as const) {
-          const section = doc.sections.find((entry) => entry.id === part) as SockInstructionSection;
-          const inn = section.steps.find((step) => step.type === "short-row-in");
-          const out = section.steps.find((step) => step.type === "short-row-out");
-          expect(inn?.type, `${label} ${part}`).toBe("short-row-in");
-          expect(out?.type, `${label} ${part}`).toBe("short-row-out");
-          if (!inn || inn.type !== "short-row-in" || !out || out.type !== "short-row-out") continue;
-          expect(built.map.passes.filter((pass) => pass.action === "hold"), `${label} ${part}`).toHaveLength(
-            inn.rows,
-          );
-          expect(built.map.passes.filter((pass) => pass.action === "return"), `${label} ${part}`).toHaveLength(
-            out.rows,
-          );
-          expect(built.map.workingStitches, `${label} ${part}`).toBe(inn.startWorkingStitches);
-          expect(built.map.remainingStitches, `${label} ${part}`).toBe(inn.remainingStitches);
-          const alignment = describeHeelToeDepthAlignment({
-            mapPasses: built.map.passes.length,
-            holdPasses: built.map.passes.filter((pass) => pass.action === "hold").length,
-            returnPasses: built.map.passes.filter((pass) => pass.action === "return").length,
-            instructionInRows: inn.rows,
-            instructionOutRows: out.rows,
-            depthRows: calc[part].shortRowDepthRows,
-            knittingRows: calc[part].shortRowKnittingRows,
-            depthInches: part === "heel" ? calc.heelDepthInches : calc.toeDepthInches,
-            rowGaugePerInch: calc.rowGaugePerInch,
-          });
-          expect(alignment.disagreements, `${label} ${part}`).toEqual([]);
-        }
-        geometries.push(
-          [
-            calc.totalSockStitches,
-            calc.legRows,
-            calc.straightFootRows,
-            calc.heel.shortRowDepthRows,
-            calc.toe.shortRowDepthRows,
-          ].join(":"),
-        );
-      }
-      expect(geometries, `${gauge.stitchGaugeDisplay}x${gauge.rowGaugeDisplay}`).toEqual([
-        geometries[0],
-        geometries[0],
-      ]);
-    }
   });
 });

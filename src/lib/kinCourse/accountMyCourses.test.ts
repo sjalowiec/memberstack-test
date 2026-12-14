@@ -2,15 +2,14 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import {
-  BEGINNER_WORKSHOP_COURSE_SLUG,
   BROTHER_KH260_COURSE_SLUG,
   COURSE_INDIVIDUAL_SALES,
-  LEGACY_BEGINNER_WORKSHOP_COURSE_PLAN_ID,
   KIN_TAITEXMA_160_COURSE_SLUG,
   LEGACY_BROTHER_260_COURSE_PLAN_ID,
+  BEGINNER_WORKSHOP_COURSE_SLUG,
+  LEGACY_BEGINNER_WORKSHOP_COURSE_PLAN_ID,
   LK150_FUN_COURSE_PLAN_ID,
   LK150_FUN_COURSE_SLUG,
-  LEGACY_KIN_LK150_PATTERNING_PLAN_ID,
   LK150_PATTERNING_COURSE_PLAN_ID,
   LK150_PATTERNING_COURSE_SLUG,
   LK150_QUICK_START_COURSE_PLAN_ID,
@@ -108,7 +107,7 @@ describe("account ownable catalog cards", () => {
         title: "Master LK-150 Patterning",
         href: "/courses/34",
         planIds: [
-          LEGACY_KIN_LK150_PATTERNING_PLAN_ID,
+          ...COURSE_INDIVIDUAL_SALES.lk150Patterning.additionalLegacyPlanIds,
           COURSE_INDIVIDUAL_SALES.lk150Patterning.legacyPlanId,
           COURSE_INDIVIDUAL_SALES.lk150Patterning.paidPlanId,
         ],
@@ -136,7 +135,7 @@ describe("account ownable catalog cards", () => {
       },
       {
         courseId: 33,
-        slug: "beginner-workshop",
+        slug: BEGINNER_WORKSHOP_COURSE_SLUG,
         title: "Beginner Workshop",
         href: "/courses/33",
         planIds: [
@@ -223,47 +222,6 @@ describe("ownedCoursesForAccount", () => {
     expect(courses).toEqual([course87]);
     expect(COURSE_INDIVIDUAL_SALES.brother260.paidPlanId).toBe("pln_course-brother-260-zz4b0m4l");
     expect(COURSE_INDIVIDUAL_SALES.brother260.priceId).toBe("prc_course-brother-260-ml3g0zuu");
-  });
-
-  it("Brother 930/940 legacy and paid plans display Course 103 only", () => {
-    const course103 = catalogCards.find(
-      (card) => card.slug === COURSE_INDIVIDUAL_SALES.brother930940.slug,
-    );
-    const legacy = ownedCoursesForAccount(
-      payloadWithPlan(COURSE_INDIVIDUAL_SALES.brother930940.legacyPlanId),
-      catalogCards,
-    );
-    const paid = ownedCoursesForAccount(
-      payloadWithPlan(COURSE_INDIVIDUAL_SALES.brother930940.paidPlanId!),
-      catalogCards,
-    );
-    expect(legacy).toEqual([course103]);
-    expect(paid).toEqual([course103]);
-    expect(course103).toEqual({
-      slug: COURSE_INDIVIDUAL_SALES.brother930940.slug,
-      title: "Ultimate Brother 930/940 Workshop",
-      href: "/courses/103",
-    });
-  });
-
-  it("Legacy KIN_LK150 Patterning tag displays Course 34 with the other LK150 courses", () => {
-    const courses = ownedCoursesForAccount(
-      payloadWithPlans([
-        { planId: LEGACY_KIN_LK150_PATTERNING_PLAN_ID },
-        { planId: LK150_FUN_COURSE_PLAN_ID },
-        { planId: LK150_QUICK_START_COURSE_PLAN_ID },
-      ]),
-      catalogCards,
-    );
-    expect(courses).toEqual([
-      course34,
-      catalogCards.find((card) => card.slug === LK150_QUICK_START_COURSE_SLUG),
-      catalogCards.find((card) => card.slug === LK150_FUN_COURSE_SLUG),
-    ]);
-    expect(course34?.href).toBe("/courses/34");
-    expect(ownedCourseSlugsFromMember(payloadWithPlan(LEGACY_KIN_LK150_PATTERNING_PLAN_ID))).toEqual([
-      LK150_PATTERNING_COURSE_SLUG,
-    ]);
   });
 
   it("LK150 Patterning plan displays Course 34 only", () => {

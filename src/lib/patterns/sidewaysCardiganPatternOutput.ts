@@ -27,11 +27,11 @@ import {
   type SidewaysCardiganBodyInstructionStep,
 } from "./sidewaysCardiganBodyInstructions";
 import { sidewaysFoldedHemTurningNeedle } from "./sidewaysCardiganFinishing";
-import { sidewaysBodyHemChoiceLines } from "./sweaterBodyHemInstructions";
 import {
   sidewaysOptionalShapingParagraphs,
   sidewaysPulloverVNeckShapingLines,
 } from "./sidewaysBodyLearningVideos";
+import { sidewaysBodyHemChoiceLines } from "./sweaterBodyHemInstructions";
 import { SCRAP_OFF_GLOSSARY_ID } from "./neckShoulderActiveIntroCopy";
 
 export { shortRowActionRowCounters } from "./sidewaysCardiganBodyInstructions";
@@ -176,14 +176,6 @@ function castOnHelpTip(tipId: string, bodyHtml: string) {
   };
 }
 
-function sidewaysHemEdgeLines(stitchesPerInch: number | undefined, chartAudience?: unknown): string[] {
-  if (!stitchesPerInch || stitchesPerInch <= 0) return [];
-  return sidewaysBodyHemChoiceLines(
-    sidewaysFoldedHemTurningNeedle(stitchesPerInch, chartAudience),
-    chartAudience,
-  );
-}
-
 function block(args: {
   rc?: number;
   paragraphs?: string[];
@@ -215,6 +207,14 @@ function block(args: {
       ? { bodyShapingChartCompletedRowsLabel: args.bodyShapingChartCompletedRowsLabel }
       : {}),
   };
+}
+
+function sidewaysHemEdgeLines(stitchesPerInch: number | undefined, chartAudience?: unknown): string[] {
+  if (!stitchesPerInch || stitchesPerInch <= 0) return [];
+  return sidewaysBodyHemChoiceLines(
+    sidewaysFoldedHemTurningNeedle(stitchesPerInch, chartAudience),
+    chartAudience,
+  );
 }
 
 /**

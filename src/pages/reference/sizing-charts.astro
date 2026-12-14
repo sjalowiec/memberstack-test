@@ -1,9 +1,6 @@
 ---
 import Layout from "../../layouts/Layout.astro";
 import ReferencePageShell from "../../components/ReferencePageShell.astro";
-import scarfIconSource from "../../../public/images/scarf.svg?raw";
-
-const scarfIconSvg = scarfIconSource.trim();
 ---
 
 <Layout
@@ -49,7 +46,6 @@ const scarfIconSvg = scarfIconSource.trim();
           <img src="/images/sock.svg" alt="" class="button-icon" />
           Socks
         </button>
-        <button data-type="scarves" set:html={`${scarfIconSvg}Scarves`}></button>
         <button data-type="blankets">
           <img src="/images/blanket.svg" alt="" class="button-icon" />
           Blankets
@@ -71,7 +67,6 @@ const scarfIconSvg = scarfIconSource.trim();
       <div class="sizing-table-stage">
         <div id="sizingGrid" class="sizing-grid"></div>
       </div>
-      <div id="chartNotes" class="chart-notes" hidden></div>
       <p id="errorMsg" class="error-message" style="display:none;">Error loading data.</p>
     </div>
   </ReferencePageShell>
@@ -158,12 +153,6 @@ const scarfIconSvg = scarfIconSource.trim();
       filter: brightness(0) invert(1);
     }
 
-    .project-pills button .scarf-icon,
-    .project-pills button:hover .scarf-icon,
-    .project-pills button.active .scarf-icon {
-      filter: none;
-    }
-
     .unit-toggle-wrapper {
       display: flex;
       align-items: center;
@@ -243,61 +232,9 @@ const scarfIconSvg = scarfIconSource.trim();
       margin: 0;
     }
 
-    .chart-header img,
-    .chart-header .scarf-icon {
+    .chart-header img {
       width: 42px;
       height: 42px;
-    }
-
-    .chart-intro {
-      max-width: 42rem;
-      margin: 12px auto 0;
-      font-size: 1rem;
-      line-height: 1.5;
-      font-weight: 400;
-      color: #333;
-    }
-
-    .chart-measurement-note {
-      box-sizing: border-box;
-      width: 100%;
-      margin: 0.75rem 0 0;
-      padding: 0.3rem 0.75rem;
-      font-size: 0.875rem;
-      line-height: 1.4;
-      color: var(--kbm-green);
-      text-align: center;
-      background: rgba(82, 104, 45, 0.06);
-    }
-
-    .chart-notes {
-      max-width: 42rem;
-      margin: 20px auto 0;
-    }
-
-    .chart-notes p {
-      margin: 0 0 0.75rem;
-      font-size: 0.95rem;
-      line-height: 1.5;
-      text-align: center;
-      color: #333;
-    }
-
-    .chart-notes a {
-      color: #52682D;
-      font-weight: 600;
-    }
-
-    .chart-pattern-link a {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      min-height: 44px;
-      padding: 0 8px;
-    }
-
-    .sizing-grid td.sizing-pair {
-      white-space: nowrap;
     }
 
     .chart-header-dropdown {
@@ -477,7 +414,6 @@ const scarfIconSvg = scarfIconSource.trim();
       .chart-header h2 {
         justify-content: center;
         text-align: center;
-        flex-wrap: wrap;
       }
 
       .project-controls {
@@ -505,10 +441,6 @@ const scarfIconSvg = scarfIconSource.trim();
     }
   </style>
 
-  <script>
-    import { installProjectSizingCharts } from "../../lib/sizing/projectSizingChart";
-    installProjectSizingCharts();
-  </script>
   <script is:inline>
     // Sizing chart data URLs - using local files
     const DATA_URLS = {
@@ -520,7 +452,6 @@ const scarfIconSvg = scarfIconSource.trim();
       hats: '/data/sizing_hats.json',
       mittens: '/data/sizing_mittens.json',
       socks: '/data/sizing_socks.json',
-      scarves: '/data/sizing_scarves.json',
       blankets: '/data/sizing_blankets.json',
       pillows: '/data/sizing_pillows.json',
       xmas_stockings: '/data/sizing_xmas_stockings.json'
@@ -536,7 +467,6 @@ const scarfIconSvg = scarfIconSource.trim();
       hats: { label: 'Hats Sizing Chart', icon: '/images/hat.svg', hash: 'hats-chart' },
       mittens: { label: 'Mittens Sizing Chart', icon: '/images/mitten.svg', hash: 'mittens-chart' },
       socks: { label: 'Socks Sizing Chart', icon: '/images/sock.svg', hash: 'socks-chart' },
-      scarves: { label: 'Suggested Finished Scarf Sizes', icon: '/images/scarf.svg', hash: 'scarves-chart' },
       blankets: { label: 'Blankets Sizing Chart', icon: '/images/blanket.svg', hash: 'blankets-chart' },
       pillows: { label: 'Pillows Sizing Chart', icon: '/images/pillow.svg', hash: 'pillows-chart' },
       xmas_stockings: { label: 'Christmas Stockings Sizing Chart', icon: '/images/stocking.svg', hash: 'xmas-stockings-chart' }
@@ -609,39 +539,6 @@ const scarfIconSvg = scarfIconSource.trim();
         .join(' ');
     }
 
-    function scarfIntroHtml() {
-      if (currentType !== 'scarves') return '';
-      return window.KinProjectSizing.guidanceHtml('scarves');
-    }
-
-    function updateChartNotes() {
-      const notes = document.getElementById('chartNotes');
-      if (!notes) return;
-      if (currentType !== 'scarves') {
-        notes.innerHTML = '';
-        notes.hidden = true;
-        return;
-      }
-      notes.hidden = false;
-      notes.innerHTML = window.KinProjectSizing.notesHtml('scarves')
-        + '<p class="chart-pattern-link"><a href="/tools/rectangle-tool">Create your scarf pattern</a></p>';
-    }
-
-    let revealHashOnRender = true;
-
-    function revealHashedChart() {
-      if (!revealHashOnRender) return;
-      const hash = location.hash.replace(/^#/, '');
-      if (!hash) {
-        revealHashOnRender = false;
-        return;
-      }
-      const target = document.getElementById(hash);
-      if (!target) return;
-      revealHashOnRender = false;
-      target.scrollIntoView({ block: 'start' });
-    }
-
     // Update the chart header with icon and title
     function updateChartHeader() {
       const chartHeader = document.getElementById('chartHeader');
@@ -649,7 +546,6 @@ const scarfIconSvg = scarfIconSource.trim();
       const bodyMeasurementsNote = BODY_MEASUREMENT_CHART_TYPES.has(currentType)
         ? '<p class="chart-header-body-measurements-note">These charts show <strong>body measurements</strong> for sizing, not finished item measurements.</p>'
         : '';
-      const scarfIntro = scarfIntroHtml();
 
       if (metadata) {
         // Check if this is a sweater chart - if so, add dropdown
@@ -674,7 +570,6 @@ ${subCategory === 'misses' ? 'Misses' : subCategory === 'plus' ? 'Women' : forma
               </div>
             </h2>
             ${bodyMeasurementsNote}
-            ${scarfIntro}
           `;
           
           const dropdown = chartHeader.querySelector('.chart-header-dropdown');
@@ -709,21 +604,15 @@ ${subCategory === 'misses' ? 'Misses' : subCategory === 'plus' ? 'Women' : forma
           });
         } else {
           // Non-sweater charts - simple header
-          const iconMarkup = currentType === 'scarves'
-            ? (document.querySelector('.project-pills .scarf-icon')?.outerHTML ?? '')
-            : `<img src="${metadata.icon}" alt="" />`;
           chartHeader.innerHTML = `
             <h2 id="${metadata.hash}">
-              ${iconMarkup}
+              <img src="${metadata.icon}" alt="" />
               ${metadata.label}
             </h2>
             ${bodyMeasurementsNote}
-            ${scarfIntro}
           `;
         }
       }
-      updateChartNotes();
-      revealHashedChart();
     }
 
     // Render the sizing table
@@ -741,11 +630,6 @@ ${subCategory === 'misses' ? 'Misses' : subCategory === 'plus' ? 'Women' : forma
       
       if (!data || data.length === 0) {
         grid.innerHTML = '<p style="text-align: center; padding: 40px;">No data available for this category.</p>';
-        return;
-      }
-
-      if (window.KinProjectSizing.isProjectChart(currentType)) {
-        grid.innerHTML = window.KinProjectSizing.tableHtml(currentType, data, isMetric);
         return;
       }
 
@@ -857,7 +741,6 @@ ${subCategory === 'misses' ? 'Misses' : subCategory === 'plus' ? 'Women' : forma
       // Remove active from all buttons
       document.querySelectorAll('.project-pills button').forEach(btn => {
         btn.classList.remove('active');
-        btn.setAttribute('aria-pressed', 'false');
       });
       
       // Find the button to activate based on the type
@@ -872,24 +755,27 @@ ${subCategory === 'misses' ? 'Misses' : subCategory === 'plus' ? 'Women' : forma
       const activeButton = document.querySelector(buttonSelector);
       if (activeButton) {
         activeButton.classList.add('active');
-        activeButton.setAttribute('aria-pressed', 'true');
       }
     }
 
-    function startSizingCharts() {
+    // Initialize
+    document.addEventListener('DOMContentLoaded', () => {
+      // Check if URL has a hash and load that chart
       const hashType = getTypeFromHash();
       if (hashType) {
         currentType = hashType;
       }
-
+      
+      // Load initial data and sync UI
       loadData(currentType);
       updateActiveStates(currentType);
 
+      // Handle button clicks (only top navigation pills)
       document.querySelectorAll('.project-pills button').forEach(button => {
         button.addEventListener('click', (e) => {
           e.stopPropagation();
           const type = button.dataset.type;
-
+          
           if (type) {
             currentType = type;
             updateURL(type);
@@ -899,26 +785,21 @@ ${subCategory === 'misses' ? 'Misses' : subCategory === 'plus' ? 'Women' : forma
         });
       });
 
+      // Handle unit toggle
       document.getElementById('unitToggle').addEventListener('change', (e) => {
         isMetric = e.target.checked;
         renderTable(currentData);
       });
 
+      // Listen for hash changes (if user manually changes URL)
       window.addEventListener('hashchange', () => {
         const newType = getTypeFromHash();
         if (newType && newType !== currentType) {
-          revealHashOnRender = true;
           currentType = newType;
           updateActiveStates(newType);
           loadData(currentType);
         }
       });
-    }
-
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', startSizingCharts);
-    } else {
-      startSizingCharts();
-    }
+    });
   </script>
 </Layout>

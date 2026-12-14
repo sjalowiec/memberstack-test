@@ -15,15 +15,7 @@ import {
   type HelpHubSaveIntent,
 } from "./adminForm";
 import { openerPreviewBaseHref, requestHelpHubPreview } from "./adminEditorClient";
-import { helpHubImageUploadProblem, HELP_HUB_IMAGE_SIZE_ERROR } from "./imagePolicy";
-import { publicVideoEntryProblem } from "./publicVideoField";
-import {
-  helpHubExplanationWithImageOnRight,
-  helpHubSolutionImageTag,
-  renderHelpHubExplanation,
-} from "./solutionHtml";
-import { normalizeWhatsNewDestinationUrl } from "../whatsNew/destinationUrl";
-import { initCompactRichText, seedCompactRichText, syncCompactRichText } from "../../scripts/watsonRichTextEditor";
+import { canonicalHelpHubSolutionHtml, helpHubSolutionImageTag } from "./solutionHtml";
 import {
   addMemberResource,
   describeSelectedMemberResources,
@@ -160,22 +152,6 @@ function setSaveStatus(message: string, kind: "ok" | "err" | "signin" | null): v
     el.classList.toggle("is-error", kind === "err" || kind === "signin");
     el.classList.toggle("is-ok", kind === "ok");
   });
-}
-
-function storedPublicVideoUrl(): string {
-  const value = window.currentHelpHub?.publicVideoUrl;
-  return typeof value === "string" ? value.trim() : "";
-}
-
-function showPublicVideoProblem(message: string | null): void {
-  const error = document.getElementById("help-hub-public-video-error");
-  const input = document.getElementById("help-hub-public-video-url");
-  if (input instanceof HTMLInputElement) {
-    input.setAttribute("aria-invalid", message ? "true" : "false");
-  }
-  if (!(error instanceof HTMLElement)) return;
-  error.textContent = message ?? "";
-  error.hidden = !message;
 }
 
 function storedHelpHubStatus(): string {
@@ -325,7 +301,7 @@ function renderResourceOptions(
   });
 }
 
-function resourceKey(source: string, id: number | string): string {
+function resourceKey(source: string, id: number): string {
   return `${source}:${id}`;
 }
 
@@ -556,7 +532,6 @@ export function initHelpHubAdminEditor(): boolean {
   const previewStatus = document.getElementById("helpHubPreviewStatus");
   const publishBtn = document.getElementById("publishHelpHubBtn");
   const workspace = document.querySelector<HTMLElement>(".help-hub-edit__workspace");
-  let editorScrollY = window.scrollY || document.documentElement.scrollTop || 0;
   let previewAudience: "member" | "visitor" = "visitor";
   let previewTimer = 0;
   let previewRequest = 0;
@@ -691,7 +666,9 @@ export function initHelpHubAdminEditor(): boolean {
   function focusEditorSection(section: string): void {
     const target = editorTargetForPreviewSection(section);
     if (!target) return;
-    if (workspace?.dataset.mode === "preview") setEditorMode("edit");
+    if (workspace && window.matchMedia("(max-width: 1099px)").matches) {
+      setEditorMode("edit");
+    }
     const group = form.querySelector(`[data-editor-group="${target.group}"]`);
     if (group instanceof HTMLDetailsElement) group.open = true;
     const field = document.getElementById(target.fieldId);
@@ -701,54 +678,12 @@ export function initHelpHubAdminEditor(): boolean {
     }, 0);
   }
 
-  function currentEditorMode(): "edit" | "preview" {
-    return workspace?.dataset.mode === "preview" ? "preview" : "edit";
-  }
-
-  function readPageScroll(): number {
-    return window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0;
-  }
-
-  function writePageScroll(top: number): void {
-    document.documentElement.style.overflowAnchor = "none";
-    window.scrollTo(0, top);
-    document.documentElement.scrollTop = top;
-    document.body.scrollTop = top;
-  }
-
-  function restoreEditorScroll(): void {
-    const top = editorScrollY;
-    const apply = () => writePageScroll(top);
-    apply();
-    window.requestAnimationFrame(() => {
-      apply();
-      window.requestAnimationFrame(apply);
-    });
-    // The tab click focuses the Edit control and the browser scrolls that
-    // control into view after this handler. Put the form back afterward.
-    window.setTimeout(apply, 0);
-    window.setTimeout(apply, 50);
-  }
-
-  function setEditorMode(mode: "edit" | "preview", options?: { restoreEditorScroll?: boolean }): void {
-    const current = currentEditorMode();
-    if (current === "edit" && mode !== "edit") {
-      editorScrollY = readPageScroll();
-      if (workspace) workspace.dataset.editorScroll = String(editorScrollY);
-    }
+  function setEditorMode(mode: "edit" | "preview"): void {
     if (workspace) workspace.dataset.mode = mode;
     document.getElementById("helpHubModeEdit")?.setAttribute("aria-selected", mode === "edit" ? "true" : "false");
     document
       .getElementById("helpHubModePreview")
       ?.setAttribute("aria-selected", mode === "preview" ? "true" : "false");
-    if (mode === "edit" && options?.restoreEditorScroll) {
-      const saved = Number(workspace?.dataset.editorScroll);
-      if (Number.isFinite(saved)) editorScrollY = saved;
-      restoreEditorScroll();
-    }
-    if (mode === "preview") {
-      document.querySelector(".help-hub-edit__modes")?.scrollIntoView({ block: "nearest", behavior: "auto" });
-    }
   }
 
   async function refreshLivePreview(): Promise<void> {
@@ -803,31 +738,13 @@ export function initHelpHubAdminEditor(): boolean {
   syncImageFields();
 
   const solutionField = form.elements.namedItem("solutionText");
-  const explanationEditor = form.querySelector<HTMLElement>("[data-help-hub-explanation]");
-  const explanationRte = {
-    sanitize: renderHelpHubExplanation,
-    enableLink: true,
-    preserveUntilEdit: true,
-    labeledHtmlToggle: true,
-    promptLink: promptHelpHubExplanationLink,
-  };
-  if (explanationEditor) initCompactRichText(explanationEditor, explanationRte);
-
-  function promptHelpHubExplanationLink(): string | null {
-    const raw = window.prompt("Link URL (site path like /help-hub, or https://…)");
-    if (raw == null) return null;
-    const result = normalizeWhatsNewDestinationUrl(raw);
-    if (!result.ok || !result.value) {
-      window.alert(result.ok ? "Enter a site path or https:// URL." : result.error);
-      return null;
-    }
-    return result.value;
+  if (solutionField instanceof HTMLTextAreaElement) {
+    const repaired = canonicalHelpHubSolutionHtml(solutionField.value);
+    if (repaired !== solutionField.value) solutionField.value = repaired;
   }
 
   document.getElementById("helpHubInsertSolutionImage")?.addEventListener("click", () => {
-    const editor = explanationEditor?.querySelector<HTMLElement>("[data-wn-rte-editor]");
-    const source = explanationEditor?.querySelector<HTMLTextAreaElement>("[data-wn-rte-source]");
-    if (!explanationEditor || !editor || !(solutionField instanceof HTMLTextAreaElement)) return;
+    if (!(solutionField instanceof HTMLTextAreaElement)) return;
     const src = window.prompt("Image address on this site", "/images/");
     if (src == null) return;
     const alt = window.prompt("Alt text (short description of the image)", "") ?? "";
@@ -836,55 +753,16 @@ export function initHelpHubAdminEditor(): boolean {
       setSaveStatus("Use a site image address such as /images/thank-you.jpg.", "err");
       return;
     }
-    if (source?.dataset.active === "true") {
-      const start = source.selectionStart ?? source.value.length;
-      const end = source.selectionEnd ?? start;
-      source.value = `${source.value.slice(0, start)}${tag}${source.value.slice(end)}`;
-      source.dataset.dirty = "true";
-      solutionField.value = source.value;
-      source.dispatchEvent(new Event("input", { bubbles: true }));
-      return;
-    }
-    editor.style.whiteSpace = "";
-    editor.focus();
-    document.execCommand("insertHTML", false, tag);
-    const srcPath = src.trim();
-    const alreadyThere = Array.from(editor.querySelectorAll("img")).some((img) => img.getAttribute("src") === srcPath);
-    if (!alreadyThere) editor.insertAdjacentHTML("beforeend", tag);
-    syncCompactRichText(explanationEditor, renderHelpHubExplanation);
-    editor.dispatchEvent(new Event("input", { bubbles: true }));
-  });
-
-  document.getElementById("helpHubPlaceImageOnRight")?.addEventListener("click", () => {
-    const editor = explanationEditor?.querySelector<HTMLElement>("[data-wn-rte-editor]");
-    const source = explanationEditor?.querySelector<HTMLTextAreaElement>("[data-wn-rte-source]");
-    if (!explanationEditor || !editor || !(solutionField instanceof HTMLTextAreaElement)) return;
-    const htmlMode = source?.dataset.active === "true";
-    const current = htmlMode ? source.value : editor.innerHTML;
-    let imageTag = "";
-    if (!/<img\b/i.test(current)) {
-      const src = window.prompt("Image address on this site", "/images/");
-      if (src == null) return;
-      const alt = window.prompt("Alt text (short description of the image)", "") ?? "";
-      const tag = helpHubSolutionImageTag(src, alt);
-      if (!tag) {
-        setSaveStatus("Use a site image address such as /images/thank-you.jpg.", "err");
-        return;
-      }
-      imageTag = tag;
-    }
-    const next = helpHubExplanationWithImageOnRight(current, imageTag);
-    if (htmlMode && source) {
-      source.value = next;
-      source.dataset.dirty = "true";
-      solutionField.value = next;
-      source.dispatchEvent(new Event("input", { bubbles: true }));
-      return;
-    }
-    editor.style.whiteSpace = "";
-    editor.innerHTML = next || "<p><br></p>";
-    syncCompactRichText(explanationEditor, renderHelpHubExplanation);
-    editor.dispatchEvent(new Event("input", { bubbles: true }));
+    const start = solutionField.selectionStart ?? solutionField.value.length;
+    const end = solutionField.selectionEnd ?? start;
+    const prefix = start > 0 && solutionField.value[start - 1] !== "\n" ? "\n" : "";
+    const inserted = `${prefix}${tag}\n`;
+    solutionField.value =
+      solutionField.value.slice(0, start) + inserted + solutionField.value.slice(end);
+    const cursor = start + inserted.length;
+    solutionField.focus();
+    solutionField.setSelectionRange(cursor, cursor);
+    solutionField.dispatchEvent(new Event("input", { bubbles: true }));
   });
 
   const baselineSnapshot = JSON.stringify(snapshotForm(form));
@@ -973,23 +851,13 @@ export function initHelpHubAdminEditor(): boolean {
   async function uploadImageFile(group: HTMLElement, file: File): Promise<void> {
     const status = group.querySelector<HTMLElement>("[data-image-upload-status]");
     const urlInput = group.querySelector<HTMLInputElement>("[data-image-url]");
-    const setStatus = (message: string, isError = false) => {
-      if (!status) return;
-      status.textContent = message;
-      status.classList.toggle("is-error", isError);
+    const setStatus = (message: string) => {
+      if (status) status.textContent = message;
     };
     if (!urlInput) return;
-    const fileInput = group.querySelector<HTMLInputElement>("[data-image-file]");
-    const problem = helpHubImageUploadProblem(file, {
-      allowGif: Boolean(fileInput?.accept.toLowerCase().includes("gif")),
-    });
-    if (problem) {
-      setStatus(problem, true);
-      return;
-    }
     const admin = window.kbmHelpHubAdmin;
     if (!admin?.request) {
-      setStatus("Help Hub admin is still loading. Try Choose image again.", true);
+      setStatus("Help Hub admin is still loading. Try Choose image again.");
       return;
     }
     setStatus("Uploading image…");
@@ -1000,23 +868,17 @@ export function initHelpHubAdminEditor(): boolean {
         body: { filename: file.name, mimeType: file.type || "", dataBase64 },
       });
       if (result.needsSignIn) {
-        setStatus(result.error || "Sign in with your Knit it Now account to upload an image.", true);
+        setStatus(result.error || "Sign in with your Knit it Now account to upload an image.");
         admin.promptSignIn?.();
         return;
       }
       if (!admin.saveSucceeded(result)) {
-        const tooBig = result.status === 413 || /too large/i.test(result.error || "");
-        setStatus(
-          tooBig
-            ? HELP_HUB_IMAGE_SIZE_ERROR
-            : result.error || "Could not upload that image. The other fields are unchanged.",
-          true,
-        );
+        setStatus(result.error || "Could not upload that image. The other fields are unchanged.");
         return;
       }
       const url = typeof result.data.url === "string" ? result.data.url.trim() : "";
       if (!url) {
-        setStatus("Upload did not return an image address. The other fields are unchanged.", true);
+        setStatus("Upload did not return an image address. The other fields are unchanged.");
         return;
       }
       urlInput.value = url;
@@ -1024,10 +886,7 @@ export function initHelpHubAdminEditor(): boolean {
       syncImageFields(group);
       form.dispatchEvent(new Event("input", { bubbles: true }));
     } catch {
-      setStatus(
-        "Could not upload that image. Check your connection. Files must be under 4 MB. The other fields are unchanged.",
-        true,
-      );
+      setStatus("Could not upload that image. The other fields are unchanged.");
     }
   }
 
@@ -1058,26 +917,8 @@ export function initHelpHubAdminEditor(): boolean {
   if (previewFrame instanceof HTMLIFrameElement) {
     previewFrame.addEventListener("load", () => bindPreviewFrame(previewFrame));
   }
-  const editTab = document.getElementById("helpHubModeEdit");
-  const previewTab = document.getElementById("helpHubModePreview");
-  if (editTab instanceof HTMLButtonElement && editTab.dataset.modeBound !== "1") {
-    editTab.dataset.modeBound = "1";
-    // Keep the mouse click from focusing the tab and dragging the page to it.
-    editTab.addEventListener("mousedown", (event) => event.preventDefault());
-    editTab.addEventListener("click", () => {
-      setEditorMode("edit", { restoreEditorScroll: true });
-    });
-  }
-  if (previewTab instanceof HTMLButtonElement && previewTab.dataset.modeBound !== "1") {
-    previewTab.dataset.modeBound = "1";
-    previewTab.addEventListener("mousedown", (event) => event.preventDefault());
-    previewTab.addEventListener("click", () => {
-      commitExplanationEdits();
-      syncTryStepsStore();
-      setEditorMode("preview");
-      void refreshLivePreview();
-    });
-  }
+  document.getElementById("helpHubModeEdit")?.addEventListener("click", () => setEditorMode("edit"));
+  document.getElementById("helpHubModePreview")?.addEventListener("click", () => setEditorMode("preview"));
   document.querySelectorAll<HTMLButtonElement>("[data-preview-audience]").forEach((button) => {
     button.addEventListener("click", () => {
       const next = button.dataset.previewAudience === "member" ? "member" : "visitor";
@@ -1085,8 +926,6 @@ export function initHelpHubAdminEditor(): boolean {
       document.querySelectorAll<HTMLButtonElement>("[data-preview-audience]").forEach((other) => {
         other.setAttribute("aria-pressed", other === button ? "true" : "false");
       });
-      commitExplanationEdits();
-      syncTryStepsStore();
       void refreshLivePreview();
     });
   });
@@ -1163,7 +1002,6 @@ export function initHelpHubAdminEditor(): boolean {
   restoreBtn?.addEventListener("click", () => {
     if (pendingDraft) {
       applySnapshot(form, pendingDraft);
-      if (explanationEditor) seedCompactRichText(explanationEditor, explanationRte);
       rebuildStepsFromStore();
       syncImageFields();
       updateSaveButtonLabel(form);
@@ -1199,17 +1037,8 @@ export function initHelpHubAdminEditor(): boolean {
     }
   }
 
-  function commitExplanationEdits(): void {
-    if (!explanationEditor) return;
-    const source = explanationEditor.querySelector<HTMLTextAreaElement>("[data-wn-rte-source]");
-    const htmlDirty = source?.dataset.active === "true" && source.dataset.dirty === "true";
-    if (!htmlDirty && explanationEditor.dataset.wnRteEdited !== "1") return;
-    syncCompactRichText(explanationEditor, renderHelpHubExplanation);
-  }
-
   async function saveEntry(intent: HelpHubSaveIntent): Promise<boolean> {
     syncTryStepsStore();
-    commitExplanationEdits();
     const nextStatus = statusForHelpHubSave({
       intent,
       selectedStatus: fieldValue(form, "status"),
@@ -1220,13 +1049,6 @@ export function initHelpHubAdminEditor(): boolean {
     const missing = missingRequiredAdminFields(values);
     if (missing.length) {
       setSaveStatus(missingFieldsMessage(missing), "err");
-      return false;
-    }
-    const videoProblem = publicVideoEntryProblem(values.publicVideoUrl, storedPublicVideoUrl());
-    showPublicVideoProblem(videoProblem);
-    if (videoProblem) {
-      setSaveStatus(videoProblem, "err");
-      document.getElementById("help-hub-public-video-url")?.focus();
       return false;
     }
     const payload = payloadFromForm(nextStatus);
@@ -1278,7 +1100,7 @@ export function initHelpHubAdminEditor(): boolean {
       }
       updateSaveButtonLabel(form);
       if (solutionField instanceof HTMLTextAreaElement) {
-        const repaired = renderHelpHubExplanation(solutionField.value);
+        const repaired = canonicalHelpHubSolutionHtml(solutionField.value);
         if (repaired !== solutionField.value) solutionField.value = repaired;
       }
       setSaveStatus(nextStatus === "published" ? "Published" : "Saved", "ok");
@@ -1303,11 +1125,6 @@ export function initHelpHubAdminEditor(): boolean {
       setSaving(false);
     }
   }
-
-  document.getElementById("help-hub-public-video-url")?.addEventListener("input", () => {
-    const problem = publicVideoEntryProblem(fieldValue(form, "publicVideoUrl"), storedPublicVideoUrl());
-    showPublicVideoProblem(problem);
-  });
 
   saveBtn.addEventListener("click", () => {
     void saveEntry("keep");

@@ -205,7 +205,7 @@
           "components": [
             {
               "type": "richText",
-              "html": "<a href=\"/downloads/brother_kh930-kh940_user_guide.pdf\" download><img class=\"img-thumbnail center-block\" src=\"/images/course-content/103/kh930_ug.jpg\"></a><br>\r\n<div class=\"text-center\"><br><i class=\"fa fa-download\" aria-hidden=\"true\"></i> <a href=\"https://mkmanuals.com/brother-stitchworld-i-pattern-book.html\" target=\"_blank\">Stitch World I</a><br>\r\n<i class=\"fa fa-download\" aria-hidden=\"true\"></i> <a href=\"https://mkmanuals.com/brother-stitchworld-extras-pattern-book.html\" target=\"_blank\">Brother 930 World of Stitches Extras </a><br>\r\n<i class=\"fa fa-download\" aria-hidden=\"true\"></i> <a href=\"https://mkmanuals.com/brother-kh930-world-of-stitches-extra-files-for-designaknit.html\" target=\"_blank\">Brother 930 World of Stitches Extra- DesignaKnit files</a><br>\r\n\r\n",
+              "html": "<img class=\"img-thumbnail center-block\" src=\"/images/course-content/103/kh930_ug.jpg\" alt=\"\"><br>\r\n<div class=\"text-center\"><br><a href=\"https://mkmanuals.com/catalogsearch/result/?q=930+user+guide\" target=\"_blank\" rel=\"noopener noreferrer\">Find the Brother KH930/KH940 User Guide at MKManuals</a><br>\r\n<i class=\"fa fa-download\" aria-hidden=\"true\"></i> <a href=\"https://mkmanuals.com/brother-stitchworld-i-pattern-book.html\" target=\"_blank\" rel=\"noopener noreferrer\">Stitch World I</a><br>\r\n<i class=\"fa fa-download\" aria-hidden=\"true\"></i> <a href=\"https://mkmanuals.com/brother-stitchworld-extras-pattern-book.html\" target=\"_blank\" rel=\"noopener noreferrer\">Brother 930 World of Stitches Extras </a><br>\r\n<i class=\"fa fa-download\" aria-hidden=\"true\"></i> <a href=\"https://mkmanuals.com/brother-kh930-world-of-stitches-extra-files-for-designaknit.html\" target=\"_blank\" rel=\"noopener noreferrer\">Brother 930 World of Stitches Extra- DesignaKnit files</a><br>\r\n\r\n",
               "legacyComponentId": 8546,
               "order": 1
             }
@@ -3724,6 +3724,49 @@
           "order": 6,
           "legacy": {
             "assignId": 5784,
+            "blockType": "HTML"
+          }
+        },
+        {
+          "components": [
+            {
+              "type": "richText",
+              "html": "<div class=\"no-print\">\r\n\t\tUse the checklist below: <button onclick=\"window.print()\"><i class=\"fa fa-print\" aria-hidden=\"true\"></i> Print this page</button> <br>\r\n</div>",
+              "legacyComponentId": 8661,
+              "order": 1
+            },
+            {
+              "type": "richText",
+              "html": "<h3>Set up for English Rib:</h3>",
+              "legacyComponentId": 8662,
+              "order": 2
+            },
+            {
+              "type": "migrationPending",
+              "legacyType": "DataEntrytextarea",
+              "notes": [
+                "Unmapped legacy component type: DataEntrytextarea"
+              ],
+              "legacyFields": {
+                "CHALLENGE_ASSIGNID": "4445",
+                "CHALLENGE_COMPONENTID": "6844",
+                "DATAMODEL_ELEMENT": "English_rib",
+                "DATAMODEL_ICON": "fa fa-pencil",
+                "DATAMODEL_MANDITORY": "0",
+                "DATAMODEL_REQEST_TEXT": "Your notes about ENGLISH RIB",
+                "DATAMODEL_TEXTAREAROWS": "4",
+                "DATAMODEL_VALIDATION_CHARS": "500",
+                "REMOVEALERT": "0"
+              },
+              "legacyComponentId": 8663,
+              "order": 3
+            }
+          ],
+          "title": "English Rib Checklist",
+          "slug": "english-rib-checklist",
+          "order": 7,
+          "legacy": {
+            "assignId": 5785,
             "blockType": "HTML"
           }
         },

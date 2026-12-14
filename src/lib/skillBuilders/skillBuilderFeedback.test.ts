@@ -3,11 +3,10 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   SKILL_BUILDER_FEEDBACK_CATALOG,
+  SKILL_BUILDER_FEEDBACK_CONTACT_HREF,
+  SKILL_BUILDER_FEEDBACK_CONTACT_LABEL,
   SKILL_BUILDER_FEEDBACK_HEADING,
-  SKILL_BUILDER_FEEDBACK_NOTICE,
-  SKILL_BUILDER_HELP_PROMISE,
-  SKILL_BUILDER_HELP_PROMPT,
-  SKILL_BUILDER_HELP_SEND_LABEL,
+  SKILL_BUILDER_FEEDBACK_HELP_COPY,
   SKILL_BUILDER_REACTIONS,
   getSkillBuilderFeedbackConfig,
   isSkillBuilderFeedbackId,
@@ -67,12 +66,15 @@ describe("Skill Builder feedback catalog", () => {
     expect(SKILL_BUILDER_FEEDBACK_HEADING).toBe("How did this practice go?");
   });
 
-  it("warns before selection that Sue will be notified", () => {
-    expect(SKILL_BUILDER_FEEDBACK_NOTICE).toContain("Sue will be notified");
-    expect(SKILL_BUILDER_FEEDBACK_NOTICE).toContain("add your email");
-    expect(SKILL_BUILDER_HELP_PROMISE).toBe("I’m happy to help!");
-    expect(SKILL_BUILDER_HELP_PROMPT).toContain("where you're getting stuck");
-    expect(SKILL_BUILDER_HELP_SEND_LABEL).toBe("Send details to Sue");
+  it("uses the existing contact page without a subject parameter or new messaging system", () => {
+    expect(SKILL_BUILDER_FEEDBACK_CONTACT_HREF).toBe("/contact");
+    expect(SKILL_BUILDER_FEEDBACK_CONTACT_LABEL).toBe("Ask Sue a Question");
+    expect(SKILL_BUILDER_FEEDBACK_HELP_COPY).toContain("What was confusing?");
+    const contactPage = readFileSync(join(process.cwd(), "src/pages/contact/index.astro"), "utf8");
+    expect(contactPage).not.toContain("searchParams");
+    expect(contactPage).not.toContain("Astro.url");
+    expect(SKILL_BUILDER_FEEDBACK_CONTACT_HREF).not.toContain("?");
+    expect(SKILL_BUILDER_FEEDBACK_CONTACT_HREF).not.toContain("subject=");
   });
 
   it("stores Skill Builder reactions separately from Tip of the Week", () => {
@@ -137,30 +139,22 @@ describe("Skill Builder feedback shared rendering", () => {
     expect(feedback).toContain('aria-hidden="true"');
     expect(feedback).toContain("{reaction.label}");
     expect(feedback).toContain("SKILL_BUILDER_FEEDBACK_HEADING");
-    expect(feedback).toContain("SKILL_BUILDER_FEEDBACK_NOTICE");
-    expect(feedback).toContain("data-sb-feedback-send");
-    expect(feedback).toContain("data-sb-feedback-email");
-    expect(feedback).toContain("data-sb-feedback-email-wrap hidden");
+    expect(feedback).toContain("href={SKILL_BUILDER_FEEDBACK_CONTACT_HREF}");
     expect(feedback).toContain("data-sb-feedback-help");
-    const fieldRule = feedback.indexOf(".sb-feedback__field {");
-    const hiddenRule = feedback.indexOf(".sb-feedback [hidden]");
-    expect(fieldRule).toBeGreaterThan(-1);
-    expect(hiddenRule).toBeGreaterThan(fieldRule);
-    expect(feedback.slice(hiddenRule, hiddenRule + 80)).toContain("display: none !important");
     expect(client).toContain('reactionId === "need_help"');
     expect(client).toContain("SKILL_BUILDER_FEEDBACK_SAVE_ERROR");
   });
 
-  it("keeps reaction logging separate from the help-request email", () => {
+  it("does not send Sue an automatic alert or email", () => {
     expect(logFn).not.toContain("nodemailer");
     expect(logFn).not.toContain("mailto:");
-    expect(logFn).not.toContain("sendContactNotificationEmail");
+    expect(logFn).not.toContain("/.netlify/functions/contact");
     expect(logFn).not.toContain("sendgrid");
-    expect(client).toContain("SKILL_BUILDER_HELP_ENDPOINT");
+    expect(client).not.toContain("nodemailer");
     expect(client).not.toContain("mailto:");
+    expect(client).not.toContain("/.netlify/functions/contact");
     expect(feedback).not.toContain("mailto:");
-    expect(feedback).toContain("data-sb-feedback-send");
-    expect(feedback).not.toContain('href="/contact"');
+    expect(feedback).toContain("href={SKILL_BUILDER_FEEDBACK_CONTACT_HREF}");
   });
 
   it("removes the unsaved Short Rows preference radios", () => {

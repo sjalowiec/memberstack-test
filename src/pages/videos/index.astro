@@ -312,7 +312,6 @@ const forceMemberView =
     import { favoriteStarButtonHtml, filterVideosByFavoriteIds } from "../../lib/favorites/favoriteStarUi";
     import { initFavoriteStarController } from "../../lib/favorites/favoriteStarController";
     import { listFavorites } from "../../lib/favorites/favoritesClient";
-    import { settleTipOfTheWeekFavorites } from "../../lib/favorites/settleTipOfTheWeekFavorites";
     import {
       syncVideoFiltersLayoutForViewport,
       syncVideoSearchPlaceholder,
@@ -331,7 +330,6 @@ const forceMemberView =
     } from "../../lib/searchActivityClient";
     import { rankSearchText } from "../../lib/searchSynonyms";
     import { catalogVideoPlaybackAccess } from "../../lib/videos/catalogVideoPlaybackAccess";
-    import { videoDescriptionPlainText } from "../../lib/videos/videoDescriptionHtml";
 
     installSearchCommitLogger();
     import {
@@ -543,9 +541,7 @@ const forceMemberView =
     }
 
     function videoCatalogHaystack(video) {
-      return [video?.title, videoDescriptionPlainText(video?.description || ""), video?.summary]
-        .filter(Boolean)
-        .join(" ");
+      return [video?.title, video?.description, video?.summary].filter(Boolean).join(" ");
     }
 
     function render(cat) {
@@ -667,9 +663,7 @@ const forceMemberView =
             lockOverlay +
             "</div>"
           : "";
-        const desc = videoDescriptionPlainText(v.description || v.summary || "")
-          .replace(/</g, "&lt;")
-          .replace(/>/g, "&gt;");
+        const desc = (v.description || v.summary || "").replace(/</g, "&lt;").replace(/>/g, "&gt;");
         const starHtml = contentId
           ? favoriteStarButtonHtml({
               contentType: "video",
@@ -832,7 +826,6 @@ const forceMemberView =
         return;
       }
       try {
-        await settleTipOfTheWeekFavorites({ includeReference: false });
         const rows = await listFavorites("video");
         favoriteIds = new Set(rows.map((row) => String(row.content_id)));
       } catch {

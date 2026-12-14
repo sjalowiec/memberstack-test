@@ -19,6 +19,7 @@ export type MittenSizingRow = {
    * Web to tip. Chart defaults are the approved lengths for these labels.
    */
   thumbLengthInches: number;
+  thumbLengthInches: number;
   /** Original chart column. Not used for slotted-thumb sizing. */
   thumbOpeningInches: number;
   /** Temporary comparison value. Not an original chart column. Not verified. */

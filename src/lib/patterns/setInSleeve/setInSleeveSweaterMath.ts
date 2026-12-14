@@ -50,7 +50,6 @@ import {
   type SetInSleeveCapFailure,
   type SetInSleeveCapSuccess,
 } from "./sleeveCapMath";
-import { setInArmholeSewingStraightRows } from "./setInCenterSeamHalfNotation";
 import { setInSleeveTaperProblem } from "./setInSleeveTaper";
 import type { DropShoulderUserEditedSleeveFields } from "../dropShoulderUserEditedSleeveFields";
 
@@ -308,11 +307,7 @@ export function calculateSetInSleeveSweater(
     return fail("sleeve-width", "Sleeve length, upper arm, or cuff could not be resolved.");
   }
 
-  const backNeckRows = normalizeRoundNecklineDepthRows(
-    Math.max(1, Math.round(backNeckDepth * rowsPerInch)),
-  );
-  const shoulderBindoffRows = Math.max(1, Math.round(rowsPerInch));
-  const capInput = {
+  const cap = calculateSetInSleeveCap({
     finishedBustInches: finishedBust,
     shoulderWidthInches: shoulderWidth,
     armholeDepthInches: armholeDepth,
@@ -322,20 +317,8 @@ export function calculateSetInSleeveSweater(
     fit,
     stitchesPerInch,
     rowsPerInch,
-  };
-  let cap = calculateSetInSleeveCap(capInput);
-  if (!cap.ok) return cap;
-  const sewingStraightRows = setInArmholeSewingStraightRows({
-    straightRowBudget: cap.armhole.straightRows,
-    shapingEndLocalRc: cap.armhole.bindOffRows + cap.armhole.decreaseRows,
-    armholeTotalRows: cap.armhole.totalRows,
-    backNeckDepthRows: backNeckRows,
-    shoulderBindoffRows,
   });
-  if (sewingStraightRows !== cap.armhole.sewingStraightRows) {
-    cap = calculateSetInSleeveCap({ ...capInput, sewingStraightRows });
-    if (!cap.ok) return cap;
-  }
+  if (!cap.ok) return cap;
 
   const correctedStraightRows =
     cap.armhole.totalRows - cap.armhole.bindOffRows - cap.armhole.decreaseRows;
@@ -443,9 +426,13 @@ export function calculateSetInSleeveSweater(
     return fail("neckline", "Neck opening is at least as wide as the shoulder line.");
   }
 
+  const backNeckRows = normalizeRoundNecklineDepthRows(
+    Math.max(1, Math.round(backNeckDepth * rowsPerInch)),
+  );
   const frontNeckRows = normalizeRoundNecklineDepthRows(
     Math.max(1, Math.round(frontNeckDepth * rowsPerInch)),
   );
+  const shoulderBindoffRows = Math.max(1, Math.round(rowsPerInch));
 
   const backNeck = calculateBackRoundNecklinePlan({
     necklineStitches: openingStitches,

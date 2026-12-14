@@ -10,7 +10,6 @@
  * hostname never matches.
  */
 import type { SleevelessUserAccess } from "./sleevelessPatternSystemAccess";
-import { isSetInSleeveTesterSamplePath } from "./setInSleeveTesterSamplePath";
 
 /** Keep in sync with netlify/functions/lib/kin-dev-set-in-sleeve-testing.js */
 export const KIN_DEV_SET_IN_SLEEVE_TEST_USER_ID = "kin-dev-set-in-sleeve-testing";
@@ -130,13 +129,6 @@ export function setInSleeveDevTestingAccess(): SleevelessUserAccess {
 export function hostedSetInSleeveDraftOwnerId(
   options?: HostedSetInSleeveDevTestingOptions,
 ): string | null {
-  const pathname =
-    options?.pathname !== undefined
-      ? options.pathname
-      : typeof window !== "undefined"
-        ? window.location?.pathname
-        : "";
-  if (isSetInSleeveTesterSamplePath(pathname)) return null;
   return isHostedSetInSleeveDevTesting(options) || isHostedMeasurementCopyDevTesting(options)
     ? KIN_DEV_SET_IN_SLEEVE_TEST_USER_ID
     : null;

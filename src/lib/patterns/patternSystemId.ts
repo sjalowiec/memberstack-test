@@ -39,8 +39,7 @@ export type PatternSystemId =
   | "raglan"
   | "socks"
   | "christmas-stocking"
-  | "mittens"
-  | "quick-hand-warmers";
+  | "triangle-scarf";
 
 export const PATTERN_SYSTEM_IDS: readonly PatternSystemId[] = [
   "sleeveless",
@@ -52,8 +51,7 @@ export const PATTERN_SYSTEM_IDS: readonly PatternSystemId[] = [
   "raglan",
   "socks",
   "christmas-stocking",
-  "mittens",
-  "quick-hand-warmers",
+  "triangle-scarf",
 ];
 
 /** User-facing pattern system names for copy and toasts. */
@@ -67,8 +65,7 @@ export const PATTERN_SYSTEM_DISPLAY_NAMES: Record<PatternSystemId, string> = {
   raglan: "Raglan",
   socks: "Socks",
   "christmas-stocking": "Christmas Stocking",
-  mittens: "Mittens",
-  "quick-hand-warmers": "Quick Hand Warmers",
+  "triangle-scarf": "Weekend Triangle Scarf",
 };
 
 export function patternSystemDisplayName(systemId: PatternSystemId): string {
@@ -96,14 +93,9 @@ function isChristmasStockingPatternBlob(pattern: unknown): boolean {
   return o.patternType === "christmas-stocking" || o.patternSystem === "christmas-stocking";
 }
 
-function isMittenPatternBlob(pattern: unknown): boolean {
+function isTriangleScarfPatternBlob(pattern: unknown): boolean {
   const o = section(pattern);
-  return o.patternType === "mittens" || o.patternSystem === "mittens";
-}
-
-export function isQuickHandWarmersPattern(pattern: unknown): boolean {
-  const o = section(pattern);
-  return o.patternType === "quick-hand-warmers" || o.patternSystem === "quick-hand-warmers";
+  return o.patternType === "triangle-scarf" || o.patternSystem === "triangle-scarf";
 }
 
 /** True when a saved Custom Pattern project is a Hat Pattern. */
@@ -127,18 +119,11 @@ export function isChristmasStockingCustomPatternProject(
   return isChristmasStockingPatternBlob(project?.pattern);
 }
 
-/** True when a saved Custom Pattern project is a mitten. */
-export function isMittenCustomPatternProject(
+/** True when a saved Custom Pattern project is a Weekend Triangle Scarf. */
+export function isTriangleScarfCustomPatternProject(
   project: { pattern?: unknown } | null | undefined,
 ): boolean {
-  return isMittenPatternBlob(project?.pattern);
-}
-
-/** True when a saved Custom Pattern project is a Quick Hand Warmers pair. */
-export function isQuickHandWarmersCustomPatternProject(
-  project: { pattern?: unknown } | null | undefined,
-): boolean {
-  return isQuickHandWarmersPattern(project?.pattern);
+  return isTriangleScarfPatternBlob(project?.pattern);
 }
 
 /** Resolve pattern system from saved project metadata. */
@@ -146,8 +131,7 @@ export function resolvePatternSystemFromProject(
   project: Pick<CustomPatternProject, "pattern" | "customOverrides">,
 ): PatternSystemId {
   if (isHatPatternBlob(project.pattern)) return "hat";
-  if (isMittenPatternBlob(project.pattern)) return "mittens";
-  if (isQuickHandWarmersPattern(project.pattern)) return "quick-hand-warmers";
+  if (isTriangleScarfPatternBlob(project.pattern)) return "triangle-scarf";
   if (isChristmasStockingPatternBlob(project.pattern)) return "christmas-stocking";
   if (isSockPatternBlob(project.pattern)) return "socks";
   if (
@@ -183,8 +167,7 @@ export function resolvePatternSystemFromPatternRecord(
   customOverrides?: Record<string, unknown>,
 ): PatternSystemId {
   if (isHatPatternBlob(pattern)) return "hat";
-  if (isMittenPatternBlob(pattern)) return "mittens";
-  if (isQuickHandWarmersPattern(pattern)) return "quick-hand-warmers";
+  if (isTriangleScarfPatternBlob(pattern)) return "triangle-scarf";
   if (isChristmasStockingPatternBlob(pattern)) return "christmas-stocking";
   if (isSockPatternBlob(pattern)) return "socks";
   if (hasAuthoritativeSidewaysCardiganConstruction(section(pattern.style), customOverrides)) {
@@ -229,14 +212,11 @@ function resolvePatternSystemFromPageUrlAndDom(doc?: Document): PatternSystemId 
   if (/\/patterns\/hat(?:\/|$)/.test(pathname)) {
     return "hat";
   }
+  if (/\/patterns\/triangle-scarf(?:\/|$)/.test(pathname)) {
+    return "triangle-scarf";
+  }
   if (/\/patterns\/christmas-stocking(?:\/|$)/.test(pathname)) {
     return "christmas-stocking";
-  }
-  if (/\/patterns\/mittens(?:\/|$)/.test(pathname)) {
-    return "mittens";
-  }
-  if (/\/knit-ables\/quick-hand-warmers(?:\/|$)/.test(pathname)) {
-    return "quick-hand-warmers";
   }
   if (/\/patterns\/socks(?:\/|$)/.test(pathname)) {
     return "socks";

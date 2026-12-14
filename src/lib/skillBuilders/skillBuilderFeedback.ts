@@ -2,8 +2,8 @@
  * Shared Skill Builder practice feedback (reactions).
  *
  * Stable IDs are independent of route slugs so reporting stays consistent
- * if a public path later changes. "I need more help" also opens a Contact
- * Message for Sue. Reaction totals stay separate from that message.
+ * if a public path later changes. Contact is the existing /contact page —
+ * no new messaging system and no automatic email to Sue.
  */
 import { E_WRAP_CAST_ON_PATH, E_WRAP_CAST_ON_SKILL_BUILDER_ID, E_WRAP_CAST_ON_TITLE } from "./eWrapCastOnSkillBuilder";
 import {
@@ -16,24 +16,14 @@ import { SHORT_ROWS_PATH, SHORT_ROWS_SKILL_BUILDER_ID, SHORT_ROWS_TITLE } from "
 
 export const SKILL_BUILDER_REACTION_CONTENT_TYPE = "skill-builder" as const;
 
-/** Astro server route. Uses the same Watson database as Contact Messages. */
-export const SKILL_BUILDER_HELP_ENDPOINT = "/api/skill-builder-help";
-
 export const SKILL_BUILDER_FEEDBACK_HEADING = "How did this practice go?";
 
-export const SKILL_BUILDER_FEEDBACK_NOTICE =
-  "If you choose “I need more help,” Sue will be notified. If you are not signed in, add your email before it is sent.";
+export const SKILL_BUILDER_FEEDBACK_CONTACT_HREF = "/contact";
 
-export const SKILL_BUILDER_HELP_PROMISE = "I’m happy to help!";
+export const SKILL_BUILDER_FEEDBACK_HELP_COPY =
+  "What was confusing? Send Sue your question and tell her where you got stuck.";
 
-export const SKILL_BUILDER_HELP_PROMPT =
-  "Tell me where you're getting stuck, and I'll get back to you personally.";
-
-export const SKILL_BUILDER_HELP_SEND_LABEL = "Send details to Sue";
-
-export const SKILL_BUILDER_HELP_EMAIL_LABEL = "Your email";
-
-export const SKILL_BUILDER_HELP_DETAILS_LABEL = "Where you're getting stuck (optional)";
+export const SKILL_BUILDER_FEEDBACK_CONTACT_LABEL = "Ask Sue a Question";
 
 export const SKILL_BUILDER_FEEDBACK_THANKS = "Thanks! Your response was saved.";
 

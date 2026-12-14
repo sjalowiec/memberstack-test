@@ -30,6 +30,7 @@ import {
 } from "./localPatternTesting";
 import {
   isHostedMeasurementCopyDevTesting,
+  isHostedSetInSleeveDevTesting,
   setInSleeveDevTestingAccess,
 } from "./setInSleeveDevTesting";
 import {
@@ -229,7 +230,7 @@ async function resolveAccessUncached(): Promise<SleevelessUserAccess> {
     return access;
   }
 
-  if (isHostedMeasurementCopyDevTesting()) {
+  if (isHostedSetInSleeveDevTesting() || isHostedMeasurementCopyDevTesting()) {
     const access = setInSleeveDevTestingAccess();
     recordAccessDebug({
       source: "set-in-sleeve-dev-testing",
@@ -261,7 +262,6 @@ async function resolveAccessUncached(): Promise<SleevelessUserAccess> {
     if (memberAccess) return memberAccess;
   }
 
-  // No localhost/dev bypass: pattern access always requires active membership.
   if (!ms?.getCurrentMember && !ms?.getAppAndMember) {
     return loggedOutAccessSnapshot("memberstack-dom-unavailable");
   }

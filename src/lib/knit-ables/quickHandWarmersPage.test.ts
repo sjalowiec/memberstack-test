@@ -35,19 +35,16 @@ describe("Quick Hand Warmers page", () => {
     expect(pageSource).toContain("object-fit: contain");
     expect(pageSource).not.toContain("object-fit: cover");
     expect(pageSource).toContain("height: auto");
-    expect(pageSource).toContain("grid-template-columns: minmax(0, 2fr) minmax(0, 1fr)");
-    expect(pageSource).toContain("align-items: start");
-    expect(pageSource).toContain("width: min(20rem, 68%)");
     expect(QUICK_HAND_WARMERS_IMAGES.hero.alt).toBe(
-      "Striped fingerless hand warmers with rolled cuffs, worn while holding a mug.",
+      "Cream and gray striped fingerless hand warmers holding a blue mug.",
     );
-    expect(QUICK_HAND_WARMERS_IMAGES.hero.width).toBe(800);
-    expect(QUICK_HAND_WARMERS_IMAGES.hero.height).toBe(533);
+    expect(QUICK_HAND_WARMERS_IMAGES.hero.width).toBe(1024);
+    expect(QUICK_HAND_WARMERS_IMAGES.hero.height).toBe(682);
     expect(existsSync(resolve(`public${QUICK_HAND_WARMERS_IMAGES.hero.src}`))).toBe(true);
-    const card = KNIT_ABLES_CARDS.find((entry) => entry.href === QUICK_HAND_WARMERS_PATH);
-    expect(card?.title).toBe(QUICK_HAND_WARMERS_TITLE);
-    expect(card?.description).toBe(QUICK_HAND_WARMERS_CARD_COPY);
-    expect(card?.image).toMatchObject(QUICK_HAND_WARMERS_IMAGES.hero);
+    expect(KNIT_ABLES_CARDS[0]?.href).toBe(QUICK_HAND_WARMERS_PATH);
+    expect(KNIT_ABLES_CARDS[0]?.title).toBe(QUICK_HAND_WARMERS_TITLE);
+    expect(KNIT_ABLES_CARDS[0]?.description).toBe(QUICK_HAND_WARMERS_CARD_COPY);
+    expect(KNIT_ABLES_CARDS[0]?.image).toMatchObject(QUICK_HAND_WARMERS_IMAGES.hero);
   });
 
   it("introduces the verified no-gore video and builds instructions on the page", () => {
@@ -60,39 +57,19 @@ describe("Quick Hand Warmers page", () => {
     expect(QUICK_HAND_WARMERS_VIDEO_TRANSCRIPT).toBe("1024807662.vtt");
     expect(pageSource).toContain("data-help-hub-lesson-open");
     expect(pageSource).toContain("data-content-id={QUICK_HAND_WARMERS_VIDEO.contentId}");
-    expect(pageSource).toContain("aspect-ratio: 16 / 9");
-    expect(pageSource).toContain("flex-shrink: 0");
-    expect(pageSource).toContain("max-height: 100%");
     expect(pageSource).toContain("bootHelpHubMemberLessonGates");
     expect(pageSource).not.toContain(String(QUICK_HAND_WARMERS_VIDEO_VIMEO_ID));
     expect(pageSource).toContain("GaugeInput");
     expect(pageSource).toContain('toggleId="hand-warmers"');
     expect(pageSource).toContain("formFields={true}");
     expect(pageSource).toContain("initQuickHandWarmersPage");
-    expect(pageSource).toContain("data-hand-warmer-diagram");
-    expect(pageSource).toContain("data-hand-warmer-chip={measure.chip}");
     expect(pageSource).toContain("{measure.label}");
-    expect(pageSource).toContain("{measure.hint}");
-    expect(pageSource).toContain("measurement-chip");
-    expect(pageSource).not.toContain("hand-warmer-measures");
     expect(QUICK_HAND_WARMERS_MEASUREMENT_FIELDS.map((field) => field.label)).toEqual([
       "Finished hand circumference",
+      "Cast-on to finger edge",
       "Cast-on to thumb opening",
       "Thumb opening length",
-      "Top of thumb opening to finger edge",
-      "Total length",
     ]);
-    expect(QUICK_HAND_WARMERS_MEASUREMENT_FIELDS.find((field) => field.label === "Total length")?.readOnly).toBe(
-      true,
-    );
-    expect(
-      QUICK_HAND_WARMERS_MEASUREMENT_FIELDS.filter((field) => field.label !== "Total length").every(
-        (field) => !field.readOnly,
-      ),
-    ).toBe(true);
-    expect(pageSource).toContain("readonly={measure.readOnly}");
-    expect(pageSource).toContain("Use this measurement");
-    expect(pageSource).toContain("data-hand-warmer-guard={measure.id}");
 
     const video = findPublicCatalogVideoByContentId(
       videosPublic as Array<{

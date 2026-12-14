@@ -255,7 +255,6 @@ describe("ExpressBuilderWhoSizeSection shared markup", () => {
     expect(setInBuilderAstro).not.toContain('data-value="kids"');
     expect(setInBuilderAstro).not.toContain('data-value="baby"');
     expect(setInCharts).toContain('{ value: "women", label: "Misses" }');
-    expect(setInCharts).toContain('{ value: "plus", label: "Women\'s" }');
     expect(setInCharts).toContain('{ value: "men", label: "Men\'s" }');
     expect(setInCharts).toContain('{ value: "plus", label: "Women\'s" }');
     expect(setInCharts).toContain('if (key === "plus") return "Women\'s"');

@@ -76,17 +76,15 @@ describe("Sideways finished-pattern tips", () => {
     const html = sleeveHtml();
     expect(html).toContain('class="pattern-tip pattern-quick-tip"');
     expect(html).toContain("pattern-quick-tip__details");
-    expect(html).toContain('data-tip-id="sideways-sleeve-construction-choice"');
-    expect(html).toContain("Choose one way to begin:");
-    expect(html).toContain('data-glossary-id="284"');
+    expect(html).toContain("Cast-on method");
+    expect(html).toContain('data-glossary-id="312"');
     expect(html).not.toContain("sideways-tip");
     const topDown = buildSidewaysCardiganSleeveInstructions({ ...SLEEVE, direction: "top-down" });
     expect(topDown.ok).toBe(true);
     if (!topDown.ok) throw new Error(topDown.error.message);
     const topDownHtml = renderSidewaysCardiganSleeveSequenceHtml(topDown.instructions);
     expect(topDownHtml).toContain('class="pattern-tip pattern-quick-tip"');
-    expect(topDownHtml).toContain('data-tip-id="sideways-sleeve-construction-choice"');
-    expect(topDownHtml).toContain("Choose one way to finish:");
+    expect(topDownHtml).toContain('data-tip-id="drop-shoulder-cast-on-sleeve-top"');
   });
 
   it("uses the shared tips page chrome and print rules, not Sideways-only tip CSS", () => {

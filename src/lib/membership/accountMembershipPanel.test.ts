@@ -6,12 +6,7 @@ import {
   REMOVED_BASIC_MEMBERSHIP_PLAN_ID,
   RETIRED_MONTHLY_SUBSCRIPTION_PRICE_ID,
 } from "../../config/memberships";
-import {
-  clearRememberedLegacyPaidThroughForAccess,
-  clearRememberedServerConfirmedPaidAccess,
-  hasMemberAccess,
-  rememberServerConfirmedPaidAccess,
-} from "../memberAccess";
+import { clearRememberedLegacyPaidThroughForAccess, hasMemberAccess } from "../memberAccess";
 import {
   accountMembershipPanelActions,
   billingIntervalFromActivePaidConnection,
@@ -19,7 +14,6 @@ import {
   isPortalEligiblePaidPlanConnection,
   memberHasStripeCustomerPortalAccess,
   resolveAccountMembershipPanelView,
-  shouldPreserveConfirmedActivePanel,
 } from "./accountMembershipPanel";
 import { memberHasActivePaidMembership } from "./membershipCheckoutDecision";
 
@@ -104,7 +98,6 @@ describe("formatMemberstackUnixDate", () => {
 describe("resolveAccountMembershipPanelView", () => {
   afterEach(() => {
     clearRememberedLegacyPaidThroughForAccess();
-    clearRememberedServerConfirmedPaidAccess();
   });
 
   it("shows no active membership when Watson confirms there is no paid-through date", () => {
@@ -304,59 +297,6 @@ describe("resolveAccountMembershipPanelView", () => {
     const view = resolveAccountMembershipPanelView(member);
     expect(view.visibleActions).toEqual(["manageBilling"]);
     expect(view.annualSwitchWarning).toBeNull();
-  });
-
-  it("lets a renewing Monthly Subscription take precedence over a separate canceling KIN Membership", () => {
-    const cancelAtDate = 1787055395;
-    const nextBillingDate = 1797836305;
-    const connections = [
-      {
-        planId: MEMBERSHIPS.membership.memberstackPlanId,
-        status: "ACTIVE",
-        active: true,
-        payment: {
-          priceId: MEMBERSHIPS.membership.prices.monthly.memberstackPriceId,
-          nextBillingDate: cancelAtDate,
-          cancelAtDate,
-        },
-      },
-      {
-        planId: "pln_legacy-designaknit-and-lace-ffg0j0k",
-        status: "ACTIVE",
-        active: true,
-        type: "FREE",
-      },
-      {
-        planId: LEGACY_MEMBERSHIPS.monthlySubscription.memberstackPlanId,
-        status: "ACTIVE",
-        active: true,
-        payment: {
-          priceId: RETIRED_MONTHLY_SUBSCRIPTION_PRICE_ID,
-          nextBillingDate,
-          cancelAtDate: null,
-        },
-      },
-    ];
-    const member = memberWithPlans(connections);
-    const view = resolveAccountMembershipPanelView(member);
-
-    expect(hasMemberAccess(member)).toBe(true);
-    expect(memberHasActivePaidMembership(member)).toBe(true);
-    expect(view).toMatchObject({
-      kind: "member",
-      planDisplayLabel: "Monthly Membership",
-      statusLabel: "Active",
-      billingInterval: "monthly",
-      billingLabel: "Monthly",
-      isCanceling: false,
-      activeUntilMessage: null,
-      autoRenewNote: "Membership renews automatically each month.",
-      annualSwitchWarning: null,
-      visibleActions: ["manageBilling"],
-    });
-    expect(view.renewsLabel).toBe(expectedLocalDateLabel(nextBillingDate));
-    expect(member.data.id).toBe("mem_test");
-    expect(member.data.planConnections).toEqual(connections);
   });
 
   it("does not show Switch to Annual for canceling monthly who already has annual", () => {
@@ -833,91 +773,7 @@ describe("resolveAccountMembershipPanelView", () => {
     })).toBe(false);
   });
 
-  it("keeps a confirmed Active panel when a later paint is unconfirmed", () => {
-    expect(
-      shouldPreserveConfirmedActivePanel(
-        { kind: "member", statusLabel: "Active" },
-        "Could not confirm",
-      ),
-    ).toBe(true);
-    expect(
-      shouldPreserveConfirmedActivePanel(
-        { kind: "member", statusLabel: "Active" },
-        "Legacy Access",
-      ),
-    ).toBe(false);
-    expect(
-      shouldPreserveConfirmedActivePanel(
-        { kind: "free", statusLabel: "Could not confirm" },
-        "Could not confirm",
-      ),
-    ).toBe(false);
-  });
-
-  it("shows Annual Membership when Admin confirmed a trialing annual plan the browser payload omitted", () => {
-    const member = memberWithPlans([
-      { planId: "pln_course-lk150-patterning-nw00gk6", status: "ACTIVE", active: true },
-      {
-        planId: FREE_ACCESS_MEMBERSHIPS.legacyMembership.memberstackPlanId,
-        status: "ACTIVE",
-        active: true,
-      },
-    ]);
-    const access = {
-      serverConfirmedPaidAccess: true as const,
-      serverConfirmedPaidBillingInterval: "annual" as const,
-      todayYmd: "2026-10-28",
-    };
-    const view = resolveAccountMembershipPanelView(member, access);
-    expect(view).toMatchObject({
-      kind: "member",
-      planDisplayLabel: "Annual Membership",
-      statusLabel: "Active",
-      billingLabel: "Annual",
-      visibleActions: ["manageBilling"],
-      manageBillingDescription:
-        "Update your payment method, view invoices, or manage your subscription.",
-    });
-    expect(view.statusLabel).not.toBe("Could not confirm");
-    expect(view.planDisplayLabel).not.toBe("Membership status unavailable");
-    expect(hasMemberAccess(member, access)).toBe(true);
-
-    rememberServerConfirmedPaidAccess("mem_test", "annual");
-    expect(resolveAccountMembershipPanelView(member, { todayYmd: "2026-10-28" })).toMatchObject({
-      planDisplayLabel: "Annual Membership",
-      statusLabel: "Active",
-      visibleActions: ["manageBilling"],
-    });
-    expect(hasMemberAccess(member, { todayYmd: "2026-10-28" })).toBe(true);
-  });
-
-  it("keeps a loaded missing Watson date distinct from a date that was not loaded", () => {
-    const freePlan = memberWithPlans([
-      {
-        planId: FREE_ACCESS_MEMBERSHIPS.legacyMembership.memberstackPlanId,
-        status: "ACTIVE",
-        active: true,
-      },
-    ]);
-    const notLoaded = resolveAccountMembershipPanelView(freePlan);
-    expect(notLoaded.statusLabel).toBe("Could not confirm");
-    expect(notLoaded.visibleActions).toEqual([]);
-
-    const notFound = resolveAccountMembershipPanelView(freePlan, {
-      legacyPaidThroughYmd: null,
-      todayYmd: "2026-10-28",
-    });
-    expect(notFound.statusLabel).toBe("Could not confirm");
-
-    const confirmedNone = resolveAccountMembershipPanelView(memberWithPlans([]), {
-      legacyPaidThroughYmd: null,
-      todayYmd: "2026-10-28",
-    });
-    expect(confirmedNone.planDisplayLabel).toBe("No active membership");
-    expect(confirmedNone.statusLabel).toBe("No Active Membership");
-  });
-
-  it("does not show a connected free legacy plan as active when Watson found no date", () => {
+  it("does not show a connected free legacy plan as active when Watson lookup fails", () => {
     const member = memberWithPlans([
       {
         planId: FREE_ACCESS_MEMBERSHIPS.legacyMembership.memberstackPlanId,

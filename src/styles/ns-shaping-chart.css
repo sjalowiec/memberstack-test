@@ -139,6 +139,14 @@
   color: #9ca3af;
 }
 
+.ns-shaping-chart__pass-note {
+  margin-top: 0.15rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: #4b5563;
+  line-height: 1.3;
+}
+
 .ns-shaping-chart__table-wrap {
   overflow-x: auto;
   margin: 0 0 0.6rem;
@@ -433,6 +441,15 @@
 }
 
 .ns-shaping-chart__tabpanel[hidden] {
+  display: none !important;
+}
+
+/*
+ * `.ns-shaping-chart--collapsible { display: block }` beats the user-agent `[hidden]`
+ * rule, so the second checklist stayed on screen with the toggle off. This screen rule
+ * restores the toggle. The print rule below still shows both checklists.
+ */
+.ns-shaping-chart--second-shoulder[hidden] {
   display: none !important;
 }
 

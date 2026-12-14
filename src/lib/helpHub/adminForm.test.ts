@@ -69,7 +69,7 @@ describe("explanationForAdminForm", () => {
     const encoded =
       "&amp;amp;amp;amp;lt;img src=&amp;amp;amp;quot;/images/thank-you.jpg&amp;amp;amp;quot;&amp;amp;amp;amp;gt;";
     const loaded = explanationForAdminForm({ solutionText: encoded });
-    expect(loaded).toBe('<p><img src="/images/thank-you.jpg" alt=""></p>');
+    expect(loaded).toBe('<img src="/images/thank-you.jpg">');
     const saved = applyAdminFormToDocument(
       { id: 1, solutionText: encoded },
       form({ solutionText: loaded }),
@@ -227,49 +227,6 @@ describe("applyAdminFormToDocument", () => {
     expect(next.relatedToolUrl).toBe("https://knititnow.com/reference/repairs");
   });
 
-  it("keeps a Learn DesignaKnit call to action so it can reload and render", () => {
-    const courseUrl = "https://learndesignaknit.com/courses/designaknit-quick-start/";
-    const next = applyAdminFormToDocument(
-      { status: "draft", question: "Do I Need DesignaKnit?" },
-      form({
-        question: "Do I Need DesignaKnit?",
-        relatedToolEyebrow: "Free course",
-        relatedToolTitle: "DesignaKnit Demystified",
-        relatedToolNote: "A short look at what the software can do.",
-        relatedToolLabel: "Explore the course",
-        relatedToolUrl: "learndesignaknit.com/courses/designaknit-quick-start/",
-      }),
-    );
-    expect(next.relatedToolEyebrow).toBe("Free course");
-    expect(next.relatedToolTitle).toBe("DesignaKnit Demystified");
-    expect(next.relatedToolNote).toBe("A short look at what the software can do.");
-    expect(next.relatedToolLabel).toBe("Explore the course");
-    expect(next.relatedToolUrl).toBe(courseUrl);
-    expect(next.status).toBe("draft");
-
-    const reloaded = applyAdminFormToDocument(next, form({
-      question: "Do I Need DesignaKnit?",
-      relatedToolEyebrow: String(next.relatedToolEyebrow),
-      relatedToolTitle: String(next.relatedToolTitle),
-      relatedToolNote: String(next.relatedToolNote),
-      relatedToolLabel: String(next.relatedToolLabel),
-      relatedToolUrl: String(next.relatedToolUrl),
-    }));
-    expect(reloaded.relatedToolUrl).toBe(courseUrl);
-    expect(reloaded.relatedToolLabel).toBe("Explore the course");
-
-    const home = applyAdminFormToDocument(
-      { status: "published" },
-      form({
-        status: "published",
-        relatedToolLabel: "Explore Learn DesignaKnit",
-        relatedToolUrl: "https://learndesignaknit.com/",
-      }),
-    );
-    expect(home.relatedToolUrl).toBe("https://learndesignaknit.com/");
-    expect(home.status).toBe("published");
-  });
-
   it("stores an optional public video without changing related lessons", () => {
     const existing = {
       status: "published",
@@ -281,11 +238,11 @@ describe("applyAdminFormToDocument", () => {
       form({
         relatedLessons: [5002],
         relatedLibraryVideos: [{ type: "library", contentId: 1027 }],
-        publicVideoUrl: "527759119",
+        publicVideoUrl: "https://vimeo.com/527759119",
         publicVideoTitle: "Yarn for Knitting Machines",
       }),
     );
-    expect(next.publicVideoUrl).toBe("527759119");
+    expect(next.publicVideoUrl).toBe("https://vimeo.com/527759119");
     expect(next.publicVideoTitle).toBe("Yarn for Knitting Machines");
     expect(next.relatedLessons).toEqual([5002]);
     expect(next.relatedLibraryVideos).toEqual([{ type: "library", contentId: 1027 }]);
@@ -364,27 +321,6 @@ describe("applyAdminFormToDocument", () => {
         storedStatus: "draft",
       }),
     ).toBe("Save draft");
-  });
-
-  it("keeps a saved public video address and refuses a new page address", () => {
-    const kept = applyAdminFormToDocument(
-      { publicVideoUrl: "https://vimeo.com/527759119", relatedLessons: [5002] },
-      form({ relatedLessons: [5002], publicVideoUrl: "https://vimeo.com/527759119" }),
-    );
-    expect(kept.publicVideoUrl).toBe("https://vimeo.com/527759119");
-
-    const rejected = applyAdminFormToDocument(
-      { publicVideoUrl: "https://vimeo.com/527759119", relatedLessons: [5002] },
-      form({ relatedLessons: [5002], publicVideoUrl: "https://vimeo.com/999" }),
-    );
-    expect(rejected.publicVideoUrl).toBe("https://vimeo.com/527759119");
-    expect(rejected.relatedLessons).toEqual([5002]);
-
-    const blank = applyAdminFormToDocument(
-      { status: "draft" },
-      form({ publicVideoUrl: "https://player.vimeo.com/video/527759119" }),
-    );
-    expect(blank).not.toHaveProperty("publicVideoUrl");
   });
 
   it("removes a public video when both fields are cleared", () => {

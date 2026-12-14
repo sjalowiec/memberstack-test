@@ -43,14 +43,12 @@ import {
   SCRAP_OFF_GLOSSARY_ID,
 } from "./neckShoulderActiveIntroCopy";
 import {
-  activeShoulderStartingStitchCount,
   armholeLocalRcActiveShoulderChecklistStart,
   armholeLocalRcFirstActiveSideNecklineShapingAction,
   buildActiveSideInstructionTableRows,
   buildHeldSideInstructionTableRows,
   buildSecondShoulderInstructionTableRows,
   isCenterNecklineSetupChecklistRow,
-  shoulderStartingSetupLine,
   type ActiveSideInstructionTableRow,
 } from "./neckShoulderActiveSideChecklist";
 import {
@@ -867,13 +865,6 @@ function secondShoulderRowCounterSentence(startRc: number, checklist: "shoulder"
   return `Free Pass the carriage to the side with the working yarn. This does not add a knitted row. Set the row counter to RC: ${formatActiveSideRc(startRc)} before beginning the ${name}.`;
 }
 
-function secondSideRowCounterTransition(startRc: number, shouldersShaped: boolean): string {
-  const edge = shouldersShaped
-    ? "Neckline shaping remains at the neck edge and shoulder shaping remains at the shoulder edge."
-    : "Neckline shaping remains at the neck edge.";
-  return `${secondShoulderRowCounterSentence(startRc, "side")} ${edge}`;
-}
-
 function instructionWithHeldStitches(
   heldShoulderStitches: number,
   showChecklist: boolean,
@@ -896,6 +887,14 @@ function instructionWithHeldStitches(
   }
   const follow = showChecklist ? ` ${SECOND_SIDE_CHECKLIST_INSTRUCTION_SUFFIX}` : "";
   return `${setup} ${secondShoulderRowCounterSentence(secondShoulderStartRc, "shoulder")} ${edgeSuffix}${follow}`;
+}
+
+/** V-neck First Side → Second Side. The checklist rows already mirror the schedule. */
+function secondSideRowCounterTransition(startRc: number, shouldersShaped: boolean): string {
+  const edge = shouldersShaped
+    ? "Neckline shaping remains at the neck edge and shoulder shaping remains at the shoulder edge."
+    : "Neckline shaping remains at the neck edge.";
+  return `${secondShoulderRowCounterSentence(startRc, "side")} ${edge}`;
 }
 
 /**
@@ -1027,17 +1026,6 @@ function formatActiveSideRcDisplay(r: ActiveSideInstructionTableRow): string {
   return formatActiveSideRc(r.rc);
 }
 
-function shoulderStartingSetupRowHtml(
-  chart: NeckShoulderShapingChart,
-  side: "left" | "right",
-  rows: readonly ActiveSideInstructionTableRow[],
-): string {
-  const stitches = activeShoulderStartingStitchCount(chart, side);
-  const first = rows.find((row) => !row.rowCounterReset);
-  if (stitches <= 0 || first === undefined) return "";
-  return `<tr class="ns-shaping-chart__tr ns-shaping-chart__tr--start"><td class="ns-shaping-chart__td-start" colspan="5">${escapeHtml(shoulderStartingSetupLine(first.rc, stitches))}</td></tr>`;
-}
-
 function renderActiveSideInstructionRowsTrHtml(
   rows: readonly ActiveSideInstructionTableRow[],
   chartProgressId: string,
@@ -1062,9 +1050,11 @@ function renderActiveSideInstructionRowsTrHtml(
       const rcSideHtml = carriage
         ? ` <span class="ns-shaping-chart__row-counter-side">(${escapeHtml(carriage)})</span>`
         : "";
-      return `<tr class="ns-shaping-chart__tr" data-row-id="${escapeHtml(rowId)}" data-rc="${escapeHtml(rcAttr)}">${doneCell}<td class="ns-shaping-chart__td-rc">${rcNumberHtml}${rcSideHtml}</td><td>${formatActionCellHtml(
-        r.action
-      )}</td><td>${escapeHtml(
+      const passNote = String(r.passNote ?? "").trim();
+      const actionHtml = passNote
+        ? `${formatActionCellHtml(r.action)}<div class="ns-shaping-chart__pass-note">${escapeHtml(passNote)}</div>`
+        : formatActionCellHtml(r.action);
+      return `<tr class="ns-shaping-chart__tr" data-row-id="${escapeHtml(rowId)}" data-rc="${escapeHtml(rcAttr)}">${doneCell}<td class="ns-shaping-chart__td-rc">${rcNumberHtml}${rcSideHtml}</td><td>${actionHtml}</td><td>${escapeHtml(
         r.edge
       )}</td><td class="ns-shaping-chart__td-num">${activeSideStsRemainingCellHtml(r)}</td></tr>`;
     })
@@ -1171,8 +1161,6 @@ export type NeckShoulderChartRenderOptions = {
    * shoulders are worked, so this sentence follows the Second Shoulder checklist.
    */
   finishHeldNecklineAfterSecondShoulder?: boolean;
-  /** Set-in sleeve. Names the stitches in work before the first shaping row. */
-  shoulderStartingSetup?: boolean;
   /**
    * Names the row counter this checklist uses. Shown on the chart and copied into
    * the repeated print header. Does not change row numbers or shaping.
@@ -1180,6 +1168,11 @@ export type NeckShoulderChartRenderOptions = {
   counterNote?: string;
   /** Sentences after the checklist, such as the hold-option bind-off. */
   closingParagraphs?: readonly string[];
+  /**
+   * Drop-shoulder front: garment RC where the armhole marker and a neckline
+   * action share a row. The first-shoulder checklist states both.
+   */
+  armholeMarkerWithNecklineRc?: number;
 };
 
 const SECOND_SHOULDER_CHECKLIST_HEADING = "Second Shoulder Checklist";
@@ -1417,13 +1410,20 @@ function renderShoulderTabsHtml(args: {
 
 function activeShoulderChecklistOptions(
   options?: NeckShoulderChartRenderOptions,
-): { includeCenterNecklineSetupRow?: boolean; invertCarriageParity?: boolean } | undefined {
+): {
+  includeCenterNecklineSetupRow?: boolean;
+  invertCarriageParity?: boolean;
+  armholeMarkerWithNecklineRc?: number;
+} | undefined {
   const includeCenter = options?.includeCenterNecklineSetupRow === true;
   const invertCarriage = options?.invertCarriageParity === true;
-  if (!includeCenter && !invertCarriage) return undefined;
+  const markerRc = options?.armholeMarkerWithNecklineRc;
+  const hasMarker = typeof markerRc === "number" && Number.isFinite(markerRc);
+  if (!includeCenter && !invertCarriage && !hasMarker) return undefined;
   return {
     ...(includeCenter ? { includeCenterNecklineSetupRow: true } : {}),
     ...(invertCarriage ? { invertCarriageParity: true } : {}),
+    ...(hasMarker ? { armholeMarkerWithNecklineRc: Math.max(0, Math.floor(markerRc)) } : {}),
   };
 }
 
@@ -1465,11 +1465,7 @@ function chartBodyRowsHtml(
         rowsAfter: activeRows.length,
       });
     }
-    const setup =
-      options?.shoulderStartingSetup === true
-        ? shoulderStartingSetupRowHtml(chart, "right", activeRows)
-        : "";
-    return setup + renderActiveSideInstructionRowsTrHtml(activeRows, chartProgressId);
+    return renderActiveSideInstructionRowsTrHtml(activeRows, chartProgressId);
   }
   const displayRows = vNeckStyleOneRowPerRc
     ? chartDisplayRowsOnePerRc(chart.rows, { rowLabelStyle })
@@ -1558,28 +1554,24 @@ export function renderNeckShoulderShapingChartTableOnlyHtml(
     options?.hideCenterNecklineSetupRow === true
       ? oppositeRowsPrepRaw.filter((r) => !isCenterNecklineSetupChecklistRow(r))
       : oppositeRowsPrepRaw;
-  const oppositeDisplayRows = vNeckStyleOneRowPerRc
-    ? oppositeRowsPrep
-    : compactActiveSideInstructionRowsForPrint(oppositeRowsPrep, {
-        invertCarriageParity: !heldSideOpposite,
-      });
+  const secondChecklistStartRc =
+    options?.resetRowCounterForSecondShoulder === true ? oppositeRowsPrep[0]?.rc : undefined;
   const oppositeRowsHtml = activeSideOnly
-    ? `${
-        options?.shoulderStartingSetup === true
-          ? shoulderStartingSetupRowHtml(chart, "left", oppositeDisplayRows)
-          : ""
-      }${renderActiveSideInstructionRowsTrHtml(oppositeDisplayRows, progressChartIdSecondary)}`
+    ? renderActiveSideInstructionRowsTrHtml(
+        vNeckStyleOneRowPerRc
+          ? oppositeRowsPrep
+          : compactActiveSideInstructionRowsForPrint(oppositeRowsPrep, {
+              invertCarriageParity: !heldSideOpposite,
+            }),
+        progressChartIdSecondary,
+      )
     : "";
-  const startingShoulderStitches =
-    options?.shoulderStartingSetup === true && !heldSideOpposite
-      ? activeShoulderStartingStitchCount(chart, "left")
-      : 0;
   const heldShoulderStitches = Math.max(
     0,
     Math.floor(
       Number(
         (heldSideOpposite ? chart.frontVNeckArmholeComposition?.heldAfterDivideRow : undefined) ??
-          (startingShoulderStitches > 0 ? startingShoulderStitches : chart.rows[0]?.leftStitchCount) ??
+          chart.rows[0]?.leftStitchCount ??
           0,
       ),
     ),
@@ -1687,8 +1679,6 @@ export function renderNeckShoulderShapingChartTableOnlyHtml(
     </div>
   </div>`;
 
-  const secondChecklistStartRc =
-    options?.resetRowCounterForSecondShoulder === true ? oppositeRowsPrep[0]?.rc : undefined;
   const secondShoulderToggleHtml = `<p class="ns-shaping-chart__active-side-note ns-shaping-chart__active-side-note--collapsed" data-second-shoulder-default-instruction>${instructionWithHeldStitchesHtml(
     heldShoulderStitches,
     false,
@@ -1783,7 +1773,9 @@ ${collapsible ? secondShoulderCollapsibleHtml : secondShoulderLegacyHtml}`
   if (useShoulderTabs) {
     const secondSideLeadHtml =
       secondChecklistStartRc !== undefined
-        ? `<p class="ns-shaping-chart__active-side-note" data-second-side-row-counter>${withFreePassGlossaryLink(escapeHtml(secondSideRowCounterTransition(secondChecklistStartRc, shouldersShaped)))}</p>`
+        ? `<p class="ns-shaping-chart__active-side-note" data-second-side-row-counter>${withFreePassGlossaryLink(escapeHtml(
+            secondSideRowCounterTransition(secondChecklistStartRc, shouldersShaped),
+          ))}</p>`
         : "";
     return renderShoulderTabsHtml({
       sectionClass,
@@ -1849,6 +1841,7 @@ export function renderNeckShoulderShapingPrintInstructionTableHtml(
     fullWidthChartOneRowPerRc?: boolean;
     isCardiganFront?: boolean;
     includeCenterNecklineSetupRow?: boolean;
+    armholeMarkerWithNecklineRc?: number;
   },
 ): string {
   const headingId = `${idPrefix}-heading`;

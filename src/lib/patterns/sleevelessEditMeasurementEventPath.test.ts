@@ -418,13 +418,15 @@ describe("Sleeveless Edit Pattern — Size-change event path", () => {
     options.retargetLog.push(next.id);
   }
 
-  it("keeps the stored size in Edit and does not apply a new size from Quick edits", () => {
-    expect(editDrawerSrc).toContain("storedExpressSelectedSize");
-    expect(editDrawerSrc).toContain("showLockedSizing");
-    expect(editDrawerSrc).not.toContain("handleSleevelessQuickEditSizeChanged");
-    expect(editDrawerSrc).not.toContain("refreshSleevelessWorkspaceMeasurementsFromQuickEditSize");
-    expect(editDrawerSrc).not.toContain('sizeSelect.addEventListener("change"');
-    expect(editDrawerSrc).not.toContain("handleDropShoulderQuickEditSizeChanged");
+  it("documents the live Size-change production sequence (not art-only, not full hydrate)", () => {
+    expect(editDrawerSrc).toContain("handleSleevelessQuickEditSizeChanged");
+    expect(editDrawerSrc).toContain("refreshSleevelessWorkspaceMeasurementsFromQuickEditSize");
+    expect(editDrawerSrc).toMatch(
+      /sizeSelect\.addEventListener\("change", \(\) => \{[\s\S]*handleSleevelessQuickEditSizeChanged/,
+    );
+    expect(editDrawerSrc).toMatch(
+      /if \(isDropShoulderWorkspaceMeasurementSummaryPage\(\)\) \{[\s\S]*handleDropShoulderQuickEditSizeChanged/,
+    );
 
     expect(measurementsPageSrc).toContain("export async function refreshSleevelessWorkspaceMeasurementsFromQuickEditSize");
     expect(measurementsPageSrc).toContain("buildSleevelessEditSizeChangeMergedInches");
@@ -541,7 +543,9 @@ describe("Sleeveless Edit Pattern — Size-change event path", () => {
     expect(sizeRefreshFn).toContain("isDropShoulderWorkspaceMeasurementSummaryPage()");
     expect(sizeRefreshFn).not.toContain("forceRefreshDropShoulderSummaryMeasurements");
     expect(sizeRefreshFn).not.toContain("runDropShoulderWorkspaceRehydrate");
-    expect(editDrawerSrc).not.toContain("rehydrateDropShoulderWorkspaceMeasurementDiagramFromQuickEdit");
-    expect(editDrawerSrc).not.toContain("handleDropShoulderQuickEditSizeChanged");
+    expect(editDrawerSrc).toContain("rehydrateDropShoulderWorkspaceMeasurementDiagramFromQuickEdit");
+    expect(editDrawerSrc).toMatch(
+      /if \(isDropShoulderWorkspaceMeasurementSummaryPage\(\)\) \{[\s\S]*void handleDropShoulderQuickEditSizeChanged/,
+    );
   });
 });

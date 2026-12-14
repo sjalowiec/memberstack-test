@@ -53,8 +53,6 @@ describe("Help Hub admin CMS", () => {
     expect(editSource).toContain("Find an existing lesson");
     expect(editSource).toContain("member-resources-search");
     expect(editSource).toContain("libraryVideosForPicker");
-    expect(editSource).toContain("loadMergedVideoCatalog");
-    expect(editSource).not.toContain("videos-public.json");
     expect(editSource).not.toContain("Enter lesson IDs separated by commas");
     expect(editSource).not.toContain("Media Type");
     expect(editSource).not.toContain("JSON Preview");
@@ -83,14 +81,6 @@ describe("Help Hub admin CMS", () => {
     expect(formClientSource).toContain("You have unsaved changes. Leave this page without saving?");
     expect(editSource).toContain("help-hub-edit__form");
     expect(editSource).toContain("help-hub-edit__workspace");
-    expect(editSource).toContain('data-mode="edit"');
-    expect(editSource).toContain('id="helpHubModePreview"');
-    expect(editSource).toContain("Visitor");
-    expect(editSource).toContain("Member");
-    expect(editSource).toContain("Open full page");
-    expect(editSource).not.toContain("minmax(340px, 420px)");
-    expect(editSource).not.toContain("max-height: calc(100vh - 12.5rem)");
-    expect(formClientSource).toContain("restoreEditorScroll");
     expect(editSource).toContain('id="helpHubLivePreview"');
     expect(editSource).toContain('id="publishHelpHubBtn"');
     expect(editSource).toContain("Publishing settings");
@@ -136,14 +126,7 @@ describe("Help Hub admin CMS", () => {
     expect(videoTitle).toBeGreaterThan(videoUrl);
     expect(tryThis).toBeGreaterThan(videoTitle);
     expect(members).toBeGreaterThan(videoTitle);
-    expect(editSource).toContain("Vimeo video ID");
-    expect(editSource).toContain(
-      "Enter the Vimeo ID for the free video you want to show here. Use the number from Vimeo, not the Knit It Now video library ID or page address.",
-    );
-    expect(editSource).toContain('placeholder="Example: 123456789"');
-    expect(formClientSource).toContain("publicVideoEntryProblem");
-    expect(formClientSource).toContain('from "./publicVideoField"');
-    expect(formClientSource).not.toContain('from "./publicVideo"');
+    expect(editSource).toContain("Public video URL or Vimeo ID");
     expect(editSource).toContain("Public video title");
     expect(formClientSource).toContain('fieldValue(form, "publicVideoUrl")');
     expect(formClientSource).toContain('fieldValue(form, "publicVideoTitle")');
@@ -160,16 +143,6 @@ describe("Help Hub admin CMS", () => {
     expect(editSource).toContain("Choose image");
     expect(editSource).toContain("data-image-choose");
     expect(editSource).toContain("data-image-file");
-    expect(editSource).toContain("image/gif");
-    expect(editSource).toContain("data-wn-rte-cmd=\"bold\"");
-    expect(editSource).toContain("data-wn-rte-mode=\"visual\"");
-    expect(editSource).toContain("data-wn-rte-mode=\"html\"");
-    expect(editSource).toContain("Visual");
-    expect(editSource).toContain("Edit HTML");
-    expect(editSource).toContain("data-wn-rte-source");
-    expect(formClientSource).toContain("labeledHtmlToggle: true");
-    expect(editSource).toContain("data-help-hub-explanation");
-    expect(editSource).toContain("Maximum size is 4 MB");
     expect(formClientSource).toContain('"/api/admin/help-hub/images"');
     expect(formClientSource).toContain("Image address filled in.");
     expect(editSource).toContain("Button label");

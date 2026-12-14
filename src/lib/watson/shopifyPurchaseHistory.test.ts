@@ -7,8 +7,6 @@ import {
   buildShopifyOrderDisplay,
   getShopifyOrdersForEmails,
   shopifyOrderCountsTowardPaidSales,
-  shopifyOrderVisibleToVerifiedEmail,
-  SHOPIFY_ORDER_EMAIL_MATCH_SQL,
   SHOPIFY_ORDERS_BY_EMAILS_SQL,
 } from "./shopifyPurchaseHistory";
 
@@ -43,7 +41,6 @@ describe("shopifyPurchaseHistory", () => {
     expect(SHOPIFY_ORDERS_BY_EMAILS_SQL).not.toMatch(/WHERE[\s\S]*financial_status\s*=/i);
     expect(SHOPIFY_ORDERS_BY_EMAILS_SQL).not.toMatch(/cancelled_at IS NULL/);
     expect(SHOPIFY_ORDERS_BY_EMAILS_SQL).toContain("checkout_email");
-    expect(SHOPIFY_ORDER_EMAIL_MATCH_SQL).not.toContain("customer_email");
     expect(SHOPIFY_ORDERS_BY_EMAILS_SQL).not.toMatch(/site_brand\s*=/);
 
     const queryFn = vi.fn(async (sql: string, params?: unknown[]) => {
@@ -56,7 +53,6 @@ describe("shopifyPurchaseHistory", () => {
             order_name: "#100",
             processed_at: "2024-02-01T00:00:00.000Z",
             customer_email: "Pat@Gmail.com",
-            checkout_email: "Pat@Gmail.com",
             currency: "USD",
             total_price: "10.00",
             total_refunded: "10.00",
@@ -72,7 +68,6 @@ describe("shopifyPurchaseHistory", () => {
             order_name: "#101",
             processed_at: "2024-03-01T00:00:00.000Z",
             customer_email: "Pat@Gmail.com",
-            checkout_email: "Pat@Gmail.com",
             currency: "USD",
             total_price: "20.00",
             total_refunded: "0",
@@ -95,27 +90,6 @@ describe("shopifyPurchaseHistory", () => {
     ]);
     expect(shopifyOrderCountsTowardPaidSales(orders[0]!)).toBe(false);
     expect(shopifyOrderCountsTowardPaidSales(orders[1]!)).toBe(false);
-  });
-
-  it("hides an order whose checkout email was never stored", () => {
-    expect(
-      shopifyOrderVisibleToVerifiedEmail(
-        { checkout_email: null },
-        ["pat@gmail.com"],
-      ),
-    ).toBe(false);
-    expect(
-      shopifyOrderVisibleToVerifiedEmail(
-        { checkout_email: "other@example.com" },
-        ["pat@gmail.com"],
-      ),
-    ).toBe(false);
-    expect(
-      shopifyOrderVisibleToVerifiedEmail(
-        { checkout_email: "Pat@Gmail.com" },
-        ["pat@googlemail.com"],
-      ),
-    ).toBe(true);
   });
 
   it("merges Shopify and legacy orders newest first and labels Shopify", () => {

@@ -1,6 +1,5 @@
 import { normalizeRelatedLessonRefs } from "./document";
-import { publicVideoValueToStore } from "./publicVideoField";
-import { renderHelpHubExplanation } from "./solutionHtml";
+import { canonicalHelpHubSolutionHtml } from "./solutionHtml";
 import {
   normalizeMemberResourceOrder,
   normalizeRelatedLibraryVideos,
@@ -56,9 +55,9 @@ function asTrimmed(value: unknown): string {
 /** Load Explanation from solutionText, or legacy bridge when solutionText is empty. */
 export function explanationForAdminForm(entry: Record<string, unknown> | null | undefined): string {
   if (!entry) return "";
-  const solution = renderHelpHubExplanation(asTrimmed(entry.solutionText));
+  const solution = canonicalHelpHubSolutionHtml(asTrimmed(entry.solutionText));
   if (solution) return solution;
-  return renderHelpHubExplanation(asTrimmed(entry.bridge));
+  return canonicalHelpHubSolutionHtml(asTrimmed(entry.bridge));
 }
 
 export function tryThisIntroForForm(entry: Record<string, unknown> | null | undefined): string {
@@ -114,46 +113,18 @@ export function isHelpHubInternalHref(href: string): boolean {
   return true;
 }
 
-const HELP_HUB_CTA_HOSTS = new Set([
-  "knititnow.com",
-  "www.knititnow.com",
-  "learndesignaknit.com",
-  "www.learndesignaknit.com",
-]);
+const HELP_HUB_CTA_HOSTS = new Set(["knititnow.com", "www.knititnow.com"]);
 
-/**
- * Site path, or a link on knititnow.com or learndesignaknit.com.
- * Other sites stay blocked. http and a pasted host without a scheme become https.
- */
-export function canonicalHelpHubCtaHref(href: string): string | null {
-  const trimmed = href.trim();
-  if (!trimmed || /[\u0000-\u001f\s<>]/.test(trimmed)) return null;
-  if (isHelpHubInternalHref(trimmed)) return trimmed;
-
-  let candidate = trimmed;
-  if (!/^[a-z][a-z0-9+.-]*:/i.test(candidate)) {
-    const host = candidate.split(/[/?#]/)[0]?.toLowerCase() ?? "";
-    if (!HELP_HUB_CTA_HOSTS.has(host)) return null;
-    candidate = `https://${candidate}`;
-  }
-
-  let url: URL;
-  try {
-    url = new URL(candidate);
-  } catch {
-    return null;
-  }
-  if (url.username || url.password) return null;
-  if (url.protocol !== "http:" && url.protocol !== "https:") return null;
-  if (!HELP_HUB_CTA_HOSTS.has(url.hostname.toLowerCase())) return null;
-  url.protocol = "https:";
-  url.hostname = url.hostname.toLowerCase();
-  return url.href;
-}
-
-/** Site path, or an https link on knititnow.com or learndesignaknit.com. */
+/** Site path, or an https link on knititnow.com. Other sites stay blocked. */
 export function isHelpHubCtaHref(href: string): boolean {
-  return canonicalHelpHubCtaHref(href) !== null;
+  const t = href.trim();
+  if (isHelpHubInternalHref(t)) return true;
+  try {
+    const url = new URL(t);
+    return url.protocol === "https:" && HELP_HUB_CTA_HOSTS.has(url.hostname.toLowerCase());
+  } catch {
+    return false;
+  }
 }
 
 export function storedHeroMediaIsImage(
@@ -194,10 +165,8 @@ export function helpHubRelatedToolButton(tip: {
   relatedToolNote?: unknown;
 }): HelpHubRelatedToolButton | null {
   const label = typeof tip.relatedToolLabel === "string" ? tip.relatedToolLabel.trim() : "";
-  const href = canonicalHelpHubCtaHref(
-    typeof tip.relatedToolUrl === "string" ? tip.relatedToolUrl : "",
-  );
-  if (!label || !href) return null;
+  const href = typeof tip.relatedToolUrl === "string" ? tip.relatedToolUrl.trim() : "";
+  if (!label || !href || !isHelpHubCtaHref(href)) return null;
   return {
     label,
     href,
@@ -298,13 +267,12 @@ export function applyAdminFormToDocument(
   else delete out.hook;
   if (form.aboutTitle) out.aboutTitle = form.aboutTitle;
   else delete out.aboutTitle;
-  const solutionText = renderHelpHubExplanation(form.solutionText);
+  const solutionText = canonicalHelpHubSolutionHtml(form.solutionText);
   if (solutionText) out.solutionText = solutionText;
   else delete out.solutionText;
   const publicVideoUrl = form.publicVideoUrl.trim();
   const publicVideoTitle = form.publicVideoTitle.trim();
-  const storedPublicVideo = publicVideoValueToStore(publicVideoUrl, existing?.publicVideoUrl);
-  if (storedPublicVideo) out.publicVideoUrl = storedPublicVideo;
+  if (publicVideoUrl) out.publicVideoUrl = publicVideoUrl;
   else delete out.publicVideoUrl;
   if (publicVideoTitle) out.publicVideoTitle = publicVideoTitle;
   else delete out.publicVideoTitle;

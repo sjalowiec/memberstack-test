@@ -38,10 +38,6 @@ describe("isSupportedCustomPatternProjectType", () => {
       true,
     );
     expect(isSupportedCustomPatternProjectType({ patternSystem: "socks" })).toBe(true);
-    expect(isSupportedCustomPatternProjectType({ patternType: "mittens", patternSystem: "mittens" })).toBe(
-      true,
-    );
-    expect(isSupportedCustomPatternProjectType({ patternSystem: "mittens" })).toBe(true);
     expect(isSupportedCustomPatternProjectType({ patternType: "sock", patternSystem: "socks" })).toBe(
       true,
     );

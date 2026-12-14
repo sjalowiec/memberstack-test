@@ -655,13 +655,12 @@ describe("Finished hat length preset selection on Summary/Edit", () => {
       "utf8",
     );
     expect(summaryScript).toContain("fitPresetLengthDisplay");
-    expect(summaryScript).toContain("const size = lockedSize");
+    expect(summaryScript).toContain("populateFitOptions(activeUnit, fit, size)");
     const fitStart = summaryScript.indexOf('fitSelect?.addEventListener("change"');
     expect(fitStart).toBeGreaterThan(-1);
     const fitFn = summaryScript.slice(fitStart, fitStart + 450);
     expect(fitFn).toContain("fitPresetLengthDisplay");
-    expect(fitFn).toContain("lockedSize");
-    expect(fitFn).not.toContain("sizeSelect");
+    expect(fitFn).toContain("sizeSelect?.value");
   });
 });
 
@@ -993,8 +992,7 @@ describe("hat Summary/Edit page wiring", () => {
     expect(summaryPage).toContain("Update Pattern");
     expect(summaryPage).toContain("data-hat-edit-cancel");
     expect(summaryPage).toContain("data-hat-edit-update");
-    expect(summaryPage).toContain("PatternSizingReference");
-    expect(summaryPage).not.toContain("data-hat-edit-size");
+    expect(summaryPage).toContain("data-hat-edit-size");
     expect(summaryPage).toContain("data-hat-edit-fit");
     expect(summaryPage).toContain("data-hat-edit-brim-type");
     expect(summaryPage).toContain("data-hat-edit-crown");

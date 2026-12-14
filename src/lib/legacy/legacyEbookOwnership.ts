@@ -1,9 +1,10 @@
 /**
  * Resolve approved legacy ebook ownership for a Memberstack account.
  *
- * Reads paid rows from legacy-ebook-purchases.csv and, when Watson lookup is
- * enabled, unions paid Watson store transactions for the same verified email
- * plus paid Watson rows owned by a trusted unique legacy member ID.
+ * Reads paid rows from legacy-ebook-purchases.csv and, on DEV, unions paid
+ * Watson store transactions for the same verified email plus paid Watson rows
+ * owned by a trusted unique legacy member ID. Unions Watson-native Assign
+ * ebook grants by authenticated Memberstack ID first, then email.
  * Dedupes by item ID and returns customer-safe entitlements only.
  */
 import {
@@ -28,6 +29,7 @@ import {
   resolveTrustedLegacyMemberIdForEbookRecovery,
   type TrustedLegacyMemberLinkResult,
 } from "./legacyEbookTrustedMemberLink";
+import { listActiveWatsonEbookCustomerEntitlements } from "../watson/ebookEntitlements";
 
 export type LegacyEbookOwnershipRecord = {
   email: string;
@@ -175,6 +177,18 @@ export type ResolveCustomerLegacyEbookOptions = {
    * Tests must leave it unset and inject `watsonPurchases` / `loadWatson`.
    */
   allowLiveWatson?: boolean;
+  /** Authenticated Memberstack member ID. Preferred key for native grants. */
+  memberstackId?: string | null;
+  nativeGrants?: LegacyEbookCustomerEntitlement[];
+  loadNativeGrants?: (identity: {
+    email: string | null | undefined;
+    memberstackId: string | null | undefined;
+  }) => Promise<LegacyEbookCustomerEntitlement[]>;
+  /**
+   * Permit the default live Watson-native grant SELECT. My Downloads sets this.
+   * Admin paid-purchase listing leaves it unset/false so grants are loaded separately.
+   */
+  allowLiveNativeGrants?: boolean;
   useCache?: boolean;
 };
 
@@ -197,6 +211,40 @@ function mergeEntitlementsByItemId(
     return a.itemId.localeCompare(b.itemId, "en");
   });
   return merged;
+}
+
+async function loadNativeGrantEntitlements(
+  email: string | null | undefined,
+  options?: ResolveCustomerLegacyEbookOptions,
+): Promise<LegacyEbookCustomerEntitlement[]> {
+  if (options?.nativeGrants) {
+    return options.nativeGrants;
+  }
+  if (options?.allowLiveNativeGrants === false) {
+    return [];
+  }
+  const loader =
+    options?.loadNativeGrants ??
+    (options?.allowLiveNativeGrants
+      ? (identity: {
+          email: string | null | undefined;
+          memberstackId: string | null | undefined;
+        }) =>
+          listActiveWatsonEbookCustomerEntitlements({
+            memberstackId: identity.memberstackId,
+            email: identity.email,
+          })
+      : null);
+  if (!loader) return [];
+  try {
+    return await loader({
+      email,
+      memberstackId: options?.memberstackId,
+    });
+  } catch (err) {
+    console.error("legacy-ebook-ownership: native grant lookup failed:", err);
+    return [];
+  }
 }
 
 function shouldSkipLiveWatsonMemberidLookup(
@@ -260,18 +308,22 @@ async function loadWatsonMemberidPurchasesForCustomer(
 
 /**
  * Customer My Downloads resolver: CSV entitlements plus optional Watson rows
- * for the same verified email, unioned with trusted member-ID Watson rows.
- * Watson lookup failures must not hide CSV results.
+ * for the same verified email, unioned with trusted member-ID Watson rows and
+ * Watson-native grants. Native grants match authenticated Memberstack ID first,
+ * then email as a fallback.
+ * Watson / native lookup failures must not hide CSV results.
  */
 export async function resolveCustomerLegacyEbookEntitlementsForEmail(
   email: string | null | undefined,
   options?: ResolveCustomerLegacyEbookOptions,
 ): Promise<LegacyEbookCustomerEntitlement[]> {
   if (options?.purchases) {
-    return resolveLegacyEbookEntitlementsForEmail(email, {
+    const fromPurchases = resolveLegacyEbookEntitlementsForEmail(email, {
       purchases: options.purchases,
       useCache: options.useCache,
     });
+    const grants = await loadNativeGrantEntitlements(email, options);
+    return mergeEntitlementsByItemId(fromPurchases, grants);
   }
 
   const csv = options?.csvPurchases ?? loadLegacyEbookPurchases();
@@ -295,12 +347,12 @@ export async function resolveCustomerLegacyEbookEntitlementsForEmail(
 
   const watsonMemberid = await loadWatsonMemberidPurchasesForCustomer(email, options);
 
-  return mergeEntitlementsByItemId(
-    resolveLegacyEbookEntitlementsForEmail(email, {
-      purchases: [...csv, ...watson, ...watsonMemberid],
-      useCache: false,
-    }),
-  );
+  const fromPurchases = resolveLegacyEbookEntitlementsForEmail(email, {
+    purchases: [...csv, ...watson, ...watsonMemberid],
+    useCache: false,
+  });
+  const grants = await loadNativeGrantEntitlements(email, options);
+  return mergeEntitlementsByItemId(fromPurchases, grants);
 }
 
 /** Exact unique approved ownership pairs from repository purchase data. */

@@ -89,6 +89,61 @@
   margin-top: 0.2rem;
 }
 
+.pattern-print-choice-dialog__page-range {
+  margin: 0.75rem 0 0;
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+
+.pattern-print-choice-dialog__page-range-link {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: #52682d;
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+  cursor: pointer;
+}
+
+.pattern-print-choice-dialog__page-range-link:hover,
+.pattern-print-choice-dialog__page-range-link:focus-visible {
+  color: #3e4f22;
+}
+
+.pattern-print-choice-dialog__options-view[hidden],
+.pattern-print-choice-dialog__help[hidden] {
+  display: none !important;
+}
+
+.pattern-print-choice-dialog__help {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.pattern-print-choice-dialog__help-back {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #52682d;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.12em;
+  cursor: pointer;
+}
+
+.pattern-print-choice-dialog__help-frame {
+  width: 100%;
+  height: min(62vh, 32rem);
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #fff;
+}
+
 .pattern-print-choice-dialog__actions {
   display: flex;
   justify-content: flex-end;
@@ -332,13 +387,23 @@
   html[data-pattern-print-choice="charts"] .pattern-section:has(.pattern-print-chart-break),
   html[data-pattern-print-choice="charts"] .pattern-print-chart-break,
   html[data-pattern-print-choice="charts"] .ns-shaping-chart__tabpanel + .ns-shaping-chart__tabpanel,
-  html[data-pattern-print-choice="charts"] .ns-shaping-chart__active-side-note--collapsed,
+  html[data-pattern-print-choice="charts"] .ns-shaping-chart__active-side-note--collapsed {
+    break-before: page;
+    page-break-before: always;
+  }
+
+  /*
+   * Complete pattern flows the appendix after the last instruction and lets the
+   * next chart use space left on the page. Charts & checklists still starts
+   * each chart on its own page.
+   */
   html[data-pattern-print-choice="both"] .pattern-print-charts-appendix,
+  html[data-pattern-print-choice="both"] .pattern-print-chart-unit,
   html[data-pattern-print-choice="both"] .pattern-print-chart-unit + .pattern-print-chart-unit,
   html[data-pattern-print-choice="both"] .pattern-print-charts-appendix .ns-shaping-chart__tabpanel + .ns-shaping-chart__tabpanel,
   html[data-pattern-print-choice="both"] .ns-shaping-chart__active-side-note--collapsed {
-    break-before: page;
-    page-break-before: always;
+    break-before: auto;
+    page-break-before: auto;
   }
 
   html[data-pattern-print-choice="charts"] .ns-shaping-chart__active-side-note--collapsed,
@@ -366,8 +431,8 @@
   }
 
   /*
-   * Charts and Complete pattern repeat the counter sentence in the chart banner
-   * and in each table header. Hide the on-chart copy so it is not printed twice.
+   * The repeating table header carries the chart title and counter sentence.
+   * Hide the on-chart copy so that sentence is not printed a second time.
    */
   html[data-pattern-print-choice="charts"] .ns-shaping-chart__counter-note,
   html[data-pattern-print-choice="both"] .ns-shaping-chart__counter-note {

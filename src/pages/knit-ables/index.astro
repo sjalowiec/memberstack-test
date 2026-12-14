@@ -8,7 +8,6 @@ import FavoriteStar from "../../components/favorites/FavoriteStar.astro";
 import FavoritesRuntime from "../../components/favorites/FavoritesRuntime.astro";
 import { applyKnitAbleCacheHeaders } from "../../lib/knit-ables/pageAccess";
 import { KNIT_ABLES_CANONICAL_URL } from "../../lib/knit-ables/knitAblesLanding";
-import { QUICK_HAND_WARMERS_PATH } from "../../lib/knit-ables/quickHandWarmers";
 import { listPublicKnitAbleCards } from "../../lib/knit-ables/scheduleStore";
 
 applyKnitAbleCacheHeaders(Astro.response.headers);
@@ -39,24 +38,13 @@ try {
 
   <div class="page-wrap knit-ables-landing">
     <header class="knit-ables-hero" aria-labelledby="knit-ables-heading">
-      <div class="knit-ables-hero__lead">
-        <img
-          class="knit-ables-hero__logo"
-          src="/icons/hand-machine.svg"
-          alt=""
-          width="150"
-          height="150"
-        />
-        <div class="knit-ables-hero__text">
-          <p class="knit-ables-eyebrow">Knit it Now</p>
-          <h1 id="knit-ables-heading">Hand → Machine</h1>
-          <p>
-            Hand-knitting designs provide inspiration for machine-knitting projects. Each one
-            shows how to get a similar look on your knitting machine, using a Knit It Now
-            Pattern Builder and your own gauge.
-          </p>
-        </div>
-      </div>
+      <p class="knit-ables-eyebrow">Knit it Now</p>
+      <h1 id="knit-ables-heading">Hand → Machine</h1>
+      <p>
+        Hand-knitting designs provide inspiration for machine-knitting projects. Each one
+        shows how to get a similar look on your knitting machine, using a Knit It Now
+        Pattern Builder and your own gauge.
+      </p>
     </header>
 
     {
@@ -71,7 +59,6 @@ try {
             <div class="knit-ables-card-list">
               {publicCards.map((card) => {
                 const slug = knitAbleSlugFromPath(card.href);
-                const showFreePattern = card.href === QUICK_HAND_WARMERS_PATH;
                 return (
                   <div class="knit-ables-card-wrap">
                     <a class="kbm-card knit-ables-feature-card" href={card.href}>
@@ -83,16 +70,7 @@ try {
                         loading="lazy"
                         decoding="async"
                       />
-                      {
-                        showFreePattern ? (
-                          <div class="knit-ables-feature-card__title-row">
-                            <h3 class="kbm-card__title">{card.title}</h3>
-                            <p class="knit-ables-feature-card__free-pattern">Free Pattern</p>
-                          </div>
-                        ) : (
-                          <h3 class="kbm-card__title">{card.title}</h3>
-                        )
-                      }
+                      <h3 class="kbm-card__title">{card.title}</h3>
                       <p class="kbm-card__desc">{card.description}</p>
                     </a>
                     {slug ? (
@@ -128,29 +106,8 @@ try {
   }
 
   .knit-ables-hero {
-    margin: 0.35rem 0 2.35rem;
-  }
-
-  .knit-ables-hero__lead {
-    display: flex;
-    align-items: center;
-    gap: 20px;
-    min-width: 0;
-  }
-
-  .knit-ables-hero__logo {
-    width: min(125px, 100%);
-    height: auto;
-    aspect-ratio: 1 / 1;
-    flex: 0 0 auto;
-    display: block;
-    object-fit: contain;
-  }
-
-  .knit-ables-hero__text {
-    flex: 1 1 auto;
-    min-width: 0;
     max-width: 40rem;
+    margin: 0.35rem 0 2.35rem;
   }
 
   .knit-ables-eyebrow {
@@ -205,36 +162,6 @@ try {
     margin: 0;
   }
 
-  .knit-ables-feature-card__title-row {
-    display: flex;
-    flex-wrap: nowrap;
-    align-items: center;
-    gap: 0.7rem;
-    min-width: 0;
-  }
-
-  .knit-ables-feature-card__title-row .kbm-card__title {
-    flex: 0 1 auto;
-    min-width: 0;
-  }
-
-  .knit-ables-feature-card__free-pattern,
-  .knit-ables-feature-card:hover .knit-ables-feature-card__free-pattern,
-  .knit-ables-feature-card:visited .knit-ables-feature-card__free-pattern {
-    flex: 0 0 auto;
-    margin: 0;
-    padding: 0.12rem 0.45rem;
-    border-radius: 999px;
-    background: var(--kbm-green, #52682d);
-    color: #fff;
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.02em;
-    line-height: 1.35;
-    white-space: nowrap;
-    text-decoration: none;
-  }
-
   .knit-ables-feature-card .kbm-card__desc {
     margin: 0;
     font-weight: 400;
@@ -250,18 +177,6 @@ try {
     top: 0.35rem;
     right: 0.35rem;
     z-index: 2;
-  }
-
-  @media (max-width: 640px) {
-    .knit-ables-hero__lead {
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 12px;
-    }
-
-    .knit-ables-hero__logo {
-      width: min(84px, 100%);
-    }
   }
 
   @media (min-width: 768px) {

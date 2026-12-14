@@ -10,10 +10,7 @@ import {
   roundNeckPlanOneSideBackNeckEdgeJpLines,
 } from "./roundNeckPlanPresentation";
 import type { SleevelessBackPatternResult } from "./sleevelessPatternOutput";
-import {
-  labelSetInBackArmholeSpan,
-  resolveArmholeDiagramShaping,
-} from "./setInSleeve/setInSleeveDiagramArmhole";
+import { resolveArmholeDiagramShaping } from "./setInSleeve/setInSleeveDiagramArmhole";
 import { shoulderStitchesPerSideForDiagram } from "./sleevelessGarmentDiagramReplacements";
 import {
   compressStitchDecreasePointsToNotationLines,
@@ -404,9 +401,7 @@ export function buildBackJapaneseNotationReplacements(
     "jp-body-shaping": bodyShapingLines,
     "jp-armhole-bo": armholeShaping.notationLines?.[0] ?? formatBindOffNotation(bindOffSts),
     "jp-armhole-shaping": armholeShaping.notationLines
-      ? joinNotationLines(
-          labelSetInBackArmholeSpan(armholeShaping.notationLines.slice(1), result.setInArmholePlan),
-        )
+      ? joinNotationLines(armholeShaping.notationLines.slice(1))
       : joinNotationLines(armholeShapingLines),
     "jp-neckline-bo":
       backRoundNeckPlan !== null

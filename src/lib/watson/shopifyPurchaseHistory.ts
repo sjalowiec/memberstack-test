@@ -14,13 +14,10 @@ import { parseStoredTrackingLinks } from "./orderTrackingLinks";
 import { ensureShopifyOrderPurchaseColumns } from "./shopifyPurchaseSchema";
 import { formatShopifyMoney } from "./shopifySalesTotals";
 
-/**
- * Purchases are visible only when the stored checkout email matches the
- * verified sign-in. customer_email is the Shopify profile and is not proof
- * of who paid, so a blank checkout email stays hidden until it is reviewed.
- */
+/** Match the Shopify customer record or the checkout email (guest checkout). */
 export const SHOPIFY_ORDER_EMAIL_MATCH_SQL = `
-  lower(trim(coalesce(checkout_email, ''))) = ANY($1::text[])
+  lower(trim(coalesce(customer_email, ''))) = ANY($1::text[])
+  OR lower(trim(coalesce(checkout_email, ''))) = ANY($1::text[])
 `;
 
 export const SHOPIFY_ORDERS_BY_EMAILS_SQL = `
@@ -313,16 +310,6 @@ async function ensureLiveShopifyPurchaseColumns(queryFn: WatsonQueryFn): Promise
   }
 }
 
-export function shopifyOrderVisibleToVerifiedEmail(
-  order: { checkout_email?: string | null },
-  verifiedEmails: Array<string | null | undefined>,
-): boolean {
-  const checkout = normalizeCustomerEmail(order.checkout_email);
-  if (!checkout) return false;
-  const verified = new Set(collectEmailLookupKeys(verifiedEmails));
-  return customerEmailLookupKeys(checkout).some((key) => verified.has(key));
-}
-
 export async function getShopifyOrdersForEmails(
   emails: Array<string | null | undefined>,
   queryFn: WatsonQueryFn = queryWatson,
@@ -333,9 +320,7 @@ export async function getShopifyOrdersForEmails(
     return [];
   }
 
-  const orders = (await queryFn<ShopifyOrderHistoryRow>(SHOPIFY_ORDERS_BY_EMAILS_SQL, [keys])).filter(
-    (order) => shopifyOrderVisibleToVerifiedEmail(order, emails),
-  );
+  const orders = await queryFn<ShopifyOrderHistoryRow>(SHOPIFY_ORDERS_BY_EMAILS_SQL, [keys]);
   if (orders.length === 0) {
     return [];
   }
