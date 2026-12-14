@@ -78,11 +78,12 @@ describe("Skill Builder lesson reload", () => {
     ).toBe(false);
   });
 
-  it("publishes the session and reloads one time", () => {
+  it("reloads only after the session cookie is actually published", async () => {
     const storage = new Map<string, string>();
     const events = new Map<string, Array<() => void>>();
     const published: string[] = [];
     let reloads = 0;
+    let sessionReady = false;
     const key = skillBuilderLessonReloadKey("/learn/skill-builders/mock-ribbing");
     const previousWindow = globalThis.window;
     Object.assign(globalThis, {
@@ -103,20 +104,32 @@ describe("Skill Builder lesson reload", () => {
         setItem: (name, value) => {
           storage.set(name, value);
         },
+        removeItem: (name) => {
+          storage.delete(name);
+        },
       },
       readSnapshot: () => ({ hasMemberAccess: true, viewerAccessState: "memberAccess" }),
       publishSession: () => {
-        published.push("cookie");
+        published.push(sessionReady ? "ready" : "missing");
+        return sessionReady;
       },
       reload: () => {
         reloads += 1;
       },
     });
 
-    expect(published).toEqual(["cookie"]);
+    await Promise.resolve();
+    expect(published).toEqual(["missing"]);
+    expect(reloads).toBe(0);
+    expect(storage.get(key)).toBeUndefined();
+
+    sessionReady = true;
+    events.get("kin:member-access")?.[0]?.();
+    await Promise.resolve();
     expect(reloads).toBe(1);
     expect(storage.get(key)).toBe("1");
     events.get("kin:member-access")?.[0]?.();
+    await Promise.resolve();
     expect(reloads).toBe(1);
 
     Object.assign(globalThis, { window: previousWindow });

@@ -161,6 +161,51 @@ export function forgetMemberstackBrowserSession(scope: {
   }
 }
 
+/**
+ * Copy a real Memberstack JWT into the cookie the server reads.
+ * Returns false while logout is suppressing publication, or when no JWT is available yet.
+ * `getCurrentMember` can succeed before `getMemberCookie` returns a token, so callers retry.
+ */
+export async function ensureBrowserMemberstackSessionCookie(options?: {
+  attempts?: number;
+  sleep?: (ms: number) => Promise<void>;
+  readToken?: () => Promise<string | null> | string | null;
+}): Promise<boolean> {
+  if (typeof window === "undefined" || typeof document === "undefined") return false;
+  const attempts = options?.attempts ?? 8;
+  const sleep =
+    options?.sleep ?? ((ms: number) => new Promise((resolve) => setTimeout(resolve, ms)));
+  const readToken =
+    options?.readToken ??
+    (async () => {
+      const token = await window.$memberstackDom?.getMemberCookie?.();
+      return typeof token === "string" ? token : null;
+    });
+
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    if (memberstackSessionPublishSuppressed(window.sessionStorage)) return false;
+    publishBrowserMemberstackSessionCookie();
+    if (
+      memberstackJwtFromCookieHeader(
+        typeof document !== "undefined" ? document.cookie : "",
+      )
+    ) {
+      return true;
+    }
+    try {
+      const token = await readToken();
+      if (token && looksLikeMemberstackSessionJwt(token)) {
+        publishBrowserMemberstackSessionCookie(token.trim());
+        if (memberstackJwtFromCookieHeader(document.cookie)) return true;
+      }
+    } catch {
+      /* Memberstack not ready */
+    }
+    if (attempt < attempts - 1) await sleep(150);
+  }
+  return false;
+}
+
 export function publishBrowserMemberstackSessionCookie(token?: string | null): void {
   if (typeof window === "undefined" || typeof document === "undefined") return;
   if (memberstackSessionPublishSuppressed(window.sessionStorage)) return;
@@ -193,15 +238,19 @@ type MemberstackLogoutWindow = Window & {
 function bindMemberstackLogout(target: MemberstackLogoutWindow): void {
   const ms = target.$memberstackDom;
   if (!ms?.logout) return;
-  const marked = ms as { __kbmLogoutWrapped?: boolean };
+  const marked = ms as { __kbmLogoutWrapped?: boolean; __kbmSessionEpoch?: number };
   if (marked.__kbmLogoutWrapped) return;
   marked.__kbmLogoutWrapped = true;
+  marked.__kbmSessionEpoch = 0;
   const original = ms.logout.bind(ms);
   ms.logout = () => {
+    const epoch = (marked.__kbmSessionEpoch ?? 0) + 1;
+    marked.__kbmSessionEpoch = epoch;
     suppressMemberstackSessionPublish(target.sessionStorage);
     return Promise.resolve()
       .then(() => original())
       .then((result) => {
+        if (marked.__kbmSessionEpoch !== epoch) return result;
         forgetMemberstackBrowserSession({
           hostname: target.location.hostname,
           setCookie: (value) => {
@@ -214,18 +263,21 @@ function bindMemberstackLogout(target: MemberstackLogoutWindow): void {
         return result;
       })
       .catch((error: unknown) => {
-        resumeMemberstackSessionPublish(target.sessionStorage);
+        if (marked.__kbmSessionEpoch === epoch) {
+          resumeMemberstackSessionPublish(target.sessionStorage);
+        }
         throw error;
       });
   };
   ms.on?.("member.login", () => {
+    marked.__kbmSessionEpoch = (marked.__kbmSessionEpoch ?? 0) + 1;
     resumeMemberstackSessionPublish(target.sessionStorage);
     try {
       target.sessionStorage.removeItem(SKILL_BUILDER_LOGGED_OUT_KEY);
     } catch {
       /* storage blocked */
     }
-    publishBrowserMemberstackSessionCookie();
+    void ensureBrowserMemberstackSessionCookie();
   });
 }
 

@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  ensureBrowserMemberstackSessionCookie,
   forgetMemberstackBrowserSession,
   installMemberstackSessionBridge,
   looksLikeMemberstackSessionJwt,
@@ -141,6 +142,45 @@ describe("memberstack session cookie bridge", () => {
     expect(afterLogout).toBe(1);
     expect(writes.some((value) => value.startsWith("_ms_cookie=;"))).toBe(true);
     expect(session.get("kin-ms-publish-suppress")).toBe("1");
+  });
+
+  it("waits for a Memberstack token before saying the session cookie is ready", async () => {
+    const previousWindow = globalThis.window;
+    const previousDocument = globalThis.document;
+    let cookie = "";
+    Object.assign(globalThis, {
+      window: {
+        location: { hostname: "kin-dev.netlify.app" },
+        localStorage: { getItem: () => null },
+        sessionStorage: { getItem: () => null },
+      },
+      document: {
+        get cookie() {
+          return cookie;
+        },
+        set cookie(value: string) {
+          cookie = value;
+        },
+      },
+    });
+
+    const missing = await ensureBrowserMemberstackSessionCookie({
+      attempts: 2,
+      sleep: async () => undefined,
+      readToken: async () => null,
+    });
+    expect(missing).toBe(false);
+    expect(cookie).toBe("");
+
+    const ready = await ensureBrowserMemberstackSessionCookie({
+      attempts: 1,
+      sleep: async () => undefined,
+      readToken: async () => JWT,
+    });
+    expect(ready).toBe(true);
+    expect(cookie.startsWith(`_ms_cookie=${encodeURIComponent(JWT)}`)).toBe(true);
+
+    Object.assign(globalThis, { window: previousWindow, document: previousDocument });
   });
 
   it("keeps the cookie host-only off the production domain", () => {
