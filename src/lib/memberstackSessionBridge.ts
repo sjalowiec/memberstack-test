@@ -8,6 +8,8 @@
  * admin allowlist. Netlify Basic auth is not a session.
  */
 
+import { SKILL_BUILDER_LOGGED_OUT_KEY } from "./skillBuilders/cms/lessonReload";
+
 export const MEMBERSTACK_LOCAL_STORAGE_KEY = "_ms-mid";
 
 const SESSION_COOKIE_NAMES = [
@@ -218,6 +220,11 @@ function bindMemberstackLogout(target: MemberstackLogoutWindow): void {
   };
   ms.on?.("member.login", () => {
     resumeMemberstackSessionPublish(target.sessionStorage);
+    try {
+      target.sessionStorage.removeItem(SKILL_BUILDER_LOGGED_OUT_KEY);
+    } catch {
+      /* storage blocked */
+    }
     publishBrowserMemberstackSessionCookie();
   });
 }
