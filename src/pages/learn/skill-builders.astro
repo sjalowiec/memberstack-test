@@ -162,33 +162,16 @@ const comingSoonItems = [
         </ul>
         <template data-sb-cms-guest-template>
           <li class="skill-builders-card-list__item" data-sb-cms-card>
-            <a
-              href="#"
-              class="skill-builders-card skill-builders-card--link"
-              data-sb-state="loggedOut"
-              data-ms-modal="login"
-              data-ms-redirect="current-url"
-              hidden
-            >
+            <a href="/learn/skill-builders" class="skill-builders-card skill-builders-card--link skill-builders-card--visual">
+              <span class="skill-builders-card__media skill-builders-card__media--contain">
+                <img alt="" hidden />
+                <span class="skill-builders-card__placeholder" hidden>Image coming</span>
+              </span>
               <span class="skill-builders-card__text">
                 <span class="skill-builders-card__title"></span>
                 <span class="skill-builders-card__subtitle"></span>
               </span>
-              <span class="skill-builders-card__badge skill-builders-card__badge--members-only">Members only</span>
             </a>
-            <button
-              type="button"
-              class="skill-builders-card skill-builders-card--link"
-              data-sb-state="loggedInNoAccess"
-              data-sb-membership-prompt
-              hidden
-            >
-              <span class="skill-builders-card__text">
-                <span class="skill-builders-card__title"></span>
-                <span class="skill-builders-card__subtitle"></span>
-              </span>
-              <span class="skill-builders-card__badge skill-builders-card__badge--members-only">Members only</span>
-            </button>
           </li>
         </template>
       </section>
@@ -667,7 +650,8 @@ const comingSoonItems = [
     color: #3f4d32;
   }
 
-  [data-sb-catalog="member"] .skill-builders-card-list--grid .skill-builders-card--visual {
+  [data-sb-catalog="member"] .skill-builders-card-list--grid .skill-builders-card--visual,
+  [data-sb-cms-list="guest"] .skill-builders-card--visual {
     padding: 0;
     gap: 0;
     height: auto;
@@ -675,7 +659,8 @@ const comingSoonItems = [
     overflow: visible;
   }
 
-  [data-sb-catalog="member"] .skill-builders-card__media {
+  [data-sb-catalog="member"] .skill-builders-card__media,
+  [data-sb-cms-list="guest"] .skill-builders-card__media {
     display: block;
     flex: 0 0 auto;
     width: 100%;
@@ -685,23 +670,27 @@ const comingSoonItems = [
     border-radius: 9px 9px 0 0;
   }
 
-  [data-sb-catalog="member"] .skill-builders-card__media img {
+  [data-sb-catalog="member"] .skill-builders-card__media img,
+  [data-sb-cms-list="guest"] .skill-builders-card__media img {
     display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
   }
 
-  [data-sb-catalog="member"] .skill-builders-card__media--contain {
+  [data-sb-catalog="member"] .skill-builders-card__media--contain,
+  [data-sb-cms-list="guest"] .skill-builders-card__media--contain {
     background: #fff;
   }
 
-  [data-sb-catalog="member"] .skill-builders-card__media--contain img {
+  [data-sb-catalog="member"] .skill-builders-card__media--contain img,
+  [data-sb-cms-list="guest"] .skill-builders-card__media--contain img {
     object-fit: contain;
     object-position: center;
   }
 
-  [data-sb-catalog="member"] .skill-builders-card__placeholder {
+  [data-sb-catalog="member"] .skill-builders-card__placeholder,
+  [data-sb-cms-list="guest"] .skill-builders-card__placeholder {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -714,7 +703,8 @@ const comingSoonItems = [
     color: #9aa194;
   }
 
-  [data-sb-catalog="member"] .skill-builders-card--visual .skill-builders-card__text {
+  [data-sb-catalog="member"] .skill-builders-card--visual .skill-builders-card__text,
+  [data-sb-cms-list="guest"] .skill-builders-card--visual .skill-builders-card__text {
     flex: 1 0 auto;
     width: 100%;
     padding: 0.9rem 1rem 1.05rem;
@@ -871,7 +861,8 @@ const comingSoonItems = [
       gap: 0.4rem;
     }
 
-    [data-sb-catalog="member"] .skill-builders-card-list--grid .skill-builders-card--visual {
+    [data-sb-catalog="member"] .skill-builders-card-list--grid .skill-builders-card--visual,
+    [data-sb-cms-list="guest"] .skill-builders-card--visual {
       align-items: stretch;
       gap: 0;
     }

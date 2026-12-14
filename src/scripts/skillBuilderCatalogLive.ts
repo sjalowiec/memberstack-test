@@ -31,8 +31,12 @@ function fillCard(root: HTMLElement, item: { title: string; subtitle: string; hr
     node.textContent = item.subtitle;
     node.hidden = !item.subtitle;
   });
-  const link = root.querySelector("a.skill-builders-card--visual");
-  if (link instanceof HTMLAnchorElement) link.href = item.href;
+  root.querySelectorAll("a.skill-builders-card").forEach((node) => {
+    if (!(node instanceof HTMLAnchorElement)) return;
+    node.href = item.href;
+    node.removeAttribute("data-ms-modal");
+    node.removeAttribute("data-ms-redirect");
+  });
   const media = root.querySelector(".skill-builders-card__media");
   if (media instanceof HTMLElement) {
     media.classList.toggle("skill-builders-card__media--contain", Boolean(item.image));

@@ -169,6 +169,14 @@ describe("Skill Builders catalog landing", () => {
     expect(guest).toContain(">Members only</span>");
     expect(guest).not.toContain(">Sign in</span>");
     expect(guest).not.toContain('data-sb-state="memberAccess"');
+    const guestWatsonCards = catalog.slice(
+      catalog.indexOf("data-sb-cms-guest-template"),
+      catalog.indexOf('data-sb-catalog="member"'),
+    );
+    expect(guestWatsonCards).toContain("skill-builders-card--visual");
+    expect(guestWatsonCards).not.toContain("data-ms-modal");
+    expect(guestWatsonCards).not.toContain("data-sb-membership-prompt");
+    expect(guest).toContain('data-ms-modal="login"');
 
     expect(member).toContain('id="skill-builders-all"');
     expect(member).toContain(">Skill Builders</h2>");
@@ -232,8 +240,10 @@ describe("Skill Builders catalog landing", () => {
     expect(guest).toContain('id="skill-builders-upcoming"');
     expect(guest).toContain('comingSoonItems.join(" · ")');
     expect(guest).not.toContain("skill-builders-card--planned");
-    expect(guest).not.toContain("skill-builders-card--visual");
-    expect(guest).not.toContain("Image coming");
+    const guestBuiltIn = guest.slice(0, guest.indexOf("data-sb-cms-guest-template"));
+    expect(guestBuiltIn).not.toContain("skill-builders-card--visual");
+    expect(guestBuiltIn).not.toContain("Image coming");
+    expect(guestBuiltIn).toContain('data-ms-modal="login"');
     expect(comingSoon).toContain('class="skill-builders-card-list"');
     expect(comingSoon).toContain("skill-builders-card--planned");
     expect(comingSoon).not.toContain("skill-builders-card-list--grid");

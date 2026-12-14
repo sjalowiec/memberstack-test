@@ -1,5 +1,4 @@
 ---
-import SkillBuilderMemberGate from "./SkillBuilderMemberGate.astro";
 import SkillBuilderPageHeader from "./SkillBuilderPageHeader.astro";
 import SkillBuilderPracticeBackLink from "./SkillBuilderPracticeBackLink.astro";
 import CmsSkillBuilderBody from "./CmsSkillBuilderBody.astro";
@@ -10,12 +9,32 @@ interface Props {
   view: CmsSkillBuilderView;
   /** Staff preview shows the practice without the membership wall. Videos stay gated. */
   staffPreview?: boolean;
+  /** Verified member or staff preview. The lesson is omitted from the HTML otherwise. */
+  includeLesson?: boolean;
+  /** Verified sign-in without membership. Hides the sign-in link. */
+  signedIn?: boolean;
+  /** Signed in, but membership could not be confirmed. The lesson stays withheld. */
+  membershipUnconfirmed?: boolean;
 }
 
-const { view, staffPreview = false } = Astro.props;
+const {
+  view,
+  staffPreview = false,
+  includeLesson = false,
+  signedIn = false,
+  membershipUnconfirmed = false,
+} = Astro.props;
+const showInvitation = !includeLesson && !membershipUnconfirmed;
+const showSignIn = showInvitation && !signedIn;
 ---
 
-<div class="sb-practice-page" data-sb-cms-builder={view.id} data-sb-builder={view.id}>
+<div
+  class="sb-practice-page"
+  data-sb-cms-builder={view.id}
+  data-sb-builder={view.id}
+  data-sb-lesson={includeLesson ? "member" : "preview"}
+  data-sb-signed-in={signedIn ? "true" : "false"}
+>
   <SkillBuilderPracticeBackLink />
 
   <header class="sb-practice-hero">
@@ -30,23 +49,91 @@ const { view, staffPreview = false } = Astro.props;
   {
     view.thumbnailUrl && (
       <figure class="sb-intro-media">
-        <img src={view.thumbnailUrl} alt={view.thumbnailAlt} />
+        <img src={view.thumbnailUrl} alt={view.thumbnailAlt || view.title} />
       </figure>
     )
   }
 
   {
-    staffPreview ? (
+    includeLesson ? (
       <CmsSkillBuilderBody view={view} />
     ) : (
-      <SkillBuilderMemberGate>
-        <CmsSkillBuilderBody view={view} />
-      </SkillBuilderMemberGate>
+      <CmsSkillBuilderBody view={view} practiceOnly />
+    )
+  }
+
+  {
+    membershipUnconfirmed && (
+      <section class="sb-member-invite" aria-labelledby="sb-member-invite-heading">
+        <h2 id="sb-member-invite-heading">We're confirming your membership</h2>
+        <p>Refresh this page if the lesson does not open.</p>
+      </section>
+    )
+  }
+
+  {
+    showInvitation && (
+      <section class="sb-member-invite" aria-labelledby="sb-member-invite-heading">
+        <h2 id="sb-member-invite-heading">Skill Builders are a member benefit</h2>
+        <p>
+          Skill Builders are included with Knit it Now membership. Join or upgrade to use this
+          worksheet-style practice exercise.
+        </p>
+        <p class="sb-member-invite__actions">
+          <a class="sb-member-invite__join" href="/membership">Become a Member</a>
+        </p>
+        {
+          showSignIn && (
+            <p class="sb-member-invite__signin">
+              Already a member?{" "}
+              <a href="#" data-ms-modal="login" data-ms-redirect="current-url">Sign in</a>
+            </p>
+          )
+        }
+      </section>
     )
   }
 </div>
 
 <GlossaryTermModal />
+
+<script>
+  import {
+    bindSkillBuilderLessonReload,
+    skillBuilderLessonReloadKey,
+  } from "../../lib/skillBuilders/cms/lessonReload";
+  import { publishBrowserMemberstackSessionCookie } from "../../lib/memberstackSessionBridge";
+
+  const page = document.querySelector<HTMLElement>("[data-sb-lesson]");
+
+  function start(): void {
+    if (!page) return;
+    const lessonOnPage = page.dataset.sbLesson === "member";
+    if (lessonOnPage) {
+      try {
+        sessionStorage.removeItem(skillBuilderLessonReloadKey(window.location.pathname));
+      } catch {
+        /* storage blocked */
+      }
+      return;
+    }
+    bindSkillBuilderLessonReload({
+      lessonOnPage,
+      serverSignedIn: page.dataset.sbSignedIn === "true",
+      pathname: window.location.pathname,
+      storage: typeof sessionStorage !== "undefined" ? sessionStorage : null,
+      readSnapshot: () => window.__KIN_MEMBER_ACCESS__ ?? null,
+      publishSession: () => publishBrowserMemberstackSessionCookie(),
+      reload: () => window.location.reload(),
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", start);
+  } else {
+    start();
+  }
+</script>
 
 <style>
   .sb-practice-page {
@@ -84,8 +171,9 @@ const { view, staffPreview = false } = Astro.props;
   }
 
   .sb-intro-media {
-    margin: 0 0 1.25rem;
-    max-width: 16rem;
+    display: inline-block;
+    margin: 0 0 1.35rem;
+    max-width: 100%;
     padding: 0.65rem;
     background: #fff;
     border: 1px solid #d6dbc9;
@@ -95,8 +183,66 @@ const { view, staffPreview = false } = Astro.props;
 
   .sb-intro-media img {
     display: block;
-    width: 100%;
+    width: auto;
+    max-width: 100%;
     height: auto;
+  }
+
+  .sb-member-invite {
+    margin: 0.4rem 0 1.5rem;
+    padding: 1.15rem 1.2rem 1.2rem;
+    background: #f8faf6;
+    border: 1px solid #d6dbc9;
+    border-radius: 10px;
+    max-width: 32rem;
+  }
+
+  .sb-member-invite h2 {
+    margin: 0 0 0.45rem;
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: #52682d;
+  }
+
+  .sb-member-invite p {
+    margin: 0.45rem 0 0;
+    color: #243015;
+    font-size: 1rem;
+    line-height: 1.55;
+  }
+
+  .sb-member-invite__actions {
+    margin-top: 0.9rem;
+  }
+
+  .sb-member-invite__join {
+    display: inline-block;
+    padding: 10px 18px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    border-radius: 8px;
+    background: #52682d;
+    color: #fff;
+    text-decoration: none;
+  }
+
+  .sb-member-invite__join:hover,
+  .sb-member-invite__join:focus {
+    background: #445925;
+    color: #fff;
+  }
+
+  .sb-member-invite__signin {
+    margin-top: 0.85rem;
+    color: #4d5a48;
+    font-size: 0.95rem;
+  }
+
+  .sb-member-invite__signin a {
+    color: #315f86;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 2px;
   }
 
   @media (max-width: 600px) {
