@@ -6,6 +6,9 @@
 
 export const SKILL_BUILDER_LESSON_RELOAD_PREFIX = "kin-sb-lesson-reload:";
 
+/** Set on logout so a stale member snapshot cannot reload the lesson. */
+export const SKILL_BUILDER_LOGGED_OUT_KEY = "kin-sb-logged-out";
+
 export function skillBuilderLessonReloadKey(pathname: string): string {
   return `${SKILL_BUILDER_LESSON_RELOAD_PREFIX}${pathname}`;
 }
@@ -15,7 +18,10 @@ export function shouldRequestSkillBuilderLessonReload(input: {
   serverSignedIn: boolean;
   snapshot: { hasMemberAccess?: boolean; viewerAccessState?: string } | null | undefined;
   alreadyReloaded: boolean;
+  /** Logout just cleared the lesson. Ignore a leftover member snapshot. */
+  loggedOutHold?: boolean;
 }): boolean {
+  if (input.loggedOutHold) return false;
   if (input.lessonOnPage || input.alreadyReloaded) return false;
   const snapshot = input.snapshot;
   if (!snapshot || typeof snapshot.hasMemberAccess !== "boolean") return false;
@@ -30,10 +36,12 @@ export function bindSkillBuilderLessonReload(options: {
   lessonOnPage: boolean;
   serverSignedIn: boolean;
   pathname: string;
-  storage: Pick<Storage, "getItem" | "setItem"> | null;
+  storage: Pick<Storage, "getItem" | "setItem" | "removeItem"> | null;
   readSnapshot: () => { hasMemberAccess?: boolean; viewerAccessState?: string } | null | undefined;
   publishSession: () => void;
   reload: () => void;
+  /** Clears the logout hold before the next membership snapshot can request the lesson. */
+  subscribeLogin?: (onLogin: () => void) => void;
 }): () => void {
   const key = skillBuilderLessonReloadKey(options.pathname);
 
@@ -45,6 +53,7 @@ export function bindSkillBuilderLessonReload(options: {
         serverSignedIn: options.serverSignedIn,
         snapshot: options.readSnapshot(),
         alreadyReloaded,
+        loggedOutHold: options.storage?.getItem(SKILL_BUILDER_LOGGED_OUT_KEY) === "1",
       })
     ) {
       return;
@@ -56,8 +65,13 @@ export function bindSkillBuilderLessonReload(options: {
 
   consider();
   const onAccess = () => consider();
+  const onLogin = () => {
+    options.storage?.removeItem(SKILL_BUILDER_LOGGED_OUT_KEY);
+    consider();
+  };
   window.addEventListener("kin:member-access", onAccess);
   window.addEventListener("auth:updated", onAccess);
+  options.subscribeLogin?.(onLogin);
   return () => {
     window.removeEventListener("kin:member-access", onAccess);
     window.removeEventListener("auth:updated", onAccess);

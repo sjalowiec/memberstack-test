@@ -109,6 +109,12 @@ const showSignIn = !signedIn && !membershipUnconfirmed;
   import { bindSkillBuilderLessonReload } from "../../lib/skillBuilders/cms/lessonReload";
   import { publishBrowserMemberstackSessionCookie } from "../../lib/memberstackSessionBridge";
 
+  function subscribeLogin(onLogin: () => void): void {
+    const bind = () => window.$memberstackDom?.on?.("member.login", onLogin);
+    bind();
+    void window.$memberstackDom?.onReady?.then(bind);
+  }
+
   const page = document.querySelector<HTMLElement>("[data-sb-lesson='preview']");
 
   function start(): void {
@@ -121,6 +127,7 @@ const showSignIn = !signedIn && !membershipUnconfirmed;
       readSnapshot: () => window.__KIN_MEMBER_ACCESS__ ?? null,
       publishSession: () => publishBrowserMemberstackSessionCookie(),
       reload: () => window.location.reload(),
+      subscribeLogin,
     });
   }
 

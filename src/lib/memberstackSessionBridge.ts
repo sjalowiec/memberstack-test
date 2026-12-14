@@ -84,8 +84,84 @@ export function publishMemberstackSessionCookie(
   return true;
 }
 
+export const MEMBERSTACK_SESSION_PUBLISH_SUPPRESS_KEY = "kin-ms-publish-suppress";
+
+const SESSION_COOKIE_CLEAR_NAMES = [
+  "_ms_cookie",
+  "_ms-mid",
+  "_ms_mid",
+  "memberstack",
+  "memberstack_access_token",
+] as const;
+
+/** Expire every cookie the server will accept as a Memberstack session. */
+export function memberstackSessionCookieClearAssignments(hostname: string): string[] {
+  const host = hostname.trim().toLowerCase().replace(/\.$/, "");
+  const secure = host !== "localhost" && host !== "127.0.0.1";
+  const onKnitItNow = host === "knititnow.com" || host.endsWith(".knititnow.com");
+  const assignments: string[] = [];
+  for (const name of SESSION_COOKIE_CLEAR_NAMES) {
+    const base = `${name}=; Path=/; Max-Age=0; SameSite=Lax${secure ? "; Secure" : ""}`;
+    assignments.push(base);
+    if (onKnitItNow) assignments.push(`${base}; Domain=.knititnow.com`);
+  }
+  return assignments;
+}
+
+export function memberstackSessionPublishSuppressed(
+  storage: { getItem(key: string): string | null } | null | undefined,
+): boolean {
+  try {
+    return storage?.getItem(MEMBERSTACK_SESSION_PUBLISH_SUPPRESS_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function suppressMemberstackSessionPublish(
+  storage: { setItem(key: string, value: string): void } | null | undefined,
+): void {
+  try {
+    storage?.setItem(MEMBERSTACK_SESSION_PUBLISH_SUPPRESS_KEY, "1");
+  } catch {
+    /* storage blocked */
+  }
+}
+
+export function resumeMemberstackSessionPublish(
+  storage: { removeItem(key: string): void } | null | undefined,
+): void {
+  try {
+    storage?.removeItem(MEMBERSTACK_SESSION_PUBLISH_SUPPRESS_KEY);
+  } catch {
+    /* storage blocked */
+  }
+}
+
+/**
+ * Drop the JWT copied into `_ms_cookie` and the local Memberstack token.
+ * Memberstack's own logout does not remove the cookie this site added.
+ */
+export function forgetMemberstackBrowserSession(scope: {
+  hostname: string;
+  setCookie: (value: string) => void;
+  localStorage?: { removeItem(key: string): void } | null;
+  sessionStorage?: { setItem(key: string, value: string): void } | null;
+}): void {
+  suppressMemberstackSessionPublish(scope.sessionStorage);
+  try {
+    scope.localStorage?.removeItem(MEMBERSTACK_LOCAL_STORAGE_KEY);
+  } catch {
+    /* storage blocked */
+  }
+  for (const assignment of memberstackSessionCookieClearAssignments(scope.hostname)) {
+    scope.setCookie(assignment);
+  }
+}
+
 export function publishBrowserMemberstackSessionCookie(token?: string | null): void {
   if (typeof window === "undefined" || typeof document === "undefined") return;
+  if (memberstackSessionPublishSuppressed(window.sessionStorage)) return;
   try {
     const resolved =
       (token && looksLikeMemberstackSessionJwt(token) ? token.trim() : null) ||
@@ -108,6 +184,44 @@ export function publishBrowserMemberstackSessionCookie(token?: string | null): v
 
 const BRIDGE_FLAG = "__kbmMemberstackSessionBridge";
 
+type MemberstackLogoutWindow = Window & {
+  __kbmAfterMemberstackLogout?: () => void;
+};
+
+function bindMemberstackLogout(target: MemberstackLogoutWindow): void {
+  const ms = target.$memberstackDom;
+  if (!ms?.logout) return;
+  const marked = ms as { __kbmLogoutWrapped?: boolean };
+  if (marked.__kbmLogoutWrapped) return;
+  marked.__kbmLogoutWrapped = true;
+  const original = ms.logout.bind(ms);
+  ms.logout = () => {
+    suppressMemberstackSessionPublish(target.sessionStorage);
+    return Promise.resolve()
+      .then(() => original())
+      .then((result) => {
+        forgetMemberstackBrowserSession({
+          hostname: target.location.hostname,
+          setCookie: (value) => {
+            target.document.cookie = value;
+          },
+          localStorage: target.localStorage,
+          sessionStorage: target.sessionStorage,
+        });
+        target.__kbmAfterMemberstackLogout?.();
+        return result;
+      })
+      .catch((error: unknown) => {
+        resumeMemberstackSessionPublish(target.sessionStorage);
+        throw error;
+      });
+  };
+  ms.on?.("member.login", () => {
+    resumeMemberstackSessionPublish(target.sessionStorage);
+    publishBrowserMemberstackSessionCookie();
+  });
+}
+
 export function installMemberstackSessionBridge(target: Window = window): void {
   const marked = target as Window & { [BRIDGE_FLAG]?: boolean };
   if (marked[BRIDGE_FLAG]) return;
@@ -118,8 +232,12 @@ export function installMemberstackSessionBridge(target: Window = window): void {
   target.addEventListener("storage", publish);
   target.addEventListener("focus", publish);
   target.addEventListener("pageshow", publish);
+  bindMemberstackLogout(target);
   const ready = target.$memberstackDom?.onReady;
   if (ready && typeof ready.then === "function") {
-    void ready.then(publish).catch(() => undefined);
+    void ready.then(() => {
+      bindMemberstackLogout(target);
+      publish();
+    }).catch(() => undefined);
   }
 }

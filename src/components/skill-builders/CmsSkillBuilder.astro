@@ -44,6 +44,8 @@ const { view } = Astro.props;
 
 <script>
   import { skillBuilderLessonReloadKey } from "../../lib/skillBuilders/cms/lessonReload";
+  import { bindSkillBuilderLessonLogout } from "../../lib/skillBuilders/cms/lessonLogout";
+  import { readStoredMemberstackJwt } from "../../lib/memberstackSessionBridge";
 
   function start(): void {
     try {
@@ -51,6 +53,26 @@ const { view } = Astro.props;
     } catch {
       /* storage blocked */
     }
+    const lesson = document.querySelector<HTMLElement>("[data-sb-lesson='member']");
+    bindSkillBuilderLessonLogout({
+      pathname: window.location.pathname,
+      storage: typeof sessionStorage !== "undefined" ? sessionStorage : null,
+      lessonOnPage: () => Boolean(document.querySelector("[data-sb-lesson='member']")),
+      staffPreview: () => Boolean(document.querySelector(".sb-staff-preview")),
+      hasSession: () =>
+        Boolean(
+          readStoredMemberstackJwt({
+            localStorage: window.localStorage,
+            cookie: document.cookie,
+          }),
+        ),
+      clearLesson: () => {
+        if (!lesson) return;
+        lesson.replaceChildren();
+        lesson.hidden = true;
+      },
+      reload: () => window.location.replace(window.location.pathname + window.location.search),
+    });
   }
 
   if (document.readyState === "loading") {
