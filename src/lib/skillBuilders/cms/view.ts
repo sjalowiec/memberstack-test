@@ -2,7 +2,8 @@
  * What the public Skill Builder page shows.
  * Empty optional sections are omitted.
  */
-import { cmsRichTextIsEmpty } from "./richText";
+import { resolveSkillBuilderPromotion, type CmsSkillBuilderPromotion } from "./promotion";
+import { cmsRichTextIsEmpty, sanitizeCmsRichText } from "./richText";
 import { practiceStepKey } from "./practiceChecks";
 import { isSafeSkillBuilderHref, isSafeSkillBuilderThumbnail, skillBuilderMetaDescription, type CmsSkillBuilderDocument } from "./document";
 import { resolveCmsVideoRefs, type CmsResolvedVideo } from "./videos";
@@ -126,6 +127,66 @@ export function buildCmsSkillBuilderView(input: {
  * Fields a signed-out visitor may receive.
  * Videos, machine steps, tips, experiments, and project links are removed.
  */
+export type CmsSkillBuilderPublicPage = {
+  id: string;
+  title: string;
+  description: string;
+  thumbnailUrl: string;
+  thumbnailAlt: string;
+  catalogDescription: string;
+  headline: string;
+  subheadline: string;
+  introductionHtml: string;
+  learnBullets: string[];
+  includesBullets: string[];
+};
+
+/** Saved public preview, or the Mock Ribbing example when that record has none yet. */
+export function skillBuilderPromotionForPublic(
+  document: CmsSkillBuilderDocument,
+): CmsSkillBuilderPromotion {
+  return resolveSkillBuilderPromotion(document.slug, document.promotion);
+}
+
+/**
+ * The only Skill Builder fields a non-member response may include.
+ * Lesson text, videos, steps, tips, and experiments are not copied.
+ */
+export function buildCmsSkillBuilderPublicPage(input: {
+  id: string;
+  document: CmsSkillBuilderDocument;
+}): CmsSkillBuilderPublicPage {
+  const document = input.document;
+  const promotion = skillBuilderPromotionForPublic(document);
+  const thumbnailUrl = isSafeSkillBuilderThumbnail(document.thumbnailUrl)
+    ? document.thumbnailUrl
+    : "";
+  const headline = promotion.headline.trim() || document.title.trim() || "Skill Builder";
+  const subheadline = promotion.subheadline.trim();
+  const introductionHtml = cmsRichTextIsEmpty(promotion.introductionHtml)
+    ? ""
+    : sanitizeCmsRichText(promotion.introductionHtml);
+  const description = (
+    subheadline ||
+    document.catalogDescription.trim() ||
+    "Practice one machine-knitting skill at a time."
+  ).slice(0, 300);
+
+  return {
+    id: input.id,
+    title: document.title.trim() || headline,
+    description,
+    thumbnailUrl,
+    thumbnailAlt: document.thumbnailAlt.trim() || headline,
+    catalogDescription: document.catalogDescription.trim(),
+    headline,
+    subheadline,
+    introductionHtml,
+    learnBullets: promotion.learnBullets.map((item) => item.trim()).filter(Boolean),
+    includesBullets: promotion.includesBullets.map((item) => item.trim()).filter(Boolean),
+  };
+}
+
 export function toCmsSkillBuilderPublicPreview(view: CmsSkillBuilderView): CmsSkillBuilderView {
   return {
     ...view,

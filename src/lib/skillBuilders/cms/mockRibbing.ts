@@ -1,4 +1,5 @@
 import type { CmsSkillBuilderDocument } from "./document";
+import { mockRibbingPromotion } from "./promotion";
 
 /** Unpublished test Skill Builder. Videos are existing Learning Library IDs. */
 export function mockRibbingDocument(): CmsSkillBuilderDocument {
@@ -40,5 +41,6 @@ export function mockRibbingDocument(): CmsSkillBuilderDocument {
     },
     further: { videos: [], links: [] },
     putToWork: { href: "", buttonText: "" },
+    promotion: mockRibbingPromotion(),
   };
 }

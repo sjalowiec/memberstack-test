@@ -1,11 +1,12 @@
 ---
 import Layout from "../../../layouts/Layout.astro";
 import CmsSkillBuilder from "../../../components/skill-builders/CmsSkillBuilder.astro";
+import CmsSkillBuilderPreview from "../../../components/skill-builders/CmsSkillBuilderPreview.astro";
 import { getSkillBuilderBySlug } from "../../../lib/skillBuilders/cms/store";
 import {
+  buildCmsSkillBuilderPublicPage,
   buildCmsSkillBuilderView,
   canViewCmsSkillBuilder,
-  toCmsSkillBuilderPublicPreview,
 } from "../../../lib/skillBuilders/cms/view";
 import {
   applySkillBuilderPageCacheHeaders,
@@ -57,22 +58,30 @@ const includeLesson =
     hasMemberAccess: lessonAccess.hasMemberAccess,
   }) === "lesson";
 
-const fullView =
-  visible && record
+const lessonView =
+  visible && record && includeLesson
     ? buildCmsSkillBuilderView({
         id: record.id,
         reactionId: record.reactionId,
         document: record.document,
       })
     : null;
-const view = fullView && !includeLesson ? toCmsSkillBuilderPublicPreview(fullView) : fullView;
+const publicPage =
+  visible && record && !includeLesson
+    ? buildCmsSkillBuilderPublicPage({
+        id: record.id,
+        document: record.document,
+      })
+    : null;
+const pageTitle = lessonView?.title || publicPage?.headline || "Skill Builder";
+const pageDescription = lessonView?.description || publicPage?.description || "";
 ---
 
 {
-  view ? (
+  lessonView || publicPage ? (
     <Layout
-      title={`${view.title} | Skill Builders | Knit it Now`}
-      description={view.description}
+      title={`${pageTitle} | Skill Builders | Knit it Now`}
+      description={pageDescription}
       bodyClass="page--tight-header"
     >
       {staffPreview && (
@@ -82,13 +91,15 @@ const view = fullView && !includeLesson ? toCmsSkillBuilderPublicPreview(fullVie
             : "This draft is private. Visitors cannot open it, and it is not on the catalog."}
         </p>
       )}
-      <CmsSkillBuilder
-        view={view}
-        staffPreview={staffPreview}
-        includeLesson={includeLesson}
-        signedIn={lessonAccess.signedIn}
-        membershipUnconfirmed={lessonAccess.unconfirmed}
-      />
+      {lessonView ? (
+        <CmsSkillBuilder view={lessonView} />
+      ) : publicPage ? (
+        <CmsSkillBuilderPreview
+          page={publicPage}
+          signedIn={lessonAccess.signedIn}
+          membershipUnconfirmed={lessonAccess.unconfirmed}
+        />
+      ) : null}
     </Layout>
   ) : (
     <Layout title="Skill Builder not found | Knit it Now" description="This Skill Builder is not available.">
