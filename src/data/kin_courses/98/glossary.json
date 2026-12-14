@@ -1,0 +1,37 @@
+[
+  {
+    "glossaryId": 205,
+    "slug": "stockinette-stitch",
+    "term": "Stockinette Stitch",
+    "example": "Basic stitch formation on knitting machines. Equivalent to knit 1 row purl 1 row in flat hand knitting. (Stocking stitch, plain knitting)",
+    "helpinfo": ""
+  },
+  {
+    "glossaryId": 251,
+    "slug": "skip-slip",
+    "term": "Skip | Slip",
+    "example": "Textured stitch where the working yarn passes under selected needles (slip)",
+    "helpinfo": "Slip Stitch in machine knitting refers to the process of missing stitches, allowing the working yarn to travel across the purl side of the knitting. These \"floats\" can be decorative when the purl side is used as the public side of the knitting.   The same process can be used to create multi-color slip. Needles are missed (slipped) and colors are changed, creating colorful, graphic designs.           Working yarn passes UNDER the needles creating a \"float\"            KIN 411 slip             KIN 820 multi-color-slip           "
+  },
+  {
+    "glossaryId": 277,
+    "slug": "tuck-pull-up",
+    "term": "Tuck | Pull Up",
+    "example": "Textured stitch pattern where individual stitches do not knit and the working yarn travels OVER selected stitches for 1-4 rows",
+    "helpinfo": "Tuck got you stumped? This popular stitch pattern can be worked on any machine.  The secret is UNDERSTANDING what is happening with all the settings on your machine.  "
+  },
+  {
+    "glossaryId": 347,
+    "slug": "knit-in-fairisle",
+    "term": "Knit-In | Fairisle",
+    "example": "Knitting multiple colors across a row. (Jacquard) with floats of the unused colors carried in the back of the knitting.",
+    "helpinfo": "Hand knitters may know this technique as stranded knitting. Generally machine knitters use 2 colors per row with automatic patterning. But more colors per row can be used with hand manipulation  "
+  },
+  {
+    "glossaryId": 526,
+    "slug": "thread-lace-punch-lace",
+    "term": "Thread Lace | Punch Lace",
+    "example": "A \"mock\" lace, knit with one very fine thread/yarn and one thicker yarn.  Adding a very fine thread gives the appearance of lace without stitch transfers.",
+    "helpinfo": "Machines with Thread Lace settings:         With the appropriate Cam/Carriage settings, both threads will knit together (as in plaiting), but the fine yarn will knit singly and form \"lace holes\" with no floats.          This is a great alternative to transferred lace. The sample used a white sewing thread. A more \"invisible\" choice would be to use a transparent filament, like those used by quilters.         Machines without Thread Lace settings:         The appearance of thread lace can be created using a fine \"thread\" for the 2nd color of a fairlisle pattern. Unlike machines with a Thread Lace setting, floats will be formed as normal fairisle."
+  }
+]

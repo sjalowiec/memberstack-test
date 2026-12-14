@@ -1,0 +1,39 @@
+{
+  "glossaryLinks": [
+    {
+      "legacyId": 205,
+      "currentTerm": "Stockinette Stitch",
+      "to": "https://www.knititnow.com/glossary/stockinette-stitch/",
+      "confidence": "HIGH",
+      "reason": "Legacy glossaryId 205 is preserved as Stockinette Stitch."
+    },
+    {
+      "legacyId": 251,
+      "currentTerm": "Skip | Slip",
+      "to": "https://www.knititnow.com/glossary/skip-slip/",
+      "confidence": "HIGH",
+      "reason": "Legacy glossaryId 251 is preserved as Skip | Slip."
+    },
+    {
+      "legacyId": 277,
+      "currentTerm": "Tuck | Pull Up",
+      "to": "https://www.knititnow.com/glossary/tuck-pull-up/",
+      "confidence": "HIGH",
+      "reason": "Legacy glossaryId 277 is preserved as Tuck | Pull Up."
+    },
+    {
+      "legacyId": 347,
+      "currentTerm": "Knit-In | Fairisle",
+      "to": "https://www.knititnow.com/glossary/knit-in-fairisle/",
+      "confidence": "HIGH",
+      "reason": "Legacy glossaryId 347 is preserved as Knit-In | Fairisle."
+    },
+    {
+      "legacyId": 526,
+      "currentTerm": "Thread Lace | Punch Lace",
+      "to": "https://www.knititnow.com/glossary/thread-lace-punch-lace/",
+      "confidence": "HIGH",
+      "reason": "Legacy glossaryId 526 is preserved as Thread Lace | Punch Lace."
+    }
+  ]
+}

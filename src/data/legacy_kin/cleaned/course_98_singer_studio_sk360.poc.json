@@ -10,10 +10,225 @@
     "legacy": {
       "sourceExport": "course_98_singer_studio_sk360.csv",
       "sourceCsv": "src/data/legacy_kin/exports/kin-all-legacy-courses-content.csv",
-      "migratedAt": "2026-06-25T10:16:10+00:00"
+      "migratedAt": "2026-06-25T10:16:10+00:00",
+      "contentRevision": 1,
+      "preparedForReviewAt": "2026-12-14",
+      "draftReview": {
+        "note": "Private unpublished draft of legacy course 98, Singer/Studio SK360. Lesson order, teaching text, and video ids come from the existing course export. Hotspot diagrams stay interactive. Learner note prompts stay visible and do not save answers.",
+        "recoveredImages": [
+          "/images/course-content/98/0.png",
+          "/images/course-content/98/1.jpg",
+          "/images/course-content/98/1.png",
+          "/images/course-content/98/2.jpg",
+          "/images/course-content/98/2.png",
+          "/images/course-content/98/3.png",
+          "/images/course-content/98/31.jpg",
+          "/images/course-content/98/360_Icon7.png",
+          "/images/course-content/98/360km1.png",
+          "/images/course-content/98/360om1.png",
+          "/images/course-content/98/360pattern_book.pdf",
+          "/images/course-content/98/360pm1.png",
+          "/images/course-content/98/4.jpg",
+          "/images/course-content/98/5.jpg",
+          "/images/course-content/98/5p.jpg",
+          "/images/course-content/98/Knititnow_technique_card_silver.pdf",
+          "/images/course-content/98/Page33_tuck.pdf",
+          "/images/course-content/98/a_example_weave.jpg",
+          "/images/course-content/98/a_weave.jpg",
+          "/images/course-content/98/a_weave3.jpg",
+          "/images/course-content/98/anatomy_thumbnail.jpg",
+          "/images/course-content/98/brother_260.pdf",
+          "/images/course-content/98/cam_lever1.jpg",
+          "/images/course-content/98/cam_lever_gif.gif",
+          "/images/course-content/98/card_go.jpg",
+          "/images/course-content/98/card_stop.jpg",
+          "/images/course-content/98/charting_device_gif.gif",
+          "/images/course-content/98/double_high1.jpg",
+          "/images/course-content/98/double_high2.jpg",
+          "/images/course-content/98/edge_pin.jpg",
+          "/images/course-content/98/edge_pins.jpg",
+          "/images/course-content/98/fairisle1.jpg",
+          "/images/course-content/98/fashion_lace.jpg",
+          "/images/course-content/98/fashion_lace1.jpg",
+          "/images/course-content/98/fashion_lace9.jpg",
+          "/images/course-content/98/fashion_lace_gif.gif",
+          "/images/course-content/98/fashion_lace_manual.pdf",
+          "/images/course-content/98/feed%20lever.jpg",
+          "/images/course-content/98/insert_paper1_gif.gif",
+          "/images/course-content/98/insert_paper_gif.gif",
+          "/images/course-content/98/insert_scale_gif.gif",
+          "/images/course-content/98/intro_machine1.jpg",
+          "/images/course-content/98/kin0319_4BW.jpg",
+          "/images/course-content/98/kin405_slip_3.jpg",
+          "/images/course-content/98/knit-in.jpg",
+          "/images/course-content/98/knit_contour.jpg",
+          "/images/course-content/98/knitmaster_360-260_operation_manual.pdf",
+          "/images/course-content/98/l_knob.jpg",
+          "/images/course-content/98/lace12.jpg",
+          "/images/course-content/98/lace2.jpg",
+          "/images/course-content/98/lace_card.jpg",
+          "/images/course-content/98/lace_cards.pdf",
+          "/images/course-content/98/lace_carriage.jpg",
+          "/images/course-content/98/lace_fashion.jpg",
+          "/images/course-content/98/lightbulb_icon_40x40.png",
+          "/images/course-content/98/magic_cams.jpg",
+          "/images/course-content/98/memory_drum.jpg",
+          "/images/course-content/98/needle_position.jpg",
+          "/images/course-content/98/page25-26_fairisle.pdf",
+          "/images/course-content/98/page27-28_slip.pdf",
+          "/images/course-content/98/page32_threadlace.pdf",
+          "/images/course-content/98/plain_knitting1.jpg",
+          "/images/course-content/98/plain_lace.jpg",
+          "/images/course-content/98/plain_lace_manual.pdf",
+          "/images/course-content/98/plaiting1.jpg",
+          "/images/course-content/98/plaiting_feeder.jpg",
+          "/images/course-content/98/point_cams.jpg",
+          "/images/course-content/98/punch_lace.jpg",
+          "/images/course-content/98/punch_lace1.jpg",
+          "/images/course-content/98/punchcard.jpg",
+          "/images/course-content/98/punchcard_mechanism.jpg",
+          "/images/course-content/98/ribber_cards.pdf",
+          "/images/course-content/98/row_gauge4.jpg",
+          "/images/course-content/98/russel_lever3.jpg",
+          "/images/course-content/98/side_lever4.jpg",
+          "/images/course-content/98/sidelevers_gif.gif",
+          "/images/course-content/98/silver_reed_360_knitting_manual.pdf",
+          "/images/course-content/98/silver_reed_360_standard_punch_cards.pdf",
+          "/images/course-content/98/singer_360_carriage.jpg",
+          "/images/course-content/98/slip.jpg",
+          "/images/course-content/98/slip1.jpg",
+          "/images/course-content/98/slip_stitch.jpg",
+          "/images/course-content/98/srp60_ribber.pdf",
+          "/images/course-content/98/srp60_ribber.png",
+          "/images/course-content/98/standard_cards.pdf",
+          "/images/course-content/98/studio-silver_reed_lace_punchcards_for_lc2_and_lc360-260.pdf",
+          "/images/course-content/98/swatch_row.jpg",
+          "/images/course-content/98/swatch_stitches.jpg",
+          "/images/course-content/98/tail1.jpg",
+          "/images/course-content/98/tail1a.jpg",
+          "/images/course-content/98/tail2.jpg",
+          "/images/course-content/98/tail3.jpg",
+          "/images/course-content/98/tail4.jpg",
+          "/images/course-content/98/technique_cards.jpg",
+          "/images/course-content/98/thread_lace_carriage_gif.gif",
+          "/images/course-content/98/thumb_1017Swatch.jpg",
+          "/images/course-content/98/thumb_122a.jpg",
+          "/images/course-content/98/thumb_693.jpg",
+          "/images/course-content/98/thumb_knitweave_thumb1.jpg",
+          "/images/course-content/98/thumb_randomizer3.jpg",
+          "/images/course-content/98/tools2.jpg",
+          "/images/course-content/98/transfer_only.jpg",
+          "/images/course-content/98/tuck.jpg",
+          "/images/course-content/98/tuck1.jpg",
+          "/images/course-content/98/tuck12.jpg",
+          "/images/course-content/98/tuck2.jpg",
+          "/images/course-content/98/tuck3.jpg",
+          "/images/course-content/98/tuck4.jpg",
+          "/images/course-content/98/tuck5.jpg",
+          "/images/course-content/98/tuck6.jpg",
+          "/images/course-content/98/tuck7.jpg",
+          "/images/course-content/98/tuck8.jpg",
+          "/images/course-content/98/tuck_weaving_color.jpg",
+          "/images/course-content/98/weaving.jpg",
+          "/images/course-content/98/woman_silhouette1.gif",
+          "/images/course-content/98/zero.jpg"
+        ],
+        "unplacedImages": [
+          "/images/course-content/98/3.jpg",
+          "/images/course-content/98/360_course_thumb.png",
+          "/images/course-content/98/360_course_thumb1.jpg",
+          "/images/course-content/98/360_course_thumb1.webp",
+          "/images/course-content/98/360km.png",
+          "/images/course-content/98/360om.png",
+          "/images/course-content/98/360pm.png",
+          "/images/course-content/98/98_Knit-in.jpg",
+          "/images/course-content/98/98_L_knob.jpg",
+          "/images/course-content/98/98_tuck1.jpg",
+          "/images/course-content/98/connecting-arm.jpg",
+          "/images/course-content/98/connecting_arm.jpg",
+          "/images/course-content/98/driving%20cam.jpg",
+          "/images/course-content/98/feeder1.jpg",
+          "/images/course-content/98/feeder2.jpg",
+          "/images/course-content/98/lace1.jpg",
+          "/images/course-content/98/lace11.jpg",
+          "/images/course-content/98/pick_symbol1.jpg",
+          "/images/course-content/98/pick_symbol2.jpg",
+          "/images/course-content/98/pile_lever_gif.gif",
+          "/images/course-content/98/plain_knitting11.jpg",
+          "/images/course-content/98/racking1.jpg",
+          "/images/course-content/98/racking2.jpg",
+          "/images/course-content/98/rib_bed.jpg",
+          "/images/course-content/98/ribber_carriage.jpg",
+          "/images/course-content/98/ribber_parts.jpg",
+          "/images/course-content/98/row_gauge1.jpg",
+          "/images/course-content/98/row_gauge3.jpg",
+          "/images/course-content/98/row_gauge31.jpg",
+          "/images/course-content/98/russel_lever1.jpg",
+          "/images/course-content/98/russel_lever2.jpg",
+          "/images/course-content/98/russel_lever4.jpg",
+          "/images/course-content/98/side_lever1.jpg",
+          "/images/course-content/98/side_lever2.jpg",
+          "/images/course-content/98/side_lever3.jpg",
+          "/images/course-content/98/stitch_scale.jpg",
+          "/images/course-content/98/thread_lace_carriage.mp4",
+          "/images/course-content/98/tools1.jpg",
+          "/images/course-content/98/tuck11.jpg",
+          "/images/course-content/98/tuck_brushes_gif.gif",
+          "/images/course-content/98/tuck_weaving_black.jpg"
+        ],
+        "keptSharedImages": [
+          "/images/courses/360_course_thumb1.webp",
+          "/images/glossary/memory_wheel.jpg",
+          "/images/glossary/memory_wheel_gif.gif",
+          "/images/glossary/yarn_separator1.png",
+          "/images/tools/yarn_standards/0.png"
+        ],
+        "missingFiles": [
+          "/images/machines/details/360cam_plain.png",
+          "/images/tools/yarn_standards/1.png",
+          "/images/tools/yarn_standards/2.png",
+          "/images/tools/yarn_standards/3.png",
+          "/images/tools/yarn_standards/4.png",
+          "/images/tools/yarn_standards/5.png",
+          "/images/tools/yarn_standards/6.png",
+          "/path/images/126/mushroom_cards.png",
+          "/path/images/126/punchcard_start_row_compare.png"
+        ],
+        "missingGlossaryIds": [],
+        "oldSiteReferences": [
+          "/classrooms/118/slip-stitch",
+          "/classrooms/126/punchcards",
+          "/classrooms/169/fairisle-stranded-knitting",
+          "/classrooms/34/knitweave",
+          "/classrooms/44/cast-on-methods",
+          "/classrooms/81/bind-off-methods",
+          "/classrooms/87/swatching-is-not-optional",
+          "/classrooms/91/tuck-talk",
+          "/knit/stitchlibrary/11/fair-isle",
+          "/knit/stitchlibrary/6/knitweave",
+          "/knit/stitchlibrary/7/slip-stitch",
+          "/knit/stitchlibrary/8/multi-color-slip"
+        ],
+        "notePrompts": [
+          "Your notes about TUCK STITCH",
+          "Your notes about SLIP STITCH",
+          "Your notes about Knit Weave",
+          "Your notes about FAIRISLE",
+          "Your notes about  PUNCH (thread) LACE",
+          "Your notes about PLAITING",
+          "Your notes about PLAIN LACE",
+          "Your notes about FASHION LACE"
+        ],
+        "embeddedVideos": [
+          "312574558",
+          "340003841",
+          "340024038"
+        ]
+      }
     },
     "thumbnail": "/images/courses/360_course_thumb1.webp",
-    "contentStatus": "in_progress"
+    "contentStatus": "in_progress",
+    "active": false
   },
   "lessons": [
     {
@@ -29,7 +244,7 @@
           "components": [
             {
               "type": "richText",
-              "html": "\r\n\t<a href=\"/downloads/silver_reed_360_knitting_manual.pdf\" target=\"_blank\"><img class=\"img-thumbnail\" src=\"/challenge/images/v2/98/360km1.png\"></a>\r\n\t<a href=\"/downloads/knitmaster_360-260_operation_manual.pdf\" target=\"_blank\"><img class=\"img-thumbnail\" src=\"/challenge/images/v2/98/360om1.png\"></a>\r\n\t<a href=\"/downloads/360pattern_book.pdf\" target=\"_blank\"><img class=\"img-thumbnail\" src=\"/challenge/images/v2/98/360pm1.png\"></a>\r\n<a href=\"/downloads/silver_reed_360_standard_punch_cards.pdf\">Original Punchcards<br><img src=\"/challenge/images/v2/98/punchcard.jpg\"></a>\r\n<a href=\"/downloads/studio-silver_reed_lace_punchcards_for_lc2_and_lc360-260.pdf\">Lace Punchcards<br><img src=\"/challenge/images/v2/98/lace_card.jpg\"></a>\r\n\r\n<br>\r\n\r\n\r\nSRP60 Ribber<br>\r\n<a target=\"_blank\" href=\"/downloads/srp60_ribber.pdf\"><img class=\"img-thumbnail\" src=\"/challenge/images/v2/98/srp60_ribber.png\"></a>\r\n\r\n\r\n\r\n",
+              "html": "\r\n\t<a href=\"/images/course-content/98/silver_reed_360_knitting_manual.pdf\" target=\"_blank\"><img class=\"img-thumbnail\" src=\"/images/course-content/98/360km1.png\"></a>\r\n\t<a href=\"/images/course-content/98/knitmaster_360-260_operation_manual.pdf\" target=\"_blank\"><img class=\"img-thumbnail\" src=\"/images/course-content/98/360om1.png\"></a>\r\n\t<a href=\"/images/course-content/98/360pattern_book.pdf\" target=\"_blank\"><img class=\"img-thumbnail\" src=\"/images/course-content/98/360pm1.png\"></a>\r\n<a href=\"/images/course-content/98/silver_reed_360_standard_punch_cards.pdf\">Original Punchcards<br><img src=\"/images/course-content/98/punchcard.jpg\"></a>\r\n<a href=\"/images/course-content/98/studio-silver_reed_lace_punchcards_for_lc2_and_lc360-260.pdf\">Lace Punchcards<br><img src=\"/images/course-content/98/lace_card.jpg\"></a>\r\n\r\n<br>\r\n\r\n\r\nSRP60 Ribber<br>\r\n<a target=\"_blank\" href=\"/images/course-content/98/srp60_ribber.pdf\"><img class=\"img-thumbnail\" src=\"/images/course-content/98/srp60_ribber.png\"></a>\r\n\r\n\r\n\r\n",
               "legacyComponentId": 8108,
               "order": 1
             }
@@ -46,7 +261,7 @@
           "components": [
             {
               "type": "richText",
-              "html": "<style>\r\n    .flex-container {\r\n        display: flex;\r\n        justify-content: space-around;\r\n        width: 80%;\r\n    }\r\n\r\n    .flex-child:first-child {\r\n        margin-right: 20px;\r\n    }\r\n\r\n</style>\r\n<div class=\"flex-container\">\r\n    <div class=\"flex-child\">As you learn about the different techniques available with your machine, create your own reference cards to easily remember the carriage settings.\r\n<div class=\"text-center\"></div>\r\n\r\n\r\n</div>\r\n    <div class=\"flex-child\"><a target=\"_blank\" href=\"/downloads/Knititnow_technique_card_silver.pdf\"><img src=\"/challenge/images/v2/98/technique_cards.jpg\"></a></div>\r\n</div>\r\n",
+              "html": "<style>\r\n    .flex-container {\r\n        display: flex;\r\n        justify-content: space-around;\r\n        width: 80%;\r\n    }\r\n\r\n    .flex-child:first-child {\r\n        margin-right: 20px;\r\n    }\r\n\r\n</style>\r\n<div class=\"flex-container\">\r\n    <div class=\"flex-child\">As you learn about the different techniques available with your machine, create your own reference cards to easily remember the carriage settings.\r\n<div class=\"text-center\"></div>\r\n\r\n\r\n</div>\r\n    <div class=\"flex-child\"><a target=\"_blank\" href=\"/images/course-content/98/Knititnow_technique_card_silver.pdf\"><img src=\"/images/course-content/98/technique_cards.jpg\"></a></div>\r\n</div>\r\n",
               "legacyComponentId": 8399,
               "order": 1
             }
@@ -76,7 +291,7 @@
               "legacyFields": {
                 "IMAGE_HEIGHT": "357",
                 "IMAGE_WIDTH": "1000",
-                "SPOTT_IMAGE": "/challenge/images/v2/98/intro_machine1.jpg",
+                "SPOTT_IMAGE": "/images/course-content/98/intro_machine1.jpg",
                 "SPOT_CORD_1": "top: 51.26050420168067%;  left: 65.10000000000001%;  width: 2%;  height: 5.602240896358544%;",
                 "SPOT_CORD_10": "top: 20.72829131652661%;  left: 74.5%;  width: 2%;  height: 5.602240896358544%;",
                 "SPOT_CORD_11": "top: 83.75350140056022%;  left: 19.2%;  width: 2%;  height: 5.602240896358544%;",
@@ -142,7 +357,7 @@
               "legacyFields": {
                 "IMAGE_HEIGHT": "675",
                 "IMAGE_WIDTH": "999",
-                "SPOTT_IMAGE": "/challenge/images/v2/98/tools2.jpg",
+                "SPOTT_IMAGE": "/images/course-content/98/tools2.jpg",
                 "SPOT_CORD_1": "top: 11.25925925925926%;  left: 29.929929929929934%;  width: 2.002002002002002%;  height: 2.9629629629629632%;",
                 "SPOT_CORD_10": "top: 81.33333333333333%;  left: 28.628628628628626%;  width: 2.002002002002002%;  height: 2.9629629629629632%;",
                 "SPOT_CORD_11": "top: 77.77777777777779%;  left: 36.63663663663664%;  width: 2.002002002002002%;  height: 2.9629629629629632%;",
@@ -237,7 +452,7 @@
           "components": [
             {
               "type": "richText",
-              "html": "<style>\r\n    .flex-container {\r\n        display: flex;\r\n        justify-content: space-around;\r\n        width: 50%;\r\n\r\n</style>\r\n\r\n    \r\n        <div class=\"flex-container center-block\">\r\n            <div class=\"flex-child\"><img src=\"/challenge/images/v2/98/0.png\"></div>\r\n            <div class=\"flex-child\"><img src=\"/challenge/images/v2/98/1.png\"></div>\r\n            <div class=\"flex-child\"><img src=\"/challenge/images/v2/98/2.png\"></div>\r\n            <div class=\"flex-child\"><img src=\"/challenge/images/v2/98/3.png\"></div>\r\n        </div>\r\n        <br>The 4.5 mm gauge of this machine is perfect for lightweight yarns.\r\n        The only limit is the size of the needles. If the yarn is too thick and doesn't fit in the hooks of the needles, it can split and/or jam the machine.\r\n    \r\n  \r\n        <h3><i class=\"fa fa-youtube-play\" aria-hidden=\"true\"></i> Don't Skip This</h3>\r\n        \r\n            <div class=\"videopopup\" data-videotitle=\"Yarn for Knitting Machines\" data-vimeoid=\"527759119\">\r\n                <img class=\"img-thumbnail\" src=\"https://i.vimeocdn.com/video/1092470097-1c5353bb6555501e8273f58fad80247f1a1625732f095e498ecf755db86f8e54-d_1280x720?r=pad\">\r\n                <div class=\"imagecenter text-center\"><button class=\"btn btn-sm\"><i class=\"fa fa-youtube-play fa-2x learn\" aria-hidden=\"true\"></i></button></div>\r\n\r\n\r\n        </div>\r\n    \r\n\r\n",
+              "html": "<style>\r\n    .flex-container {\r\n        display: flex;\r\n        justify-content: space-around;\r\n        width: 50%;\r\n\r\n</style>\r\n\r\n    \r\n        <div class=\"flex-container center-block\">\r\n            <div class=\"flex-child\"><img src=\"/images/course-content/98/0.png\"></div>\r\n            <div class=\"flex-child\"><img src=\"/images/course-content/98/1.png\"></div>\r\n            <div class=\"flex-child\"><img src=\"/images/course-content/98/2.png\"></div>\r\n            <div class=\"flex-child\"><img src=\"/images/course-content/98/3.png\"></div>\r\n        </div>\r\n        <br>The 4.5 mm gauge of this machine is perfect for lightweight yarns.\r\n        The only limit is the size of the needles. If the yarn is too thick and doesn't fit in the hooks of the needles, it can split and/or jam the machine.\r\n    \r\n  \r\n        <h3><i class=\"fa fa-youtube-play\" aria-hidden=\"true\"></i> Don't Skip This</h3>\r\n        \r\n            <div class=\"videopopup\" data-videotitle=\"Yarn for Knitting Machines\" data-vimeoid=\"527759119\">\r\n                <img class=\"img-thumbnail\" src=\"https://i.vimeocdn.com/video/1092470097-1c5353bb6555501e8273f58fad80247f1a1625732f095e498ecf755db86f8e54-d_1280x720?r=pad\">\r\n                <div class=\"imagecenter text-center\"><button class=\"btn btn-sm\"><i class=\"fa fa-youtube-play fa-2x learn\" aria-hidden=\"true\"></i></button></div>\r\n\r\n\r\n        </div>\r\n    \r\n\r\n",
               "legacyComponentId": 8115,
               "order": 1
             },
@@ -273,7 +488,7 @@
               "legacyFields": {
                 "IMAGE_HEIGHT": "627.77778",
                 "IMAGE_WIDTH": "999.77778",
-                "SPOTT_IMAGE": "/images/machines/details/singer360/singer_360_carriage.jpg",
+                "SPOTT_IMAGE": "/images/course-content/98/singer_360_carriage.jpg",
                 "SPOT_CORD_1": "top: 3.820795273307879%;  left: 13.901698083981035%;  width: 1.9782175995149642%;  height: 3.150442820706397%;",
                 "SPOT_CORD_10": "top: 81.71626284014638%;  left: 70.01486335234821%;  width: 1.9782175995149642%;  height: 3.150442820706397%;",
                 "SPOT_CORD_11": "top: 76.61947190305813%;  left: 49.61102501217351%;  width: 1.9782175995149642%;  height: 3.150442820706397%;",
@@ -362,7 +577,7 @@
             },
             {
               "type": "richText",
-              "html": "<div class=\"center-block\">\r\n\r\n\t\t\r\n\t\t\t<div class=\"table-responsive\">\r\n    <table class=\"table table-bordered\">\r\n       \r\n        <tbody>\r\n            <tr>\r\n                <td><i class=\"fa fa-check\"></i> Cam Lever</td>\r\n                <td><center><img src=\"/images/machines/details/360cam_plain.png\"></center></td>\r\n            </tr>\r\n             <tr>\r\n                <td><i class=\"fa fa-check\"></i> Russel Lever(s)</td>\r\n                   <td><center><img src=\"/challenge/images/v2/98/russel_lever3.jpg\"></center></td>\r\n            </tr>\r\n <tr>\r\n                <td><i class=\"fa fa-check\"></i> Side Lever</td>\r\n               <td><center><img src=\"/challenge/images/v2/98/side_lever4.jpg\"></center></td>\r\n            </tr>\r\n <tr>\r\n                <td><i class=\"fa fa-check\"></i> Tuck Knob(s)</td>\r\n               <td><center><img src=\"/challenge/images/v2/98/tuck_weaving_color.jpg\"></center></td>\r\n            </tr>\r\n <tr>\r\n                <td><i class=\"fa fa-check\"></i> Weaving Knob(s)</td>\r\n                <td><center><img src=\"/challenge/images/v2/98/tuck_weaving_color.jpg\"></center></td>\r\n            </tr>\r\n <tr>\r\n                <td><i class=\"fa fa-check\"></i> Yarn Feeder</td>\r\n                <td><center><img src=\"/images/machines/details/360_Icon7.png\"></center></td>\r\n            </tr>\r\n        </tbody>\r\n    </table>\r\n</div>\r\n\t\t\t\r\n\t\t\t\r\n\t\t\t\t<img src=\"/challenge/images/v2/98/plain_knitting1.jpg\">\r\n\t\t\t\r\n\t\t\r\n</div>",
+              "html": "<div class=\"center-block\">\r\n\r\n\t\t\r\n\t\t\t<div class=\"table-responsive\">\r\n    <table class=\"table table-bordered\">\r\n       \r\n        <tbody>\r\n            <tr>\r\n                <td><i class=\"fa fa-check\"></i> Cam Lever</td>\r\n                <td><center><img src=\"/images/machines/details/360cam_plain.png\"></center></td>\r\n            </tr>\r\n             <tr>\r\n                <td><i class=\"fa fa-check\"></i> Russel Lever(s)</td>\r\n                   <td><center><img src=\"/images/course-content/98/russel_lever3.jpg\"></center></td>\r\n            </tr>\r\n <tr>\r\n                <td><i class=\"fa fa-check\"></i> Side Lever</td>\r\n               <td><center><img src=\"/images/course-content/98/side_lever4.jpg\"></center></td>\r\n            </tr>\r\n <tr>\r\n                <td><i class=\"fa fa-check\"></i> Tuck Knob(s)</td>\r\n               <td><center><img src=\"/images/course-content/98/tuck_weaving_color.jpg\"></center></td>\r\n            </tr>\r\n <tr>\r\n                <td><i class=\"fa fa-check\"></i> Weaving Knob(s)</td>\r\n                <td><center><img src=\"/images/course-content/98/tuck_weaving_color.jpg\"></center></td>\r\n            </tr>\r\n <tr>\r\n                <td><i class=\"fa fa-check\"></i> Yarn Feeder</td>\r\n                <td><center><img src=\"/images/course-content/98/360_Icon7.png\"></center></td>\r\n            </tr>\r\n        </tbody>\r\n    </table>\r\n</div>\r\n\t\t\t\r\n\t\t\t\r\n\t\t\t\t<img src=\"/images/course-content/98/plain_knitting1.jpg\">\r\n\t\t\t\r\n\t\t\r\n</div>",
               "legacyComponentId": 8400,
               "order": 2
             }
@@ -379,7 +594,7 @@
           "components": [
             {
               "type": "richText",
-              "html": "<img src=\"/challenge/images/v2/86/lightbulb_icon_40x40.png\"> <span class=\"handwriting\" style=\"font-size:1.5em\">Save your back, neck and shoulders</span><br>In the videos in this course, you'll see me pushing the carriage with one hand.   BAD!!!!  I'm reaching around the camera.<br>When you are knitting <b>use both hands</b> and push and pull alternately to move the carriage.<br>Many knitters also adjust their knitting table so they can stand while knitting.",
+              "html": "<img src=\"/images/course-content/98/lightbulb_icon_40x40.png\"> <span class=\"handwriting\" style=\"font-size:1.5em\">Save your back, neck and shoulders</span><br>In the videos in this course, you'll see me pushing the carriage with one hand.   BAD!!!!  I'm reaching around the camera.<br>When you are knitting <b>use both hands</b> and push and pull alternately to move the carriage.<br>Many knitters also adjust their knitting table so they can stand while knitting.",
               "legacyComponentId": 8119,
               "order": 1
             },
@@ -388,12 +603,12 @@
               "vimeoId": "530014000",
               "title": null,
               "legacySource": "embedded-html",
-              "legacyComponentId": 8119,
+              "legacyComponentId": 9758,
               "order": 1
             },
             {
               "type": "richText",
-              "html": "<img width=\"250\" src=\"/path/images/1558/woman_silhouette1.gif\">\r\n\t\t<h3> Arm, hand and wrist position</h3>\r\n\t\t<b>STOP! LOOK AT THE POSITION OF YOUR\r\n\t\t\tHAND AND WRIST IN RELATION TO YOUR\r\n\t\t\tELBOW.</b>Many knitters will find their elbow is\r\n\t\tbelow the level of the wrist and hand. <br><b>Knitting\r\n\t\t\tin this position, after a time, will create an ache\r\n\t\t\tand pain through the neck and across the\r\n\t\t\tshoulders.</b>\r\n\t\t\tTry sitting higher so that your elbow\r\n\t\tis <b>slightly above</b> the wrist and hand.\r\n\t",
+              "html": "<img width=\"250\" src=\"/images/course-content/98/woman_silhouette1.gif\">\r\n\t\t<h3> Arm, hand and wrist position</h3>\r\n\t\t<b>STOP! LOOK AT THE POSITION OF YOUR\r\n\t\t\tHAND AND WRIST IN RELATION TO YOUR\r\n\t\t\tELBOW.</b>Many knitters will find their elbow is\r\n\t\tbelow the level of the wrist and hand. <br><b>Knitting\r\n\t\t\tin this position, after a time, will create an ache\r\n\t\t\tand pain through the neck and across the\r\n\t\t\tshoulders.</b>\r\n\t\t\tTry sitting higher so that your elbow\r\n\t\tis <b>slightly above</b> the wrist and hand.\r\n\t",
               "legacyComponentId": 8120,
               "order": 2
             },
@@ -438,7 +653,7 @@
               "vimeoId": "681026361",
               "title": "Carriage and yarn feeder(s)",
               "legacySlot": 2,
-              "legacyComponentId": 8122,
+              "legacyComponentId": 9759,
               "order": 2
             }
           ],
@@ -462,23 +677,23 @@
               "type": "imageGallery",
               "slides": [
                 {
-                  "src": "/v2/87/tail1a.jpg",
+                  "src": "/images/course-content/98/tail1a.jpg",
                   "caption": null
                 },
                 {
-                  "src": "/v2/87/tail1.jpg",
+                  "src": "/images/course-content/98/tail1.jpg",
                   "caption": "Some knitters will tie the yarn tail to the table clamp.<br><br>\r\n<i class=\"fa fa-thumbs-o-down fa-2x\" aria-hidden=\"true\"></i><em>You have to remember to remove this as you knit</em>"
                 },
                 {
-                  "src": "/v2/87/tail2.jpg",
+                  "src": "/images/course-content/98/tail2.jpg",
                   "caption": "The manual suggests securing the tail to the cast on comb<br><br>\r\n<i class=\"fa fa-thumbs-o-down fa-2x\" aria-hidden=\"true\"></i> Some cast on combs don't have clips and this can be fiddly."
                 },
                 {
-                  "src": "/v2/87/tail3.jpg",
+                  "src": "/images/course-content/98/tail3.jpg",
                   "caption": "<i class=\"fa fa-thumbs-o-up fa-2x\" aria-hidden=\"true\"></i> Use a chip clip to not only secure the tail, but it adds a little weight as well.<br>It's easily removed as you knit.<br>This method can be used any time you have a yarn tail (knitting stripes)."
                 },
                 {
-                  "src": "/v2/87/tail4.jpg",
+                  "src": "/images/course-content/98/tail4.jpg",
                   "caption": "<i class=\"fa fa-thumbs-o-upfa-2x\" aria-hidden=\"true\"></i> A spring-type clothes pin works great too!"
                 }
               ],
@@ -502,7 +717,7 @@
           "components": [
             {
               "type": "richText",
-              "html": "<style>\r\n\t.demo {\r\n\t\twidth:70%;\r\n\t\tborder:1px solid #C0C0C0;\r\n\t\tborder-collapse:collapse;\r\n\t\tpadding:5px;\r\n\t}\r\n\t.demo th {\r\n\t\tborder:1px solid #C0C0C0;\r\n\t\tpadding:5px;\r\n\t}\r\n\t.demo td {\r\n\t\tborder:1px solid #C0C0C0;\r\n\t\tpadding:5px;\r\n\t}\r\n</style>\r\nWhether aligned by the punchcard or manually positioned, the needle position along with the carriage settings create stitch patterns.<br>Vintage machine knitting patterns and instructions will refer often to these positions with abbreviations<br>\r\n\r\n\t<img src=\"/challenge/images/v2/98/needle_position.jpg\">\r\n\r\n\r\n\r\n\r\n<table class=\"demo\">\r\n\t\r\n\t<tbody>\r\n\t<tr>\r\n\t\t<td><span style=\"font-size:2em\"><b>A</b></span></td>\r\n\t\t<td>Non-working position  (NWP)</td>\r\n\t\t<td> Unused needles</td>\r\n\t</tr>\r\n\t<tr>\r\n\t\t<td><span style=\"font-size:2em\"><b>B</b></span></td>\r\n\t\t<td> Working Position (WP)</td>\r\n\t\t<td> Needles lined up to knit in stockinette and most pattern work</td>\r\n\t</tr>\r\n\t<tr>\r\n\t\t<td><span style=\"font-size:2em\"><b>C</b></span></td>\r\n\t\t<td> Middle Position (MP)</td>\r\n\t\t<td> Bring the needles from holding position into working and pattern work positions</td>\r\n\t</tr>\r\n\t<tr>\r\n\t\t<td><span style=\"font-size:2em\"><b>D</b></span></td>\r\n\t\t<td> Holding Position (HP/Hold)</td>\r\n\t\t<td> The farthest position from \"A\" on the needlebed</td>\r\n\t</tr>\r\n\t</tbody>\r\n</table>\r\n\r\n",
+              "html": "<style>\r\n\t.demo {\r\n\t\twidth:70%;\r\n\t\tborder:1px solid #C0C0C0;\r\n\t\tborder-collapse:collapse;\r\n\t\tpadding:5px;\r\n\t}\r\n\t.demo th {\r\n\t\tborder:1px solid #C0C0C0;\r\n\t\tpadding:5px;\r\n\t}\r\n\t.demo td {\r\n\t\tborder:1px solid #C0C0C0;\r\n\t\tpadding:5px;\r\n\t}\r\n</style>\r\nWhether aligned by the punchcard or manually positioned, the needle position along with the carriage settings create stitch patterns.<br>Vintage machine knitting patterns and instructions will refer often to these positions with abbreviations<br>\r\n\r\n\t<img src=\"/images/course-content/98/needle_position.jpg\">\r\n\r\n\r\n\r\n\r\n<table class=\"demo\">\r\n\t\r\n\t<tbody>\r\n\t<tr>\r\n\t\t<td><span style=\"font-size:2em\"><b>A</b></span></td>\r\n\t\t<td>Non-working position  (NWP)</td>\r\n\t\t<td> Unused needles</td>\r\n\t</tr>\r\n\t<tr>\r\n\t\t<td><span style=\"font-size:2em\"><b>B</b></span></td>\r\n\t\t<td> Working Position (WP)</td>\r\n\t\t<td> Needles lined up to knit in stockinette and most pattern work</td>\r\n\t</tr>\r\n\t<tr>\r\n\t\t<td><span style=\"font-size:2em\"><b>C</b></span></td>\r\n\t\t<td> Middle Position (MP)</td>\r\n\t\t<td> Bring the needles from holding position into working and pattern work positions</td>\r\n\t</tr>\r\n\t<tr>\r\n\t\t<td><span style=\"font-size:2em\"><b>D</b></span></td>\r\n\t\t<td> Holding Position (HP/Hold)</td>\r\n\t\t<td> The farthest position from \"A\" on the needlebed</td>\r\n\t</tr>\r\n\t</tbody>\r\n</table>\r\n\r\n",
               "legacyComponentId": 8403,
               "order": 2
             }
@@ -519,7 +734,7 @@
           "components": [
             {
               "type": "richText",
-              "html": "<style>\r\n\t.container-border {\r\n\t\tborder: 1px solid #ccc;\r\n\t\tborder-radius: 15px;\r\n\t\tpadding-top: 20px;\r\n\t\tpadding-right: 20px;\r\n\t\tpadding-bottom: 20px;\r\n\t\tpadding-left: 20px;\r\n\t}\r\n</style>\r\n\r\n\t<div class=\"container-border text-center\">\r\n\t\t<center><img src=\"/challenge/images/v2/86/lightbulb_icon_40x40.png\"></center> For many more cast-on tips and techniques, visit:<br>\r\n\t\tthe <a href=\"/classrooms/44/cast-on-methods\"><b>Knit it Now Classroom: Cast on Methods</b></a>\r\n\t</div>\r\n\r\n",
+              "html": "<style>\r\n\t.container-border {\r\n\t\tborder: 1px solid #ccc;\r\n\t\tborder-radius: 15px;\r\n\t\tpadding-top: 20px;\r\n\t\tpadding-right: 20px;\r\n\t\tpadding-bottom: 20px;\r\n\t\tpadding-left: 20px;\r\n\t}\r\n</style>\r\n\r\n\t<div class=\"container-border text-center\">\r\n\t\t<center><img src=\"/images/course-content/98/lightbulb_icon_40x40.png\"></center> For many more cast-on tips and techniques, visit:<br>\r\n\t\tthe <a href=\"/classrooms/44/cast-on-methods\"><b>Knit it Now Classroom: Cast on Methods</b></a>\r\n\t</div>\r\n\r\n",
               "legacyComponentId": 8123,
               "order": 1
             },
@@ -536,7 +751,7 @@
               "vimeoId": "1022707004",
               "title": "Super Fast Slip Cast on",
               "legacySlot": 2,
-              "legacyComponentId": 9757,
+              "legacyComponentId": 9760,
               "order": 4
             }
           ],
@@ -580,7 +795,7 @@
           "components": [
             {
               "type": "richText",
-              "html": "<style>\r\n\t.container-border {\r\n\t\tborder: 1px solid #ccc;\r\n\t\tborder-radius: 15px;\r\n\t\tpadding-top: 20px;\r\n\t\tpadding-right: 20px;\r\n\t\tpadding-bottom: 20px;\r\n\t\tpadding-left: 20px;\r\n\t}\r\n</style>\r\n\r\n\t<div class=\"container-border text-center\">\r\n\t\t<center><img src=\"/challenge/images/v2/86/lightbulb_icon_40x40.png\"></center> For with many more bind-off techniques, visit:<br>\r\n\t\t<a href=\"/classrooms/81/bind-off-methods\"> the Knit it Now Classroom: Bind off Methods</a>\r\n\t</div>\r\n\r\n",
+              "html": "<style>\r\n\t.container-border {\r\n\t\tborder: 1px solid #ccc;\r\n\t\tborder-radius: 15px;\r\n\t\tpadding-top: 20px;\r\n\t\tpadding-right: 20px;\r\n\t\tpadding-bottom: 20px;\r\n\t\tpadding-left: 20px;\r\n\t}\r\n</style>\r\n\r\n\t<div class=\"container-border text-center\">\r\n\t\t<center><img src=\"/images/course-content/98/lightbulb_icon_40x40.png\"></center> For with many more bind-off techniques, visit:<br>\r\n\t\t<a href=\"/classrooms/81/bind-off-methods\"> the Knit it Now Classroom: Bind off Methods</a>\r\n\t</div>\r\n\r\n",
               "legacyComponentId": 8129,
               "order": 1
             },
@@ -636,7 +851,7 @@
           "components": [
             {
               "type": "richText",
-              "html": "\r\nAlmost magical, stitch patterning on this machine happens with a combination of the carriage settings, the punchcard and the memory drum.<br><h3>Overview:</h3>\r\nThe settings for each stitch pattern are a little different, but the overall  steps for creating a stitch pattern are as follows:<br><ol>\r\n<li>Insert and lock the punchcard</li>\r\n<li>Carriage on the left and set for plain knitting</li>\r\n<li>Pass the carriage from left to right, memorizing the stitch pattern</li>\r\n<li>Carriage on the right</li>\r\n<li>Release the punchcard</li>\r\n<li>Set the carriage for the desired stitch pattern</li>\r\n<li>Continue knitting</li>\r\n</ul>\r\n\r\n<img class=\"img-thumbnail center-block\" src=\"/challenge/images/v2/98/memory_drum.jpg\">\r\n\r\n\r\n\r\n",
+              "html": "\r\nAlmost magical, stitch patterning on this machine happens with a combination of the carriage settings, the punchcard and the memory drum.<br><h3>Overview:</h3>\r\nThe settings for each stitch pattern are a little different, but the overall  steps for creating a stitch pattern are as follows:<br><ol>\r\n<li>Insert and lock the punchcard</li>\r\n<li>Carriage on the left and set for plain knitting</li>\r\n<li>Pass the carriage from left to right, memorizing the stitch pattern</li>\r\n<li>Carriage on the right</li>\r\n<li>Release the punchcard</li>\r\n<li>Set the carriage for the desired stitch pattern</li>\r\n<li>Continue knitting</li>\r\n</ul>\r\n\r\n<img class=\"img-thumbnail center-block\" src=\"/images/course-content/98/memory_drum.jpg\">\r\n\r\n\r\n\r\n",
               "legacyComponentId": 8410,
               "order": 1
             }
@@ -659,19 +874,19 @@
             },
             {
               "type": "richText",
-              "html": "<div class=\"circle\"><a href=\"#\">1</a></div><span class=\"def\"> Needle position</span><br>Letters marked on the side of the needlebed <b>A-B-C-D</b> represent:<br><style>\r\n\t.demo {\r\n\t\twidth:70%;\r\n\t\tborder:1px solid #C0C0C0;\r\n\t\tborder-collapse:collapse;\r\n\t\tpadding:5px;\r\n\t}\r\n\t.demo th {\r\n\t\tborder:1px solid #C0C0C0;\r\n\t\tpadding:5px;\r\n\t}\r\n\t.demo td {\r\n\t\tborder:1px solid #C0C0C0;\r\n\t\tpadding:5px;\r\n\t}\r\n</style>\r\n\r\n\r\n\r\n\t<img class=\"img-thumbnail\" width=\"200\" src=\"/challenge/images/v2/98/needle_position.jpg\">\r\n\r\n\r\n\r\n\r\n<table class=\"demo\">\r\n\t\r\n\t<tbody>\r\n\t<tr>\r\n\t\t<td><span style=\"font-size:2em\"><b>A</b></span></td>\r\n\t\t<td>Non-working position  (NWP)</td>\r\n\t\t<td> Unused needles</td>\r\n\t</tr>\r\n\t<tr>\r\n\t\t<td><span style=\"font-size:2em\"><b>B</b></span></td>\r\n\t\t<td> Working Position (WP)</td>\r\n\t\t<td> Needles lined up to knit in stockinette and most pattern work</td>\r\n\t</tr>\r\n\t<tr>\r\n\t\t<td><span style=\"font-size:2em\"><b>C</b></span></td>\r\n\t\t<td> Middle Position (MP)</td>\r\n\t\t<td> Bring the needles from holding position into working and pattern work positions</td>\r\n\t</tr>\r\n\t<tr>\r\n\t\t<td><span style=\"font-size:2em\"><b>D</b></span></td>\r\n\t\t<td> Holding Position (HP/Hold)</td>\r\n\t\t<td> The farthest position from \"A\" on the needlebed</td>\r\n\t</tr>\r\n\t</tbody>\r\n</table>\r\n\r\n\r\n<hr class=\"style13\">\r\n",
+              "html": "<div class=\"circle\"><a href=\"#\">1</a></div><span class=\"def\"> Needle position</span><br>Letters marked on the side of the needlebed <b>A-B-C-D</b> represent:<br><style>\r\n\t.demo {\r\n\t\twidth:70%;\r\n\t\tborder:1px solid #C0C0C0;\r\n\t\tborder-collapse:collapse;\r\n\t\tpadding:5px;\r\n\t}\r\n\t.demo th {\r\n\t\tborder:1px solid #C0C0C0;\r\n\t\tpadding:5px;\r\n\t}\r\n\t.demo td {\r\n\t\tborder:1px solid #C0C0C0;\r\n\t\tpadding:5px;\r\n\t}\r\n</style>\r\n\r\n\r\n\r\n\t<img class=\"img-thumbnail\" width=\"200\" src=\"/images/course-content/98/needle_position.jpg\">\r\n\r\n\r\n\r\n\r\n<table class=\"demo\">\r\n\t\r\n\t<tbody>\r\n\t<tr>\r\n\t\t<td><span style=\"font-size:2em\"><b>A</b></span></td>\r\n\t\t<td>Non-working position  (NWP)</td>\r\n\t\t<td> Unused needles</td>\r\n\t</tr>\r\n\t<tr>\r\n\t\t<td><span style=\"font-size:2em\"><b>B</b></span></td>\r\n\t\t<td> Working Position (WP)</td>\r\n\t\t<td> Needles lined up to knit in stockinette and most pattern work</td>\r\n\t</tr>\r\n\t<tr>\r\n\t\t<td><span style=\"font-size:2em\"><b>C</b></span></td>\r\n\t\t<td> Middle Position (MP)</td>\r\n\t\t<td> Bring the needles from holding position into working and pattern work positions</td>\r\n\t</tr>\r\n\t<tr>\r\n\t\t<td><span style=\"font-size:2em\"><b>D</b></span></td>\r\n\t\t<td> Holding Position (HP/Hold)</td>\r\n\t\t<td> The farthest position from \"A\" on the needlebed</td>\r\n\t</tr>\r\n\t</tbody>\r\n</table>\r\n\r\n\r\n<hr class=\"style13\">\r\n",
               "legacyComponentId": 8133,
               "order": 2
             },
             {
               "type": "richText",
-              "html": "\r\n    \r\n        <div class=\"circle\"><a href=\"#\">2</a></div><span class=\"def\"> Side Levers</span><br>The Side Levers direct the butts of the needles through the channels under the carriage. It instructs the machine that you are going to be <b>knitting in pattern.</b> <br><mark>This setting <b>COMBINED WITH the Cam Lever</b> create stitch patterning on your machine.</mark>\r\n    \r\n    <img class=\"img-thumbnail center-block\" src=\"/challenge/images/v2/98/sidelevers_gif.gif\">\r\n\r\n<hr class=\"style13\">\r\n",
+              "html": "\r\n    \r\n        <div class=\"circle\"><a href=\"#\">2</a></div><span class=\"def\"> Side Levers</span><br>The Side Levers direct the butts of the needles through the channels under the carriage. It instructs the machine that you are going to be <b>knitting in pattern.</b> <br><mark>This setting <b>COMBINED WITH the Cam Lever</b> create stitch patterning on your machine.</mark>\r\n    \r\n    <img class=\"img-thumbnail center-block\" src=\"/images/course-content/98/sidelevers_gif.gif\">\r\n\r\n<hr class=\"style13\">\r\n",
               "legacyComponentId": 8134,
               "order": 3
             },
             {
               "type": "richText",
-              "html": "<style>\r\n    .demo {\r\n        border: 1px solid #C0C0C0;\r\n        border-collapse: collapse;\r\n        padding: 5px;\r\n    }\r\n\r\n\r\n    .demo td {\r\n        border: 1px solid #C0C0C0;\r\n        padding: 5px;\r\n    }\r\n\r\n</style>\r\n\r\n\r\n<div class=\"circle\"><a href=\"#\">3</a></div>\r\n\r\n<span class=\"def\"> Cam Buttons</span><br>The Cam Lever tells the machine which stitch type you want to knit. Along with the Side Levers, the Cam Lever controls the action of the needles for specific stitch types.<br><div class=\"center-block\">\r\n\r\n    \r\n        <table class=\"demo\">\r\n         \r\n            <tbody>\r\n                <tr>\r\n                    <td><img class=\"center-block\" src=\"/challenge/images/v2/98/tuck.jpg\"> </td>\r\n                    <td><a data-GlossaryId='277' class='glossaryhelp'>Tuck <i class='fa fa-question-circle' aria-hidden='true'></i></a></td>\r\n\r\n                </tr>\r\n                <tr>\r\n        <td><img class=\"center-block\" src=\"/challenge/images/v2/98/slip.jpg\"> </td>\r\n                    <td> <a data-GlossaryId='251' class='glossaryhelp'>Skip | Slip <i class='fa fa-question-circle' aria-hidden='true'></i></a></td>\r\n            \r\n                </tr>\r\n                <tr>\r\n         <td><img class=\"center-block\" src=\"/challenge/images/v2/98/cam_lever1.jpg\"></td>\r\n                    <td><a data-GlossaryId='205' class='glossaryhelp'>Stockinette <i class='fa fa-question-circle' aria-hidden='true'></i></a></td>\r\n           \r\n                </tr>\r\n                <tr>\r\n  <td> <img class=\"center-block\" src=\"/challenge/images/v2/98/punch_lace.jpg\"></td>\r\n                    <td><a data-GlossaryId='526' class='glossaryhelp'>Thread Lace | Punch Lace <i class='fa fa-question-circle' aria-hidden='true'></i></a></td>\r\n                  \r\n                </tr>\r\n                <tr>\r\n <td> <img class=\"center-block\" src=\"/challenge/images/v2/98/knit-in.jpg\"></td>\r\n                    <td><a data-GlossaryId='347' class='glossaryhelp'>Knit-In | Fairisle <i class='fa fa-question-circle' aria-hidden='true'></i></a></td>\r\n                   \r\n                </tr>\r\n            <tbody>\r\n        </table>\r\n    \r\n\r\n\r\n\r\n    <center> <img class=\"img-thumbnail center-block\" src=\"/challenge/images/v2/98/cam_lever_gif.gif\"></center>\r\n\r\n    \r\n</div>\r\n\r\n",
+              "html": "<style>\r\n    .demo {\r\n        border: 1px solid #C0C0C0;\r\n        border-collapse: collapse;\r\n        padding: 5px;\r\n    }\r\n\r\n\r\n    .demo td {\r\n        border: 1px solid #C0C0C0;\r\n        padding: 5px;\r\n    }\r\n\r\n</style>\r\n\r\n\r\n<div class=\"circle\"><a href=\"#\">3</a></div>\r\n\r\n<span class=\"def\"> Cam Buttons</span><br>The Cam Lever tells the machine which stitch type you want to knit. Along with the Side Levers, the Cam Lever controls the action of the needles for specific stitch types.<br><div class=\"center-block\">\r\n\r\n    \r\n        <table class=\"demo\">\r\n         \r\n            <tbody>\r\n                <tr>\r\n                    <td><img class=\"center-block\" src=\"/images/course-content/98/tuck.jpg\"> </td>\r\n                    <td><a data-GlossaryId='277' class='glossaryhelp'>Tuck <i class='fa fa-question-circle' aria-hidden='true'></i></a></td>\r\n\r\n                </tr>\r\n                <tr>\r\n        <td><img class=\"center-block\" src=\"/images/course-content/98/slip.jpg\"> </td>\r\n                    <td> <a data-GlossaryId='251' class='glossaryhelp'>Skip | Slip <i class='fa fa-question-circle' aria-hidden='true'></i></a></td>\r\n            \r\n                </tr>\r\n                <tr>\r\n         <td><img class=\"center-block\" src=\"/images/course-content/98/cam_lever1.jpg\"></td>\r\n                    <td><a data-GlossaryId='205' class='glossaryhelp'>Stockinette <i class='fa fa-question-circle' aria-hidden='true'></i></a></td>\r\n           \r\n                </tr>\r\n                <tr>\r\n  <td> <img class=\"center-block\" src=\"/images/course-content/98/punch_lace.jpg\"></td>\r\n                    <td><a data-GlossaryId='526' class='glossaryhelp'>Thread Lace | Punch Lace <i class='fa fa-question-circle' aria-hidden='true'></i></a></td>\r\n                  \r\n                </tr>\r\n                <tr>\r\n <td> <img class=\"center-block\" src=\"/images/course-content/98/knit-in.jpg\"></td>\r\n                    <td><a data-GlossaryId='347' class='glossaryhelp'>Knit-In | Fairisle <i class='fa fa-question-circle' aria-hidden='true'></i></a></td>\r\n                   \r\n                </tr>\r\n            <tbody>\r\n        </table>\r\n    \r\n\r\n\r\n\r\n    <center> <img class=\"img-thumbnail center-block\" src=\"/images/course-content/98/cam_lever_gif.gif\"></center>\r\n\r\n    \r\n</div>\r\n\r\n",
               "legacyComponentId": 8135,
               "order": 4
             }
@@ -688,13 +903,13 @@
           "components": [
             {
               "type": "richText",
-              "html": "<style>\r\n\t.container-border {\r\n\t\tborder: 1px solid #ccc;\r\n\t\tborder-radius: 15px;\r\n\t\tpadding-top: 20px;\r\n\t\tpadding-right: 20px;\r\n\t\tpadding-bottom: 20px;\r\n\t\tpadding-left: 20px;\r\n\t}\r\n\thr.style13 {\r\n\t\theight: 10px;\r\n\t\tborder: 0;\r\n\t\tbox-shadow: 0 10px 10px -10px #8c8b8b inset;\r\n\t}\r\n</style>\r\n\r\n\t<div class=\"container-border text-center\">\r\n\t\t<center><img src=\"/challenge/images/v2/86/lightbulb_icon_40x40.png\"></center> For more about punchcards, visit:<br>\r\n\t\tthe <a href=\"/classrooms/126/punchcards\"><b>Knit it Now Classroom: Punchcards</b></a>\r\n\t</div>\r\n\r\n",
+              "html": "<style>\r\n\t.container-border {\r\n\t\tborder: 1px solid #ccc;\r\n\t\tborder-radius: 15px;\r\n\t\tpadding-top: 20px;\r\n\t\tpadding-right: 20px;\r\n\t\tpadding-bottom: 20px;\r\n\t\tpadding-left: 20px;\r\n\t}\r\n\thr.style13 {\r\n\t\theight: 10px;\r\n\t\tborder: 0;\r\n\t\tbox-shadow: 0 10px 10px -10px #8c8b8b inset;\r\n\t}\r\n</style>\r\n\r\n\t<div class=\"container-border text-center\">\r\n\t\t<center><img src=\"/images/course-content/98/lightbulb_icon_40x40.png\"></center> For more about punchcards, visit:<br>\r\n\t\tthe <a href=\"/classrooms/126/punchcards\"><b>Knit it Now Classroom: Punchcards</b></a>\r\n\t</div>\r\n\r\n",
               "legacyComponentId": 8136,
               "order": 1
             },
             {
               "type": "richText",
-              "html": "<style>\r\n    .circle {\r\n        width: 25px;\r\n        height: 25px;\r\n        border-radius: 50%;\r\n        box-sizing: border-box;\r\n        text-align: center;\r\n        display: inline-block;\r\n        line-height: 25px;\r\n        background-color: #9E2065;\r\n    }\r\n\r\n    .circle a {\r\n        text-decoration: none;\r\n        color: #fff;\r\n        font-size: 16px;\r\n    }\r\n\r\n    .container-border {\r\n        border: 1px solid #ccc;\r\n        border-radius: 15px;\r\n        padding-top: 20px;\r\n        padding-right: 20px;\r\n        padding-bottom: 20px;\r\n        padding-left: 50px;\r\n    }\r\n\r\n    .abc {\r\n        font-size: 175%;\r\n        font-weight: bold;\r\n        text-align: right;\r\n    }\r\n\r\n    .def {\r\n        font-size: 125%;\r\n        font-weight: bold;\r\n    }\r\n\r\n    hr.style13 {\r\n        height: 10px;\r\n        border: 0;\r\n        box-shadow: 0 10px 10px -10px #8c8b8b inset;\r\n    }\r\n\r\n</style>\r\n\r\n<div>\r\n    <img class=\"img-thumbnail\" src=\"/challenge/images/v2/98/punchcard_mechanism.jpg\">\r\n    \r\n\r\n        <h3>The punchcard mechanism:</h3>\r\n        <div class=\"circle\"><a href=\"#\">1</a></div><span class=\"def\"> Punchcard snaps</span>\r\n\r\n\r\n        <div style=\"padding-left: 30px;\">These snaps hold the card in a circle so it can rotate and repeat the stitch pattern.<br>Be sure to lap the card so there is no interruption of the pattern and the card flows smoothly in the mechanism</div><br><div class=\"circle\"><a href=\"#\">2</a></div><span class=\"def\"> Stop Knob</span>\r\n        <div style=\"padding-left: 30px;\"><i class=\"fa fa-caret-down fa-2x\" aria-hidden=\"true\"> </i>Allows the advancement of the punchcard either manually or with the carriage<br><i class=\"fa fa-circle\" aria-hidden=\"true\"> </i> Locks the rotation of the card<br></div>\r\n\r\n\r\n        <br>\r\n\r\n        <div class=\"circle\"><a href=\"#\">3</a></div><span class=\"def\"> L Knob</span><br><div style=\"padding-left: 30px;\">\r\n\r\n            The L Knob controls the advancement of the card\r\n            <ul>\r\n                <li> \"S\": The card advances 1 row at a time (Normal knitting)</li>\r\n                <li> \"L\": The card advances with 2 passes of the carriage (double high)</li>\r\n            </ul>\r\n        </div>\r\n        <div class=\"circle\"><a href=\"#\">4</a></div><span class=\"def\"> Card Feeding Dial</span><br>\r\n        <div style=\"padding-left: 30px;\">Use to manually advance the card\r\n        </div>\r\n\r\n    \r\n\r\n    <hr class=\"style13\">\r\n   \r\n",
+              "html": "<style>\r\n    .circle {\r\n        width: 25px;\r\n        height: 25px;\r\n        border-radius: 50%;\r\n        box-sizing: border-box;\r\n        text-align: center;\r\n        display: inline-block;\r\n        line-height: 25px;\r\n        background-color: #9E2065;\r\n    }\r\n\r\n    .circle a {\r\n        text-decoration: none;\r\n        color: #fff;\r\n        font-size: 16px;\r\n    }\r\n\r\n    .container-border {\r\n        border: 1px solid #ccc;\r\n        border-radius: 15px;\r\n        padding-top: 20px;\r\n        padding-right: 20px;\r\n        padding-bottom: 20px;\r\n        padding-left: 50px;\r\n    }\r\n\r\n    .abc {\r\n        font-size: 175%;\r\n        font-weight: bold;\r\n        text-align: right;\r\n    }\r\n\r\n    .def {\r\n        font-size: 125%;\r\n        font-weight: bold;\r\n    }\r\n\r\n    hr.style13 {\r\n        height: 10px;\r\n        border: 0;\r\n        box-shadow: 0 10px 10px -10px #8c8b8b inset;\r\n    }\r\n\r\n</style>\r\n\r\n<div>\r\n    <img class=\"img-thumbnail\" src=\"/images/course-content/98/punchcard_mechanism.jpg\">\r\n    \r\n\r\n        <h3>The punchcard mechanism:</h3>\r\n        <div class=\"circle\"><a href=\"#\">1</a></div><span class=\"def\"> Punchcard snaps</span>\r\n\r\n\r\n        <div style=\"padding-left: 30px;\">These snaps hold the card in a circle so it can rotate and repeat the stitch pattern.<br>Be sure to lap the card so there is no interruption of the pattern and the card flows smoothly in the mechanism</div><br><div class=\"circle\"><a href=\"#\">2</a></div><span class=\"def\"> Stop Knob</span>\r\n        <div style=\"padding-left: 30px;\"><i class=\"fa fa-caret-down fa-2x\" aria-hidden=\"true\"> </i>Allows the advancement of the punchcard either manually or with the carriage<br><i class=\"fa fa-circle\" aria-hidden=\"true\"> </i> Locks the rotation of the card<br></div>\r\n\r\n\r\n        <br>\r\n\r\n        <div class=\"circle\"><a href=\"#\">3</a></div><span class=\"def\"> L Knob</span><br><div style=\"padding-left: 30px;\">\r\n\r\n            The L Knob controls the advancement of the card\r\n            <ul>\r\n                <li> \"S\": The card advances 1 row at a time (Normal knitting)</li>\r\n                <li> \"L\": The card advances with 2 passes of the carriage (double high)</li>\r\n            </ul>\r\n        </div>\r\n        <div class=\"circle\"><a href=\"#\">4</a></div><span class=\"def\"> Card Feeding Dial</span><br>\r\n        <div style=\"padding-left: 30px;\">Use to manually advance the card\r\n        </div>\r\n\r\n    \r\n\r\n    <hr class=\"style13\">\r\n   \r\n",
               "legacyComponentId": 8137,
               "order": 2
             },
@@ -718,7 +933,7 @@
           "components": [
             {
               "type": "richText",
-              "html": "\r\n\r\n\r\nThe default setting for the L Knob is \"S\". With this setting the punchcard  will advance 1 row with each pass of the carriage.<br><span class=\"yellow_highlight\">By setting the L  Knob to \"L\" you instruct the punchcard mechanism to expand the stitch pattern design to \"double high\".</span><br>Instead of the card advancing once for each pass of the carriage, the card advances once for every 2 passes of the carriage.<br>With this setting, this stitch pattern is distorted which can produce interesting results WITHOUT punching a new card.<br>This technique can be applied to other stitch pattern types, slip, weaving, etc.  Care should be taken with tuck stitch, too many tucks can cause problems.\r\n\r\n\t\r\n<img class=\"img-thumbnail\" src=\"/challenge/images/v2/98/l_knob.jpg\">\r\n\r\n\r\n\r\n\r\n\r\n\r\n<figure>\r\n<figcaption align=\"center\"><br>\"S\" Advances one row for each pass of the carriage</figcaption><img src=\"/challenge/images/v2/98/double_high1.jpg\"></figure>\r\n\r\n<figure>\r\n<figcaption align=\"center\"><br><span class=\"yellow_highlight\">\"L\" Advances every second pass of the carriage</span></figcaption><img src=\"/challenge/images/v2/98/double_high2.jpg\"></figure>\r\n\r\n\r\n\r\n",
+              "html": "\r\n\r\n\r\nThe default setting for the L Knob is \"S\". With this setting the punchcard  will advance 1 row with each pass of the carriage.<br><span class=\"yellow_highlight\">By setting the L  Knob to \"L\" you instruct the punchcard mechanism to expand the stitch pattern design to \"double high\".</span><br>Instead of the card advancing once for each pass of the carriage, the card advances once for every 2 passes of the carriage.<br>With this setting, this stitch pattern is distorted which can produce interesting results WITHOUT punching a new card.<br>This technique can be applied to other stitch pattern types, slip, weaving, etc.  Care should be taken with tuck stitch, too many tucks can cause problems.\r\n\r\n\t\r\n<img class=\"img-thumbnail\" src=\"/images/course-content/98/l_knob.jpg\">\r\n\r\n\r\n\r\n\r\n\r\n\r\n<figure>\r\n<figcaption align=\"center\"><br>\"S\" Advances one row for each pass of the carriage</figcaption><img src=\"/images/course-content/98/double_high1.jpg\"></figure>\r\n\r\n<figure>\r\n<figcaption align=\"center\"><br><span class=\"yellow_highlight\">\"L\" Advances every second pass of the carriage</span></figcaption><img src=\"/images/course-content/98/double_high2.jpg\"></figure>\r\n\r\n\r\n\r\n",
               "legacyComponentId": 8139,
               "order": 1
             }
@@ -769,7 +984,7 @@
           "components": [
             {
               "type": "richText",
-              "html": "\r\n\t\r\n\r\n\t\tThe 360 came with a set of punchcards and the manual refers to them by number. <br><ul class=\"fa-ul\">\r\n\r\n\t\t\t<li><span class=\"fa-li\"><i class=\"fa fa-download\"></i></span><a target=\"_blank\" href=\"/downloads/standard_cards.pdf\">Standard Punchcards</a></li>\r\n\r\n\t\t\t<li><span class=\"fa-li\"><i class=\"fa fa-download\"></i></span><a target=\"_blank\" href=\"/downloads/lace_cards.pdf\">Lace Punchcards</a></li>\r\n\r\n\t\t\t<li><span class=\"fa-li\"><i class=\"fa fa-download\"></i></span><a target=\"_blank\" href=\"/downloads/ribber_cards.pdf\">\"Ribber\" cards</a></li>\r\n\t\t</ul>\r\n\t\t<b>NOTE:</b> <em>The ribber does not select needles. \"Ribber\" cards are designed for Double Bed Jacquard\r\n\t\t\t<?em>\r\n\t\r\n\t<img src=\"/challenge/images/v2/87/5p.jpg\">\r\n\r\n",
+              "html": "\r\n\t\r\n\r\n\t\tThe 360 came with a set of punchcards and the manual refers to them by number. <br><ul class=\"fa-ul\">\r\n\r\n\t\t\t<li><span class=\"fa-li\"><i class=\"fa fa-download\"></i></span><a target=\"_blank\" href=\"/images/course-content/98/standard_cards.pdf\">Standard Punchcards</a></li>\r\n\r\n\t\t\t<li><span class=\"fa-li\"><i class=\"fa fa-download\"></i></span><a target=\"_blank\" href=\"/images/course-content/98/lace_cards.pdf\">Lace Punchcards</a></li>\r\n\r\n\t\t\t<li><span class=\"fa-li\"><i class=\"fa fa-download\"></i></span><a target=\"_blank\" href=\"/images/course-content/98/ribber_cards.pdf\">\"Ribber\" cards</a></li>\r\n\t\t</ul>\r\n\t\t<b>NOTE:</b> <em>The ribber does not select needles. \"Ribber\" cards are designed for Double Bed Jacquard\r\n\t\t\t<?em>\r\n\t\r\n\t<img src=\"/images/course-content/98/5p.jpg\">\r\n\r\n",
               "legacyComponentId": 8142,
               "order": 1
             }
@@ -786,7 +1001,7 @@
           "components": [
             {
               "type": "richText",
-              "html": "<style>\r\n    hr.style13 {\r\n        height: 10px;\r\n        border: 0;\r\n        box-shadow: 0 10px 10px -10px #8c8b8b inset;\r\n    }\r\n\r\n</style>\r\n\r\nHere are 4 accessories that are needed for automatic patterning.<br>We will discuss them in detail in the associated techniques sections.\r\n<hr class=\"style13\">\r\n\r\n    \r\n        <h3>Yarn Separators</h3>\r\n        If your yarn tangles with the round brushes under the carriage, try using the Yarn Separators on each side. This is especially recommended when knitting Fairisle.\r\n\r\n    \r\n    \r\n        <div class=\"videopopup\" data-videotitle=\"punchcard\" data-vimeoid=\"681919546\">\r\n         <figure>   <img class=\"img-thumbnail center-block\" width=\"300\" src=\"/images/glossary/yarn_separator1.png\">\r\n\r\n<figcaption align=\"center\"><br>Yarn Separator</figcaption>\r\n</figure>\r\n\r\n            <div class=\"imagecenter text-center\"><button class=\"btn btn-sm\"><i class=\"fa fa-youtube-play fa-2x learn\" aria-hidden=\"true\"></i></button></div>\r\n        </div>\r\n    \r\n\r\n<hr class=\"style13\">\r\n\r\n<h3>Point Cams</h3>\r\n\r\n    Used for single motif knitting, position left and right point cams to isolate a stitch pattern. For example, knit a single repeat of a stitch pattern in the middle of the knitting.<br>Pattern knitting only happens between 2 point cams.\r\n        <ul>\r\n            <li>When setting Point cams at both edges of the knitting, the pattern will be knitted across the entire row.</li>\r\n\r\n            <li>When knitting isolated motif, position the point cam on each side of where you want the motif to knit, keeping the other sections in plain knitting.</li>\r\n        </ul>\r\n    \r\n    <figure><img class=\"img-thumbnail center-block\" src=\"/challenge/images/v2/98/point_cams.jpg\"><figcaption align=\"center\"><br>Point Cams</figcaption>\r\n</figure>\r\n\r\n<hr class=\"style13\">\r\n<h3>Edge Pins (lace carriage)</h3>\r\n\r\n\r\n\r\nUsed in conjunction with the Point Cams and Magic Cams the Edge Pins helps isolate the needle selection for Single Motif Lace.<br>\r\n<figure><img class=\"img-thumbnail center-block\" src=\"/challenge/images/v2/98/edge_pin.jpg\"><figcaption align=\"center\"><br>Edge Pin</figcaption>\r\n</figure>\r\n<hr class=\"style13\">\r\n<h3>Magic Cams</h3>\r\n\r\n\r\nUsed along with the Point Cams and Edge Pins (lace) the Magic Cams control the needle selection when knitting isolated motifs\r\n<figure><img class=\"img-thumbnail center-block\" src=\"/challenge/images/v2/98/magic_cams.jpg\"><figcaption align=\"center\"><br>Magic Cam</figcaption>\r\n</figure>\r\n\r\n\r\n\r\n\r\n\r\n\r\n",
+              "html": "<style>\r\n    hr.style13 {\r\n        height: 10px;\r\n        border: 0;\r\n        box-shadow: 0 10px 10px -10px #8c8b8b inset;\r\n    }\r\n\r\n</style>\r\n\r\nHere are 4 accessories that are needed for automatic patterning.<br>We will discuss them in detail in the associated techniques sections.\r\n<hr class=\"style13\">\r\n\r\n    \r\n        <h3>Yarn Separators</h3>\r\n        If your yarn tangles with the round brushes under the carriage, try using the Yarn Separators on each side. This is especially recommended when knitting Fairisle.\r\n\r\n    \r\n    \r\n        <div class=\"videopopup\" data-videotitle=\"punchcard\" data-vimeoid=\"681919546\">\r\n         <figure>   <img class=\"img-thumbnail center-block\" width=\"300\" src=\"/images/glossary/yarn_separator1.png\">\r\n\r\n<figcaption align=\"center\"><br>Yarn Separator</figcaption>\r\n</figure>\r\n\r\n            <div class=\"imagecenter text-center\"><button class=\"btn btn-sm\"><i class=\"fa fa-youtube-play fa-2x learn\" aria-hidden=\"true\"></i></button></div>\r\n        </div>\r\n    \r\n\r\n<hr class=\"style13\">\r\n\r\n<h3>Point Cams</h3>\r\n\r\n    Used for single motif knitting, position left and right point cams to isolate a stitch pattern. For example, knit a single repeat of a stitch pattern in the middle of the knitting.<br>Pattern knitting only happens between 2 point cams.\r\n        <ul>\r\n            <li>When setting Point cams at both edges of the knitting, the pattern will be knitted across the entire row.</li>\r\n\r\n            <li>When knitting isolated motif, position the point cam on each side of where you want the motif to knit, keeping the other sections in plain knitting.</li>\r\n        </ul>\r\n    \r\n    <figure><img class=\"img-thumbnail center-block\" src=\"/images/course-content/98/point_cams.jpg\"><figcaption align=\"center\"><br>Point Cams</figcaption>\r\n</figure>\r\n\r\n<hr class=\"style13\">\r\n<h3>Edge Pins (lace carriage)</h3>\r\n\r\n\r\n\r\nUsed in conjunction with the Point Cams and Magic Cams the Edge Pins helps isolate the needle selection for Single Motif Lace.<br>\r\n<figure><img class=\"img-thumbnail center-block\" src=\"/images/course-content/98/edge_pin.jpg\"><figcaption align=\"center\"><br>Edge Pin</figcaption>\r\n</figure>\r\n<hr class=\"style13\">\r\n<h3>Magic Cams</h3>\r\n\r\n\r\nUsed along with the Point Cams and Edge Pins (lace) the Magic Cams control the needle selection when knitting isolated motifs\r\n<figure><img class=\"img-thumbnail center-block\" src=\"/images/course-content/98/magic_cams.jpg\"><figcaption align=\"center\"><br>Magic Cam</figcaption>\r\n</figure>\r\n\r\n\r\n\r\n\r\n\r\n\r\n",
               "legacyComponentId": 8408,
               "order": 1
             }
@@ -855,7 +1070,7 @@
           "components": [
             {
               "type": "richText",
-              "html": "<style>\r\n    .container-border {\r\n        border: 1px solid #ccc;\r\n        border-radius: 15px;\r\n        padding-top: 20px;\r\n        padding-right: 20px;\r\n        padding-bottom: 20px;\r\n        padding-left: 20px;\r\n        text-align: center;\r\n    }\r\n\r\n    .lightbulb {\r\n        display: block;\r\n        margin-left: auto;\r\n        margin-right: auto;\r\n    }\r\n\r\n</style>\r\n\r\n\r\n    \r\n\r\n\r\n        <span class=\"handwriting\">Tuck is a great way<br>to add texture and interest to your knitting.</span><br>\r\n        When knitting tuck, certain needles do not knit and the working yarn travels OVER the needles out of work.\r\n        <br>Once you understand how tuck stitch is created on your machine, the sky's the limit!<br><ul>\r\n            <li>Change the number of rows tucked</li>\r\n            <li>Change the needles selected</li>\r\n            <li>Change the number of rows between tucks</li>\r\n            <li>Put some needles out of work</li>\r\n            <li>Add color</li>\r\n            <li>Mix 'n match stitch patterns</li>\r\n        </ul>\r\n\r\n\r\n\r\n    \r\n    <img class=\"lightbulb\" src=\"/challenge/images/v2/45/anatomy_thumbnail.jpg\"><br><div class=\"container-border\"><img class=\"lightbulb\" src=\"/challenge/images/v2/86/lightbulb_icon_40x40.png\"><br> For more about Tuck, visit:<br>\r\n            the <a href=\"/classrooms/91/tuck-talk\"><b>Knit it Now Classroom: Tuck Talk</b></a></div>\r\n    \r\n\r\n\r\n<br>",
+              "html": "<style>\r\n    .container-border {\r\n        border: 1px solid #ccc;\r\n        border-radius: 15px;\r\n        padding-top: 20px;\r\n        padding-right: 20px;\r\n        padding-bottom: 20px;\r\n        padding-left: 20px;\r\n        text-align: center;\r\n    }\r\n\r\n    .lightbulb {\r\n        display: block;\r\n        margin-left: auto;\r\n        margin-right: auto;\r\n    }\r\n\r\n</style>\r\n\r\n\r\n    \r\n\r\n\r\n        <span class=\"handwriting\">Tuck is a great way<br>to add texture and interest to your knitting.</span><br>\r\n        When knitting tuck, certain needles do not knit and the working yarn travels OVER the needles out of work.\r\n        <br>Once you understand how tuck stitch is created on your machine, the sky's the limit!<br><ul>\r\n            <li>Change the number of rows tucked</li>\r\n            <li>Change the needles selected</li>\r\n            <li>Change the number of rows between tucks</li>\r\n            <li>Put some needles out of work</li>\r\n            <li>Add color</li>\r\n            <li>Mix 'n match stitch patterns</li>\r\n        </ul>\r\n\r\n\r\n\r\n    \r\n    <img class=\"lightbulb\" src=\"/images/course-content/98/anatomy_thumbnail.jpg\"><br><div class=\"container-border\"><img class=\"lightbulb\" src=\"/images/course-content/98/lightbulb_icon_40x40.png\"><br> For more about Tuck, visit:<br>\r\n            the <a href=\"/classrooms/91/tuck-talk\"><b>Knit it Now Classroom: Tuck Talk</b></a></div>\r\n    \r\n\r\n\r\n<br>",
               "legacyComponentId": 8143,
               "order": 1
             },
@@ -869,35 +1084,35 @@
               "type": "imageGallery",
               "slides": [
                 {
-                  "src": "/v2/87/tuck1.jpg",
+                  "src": "/images/course-content/98/tuck1.jpg",
                   "caption": null
                 },
                 {
-                  "src": "/v2/87/tuck2.jpg",
+                  "src": "/images/course-content/98/tuck2.jpg",
                   "caption": null
                 },
                 {
-                  "src": "/v2/87/tuck3.jpg",
+                  "src": "/images/course-content/98/tuck3.jpg",
                   "caption": null
                 },
                 {
-                  "src": "/v2/87/tuck4.jpg",
+                  "src": "/images/course-content/98/tuck4.jpg",
                   "caption": null
                 },
                 {
-                  "src": "/v2/87/tuck5.jpg",
+                  "src": "/images/course-content/98/tuck5.jpg",
                   "caption": null
                 },
                 {
-                  "src": "/v2/87/tuck6.jpg",
+                  "src": "/images/course-content/98/tuck6.jpg",
                   "caption": null
                 },
                 {
-                  "src": "/v2/87/tuck7.jpg",
+                  "src": "/images/course-content/98/tuck7.jpg",
                   "caption": null
                 },
                 {
-                  "src": "/v2/87/tuck8.jpg",
+                  "src": "/images/course-content/98/tuck8.jpg",
                   "caption": null
                 }
               ],
@@ -921,7 +1136,7 @@
           "components": [
             {
               "type": "richText",
-              "html": "<style>\r\n.flex-container {\r\ndisplay: flex;\r\njustify-content: center;\r\nwidth=\"60%\";\r\n}\r\n\r\n.flex-child:first-child {\r\nmargin-right: 20px;\r\nborder: 1px solid;\r\npadding: 20px;\r\nmargin-bottom: 20px;\r\n}\r\n\r\n.flex-child2 {\r\nmargin-right: 20px;\r\nborder: 1px solid;\r\npadding: 20px;\r\nmargin-bottom: 20px;\r\n}\r\n\r\n@media (max-width: 800px) {\r\n.flex-container {\r\nflex-direction: column;\r\n}\r\nhr.style13 {\r\nheight: 10px;\r\nborder: 0;\r\nbox-shadow: 0 10px 10px -10px #8c8b8b inset;\r\n}\r\nhr.style13 {\r\nheight: 10px;\r\nborder: 0;\r\nbox-shadow: 0 10px 10px -10px #8c8b8b inset;\r\n}\r\n</style>\r\n<div class=\"flex-container no-print\">\r\n<div class=\"flex-child\">\r\n\r\n\r\n<img src=\"/challenge/images/v2/98/card_stop.jpg\" width=\"50px\">\r\n<h3>Step 1</h3>Plain Knitting\r\n\r\n\r\n\r\n<img class=\"center-block\" width=\"300\" src=\"/challenge/images/v2/98/plain_knitting1.jpg\"></figure>\r\n</div>\r\n\r\n<div class=\"flex-child2\">\r\n\r\n\r\n<img src=\"/challenge/images/v2/98/card_go.jpg\" width=\"50px\">\r\n<h3>Step 2</h3>Set for TUCK\r\n\r\n\r\n\r\n<img class=\"center-block\" width=\"300\" src=\"/challenge/images/v2/98/tuck12.jpg\">\r\n</div>\r\n</div>\r\n\r\n\r\n<div class=\"no-print\">\r\n\t<img src=\"/challenge/images/v2/86/lightbulb_icon_40x40.png\">\r\n\r\n\t<a target=\"_blank\" href=\"/downloads/Page33_tuck.pdf\"> <i class=\"fa fa-download\" aria-hidden=\"true\"></i> Your manual </a> (page 29) contains excellent step-by-step instructions for tuck.<br>Don't forget <b>End needle selection:</b> If the edges aren't knitting properly, put 2 end needles to \"D\" on CARRIAGE SIDE\r\n<hr class=\"style13\">\r\n\r\n\tUse the checklist below: <button onclick=\"window.print()\"><i class=\"fa fa-print\" aria-hidden=\"true\"></i> Print this page</button> <br>\r\n</div>",
+              "html": "<style>\r\n.flex-container {\r\ndisplay: flex;\r\njustify-content: center;\r\nwidth=\"60%\";\r\n}\r\n\r\n.flex-child:first-child {\r\nmargin-right: 20px;\r\nborder: 1px solid;\r\npadding: 20px;\r\nmargin-bottom: 20px;\r\n}\r\n\r\n.flex-child2 {\r\nmargin-right: 20px;\r\nborder: 1px solid;\r\npadding: 20px;\r\nmargin-bottom: 20px;\r\n}\r\n\r\n@media (max-width: 800px) {\r\n.flex-container {\r\nflex-direction: column;\r\n}\r\nhr.style13 {\r\nheight: 10px;\r\nborder: 0;\r\nbox-shadow: 0 10px 10px -10px #8c8b8b inset;\r\n}\r\nhr.style13 {\r\nheight: 10px;\r\nborder: 0;\r\nbox-shadow: 0 10px 10px -10px #8c8b8b inset;\r\n}\r\n</style>\r\n<div class=\"flex-container no-print\">\r\n<div class=\"flex-child\">\r\n\r\n\r\n<img src=\"/images/course-content/98/card_stop.jpg\" width=\"50px\">\r\n<h3>Step 1</h3>Plain Knitting\r\n\r\n\r\n\r\n<img class=\"center-block\" width=\"300\" src=\"/images/course-content/98/plain_knitting1.jpg\"></figure>\r\n</div>\r\n\r\n<div class=\"flex-child2\">\r\n\r\n\r\n<img src=\"/images/course-content/98/card_go.jpg\" width=\"50px\">\r\n<h3>Step 2</h3>Set for TUCK\r\n\r\n\r\n\r\n<img class=\"center-block\" width=\"300\" src=\"/images/course-content/98/tuck12.jpg\">\r\n</div>\r\n</div>\r\n\r\n\r\n<div class=\"no-print\">\r\n\t<img src=\"/images/course-content/98/lightbulb_icon_40x40.png\">\r\n\r\n\t<a target=\"_blank\" href=\"/images/course-content/98/Page33_tuck.pdf\"> <i class=\"fa fa-download\" aria-hidden=\"true\"></i> Your manual </a> (page 29) contains excellent step-by-step instructions for tuck.<br>Don't forget <b>End needle selection:</b> If the edges aren't knitting properly, put 2 end needles to \"D\" on CARRIAGE SIDE\r\n<hr class=\"style13\">\r\n\r\n\tUse the checklist below: <button onclick=\"window.print()\"><i class=\"fa fa-print\" aria-hidden=\"true\"></i> Print this page</button> <br>\r\n</div>",
               "legacyComponentId": 8147,
               "order": 2
             },
@@ -938,24 +1153,10 @@
               "order": 4
             },
             {
-              "type": "migrationPending",
-              "legacyType": "DataEntrytextarea",
-              "notes": [
-                "Unmapped legacy component type: DataEntrytextarea"
-              ],
-              "legacyFields": {
-                "CHALLENGE_ASSIGNID": "4425",
-                "CHALLENGE_COMPONENTID": "6782",
-                "DATAMODEL_ELEMENT": "tuck_notes",
-                "DATAMODEL_ICON": "fa fa-pencil",
-                "DATAMODEL_MANDITORY": "0",
-                "DATAMODEL_REQEST_TEXT": "Your notes about TUCK STITCH",
-                "DATAMODEL_TEXTAREAROWS": "4",
-                "DATAMODEL_VALIDATION_CHARS": "500",
-                "REMOVEALERT": "0"
-              },
+              "type": "richText",
               "legacyComponentId": 8152,
-              "order": 7
+              "order": 7,
+              "html": "<p><strong>Your notes about TUCK STITCH</strong></p>"
             }
           ],
           "title": "Tuck Checklist",
@@ -981,7 +1182,7 @@
           "components": [
             {
               "type": "richText",
-              "html": "<style>\r\n    .container-border {\r\n        border: 1px solid #ccc;\r\n        border-radius: 15px;\r\n        padding-top: 20px;\r\n        padding-right: 20px;\r\n        padding-bottom: 20px;\r\n        padding-left: 20px;\r\n        text-align: center;\r\n    }\r\n\r\n    .ctr {\r\n        text-align: center;\r\n    }\r\n\r\n    .lightbulb {\r\n        display: block;\r\n        margin-left: auto;\r\n        margin-right: auto;\r\n    }\r\n\r\n</style>\r\n\r\n\r\n    <span class=\"handwriting\">Slip Stitch is a great way <br>to add texture and interest to your knitting.</span><br>\r\n        When knitting slip, certain needles do not knit and the working yarn travels UNDER the needles.<br>Once you understand how slip stitch is created on your machine, the sky's the limit!<br><ul>\r\n            <li>Change the number of rows slipped</li>\r\n            <li>Change the needles selected</li>\r\n            <li>Change the number of rows between slipped stitches</li>\r\n            <li>Put some needles out of work</li>\r\n            <li>Add color</li>\r\n            <li>Mix 'n match stitch patterns</li>\r\n        </ul>\r\n        <br>\r\n    \r\n    <img class=\"lightbulb\" src=\"/path/images/118/slip_stitch.jpg\"><br><div class=\"container-border\"><img class=\"lightbulb\" src=\"/challenge/images/v2/86/lightbulb_icon_40x40.png\"><br> For more about Slip Stitch, visit:<br>\r\n            the <a href=\"/classrooms/118/slip-stitch\"><b>Knit it Now Classroom: Slip Stitch</b></a>\r\n        </div>\r\n    \r\n\r\n\r\n",
+              "html": "<style>\r\n    .container-border {\r\n        border: 1px solid #ccc;\r\n        border-radius: 15px;\r\n        padding-top: 20px;\r\n        padding-right: 20px;\r\n        padding-bottom: 20px;\r\n        padding-left: 20px;\r\n        text-align: center;\r\n    }\r\n\r\n    .ctr {\r\n        text-align: center;\r\n    }\r\n\r\n    .lightbulb {\r\n        display: block;\r\n        margin-left: auto;\r\n        margin-right: auto;\r\n    }\r\n\r\n</style>\r\n\r\n\r\n    <span class=\"handwriting\">Slip Stitch is a great way <br>to add texture and interest to your knitting.</span><br>\r\n        When knitting slip, certain needles do not knit and the working yarn travels UNDER the needles.<br>Once you understand how slip stitch is created on your machine, the sky's the limit!<br><ul>\r\n            <li>Change the number of rows slipped</li>\r\n            <li>Change the needles selected</li>\r\n            <li>Change the number of rows between slipped stitches</li>\r\n            <li>Put some needles out of work</li>\r\n            <li>Add color</li>\r\n            <li>Mix 'n match stitch patterns</li>\r\n        </ul>\r\n        <br>\r\n    \r\n    <img class=\"lightbulb\" src=\"/images/course-content/98/slip_stitch.jpg\"><br><div class=\"container-border\"><img class=\"lightbulb\" src=\"/images/course-content/98/lightbulb_icon_40x40.png\"><br> For more about Slip Stitch, visit:<br>\r\n            the <a href=\"/classrooms/118/slip-stitch\"><b>Knit it Now Classroom: Slip Stitch</b></a>\r\n        </div>\r\n    \r\n\r\n\r\n",
               "legacyComponentId": 8153,
               "order": 1
             },
@@ -994,7 +1195,7 @@
             },
             {
               "type": "richText",
-              "html": "<br>\r\nCheck out the Knit it Now Stitch Library for <a href=\"/knit/stitchlibrary/7/slip-stitch\">Slip</a> and <a href=\"/knit/stitchlibrary/8/multi-color-slip\">Multi-Color Slip Stitch</a> inspiration!<br>\r\n\t <img class=\"img-thumbnail\" src=\"/path/images/118/kin405_slip_3.jpg\">\r\n\t<img class=\"img-thumbnail\" src=\"/path/images/118/kin0319_4BW.jpg\">\r\n\r\n",
+              "html": "<br>\r\nCheck out the Knit it Now Stitch Library for <a href=\"/knit/stitchlibrary/7/slip-stitch\">Slip</a> and <a href=\"/knit/stitchlibrary/8/multi-color-slip\">Multi-Color Slip Stitch</a> inspiration!<br>\r\n\t <img class=\"img-thumbnail\" src=\"/images/course-content/98/kin405_slip_3.jpg\">\r\n\t<img class=\"img-thumbnail\" src=\"/images/course-content/98/kin0319_4BW.jpg\">\r\n\r\n",
               "legacyComponentId": 8155,
               "order": 3
             }
@@ -1011,7 +1212,7 @@
           "components": [
             {
               "type": "richText",
-              "html": "<style>\r\n.flex-container {\r\ndisplay: flex;\r\njustify-content: center;\r\nwidth=\"60%\";\r\n}\r\n\r\n.flex-child:first-child {\r\nmargin-right: 20px;\r\nborder: 1px solid;\r\npadding: 20px;\r\nmargin-bottom: 20px;\r\n}\r\n\r\n.flex-child2 {\r\nmargin-right: 20px;\r\nborder: 1px solid;\r\npadding: 20px;\r\nmargin-bottom: 20px;\r\n}\r\n\r\n@media (max-width: 800px) {\r\n.flex-container {\r\nflex-direction: column;\r\n}\r\nhr.style13 {\r\nheight: 10px;\r\nborder: 0;\r\nbox-shadow: 0 10px 10px -10px #8c8b8b inset;\r\n}\r\n</style>\r\n<div class=\"flex-container no-print\">\r\n<div class=\"flex-child\">\r\n\r\n\r\n<img src=\"/challenge/images/v2/98/card_stop.jpg\" width=\"50px\">\r\n<h3>Step 1</h3>Plain Knitting\r\n\r\n\r\n\r\n<img class=\"center-block\" width=\"300\" src=\"/challenge/images/v2/98/plain_knitting1.jpg\"></figure>\r\n</div>\r\n\r\n<div class=\"flex-child2\">\r\n\r\n\r\n<img src=\"/challenge/images/v2/98/card_go.jpg\" width=\"50px\">\r\n<h3>Step 2</h3>Set for SLIP\r\n\r\n\r\n\r\n<img class=\"center-block\" width=\"300\" src=\"/challenge/images/v2/98/slip1.jpg\">\r\n</div>\r\n</div>\r\n\r\n\r\n<div class=\"no-print\">\r\n\t<img src=\"/challenge/images/v2/86/lightbulb_icon_40x40.png\">\r\n\r\n\t<a target=\"_blank\" href=\"/downloads/page27-28_slip.pdf\"> <i class=\"fa fa-download\" aria-hidden=\"true\"></i> Your manual </a> (page 27-28) contains excellent step-by-step instructions for tuck.<br>Don't forget <b>End needle selection:</b> If the edges aren't knitting properly, put 1 end needle to \"D\" on OPPOSITE the carriage.\r\n<hr class=\"style13\">\r\n\tUse the checklist below: <button onclick=\"window.print()\"><i class=\"fa fa-print\" aria-hidden=\"true\"></i> Print this page</button> <br>\r\n</div>\r\n\r\n",
+              "html": "<style>\r\n.flex-container {\r\ndisplay: flex;\r\njustify-content: center;\r\nwidth=\"60%\";\r\n}\r\n\r\n.flex-child:first-child {\r\nmargin-right: 20px;\r\nborder: 1px solid;\r\npadding: 20px;\r\nmargin-bottom: 20px;\r\n}\r\n\r\n.flex-child2 {\r\nmargin-right: 20px;\r\nborder: 1px solid;\r\npadding: 20px;\r\nmargin-bottom: 20px;\r\n}\r\n\r\n@media (max-width: 800px) {\r\n.flex-container {\r\nflex-direction: column;\r\n}\r\nhr.style13 {\r\nheight: 10px;\r\nborder: 0;\r\nbox-shadow: 0 10px 10px -10px #8c8b8b inset;\r\n}\r\n</style>\r\n<div class=\"flex-container no-print\">\r\n<div class=\"flex-child\">\r\n\r\n\r\n<img src=\"/images/course-content/98/card_stop.jpg\" width=\"50px\">\r\n<h3>Step 1</h3>Plain Knitting\r\n\r\n\r\n\r\n<img class=\"center-block\" width=\"300\" src=\"/images/course-content/98/plain_knitting1.jpg\"></figure>\r\n</div>\r\n\r\n<div class=\"flex-child2\">\r\n\r\n\r\n<img src=\"/images/course-content/98/card_go.jpg\" width=\"50px\">\r\n<h3>Step 2</h3>Set for SLIP\r\n\r\n\r\n\r\n<img class=\"center-block\" width=\"300\" src=\"/images/course-content/98/slip1.jpg\">\r\n</div>\r\n</div>\r\n\r\n\r\n<div class=\"no-print\">\r\n\t<img src=\"/images/course-content/98/lightbulb_icon_40x40.png\">\r\n\r\n\t<a target=\"_blank\" href=\"/images/course-content/98/page27-28_slip.pdf\"> <i class=\"fa fa-download\" aria-hidden=\"true\"></i> Your manual </a> (page 27-28) contains excellent step-by-step instructions for tuck.<br>Don't forget <b>End needle selection:</b> If the edges aren't knitting properly, put 1 end needle to \"D\" on OPPOSITE the carriage.\r\n<hr class=\"style13\">\r\n\tUse the checklist below: <button onclick=\"window.print()\"><i class=\"fa fa-print\" aria-hidden=\"true\"></i> Print this page</button> <br>\r\n</div>\r\n\r\n",
               "legacyComponentId": 8156,
               "order": 1
             },
@@ -1028,24 +1229,10 @@
               "order": 3
             },
             {
-              "type": "migrationPending",
-              "legacyType": "DataEntrytextarea",
-              "notes": [
-                "Unmapped legacy component type: DataEntrytextarea"
-              ],
-              "legacyFields": {
-                "CHALLENGE_ASSIGNID": "4428",
-                "CHALLENGE_COMPONENTID": "6785",
-                "DATAMODEL_ELEMENT": "slip_notes",
-                "DATAMODEL_ICON": "fa fa-pencil",
-                "DATAMODEL_MANDITORY": "0",
-                "DATAMODEL_REQEST_TEXT": "Your notes about SLIP STITCH",
-                "DATAMODEL_TEXTAREAROWS": "4",
-                "DATAMODEL_VALIDATION_CHARS": "500",
-                "REMOVEALERT": "0"
-              },
+              "type": "richText",
               "legacyComponentId": 8161,
-              "order": 6
+              "order": 6,
+              "html": "<p><strong>Your notes about SLIP STITCH</strong></p>"
             }
           ],
           "title": "Slip Stitch Checklist",
@@ -1071,7 +1258,7 @@
           "components": [
             {
               "type": "richText",
-              "html": "<style>\r\n\t.container-border {\r\n\t\tborder: 1px solid #ccc;\r\n\t\tborder-radius: 15px;\r\n\t\tpadding-top: 20px;\r\n\t\tpadding-right: 20px;\r\n\t\tpadding-bottom: 20px;\r\n\t\tpadding-left: 20px;\r\n\t\ttext-align: center;\r\n\t}\r\nhr.style13 {\r\nheight: 10px;\r\nborder: 0;\r\nbox-shadow: 0 10px 10px -10px #8c8b8b inset;\r\n}\r\n\t.ctr {\r\n\t\ttext-align: center;\r\n\t}\r\n\r\n\t.lightbulb {\r\n\t\tdisplay: block;\r\n\t\tmargin-left: auto;\r\n\t\tmargin-right: auto;\r\n\t}\r\n\r\n</style>\r\n\r\n\r\n\r\n\t\r\n\t\t<img class=\"img-thumbnail\" src=\"/path/images/34/a_example_weave.jpg\">\r\n\r\n\t\tThe often over-looked technique of <b>Knitweave</b> creates beautiful knitted fabrics with lots of possibilities.<br>Unlike traditional weaving, think of weaving on the machine as \"laying-in\" a second yarn on top of the knitting. <br>It is a decorative technique that can be used to create interesting textures and incorporate yarn that may not be suitable for your machine.\r\n\r\n\t\t<br><span class=\"handwriting\">Have a small amount thick, fancy (possibly expensive) yarn? Use it in your machine knitting with Knitweave!<br></span><br>\r\n\t\t\r\n\t\t\t<div class=\"zoom\"><img class=\"img-thumbnail\" src=\"/path/images/34/a_weave3.jpg\"></div>\r\n\t\t\t<div class=\"zoom\"><img class=\"img-thumbnail\" src=\"/path/images/34/a_weave.jpg\"></div>\r\n\t\t\r\n\r\n\t\r\n\t<div class=\"container-border\"><img class=\"lightbulb\" src=\"/challenge/images/v2/86/lightbulb_icon_40x40.png\"><br> For more about Knit Weave, visit:<br>\r\n\t\tthe <a href=\"/classrooms/34/knitweave\"><b>Knit it Now Classroom: Knit Weave</b></a>\r\n\t</div>\r\n\r\n\r\n<hr class=\"style13\">\r\n\r\n",
+              "html": "<style>\r\n\t.container-border {\r\n\t\tborder: 1px solid #ccc;\r\n\t\tborder-radius: 15px;\r\n\t\tpadding-top: 20px;\r\n\t\tpadding-right: 20px;\r\n\t\tpadding-bottom: 20px;\r\n\t\tpadding-left: 20px;\r\n\t\ttext-align: center;\r\n\t}\r\nhr.style13 {\r\nheight: 10px;\r\nborder: 0;\r\nbox-shadow: 0 10px 10px -10px #8c8b8b inset;\r\n}\r\n\t.ctr {\r\n\t\ttext-align: center;\r\n\t}\r\n\r\n\t.lightbulb {\r\n\t\tdisplay: block;\r\n\t\tmargin-left: auto;\r\n\t\tmargin-right: auto;\r\n\t}\r\n\r\n</style>\r\n\r\n\r\n\r\n\t\r\n\t\t<img class=\"img-thumbnail\" src=\"/images/course-content/98/a_example_weave.jpg\">\r\n\r\n\t\tThe often over-looked technique of <b>Knitweave</b> creates beautiful knitted fabrics with lots of possibilities.<br>Unlike traditional weaving, think of weaving on the machine as \"laying-in\" a second yarn on top of the knitting. <br>It is a decorative technique that can be used to create interesting textures and incorporate yarn that may not be suitable for your machine.\r\n\r\n\t\t<br><span class=\"handwriting\">Have a small amount thick, fancy (possibly expensive) yarn? Use it in your machine knitting with Knitweave!<br></span><br>\r\n\t\t\r\n\t\t\t<div class=\"zoom\"><img class=\"img-thumbnail\" src=\"/images/course-content/98/a_weave3.jpg\"></div>\r\n\t\t\t<div class=\"zoom\"><img class=\"img-thumbnail\" src=\"/images/course-content/98/a_weave.jpg\"></div>\r\n\t\t\r\n\r\n\t\r\n\t<div class=\"container-border\"><img class=\"lightbulb\" src=\"/images/course-content/98/lightbulb_icon_40x40.png\"><br> For more about Knit Weave, visit:<br>\r\n\t\tthe <a href=\"/classrooms/34/knitweave\"><b>Knit it Now Classroom: Knit Weave</b></a>\r\n\t</div>\r\n\r\n\r\n<hr class=\"style13\">\r\n\r\n",
               "legacyComponentId": 8162,
               "order": 1
             },
@@ -1084,7 +1271,7 @@
             },
             {
               "type": "richText",
-              "html": "<br>\r\nCheck out the Knit it Now Stitch Library for <a href=\"/knit/stitchlibrary/6/knitweave\">Knit Weave inspiration!<br>\r\n\t <img class=\"img-thumbnail\" src=\"/swatches/6/thumb_1017Swatch.jpg\">\r\n\t<img class=\"img-thumbnail\" src=\"/swatches/6/thumb_knitweave_thumb1.jpg\">\r\n",
+              "html": "<br>\r\nCheck out the Knit it Now Stitch Library for <a href=\"/knit/stitchlibrary/6/knitweave\">Knit Weave inspiration!<br>\r\n\t <img class=\"img-thumbnail\" src=\"/images/course-content/98/thumb_1017Swatch.jpg\">\r\n\t<img class=\"img-thumbnail\" src=\"/images/course-content/98/thumb_knitweave_thumb1.jpg\">\r\n",
               "legacyComponentId": 8164,
               "order": 3
             }
@@ -1101,7 +1288,7 @@
           "components": [
             {
               "type": "richText",
-              "html": "<style>\r\n.flex-container {\r\ndisplay: flex;\r\njustify-content: center;\r\nwidth=\"60%\";\r\n}\r\n\r\n.flex-child:first-child {\r\nmargin-right: 20px;\r\nborder: 1px solid;\r\npadding: 20px;\r\nmargin-bottom: 20px;\r\n}\r\n\r\n.flex-child2 {\r\nmargin-right: 20px;\r\nborder: 1px solid;\r\npadding: 20px;\r\nmargin-bottom: 20px;\r\n}\r\n\r\n@media (max-width: 800px) {\r\n.flex-container {\r\nflex-direction: column;\r\n}\r\n\r\n</style>\r\n<div class=\"flex-container no-print\">\r\n<div class=\"flex-child\">\r\n\r\n\r\n<img src=\"/challenge/images/v2/98/card_stop.jpg\" width=\"50px\">\r\n<h3>Step 1</h3>Plain Knitting\r\n\r\n\r\n\r\n<img class=\"center-block\" width=\"300\" src=\"/challenge/images/v2/98/plain_knitting1.jpg\"></figure>\r\n</div>\r\n\r\n<div class=\"flex-child2\">\r\n\r\n\r\n<img src=\"/challenge/images/v2/98/card_go.jpg\" width=\"50px\">\r\n<h3>Step 2</h3>Set for KNIT WEAVE\r\n\r\n\r\n\r\n<img class=\"center-block\" width=\"300\" src=\"/challenge/images/v2/98/weaving.jpg\">\r\n</div>\r\n</div>\r\n\r\n\r\n<div class=\"no-print\">\r\n\t<img src=\"/challenge/images/v2/86/lightbulb_icon_40x40.png\">\r\n\r\n\t<a target=\"_blank\" href=\"/downloads/page27-28_slip.pdf\"> <i class=\"fa fa-download\" aria-hidden=\"true\"></i> Your manual </a> (page 27-28) contains excellent step-by-step instructions for tuck.<br>Don't forget <b>End needle selection:</b> If the edges aren't knitting properly, put 1 end needle to \"D\" on CARRIAGE SIDE\r\n<hr class=\"style13\">\r\n\r\n\tUse the checklist below: <button onclick=\"window.print()\"><i class=\"fa fa-print\" aria-hidden=\"true\"></i> Print this page</button> <br>\r\n</div>\r\n\r\n",
+              "html": "<style>\r\n.flex-container {\r\ndisplay: flex;\r\njustify-content: center;\r\nwidth=\"60%\";\r\n}\r\n\r\n.flex-child:first-child {\r\nmargin-right: 20px;\r\nborder: 1px solid;\r\npadding: 20px;\r\nmargin-bottom: 20px;\r\n}\r\n\r\n.flex-child2 {\r\nmargin-right: 20px;\r\nborder: 1px solid;\r\npadding: 20px;\r\nmargin-bottom: 20px;\r\n}\r\n\r\n@media (max-width: 800px) {\r\n.flex-container {\r\nflex-direction: column;\r\n}\r\n\r\n</style>\r\n<div class=\"flex-container no-print\">\r\n<div class=\"flex-child\">\r\n\r\n\r\n<img src=\"/images/course-content/98/card_stop.jpg\" width=\"50px\">\r\n<h3>Step 1</h3>Plain Knitting\r\n\r\n\r\n\r\n<img class=\"center-block\" width=\"300\" src=\"/images/course-content/98/plain_knitting1.jpg\"></figure>\r\n</div>\r\n\r\n<div class=\"flex-child2\">\r\n\r\n\r\n<img src=\"/images/course-content/98/card_go.jpg\" width=\"50px\">\r\n<h3>Step 2</h3>Set for KNIT WEAVE\r\n\r\n\r\n\r\n<img class=\"center-block\" width=\"300\" src=\"/images/course-content/98/weaving.jpg\">\r\n</div>\r\n</div>\r\n\r\n\r\n<div class=\"no-print\">\r\n\t<img src=\"/images/course-content/98/lightbulb_icon_40x40.png\">\r\n\r\n\t<a target=\"_blank\" href=\"/images/course-content/98/page27-28_slip.pdf\"> <i class=\"fa fa-download\" aria-hidden=\"true\"></i> Your manual </a> (page 27-28) contains excellent step-by-step instructions for tuck.<br>Don't forget <b>End needle selection:</b> If the edges aren't knitting properly, put 1 end needle to \"D\" on CARRIAGE SIDE\r\n<hr class=\"style13\">\r\n\r\n\tUse the checklist below: <button onclick=\"window.print()\"><i class=\"fa fa-print\" aria-hidden=\"true\"></i> Print this page</button> <br>\r\n</div>\r\n\r\n",
               "legacyComponentId": 8412,
               "order": 1
             },
@@ -1118,24 +1305,10 @@
               "order": 3
             },
             {
-              "type": "migrationPending",
-              "legacyType": "DataEntrytextarea",
-              "notes": [
-                "Unmapped legacy component type: DataEntrytextarea"
-              ],
-              "legacyFields": {
-                "CHALLENGE_ASSIGNID": "5679",
-                "CHALLENGE_COMPONENTID": "8415",
-                "DATAMODEL_ELEMENT": "weaving_notes",
-                "DATAMODEL_ICON": "fa fa-pencil",
-                "DATAMODEL_MANDITORY": "0",
-                "DATAMODEL_REQEST_TEXT": "Your notes about Knit Weave",
-                "DATAMODEL_TEXTAREAROWS": "4",
-                "DATAMODEL_VALIDATION_CHARS": "500",
-                "REMOVEALERT": "0"
-              },
+              "type": "richText",
               "legacyComponentId": 8415,
-              "order": 6
+              "order": 6,
+              "html": "<p><strong>Your notes about Knit Weave</strong></p>"
             }
           ],
           "title": "Knit Weave Checklist",
@@ -1161,13 +1334,13 @@
           "components": [
             {
               "type": "richText",
-              "html": "<style>\r\n    .container-border {\r\n        border: 1px solid #ccc;\r\n        border-radius: 15px;\r\n        padding-top: 20px;\r\n        padding-right: 20px;\r\n        padding-bottom: 20px;\r\n        padding-left: 20px;\r\n        text-align: center;\r\n    }\r\n\r\n    hr.style13 {\r\n        height: 10px;\r\n        border: 0;\r\n        box-shadow: 0 10px 10px -10px #8c8b8b inset;\r\n    }\r\n\r\n    .ctr {\r\n        text-align: center;\r\n    }\r\n\r\n    .lightbulb {\r\n        display: block;\r\n        margin-left: auto;\r\n        margin-right: auto;\r\n    }\r\n\r\n</style>\r\n\r\n\r\n\r\n    \r\n        <img class=\"img-thumbnail center-block\" src=\"https://www.knititnow.com/contentlibrary/previewimages/thumb_693.jpg\"><br>\r\n        Knitting 2 colors in a row with one pass of the carriage is known as Fairisle. When machine knitting place both colors in the yarn feeder of the carriage, let the punchcard instruct the machine to select needles and both colors will knit as instructed.<br><div class=\"ctr\"><span class=\"handwriting\" style=\"font-size:2em\">Tell a hand knitter that you can knit a fairisle hat in an afternoon and they will be amazed.</span><br> (PLUS your fairisle will look sooooo much better than hand knitting. <i class=\"fa fa-smile-o\" aria-hidden=\"true\"></i> )</div>\r\n\r\n    \r\n    <div class=\"container-border\"><img class=\"lightbulb\" src=\"/challenge/images/v2/86/lightbulb_icon_40x40.png\"><br> For more about Fairisle, visit:<br>\r\n        the <a href=\"/classrooms/169/fairisle-stranded-knitting\"><b>Knit it Now Classroom: Fairisle (Stranded Knitting)</b></a>\r\n    </div>\r\n\r\n\r\n\r\n\r\n<hr class=\"style13\">\r\n",
+              "html": "<style>\r\n    .container-border {\r\n        border: 1px solid #ccc;\r\n        border-radius: 15px;\r\n        padding-top: 20px;\r\n        padding-right: 20px;\r\n        padding-bottom: 20px;\r\n        padding-left: 20px;\r\n        text-align: center;\r\n    }\r\n\r\n    hr.style13 {\r\n        height: 10px;\r\n        border: 0;\r\n        box-shadow: 0 10px 10px -10px #8c8b8b inset;\r\n    }\r\n\r\n    .ctr {\r\n        text-align: center;\r\n    }\r\n\r\n    .lightbulb {\r\n        display: block;\r\n        margin-left: auto;\r\n        margin-right: auto;\r\n    }\r\n\r\n</style>\r\n\r\n\r\n\r\n    \r\n        <img class=\"img-thumbnail center-block\" src=\"/images/course-content/98/thumb_693.jpg\"><br>\r\n        Knitting 2 colors in a row with one pass of the carriage is known as Fairisle. When machine knitting place both colors in the yarn feeder of the carriage, let the punchcard instruct the machine to select needles and both colors will knit as instructed.<br><div class=\"ctr\"><span class=\"handwriting\" style=\"font-size:2em\">Tell a hand knitter that you can knit a fairisle hat in an afternoon and they will be amazed.</span><br> (PLUS your fairisle will look sooooo much better than hand knitting. <i class=\"fa fa-smile-o\" aria-hidden=\"true\"></i> )</div>\r\n\r\n    \r\n    <div class=\"container-border\"><img class=\"lightbulb\" src=\"/images/course-content/98/lightbulb_icon_40x40.png\"><br> For more about Fairisle, visit:<br>\r\n        the <a href=\"/classrooms/169/fairisle-stranded-knitting\"><b>Knit it Now Classroom: Fairisle (Stranded Knitting)</b></a>\r\n    </div>\r\n\r\n\r\n\r\n\r\n<hr class=\"style13\">\r\n",
               "legacyComponentId": 8170,
               "order": 1
             },
             {
               "type": "richText",
-              "html": "<br>\r\nCheck out the Knit it Now Stitch Library for <a href=\"/knit/stitchlibrary/11/fair-isle\"> Fairisle</a> inspiration!<br>\r\n\t <img class=\"img-thumbnail\" src=\"/swatches/11/thumb_randomizer3.jpg\">\r\n\t<img class=\"img-thumbnail\" src=\"/swatches/11/thumb_122a.jpg\">\r\n\r\n",
+              "html": "<br>\r\nCheck out the Knit it Now Stitch Library for <a href=\"/knit/stitchlibrary/11/fair-isle\"> Fairisle</a> inspiration!<br>\r\n\t <img class=\"img-thumbnail\" src=\"/images/course-content/98/thumb_randomizer3.jpg\">\r\n\t<img class=\"img-thumbnail\" src=\"/images/course-content/98/thumb_122a.jpg\">\r\n\r\n",
               "legacyComponentId": 8172,
               "order": 3
             }
@@ -1184,7 +1357,7 @@
           "components": [
             {
               "type": "richText",
-              "html": "<style>\r\n.flex-container {\r\ndisplay: flex;\r\njustify-content: center;\r\nwidth=\"60%\";\r\n}\r\nhr.style13 {\r\nheight: 10px;\r\nborder: 0;\r\nbox-shadow: 0 10px 10px -10px #8c8b8b inset;\r\n}\r\n.flex-child:first-child {\r\nmargin-right: 20px;\r\nborder: 1px solid;\r\npadding: 20px;\r\nmargin-bottom: 20px;\r\n}\r\n\r\n.flex-child2 {\r\nmargin-right: 20px;\r\nborder: 1px solid;\r\npadding: 20px;\r\nmargin-bottom: 20px;\r\n}\r\n\r\n@media (max-width: 800px) {\r\n.flex-container {\r\nflex-direction: column;\r\n}\r\n\r\n</style>\r\n<div class=\"flex-container no-print\">\r\n<div class=\"flex-child\">\r\n\r\n\r\n<img src=\"/challenge/images/v2/98/card_stop.jpg\" width=\"50px\">\r\n<h3>Step 1</h3>Plain Knitting\r\n\r\n\r\n\r\n<img class=\"center-block\" width=\"300\" src=\"/challenge/images/v2/98/plain_knitting1.jpg\"></figure>\r\n</div>\r\n\r\n<div class=\"flex-child2\">\r\n\r\n\r\n<img src=\"/challenge/images/v2/98/card_go.jpg\" width=\"50px\">\r\n<h3>Step 2</h3>Set for KNIT-IN (FAIRISLE)\r\n\r\n\r\n\r\n<img class=\"center-block\" width=\"300\" src=\"/challenge/images/v2/98/fairisle1.jpg\">\r\n</div>\r\n</div>\r\n\r\n<div class=\"no-print\">\r\n\t<img src=\"/challenge/images/v2/86/lightbulb_icon_40x40.png\">\r\n\r\n\t<a href=\"/downloads/page25-26_fairisle.pdf\"  target=\"_blank\">Your manual</a> (pages 25-26) contains excellent step-by-step instructions for Fairisle.<br>Don't forget <b>End needle selection</b>: If the edges aren't knitting properly, put 1 end needle to \"D\" on CARRIAGE SIDE<br><hr class=\"style13\">\r\n\tUse the checklist below: <button onclick=\"window.print()\"><i class=\"fa fa-print\" aria-hidden=\"true\"></i> Print this page</button> <br>\r\n</div>",
+              "html": "<style>\r\n.flex-container {\r\ndisplay: flex;\r\njustify-content: center;\r\nwidth=\"60%\";\r\n}\r\nhr.style13 {\r\nheight: 10px;\r\nborder: 0;\r\nbox-shadow: 0 10px 10px -10px #8c8b8b inset;\r\n}\r\n.flex-child:first-child {\r\nmargin-right: 20px;\r\nborder: 1px solid;\r\npadding: 20px;\r\nmargin-bottom: 20px;\r\n}\r\n\r\n.flex-child2 {\r\nmargin-right: 20px;\r\nborder: 1px solid;\r\npadding: 20px;\r\nmargin-bottom: 20px;\r\n}\r\n\r\n@media (max-width: 800px) {\r\n.flex-container {\r\nflex-direction: column;\r\n}\r\n\r\n</style>\r\n<div class=\"flex-container no-print\">\r\n<div class=\"flex-child\">\r\n\r\n\r\n<img src=\"/images/course-content/98/card_stop.jpg\" width=\"50px\">\r\n<h3>Step 1</h3>Plain Knitting\r\n\r\n\r\n\r\n<img class=\"center-block\" width=\"300\" src=\"/images/course-content/98/plain_knitting1.jpg\"></figure>\r\n</div>\r\n\r\n<div class=\"flex-child2\">\r\n\r\n\r\n<img src=\"/images/course-content/98/card_go.jpg\" width=\"50px\">\r\n<h3>Step 2</h3>Set for KNIT-IN (FAIRISLE)\r\n\r\n\r\n\r\n<img class=\"center-block\" width=\"300\" src=\"/images/course-content/98/fairisle1.jpg\">\r\n</div>\r\n</div>\r\n\r\n<div class=\"no-print\">\r\n\t<img src=\"/images/course-content/98/lightbulb_icon_40x40.png\">\r\n\r\n\t<a href=\"/images/course-content/98/page25-26_fairisle.pdf\"  target=\"_blank\">Your manual</a> (pages 25-26) contains excellent step-by-step instructions for Fairisle.<br>Don't forget <b>End needle selection</b>: If the edges aren't knitting properly, put 1 end needle to \"D\" on CARRIAGE SIDE<br><hr class=\"style13\">\r\n\tUse the checklist below: <button onclick=\"window.print()\"><i class=\"fa fa-print\" aria-hidden=\"true\"></i> Print this page</button> <br>\r\n</div>",
               "legacyComponentId": 8173,
               "order": 2
             },
@@ -1201,24 +1374,10 @@
               "order": 4
             },
             {
-              "type": "migrationPending",
-              "legacyType": "DataEntrytextarea",
-              "notes": [
-                "Unmapped legacy component type: DataEntrytextarea"
-              ],
-              "legacyFields": {
-                "CHALLENGE_ASSIGNID": "4448",
-                "CHALLENGE_COMPONENTID": "6868",
-                "DATAMODEL_ELEMENT": "Fairisle_notes",
-                "DATAMODEL_ICON": "fa fa-pencil",
-                "DATAMODEL_MANDITORY": "0",
-                "DATAMODEL_REQEST_TEXT": "Your notes about FAIRISLE",
-                "DATAMODEL_TEXTAREAROWS": "4",
-                "DATAMODEL_VALIDATION_CHARS": "500",
-                "REMOVEALERT": "0"
-              },
+              "type": "richText",
               "legacyComponentId": 8178,
-              "order": 7
+              "order": 7,
+              "html": "<p><strong>Your notes about FAIRISLE</strong></p>"
             }
           ],
           "title": "Fairisle Checklist",
@@ -1268,7 +1427,7 @@
           "components": [
             {
               "type": "richText",
-              "html": "<style>\r\n.flex-container {\r\ndisplay: flex;\r\njustify-content: center;\r\nwidth=\"60%\";\r\n}\r\n\r\n.flex-child:first-child {\r\nmargin-right: 20px;\r\nborder: 1px solid;\r\npadding: 20px;\r\nmargin-bottom: 20px;\r\n}\r\n\r\n.flex-child2 {\r\nmargin-right: 20px;\r\nborder: 1px solid;\r\npadding: 20px;\r\nmargin-bottom: 20px;\r\n}\r\n\r\n@media (max-width: 800px) {\r\n.flex-container {\r\nflex-direction: column;\r\n}\r\nhr.style13 {\r\nheight: 10px;\r\nborder: 0;\r\nbox-shadow: 0 10px 10px -10px #8c8b8b inset;\r\n}\r\nhr.style13 {\r\nheight: 10px;\r\nborder: 0;\r\nbox-shadow: 0 10px 10px -10px #8c8b8b inset;\r\n}\r\n</style>\r\n<div class=\"flex-container no-print\">\r\n<div class=\"flex-child\">\r\n\r\n\r\n<img src=\"/challenge/images/v2/98/card_stop.jpg\" width=\"50px\">\r\n<h3>Step 1</h3>Plain Knitting\r\n\r\n\r\n\r\n<img class=\"center-block\" width=\"300\" src=\"/challenge/images/v2/98/plain_knitting1.jpg\"></figure>\r\n</div>\r\n\r\n<div class=\"flex-child2\">\r\n\r\n\r\n<img src=\"/challenge/images/v2/98/card_go.jpg\" width=\"50px\">\r\n<h3>Step 2</h3>Set for Punch (Thread) Lace\r\n\r\n\r\n\r\n<img class=\"center-block\" width=\"300\" src=\"/challenge/images/v2/98/punch_lace1.jpg\">\r\n</div>\r\n</div>\r\n\r\n\r\n<div class=\"no-print\">\r\n\t<img src=\"/challenge/images/v2/86/lightbulb_icon_40x40.png\">\r\n\r\n\t<a href=\"/downloads/page32_threadlace.pdf\"  target=\"_blank\">Your manual</a> (pages 32) contains excellent step-by-step instructions for  Punch (Thread Lace).<br>Don't forget End needle selection: Place 1 needle into \"D\" position on both sides each pass of the carriage\r\n<hr class=\"style13\">\r\n\tUse the checklist below: <button onclick=\"window.print()\"><i class=\"fa fa-print\" aria-hidden=\"true\"></i> Print this page</button> <br>\r\n</div>",
+              "html": "<style>\r\n.flex-container {\r\ndisplay: flex;\r\njustify-content: center;\r\nwidth=\"60%\";\r\n}\r\n\r\n.flex-child:first-child {\r\nmargin-right: 20px;\r\nborder: 1px solid;\r\npadding: 20px;\r\nmargin-bottom: 20px;\r\n}\r\n\r\n.flex-child2 {\r\nmargin-right: 20px;\r\nborder: 1px solid;\r\npadding: 20px;\r\nmargin-bottom: 20px;\r\n}\r\n\r\n@media (max-width: 800px) {\r\n.flex-container {\r\nflex-direction: column;\r\n}\r\nhr.style13 {\r\nheight: 10px;\r\nborder: 0;\r\nbox-shadow: 0 10px 10px -10px #8c8b8b inset;\r\n}\r\nhr.style13 {\r\nheight: 10px;\r\nborder: 0;\r\nbox-shadow: 0 10px 10px -10px #8c8b8b inset;\r\n}\r\n</style>\r\n<div class=\"flex-container no-print\">\r\n<div class=\"flex-child\">\r\n\r\n\r\n<img src=\"/images/course-content/98/card_stop.jpg\" width=\"50px\">\r\n<h3>Step 1</h3>Plain Knitting\r\n\r\n\r\n\r\n<img class=\"center-block\" width=\"300\" src=\"/images/course-content/98/plain_knitting1.jpg\"></figure>\r\n</div>\r\n\r\n<div class=\"flex-child2\">\r\n\r\n\r\n<img src=\"/images/course-content/98/card_go.jpg\" width=\"50px\">\r\n<h3>Step 2</h3>Set for Punch (Thread) Lace\r\n\r\n\r\n\r\n<img class=\"center-block\" width=\"300\" src=\"/images/course-content/98/punch_lace1.jpg\">\r\n</div>\r\n</div>\r\n\r\n\r\n<div class=\"no-print\">\r\n\t<img src=\"/images/course-content/98/lightbulb_icon_40x40.png\">\r\n\r\n\t<a href=\"/images/course-content/98/page32_threadlace.pdf\"  target=\"_blank\">Your manual</a> (pages 32) contains excellent step-by-step instructions for  Punch (Thread Lace).<br>Don't forget End needle selection: Place 1 needle into \"D\" position on both sides each pass of the carriage\r\n<hr class=\"style13\">\r\n\tUse the checklist below: <button onclick=\"window.print()\"><i class=\"fa fa-print\" aria-hidden=\"true\"></i> Print this page</button> <br>\r\n</div>",
               "legacyComponentId": 8181,
               "order": 2
             },
@@ -1285,24 +1444,10 @@
               "order": 4
             },
             {
-              "type": "migrationPending",
-              "legacyType": "DataEntrytextarea",
-              "notes": [
-                "Unmapped legacy component type: DataEntrytextarea"
-              ],
-              "legacyFields": {
-                "CHALLENGE_ASSIGNID": "5569",
-                "CHALLENGE_COMPONENTID": "8186",
-                "DATAMODEL_ELEMENT": "Thread_lace_notes",
-                "DATAMODEL_ICON": "fa fa-pencil",
-                "DATAMODEL_MANDITORY": "0",
-                "DATAMODEL_REQEST_TEXT": "Your notes about  PUNCH (thread) LACE",
-                "DATAMODEL_TEXTAREAROWS": "4",
-                "DATAMODEL_VALIDATION_CHARS": "500",
-                "REMOVEALERT": "0"
-              },
+              "type": "richText",
               "legacyComponentId": 8186,
-              "order": 7
+              "order": 7,
+              "html": "<p><strong>Your notes about  PUNCH (thread) LACE</strong></p>"
             }
           ],
           "title": "Thread Lace Checklist",
@@ -1328,7 +1473,7 @@
           "components": [
             {
               "type": "richText",
-              "html": "\r\n<style>\r\nhr.style13 {\r\nheight: 10px;\r\nborder: 0;\r\nbox-shadow: 0 10px 10px -10px #8c8b8b inset;\r\n}\r\n\r\n</style>\r\n\r\n    Knit 2 strands of yarn together and let the machine position them so you view one color on one side of the knitting and the 2nd color on the other side of the knitting.<BR>This technique is also called Platting or Plating.<BR>\r\n        This technique can be used on both the single and double bed. It's a great way to bulk up finer yarns and play with color and texture<br><img class=\"img-thumbnail center-block\" src=\"/challenge/images/v2/98/plaiting_feeder.jpg\">\r\n    \r\n<img class=\"img-thumbnail\" src=\"/challenge/images/v2/87/plaiting1.jpg\">\r\n\r\n<hr class=\"style13\">\r\n",
+              "html": "\r\n<style>\r\nhr.style13 {\r\nheight: 10px;\r\nborder: 0;\r\nbox-shadow: 0 10px 10px -10px #8c8b8b inset;\r\n}\r\n\r\n</style>\r\n\r\n    Knit 2 strands of yarn together and let the machine position them so you view one color on one side of the knitting and the 2nd color on the other side of the knitting.<BR>This technique is also called Platting or Plating.<BR>\r\n        This technique can be used on both the single and double bed. It's a great way to bulk up finer yarns and play with color and texture<br><img class=\"img-thumbnail center-block\" src=\"/images/course-content/98/plaiting_feeder.jpg\">\r\n    \r\n<img class=\"img-thumbnail\" src=\"/images/course-content/98/plaiting1.jpg\">\r\n\r\n<hr class=\"style13\">\r\n",
               "legacyComponentId": 8187,
               "order": 1
             },
@@ -1345,7 +1490,7 @@
               "vimeoId": "342471298",
               "title": "General Plaiting Info",
               "legacySlot": 2,
-              "legacyComponentId": 8417,
+              "legacyComponentId": 9761,
               "order": 4
             }
           ],
@@ -1361,7 +1506,7 @@
           "components": [
             {
               "type": "richText",
-              "html": "<div class=\"no-print\">\r\n\t<img src=\"/challenge/images/v2/86/lightbulb_icon_40x40.png\">\r\n\r\n\t<a href=\"/downloads/brother_260.pdf\"  target=\"_blank\">Your manual</a> (pages 41-42) contains excellent step-by-step instructions for Plaiting.<br>Use the checklist below: <button onclick=\"window.print()\">Print this page</button> <i class=\"fa fa-print\" aria-hidden=\"true\"></i><br>\r\n</div>",
+              "html": "<div class=\"no-print\">\r\n\t<img src=\"/images/course-content/98/lightbulb_icon_40x40.png\">\r\n\r\n\t<a href=\"/images/course-content/98/brother_260.pdf\"  target=\"_blank\">Your manual</a> (pages 41-42) contains excellent step-by-step instructions for Plaiting.<br>Use the checklist below: <button onclick=\"window.print()\">Print this page</button> <i class=\"fa fa-print\" aria-hidden=\"true\"></i><br>\r\n</div>",
               "legacyComponentId": 8190,
               "order": 1
             },
@@ -1390,24 +1535,10 @@
               "order": 5
             },
             {
-              "type": "migrationPending",
-              "legacyType": "DataEntrytextarea",
-              "notes": [
-                "Unmapped legacy component type: DataEntrytextarea"
-              ],
-              "legacyFields": {
-                "CHALLENGE_ASSIGNID": "4450",
-                "CHALLENGE_COMPONENTID": "6880",
-                "DATAMODEL_ELEMENT": "plaiting_notes",
-                "DATAMODEL_ICON": "fa fa-pencil",
-                "DATAMODEL_MANDITORY": "0",
-                "DATAMODEL_REQEST_TEXT": "Your notes about PLAITING",
-                "DATAMODEL_TEXTAREAROWS": "4",
-                "DATAMODEL_VALIDATION_CHARS": "500",
-                "REMOVEALERT": "0"
-              },
+              "type": "richText",
               "legacyComponentId": 8195,
-              "order": 6
+              "order": 6,
+              "html": "<p><strong>Your notes about PLAITING</strong></p>"
             }
           ],
           "title": "Plaiting Checklist",
@@ -1440,7 +1571,7 @@
               "legacyFields": {
                 "IMAGE_HEIGHT": "433",
                 "IMAGE_WIDTH": "600",
-                "SPOTT_IMAGE": "https://dev.knititnow.com/challenge/images/v2/98/lace_carriage.jpg",
+                "SPOTT_IMAGE": "/images/course-content/98/lace_carriage.jpg",
                 "SPOT_CORD_1": "top: 51.96304849884527%;  left: 47.833333333333336%;  width: 3.3333333333333335%;  height: 4.618937644341801%;",
                 "SPOT_CORD_2": "top: 65.1270207852194%;  left: 48.16666666666667%;  width: 3.3333333333333335%;  height: 4.618937644341801%;",
                 "SPOT_CORD_3": "top: 38.799076212471135%;  left: 3.6666666666666665%;  width: 3.3333333333333335%;  height: 4.618937644341801%;",
@@ -1470,13 +1601,13 @@
             },
             {
               "type": "richText",
-              "html": "<style>\r\nhr.style13 {\r\nheight: 10px;\r\nborder: 0;\r\nbox-shadow: 0 10px 10px -10px #8c8b8b inset;\r\n}\r\n</style>\r\n<div class=\"alert alert-danger text-center\">\r\n<h3>Do not attempt to use the lace carriage until you have mastered stitch patterning.</h3>\r\n</div>\r\n\r\n\r\n\r\n\r\n\r\nTo create eyelet lace with transferred stitches, this machines uses a separate lace carriage.  The lace carriage transfers stitches and knits a row in one pass of the carriage. It replaces the main bed carriage.<br> This is unlike Brother/Knit King machines that have separate carriages for transferring and knitting.<br>Setting up for lace knitting is similar to setting up for other stitch types using punchcards.  Lace punchcards are unique, however. <br>Looking at the example punchcard, you'll notice that the holes are spaced differently than a card used for tuck.\r\n\r\n<ul>\r\n<li> Each hole represents a stitch transfer</li>\r\n<li> Stitch tranfers  happen individually (no 2 holes next to each other)</li>\r\n<li>Stitch transfers occur with AT LEAST 1 row of plan knitting between</li>\r\n</ul>\r\n<br>There are 2 styles of lace:<br><b>Plain Lace:</b> Eyelets are formed and are transferred in one direction per row of knitting.<br><b>Fashion Lace:</b> Multiple eyelets are formed with transfers happening with <b>multiple passes of the carriage</b> per row of knitting.\r\n\r\n\r\n\r\n\r\n<a href=\"/downloads/studio-silver_reed_lace_punchcards_for_lc2_and_lc360-260.pdf\"><figure> <figcaption align=\"center\"><i class=\"fa fa-download\" aria-hidden=\"true\"></i> Original Lace Punchcards</figcaption><img class=\"center-block\" src=\"/challenge/images/v2/98/lace_card.jpg\" width=\"200\"></figure></a>\r\n\r\n<hr class=\"style13\">\r\n\t\r\n\r\n",
+              "html": "<style>\r\nhr.style13 {\r\nheight: 10px;\r\nborder: 0;\r\nbox-shadow: 0 10px 10px -10px #8c8b8b inset;\r\n}\r\n</style>\r\n<div class=\"alert alert-danger text-center\">\r\n<h3>Do not attempt to use the lace carriage until you have mastered stitch patterning.</h3>\r\n</div>\r\n\r\n\r\n\r\n\r\n\r\nTo create eyelet lace with transferred stitches, this machines uses a separate lace carriage.  The lace carriage transfers stitches and knits a row in one pass of the carriage. It replaces the main bed carriage.<br> This is unlike Brother/Knit King machines that have separate carriages for transferring and knitting.<br>Setting up for lace knitting is similar to setting up for other stitch types using punchcards.  Lace punchcards are unique, however. <br>Looking at the example punchcard, you'll notice that the holes are spaced differently than a card used for tuck.\r\n\r\n<ul>\r\n<li> Each hole represents a stitch transfer</li>\r\n<li> Stitch tranfers  happen individually (no 2 holes next to each other)</li>\r\n<li>Stitch transfers occur with AT LEAST 1 row of plan knitting between</li>\r\n</ul>\r\n<br>There are 2 styles of lace:<br><b>Plain Lace:</b> Eyelets are formed and are transferred in one direction per row of knitting.<br><b>Fashion Lace:</b> Multiple eyelets are formed with transfers happening with <b>multiple passes of the carriage</b> per row of knitting.\r\n\r\n\r\n\r\n\r\n<a href=\"/images/course-content/98/studio-silver_reed_lace_punchcards_for_lc2_and_lc360-260.pdf\"><figure> <figcaption align=\"center\"><i class=\"fa fa-download\" aria-hidden=\"true\"></i> Original Lace Punchcards</figcaption><img class=\"center-block\" src=\"/images/course-content/98/lace_card.jpg\" width=\"200\"></figure></a>\r\n\r\n<hr class=\"style13\">\r\n\t\r\n\r\n",
               "legacyComponentId": 8418,
               "order": 2
             },
             {
               "type": "richText",
-              "html": "<h3> Threading the lace carriage</h3>\r\n\r\n\r\n\r\nUnlike the main bed carriage, the Yarn Feeder on the lace carriage moves. <br><b>Ensure that you thread it correctly</b><br>\r\n<ul>\r\n<li>Manually slide the Yarn Feeder to the left</li>\r\n<li>Position the yarn so that it is completely engaged. \r\n\r\n<img class=\"img-thumbnail\" src=\"/challenge/images/v2/98/thread_lace_carriage_gif.gif\">\r\n\r\n\r\n\r\n",
+              "html": "<h3> Threading the lace carriage</h3>\r\n\r\n\r\n\r\nUnlike the main bed carriage, the Yarn Feeder on the lace carriage moves. <br><b>Ensure that you thread it correctly</b><br>\r\n<ul>\r\n<li>Manually slide the Yarn Feeder to the left</li>\r\n<li>Position the yarn so that it is completely engaged. \r\n\r\n<img class=\"img-thumbnail\" src=\"/images/course-content/98/thread_lace_carriage_gif.gif\">\r\n\r\n\r\n\r\n",
               "legacyComponentId": 8429,
               "order": 3
             }
@@ -1493,7 +1624,7 @@
           "components": [
             {
               "type": "richText",
-              "html": "<style>\r\n.flex-container {\r\ndisplay: flex;\r\njustify-content: center;\r\nwidth=\"60%\";\r\n}\r\nhr.style13 {\r\nheight: 10px;\r\nborder: 0;\r\nbox-shadow: 0 10px 10px -10px #8c8b8b inset;\r\n}\r\n.flex-child:first-child {\r\nmargin-right: 20px;\r\nborder: 1px solid;\r\npadding: 20px;\r\nmargin-bottom: 20px;\r\n}\r\n\r\n.flex-child2 {\r\nmargin-right: 20px;\r\nborder: 1px solid;\r\npadding: 20px;\r\nmargin-bottom: 20px;\r\n}\r\n\r\n@media (max-width: 800px) {\r\n.flex-container {\r\nflex-direction: column;\r\n}\r\n\r\n</style>\r\n<div class=\"flex-container no-print\">\r\n<div class=\"flex-child\">\r\n\r\n\r\n<img src=\"/challenge/images/v2/98/card_stop.jpg\" width=\"50px\">\r\n<h3>Step 1</h3>Memorize the stitch pattern\r\n\r\n\r\n\r\n<img class=\"center-block\" width=\"300\" src=\"/challenge/images/v2/98/lace2.jpg\"></figure>\r\n</div>\r\n\r\n<div class=\"flex-child2\">\r\n\r\n\r\n<img src=\"/challenge/images/v2/98/card_go.jpg\" width=\"50px\">\r\n<h3>Step 2</h3>Set for Plain Lace<br>\r\n\r\n\r\n\r\n<img class=\"center-block\" width=\"300\" src=\"/challenge/images/v2/98/lace12.jpg\">\r\n</div>\r\n</div>\r\n\r\n<div class=\"no-print\">\r\n\t<img src=\"/challenge/images/v2/86/lightbulb_icon_40x40.png\">\r\n\r\n\t<a href=\"/downloads/plain_lace_manual.pdf\" target=\"_blank\">Your manual</a> (pages 54-55-56) contains excellent step-by-step instructions for Lace and Plain Lace.<br>Don't forget <b>End needle selection</b>:<span class=\"yellow_highlight\">Use the <span class=\"imagepopup\" data-imagetitle=\"Orange Edge Pins\" data-image=\"/challenge/images/v2/98/edge_pins.jpg\">orange edge pins <i class=\"fa fa-question-circle\" aria-hidden=\"true\"></i> </span>\r\n\r\n\r\n\r\n to cancel stitch transfers along the edge of your knitting</span><br><hr class=\"style13\">\r\n\tUse the checklist below: <button onclick=\"window.print()\"><i class=\"fa fa-print\" aria-hidden=\"true\"></i> Print this page</button> <br>\r\n</div>",
+              "html": "<style>\r\n.flex-container {\r\ndisplay: flex;\r\njustify-content: center;\r\nwidth=\"60%\";\r\n}\r\nhr.style13 {\r\nheight: 10px;\r\nborder: 0;\r\nbox-shadow: 0 10px 10px -10px #8c8b8b inset;\r\n}\r\n.flex-child:first-child {\r\nmargin-right: 20px;\r\nborder: 1px solid;\r\npadding: 20px;\r\nmargin-bottom: 20px;\r\n}\r\n\r\n.flex-child2 {\r\nmargin-right: 20px;\r\nborder: 1px solid;\r\npadding: 20px;\r\nmargin-bottom: 20px;\r\n}\r\n\r\n@media (max-width: 800px) {\r\n.flex-container {\r\nflex-direction: column;\r\n}\r\n\r\n</style>\r\n<div class=\"flex-container no-print\">\r\n<div class=\"flex-child\">\r\n\r\n\r\n<img src=\"/images/course-content/98/card_stop.jpg\" width=\"50px\">\r\n<h3>Step 1</h3>Memorize the stitch pattern\r\n\r\n\r\n\r\n<img class=\"center-block\" width=\"300\" src=\"/images/course-content/98/lace2.jpg\"></figure>\r\n</div>\r\n\r\n<div class=\"flex-child2\">\r\n\r\n\r\n<img src=\"/images/course-content/98/card_go.jpg\" width=\"50px\">\r\n<h3>Step 2</h3>Set for Plain Lace<br>\r\n\r\n\r\n\r\n<img class=\"center-block\" width=\"300\" src=\"/images/course-content/98/lace12.jpg\">\r\n</div>\r\n</div>\r\n\r\n<div class=\"no-print\">\r\n\t<img src=\"/images/course-content/98/lightbulb_icon_40x40.png\">\r\n\r\n\t<a href=\"/images/course-content/98/plain_lace_manual.pdf\" target=\"_blank\">Your manual</a> (pages 54-55-56) contains excellent step-by-step instructions for Lace and Plain Lace.<br>Don't forget <b>End needle selection</b>:<span class=\"yellow_highlight\">Use the <span class=\"imagepopup\" data-imagetitle=\"Orange Edge Pins\" data-image=\"/images/course-content/98/edge_pins.jpg\">orange edge pins <i class=\"fa fa-question-circle\" aria-hidden=\"true\"></i> </span>\r\n\r\n\r\n\r\n to cancel stitch transfers along the edge of your knitting</span><br><hr class=\"style13\">\r\n\tUse the checklist below: <button onclick=\"window.print()\"><i class=\"fa fa-print\" aria-hidden=\"true\"></i> Print this page</button> <br>\r\n</div>",
               "legacyComponentId": 8421,
               "order": 1
             },
@@ -1516,24 +1647,10 @@
               "order": 4
             },
             {
-              "type": "migrationPending",
-              "legacyType": "DataEntrytextarea",
-              "notes": [
-                "Unmapped legacy component type: DataEntrytextarea"
-              ],
-              "legacyFields": {
-                "CHALLENGE_ASSIGNID": "5683",
-                "CHALLENGE_COMPONENTID": "8424",
-                "DATAMODEL_ELEMENT": "plain_lace",
-                "DATAMODEL_ICON": "fa fa-pencil",
-                "DATAMODEL_MANDITORY": "0",
-                "DATAMODEL_REQEST_TEXT": "Your notes about PLAIN LACE",
-                "DATAMODEL_TEXTAREAROWS": "4",
-                "DATAMODEL_VALIDATION_CHARS": "500",
-                "REMOVEALERT": "0"
-              },
+              "type": "richText",
               "legacyComponentId": 8424,
-              "order": 5
+              "order": 5,
+              "html": "<p><strong>Your notes about PLAIN LACE</strong></p>"
             }
           ],
           "title": "Plain Lace Checklist",
@@ -1566,7 +1683,7 @@
           "components": [
             {
               "type": "richText",
-              "html": "<style>\r\nhr.style13 {\r\nheight: 10px;\r\nborder: 0;\r\nbox-shadow: 0 10px 10px -10px #8c8b8b inset;\r\n}\r\n    .flex-container {\r\n        display: flex;\r\n        justify-content: center;\r\n    }\r\n\r\n    .flex-child:first-child {\r\n        margin-right: 20px;\r\n        border: 1px solid;\r\n        padding: 20px;\r\n        margin-bottom: 20px;\r\n    }\r\n\r\n    .flex-child2 {\r\n        margin-right: 20px;\r\n        border: 1px solid;\r\n        padding: 20px;\r\n        margin-bottom: 20px;\r\n    }\r\n\r\n    @media (max-width: 800px) {\r\n        .flex-container {\r\n            flex-direction: column;\r\n        }\r\n\r\n</style>\r\n\r\n\r\n        \r\n        <br>Unlike Plain Lace, Fashion Lace has stitches transferred in multiple directions on the same row of knitting.<br>Following the punchcard, the Lace Carriage Cam Lever is moved between <img src=\"/challenge/images/v2/98/cam_lever1.jpg\"> and <img src=\"/challenge/images/v2/98/transfer_only.jpg\"> to control if the carriage is knitting or transferring stitches.\r\n<img class=\"img-thumbnail center-block\" src=\"/challenge/images/v2/98/fashion_lace_gif.gif\">\r\n\r\n\r\n<br><div class=\"flex-container\">\r\n            <div class=\"flex-child\"><figure><img class=\"center-block\" src=\"/challenge/images/v2/98/plain_lace.jpg\" width=\"400\">\r\n<figcaption align=\"center\"><br>Plain lace: Transfers occur in the same direction on each row</figcaption>\r\n</figure>\r\n\r\n            </div>\r\n            <div class=\"flex-child2\">\r\n\r\n<figure><img class=\"center-block\" src=\"/challenge/images/v2/98/fashion_lace1.jpg\" width=\"400\">\r\n<figcaption align=\"center\"><br>\r\nFashion lace: Transfers occur in different directions<br> on the same row, <b>requiring multiple passes</b><br> of the carriage per row.</figcaption></figure>\r\n\r\n            </div>\r\n        </div>\r\n<hr class=\"style13\">\r\n\r\n\r\n\r\n\r\n\r\n<img class=\"center-block\" src=\"/challenge/images/v2/98/fashion_lace9.jpg\"><br>Fashion lace cards have indicators for the rows where only transfers are occurring:\r\n<ul>\r\n<li><span class=\"yellow_highlight\"><b>Remove the yarn from the carriage</b></span></li>\r\n<li><span class=\"yellow_highlight\">Move the Cam lever to <img src=\"/challenge/images/v2/98/transfer_only.jpg\"></span></li>\r\n<li><span class=\"yellow_highlight\">Pass the carriage and transfer stitches for the indicated section only</li></span></span>\r\n<li>Return the cam lever to <img src=\"/challenge/images/v2/98/cam_lever1.jpg\"></li>\r\n<li>Thread the carriage</li>\r\n<li>Continue Knitting</li>\r\n</ul>\r\n\r\n\r\n\r\n  <img class=\"center-block\" width=\"300\" src=\"/challenge/images/v2/98/fashion_lace.jpg\">\r\n\r\n     \r\n    \r\n\r\n\r\n",
+              "html": "<style>\r\nhr.style13 {\r\nheight: 10px;\r\nborder: 0;\r\nbox-shadow: 0 10px 10px -10px #8c8b8b inset;\r\n}\r\n    .flex-container {\r\n        display: flex;\r\n        justify-content: center;\r\n    }\r\n\r\n    .flex-child:first-child {\r\n        margin-right: 20px;\r\n        border: 1px solid;\r\n        padding: 20px;\r\n        margin-bottom: 20px;\r\n    }\r\n\r\n    .flex-child2 {\r\n        margin-right: 20px;\r\n        border: 1px solid;\r\n        padding: 20px;\r\n        margin-bottom: 20px;\r\n    }\r\n\r\n    @media (max-width: 800px) {\r\n        .flex-container {\r\n            flex-direction: column;\r\n        }\r\n\r\n</style>\r\n\r\n\r\n        \r\n        <br>Unlike Plain Lace, Fashion Lace has stitches transferred in multiple directions on the same row of knitting.<br>Following the punchcard, the Lace Carriage Cam Lever is moved between <img src=\"/images/course-content/98/cam_lever1.jpg\"> and <img src=\"/images/course-content/98/transfer_only.jpg\"> to control if the carriage is knitting or transferring stitches.\r\n<img class=\"img-thumbnail center-block\" src=\"/images/course-content/98/fashion_lace_gif.gif\">\r\n\r\n\r\n<br><div class=\"flex-container\">\r\n            <div class=\"flex-child\"><figure><img class=\"center-block\" src=\"/images/course-content/98/plain_lace.jpg\" width=\"400\">\r\n<figcaption align=\"center\"><br>Plain lace: Transfers occur in the same direction on each row</figcaption>\r\n</figure>\r\n\r\n            </div>\r\n            <div class=\"flex-child2\">\r\n\r\n<figure><img class=\"center-block\" src=\"/images/course-content/98/fashion_lace1.jpg\" width=\"400\">\r\n<figcaption align=\"center\"><br>\r\nFashion lace: Transfers occur in different directions<br> on the same row, <b>requiring multiple passes</b><br> of the carriage per row.</figcaption></figure>\r\n\r\n            </div>\r\n        </div>\r\n<hr class=\"style13\">\r\n\r\n\r\n\r\n\r\n\r\n<img class=\"center-block\" src=\"/images/course-content/98/fashion_lace9.jpg\"><br>Fashion lace cards have indicators for the rows where only transfers are occurring:\r\n<ul>\r\n<li><span class=\"yellow_highlight\"><b>Remove the yarn from the carriage</b></span></li>\r\n<li><span class=\"yellow_highlight\">Move the Cam lever to <img src=\"/images/course-content/98/transfer_only.jpg\"></span></li>\r\n<li><span class=\"yellow_highlight\">Pass the carriage and transfer stitches for the indicated section only</li></span></span>\r\n<li>Return the cam lever to <img src=\"/images/course-content/98/cam_lever1.jpg\"></li>\r\n<li>Thread the carriage</li>\r\n<li>Continue Knitting</li>\r\n</ul>\r\n\r\n\r\n\r\n  <img class=\"center-block\" width=\"300\" src=\"/images/course-content/98/fashion_lace.jpg\">\r\n\r\n     \r\n    \r\n\r\n\r\n",
               "legacyComponentId": 8434,
               "order": 1
             }
@@ -1589,7 +1706,7 @@
             },
             {
               "type": "richText",
-              "html": "<style>\r\n    .flex-container {\r\n        display: flex;\r\n        justify-content: center;\r\n        width=\"60%\";\r\n    }\r\n\r\n    hr.style13 {\r\n        height: 10px;\r\n        border: 0;\r\n        box-shadow: 0 10px 10px -10px #8c8b8b inset;\r\n    }\r\n\r\n    .flex-child:first-child {\r\n        margin-right: 20px;\r\n        border: 1px solid;\r\n        padding: 20px;\r\n        margin-bottom: 20px;\r\n    }\r\n\r\n    .flex-child2 {\r\n        margin-right: 20px;\r\n        border: 1px solid;\r\n        padding: 20px;\r\n        margin-bottom: 20px;\r\n    }\r\n\r\n    @media (max-width: 800px) {\r\n        .flex-container {\r\n            flex-direction: column;\r\n        }\r\n\r\n</style>\r\n<div class=\"flex-container no-print\">\r\n    <div class=\"flex-child\">\r\n\r\n        \r\n            <img src=\"/challenge/images/v2/98/card_stop.jpg\" width=\"50px\">\r\n            \r\n                <h3>Step 1</h3>Memorize the stitch pattern\r\n            \r\n        \r\n\r\n\r\n        <img class=\"center-block\" width=\"300\" src=\"/challenge/images/v2/98/lace2.jpg\"></figure>\r\n    </div>\r\n\r\n    <div class=\"flex-child2\">\r\n\r\n        \r\n            <img src=\"/challenge/images/v2/98/card_go.jpg\" width=\"50px\">\r\n            \r\n                <h3>Step 2</h3>Set for Lace<br>\r\n        \r\n\r\n\r\n        <img class=\"center-block\" width=\"300\" src=\"/challenge/images/v2/98/lace12.jpg\">\r\n    </div>\r\n    <div class=\"flex-child2\">\r\n\r\n        \r\n            <img src=\"/challenge/images/v2/98/card_go.jpg\" width=\"50px\">\r\n            \r\n                <h3>Step 2</h3>Set for TRANSFERS ONLY<br>\r\n        \r\n\r\n\r\n        <img class=\"center-block\" width=\"300\" src=\"/challenge/images/v2/98/lace_fashion.jpg\">\r\n    </div>\r\n</div>\r\n\r\n<div class=\"no-print\">\r\n    <img src=\"/challenge/images/v2/86/lightbulb_icon_40x40.png\">\r\n\r\n    <a href=\"/downloads/fashion_lace_manual.pdf\" target=\"_blank\">Your manual</a> (pages 57-58) contains excellent step-by-step instructions for Fashion Lace.<br>Don't forget <b>End needle selection</b>:<span class=\"yellow_highlight\">Use the <span class=\"imagepopup\" data-imagetitle=\"Orange Edge Pins\" data-image=\"/challenge/images/v2/98/edge_pins.jpg\">orange edge pins <i class=\"fa fa-question-circle\" aria-hidden=\"true\"></i> to cancel stitch transfers along the edges of your knitting</span> \r\n    <hr class=\"style13\">\r\n    Use the checklist below: <button onclick=\"window.print()\"><i class=\"fa fa-print\" aria-hidden=\"true\"></i> Print this page</button> <br>\r\n</div>\r\n",
+              "html": "<style>\r\n    .flex-container {\r\n        display: flex;\r\n        justify-content: center;\r\n        width=\"60%\";\r\n    }\r\n\r\n    hr.style13 {\r\n        height: 10px;\r\n        border: 0;\r\n        box-shadow: 0 10px 10px -10px #8c8b8b inset;\r\n    }\r\n\r\n    .flex-child:first-child {\r\n        margin-right: 20px;\r\n        border: 1px solid;\r\n        padding: 20px;\r\n        margin-bottom: 20px;\r\n    }\r\n\r\n    .flex-child2 {\r\n        margin-right: 20px;\r\n        border: 1px solid;\r\n        padding: 20px;\r\n        margin-bottom: 20px;\r\n    }\r\n\r\n    @media (max-width: 800px) {\r\n        .flex-container {\r\n            flex-direction: column;\r\n        }\r\n\r\n</style>\r\n<div class=\"flex-container no-print\">\r\n    <div class=\"flex-child\">\r\n\r\n        \r\n            <img src=\"/images/course-content/98/card_stop.jpg\" width=\"50px\">\r\n            \r\n                <h3>Step 1</h3>Memorize the stitch pattern\r\n            \r\n        \r\n\r\n\r\n        <img class=\"center-block\" width=\"300\" src=\"/images/course-content/98/lace2.jpg\"></figure>\r\n    </div>\r\n\r\n    <div class=\"flex-child2\">\r\n\r\n        \r\n            <img src=\"/images/course-content/98/card_go.jpg\" width=\"50px\">\r\n            \r\n                <h3>Step 2</h3>Set for Lace<br>\r\n        \r\n\r\n\r\n        <img class=\"center-block\" width=\"300\" src=\"/images/course-content/98/lace12.jpg\">\r\n    </div>\r\n    <div class=\"flex-child2\">\r\n\r\n        \r\n            <img src=\"/images/course-content/98/card_go.jpg\" width=\"50px\">\r\n            \r\n                <h3>Step 2</h3>Set for TRANSFERS ONLY<br>\r\n        \r\n\r\n\r\n        <img class=\"center-block\" width=\"300\" src=\"/images/course-content/98/lace_fashion.jpg\">\r\n    </div>\r\n</div>\r\n\r\n<div class=\"no-print\">\r\n    <img src=\"/images/course-content/98/lightbulb_icon_40x40.png\">\r\n\r\n    <a href=\"/images/course-content/98/fashion_lace_manual.pdf\" target=\"_blank\">Your manual</a> (pages 57-58) contains excellent step-by-step instructions for Fashion Lace.<br>Don't forget <b>End needle selection</b>:<span class=\"yellow_highlight\">Use the <span class=\"imagepopup\" data-imagetitle=\"Orange Edge Pins\" data-image=\"/images/course-content/98/edge_pins.jpg\">orange edge pins <i class=\"fa fa-question-circle\" aria-hidden=\"true\"></i> to cancel stitch transfers along the edges of your knitting</span> \r\n    <hr class=\"style13\">\r\n    Use the checklist below: <button onclick=\"window.print()\"><i class=\"fa fa-print\" aria-hidden=\"true\"></i> Print this page</button> <br>\r\n</div>\r\n",
               "legacyComponentId": 8425,
               "order": 2
             },
@@ -1607,7 +1724,7 @@
             },
             {
               "type": "richText",
-              "html": "<a href=\"#memo\" data-toggle=\"collapse\">Knit until the punchcard indicates \"transfer only\" rows <i class=\"fa fa-caret-down\" aria-hidden=\"true\"></i></a>\r\n<div id=\"memo\" class=\"collapse hidden-print\">\r\n<img class=\"center-block\" src=\"/challenge/images/v2/98/fashion_lace9.jpg\">\r\n</div>",
+              "html": "<a href=\"#memo\" data-toggle=\"collapse\">Knit until the punchcard indicates \"transfer only\" rows <i class=\"fa fa-caret-down\" aria-hidden=\"true\"></i></a>\r\n<div id=\"memo\" class=\"collapse hidden-print\">\r\n<img class=\"center-block\" src=\"/images/course-content/98/fashion_lace9.jpg\">\r\n</div>",
               "legacyComponentId": 8432,
               "order": 5
             },
@@ -1618,24 +1735,10 @@
               "order": 6
             },
             {
-              "type": "migrationPending",
-              "legacyType": "DataEntrytextarea",
-              "notes": [
-                "Unmapped legacy component type: DataEntrytextarea"
-              ],
-              "legacyFields": {
-                "CHALLENGE_ASSIGNID": "5685",
-                "CHALLENGE_COMPONENTID": "8428",
-                "DATAMODEL_ELEMENT": "Fashion_lace",
-                "DATAMODEL_ICON": "fa fa-pencil",
-                "DATAMODEL_MANDITORY": "0",
-                "DATAMODEL_REQEST_TEXT": "Your notes about FASHION LACE",
-                "DATAMODEL_TEXTAREAROWS": "4",
-                "DATAMODEL_VALIDATION_CHARS": "500",
-                "REMOVEALERT": "0"
-              },
+              "type": "richText",
               "legacyComponentId": 8428,
-              "order": 7
+              "order": 7,
+              "html": "<p><strong>Your notes about FASHION LACE</strong></p>"
             }
           ],
           "title": "Fashion Lace Checklist",
@@ -1661,7 +1764,7 @@
           "components": [
             {
               "type": "richText",
-              "html": "<style>\r\n    .container-border {\r\n        border: 1px solid #ccc;\r\n        border-radius: 15px;\r\n        padding-top: 20px;\r\n        padding-right: 20px;\r\n        padding-bottom: 20px;\r\n        padding-left: 20px;\r\n        text-align: center;\r\n    }\r\n\r\n    hr.style13 {\r\n        height: 10px;\r\n        border: 0;\r\n        box-shadow: 0 10px 10px -10px #8c8b8b inset;\r\n    }\r\n\r\n    .ctr {\r\n        text-align: center;\r\n    }\r\n\r\n    .lightbulb {\r\n        display: block;\r\n        margin-left: auto;\r\n        margin-right: auto;\r\n    }\r\n\r\n\r\n    .flex-container {\r\n        display: flex;\r\n        justify-content: space-around;\r\n        width: 50%;\r\n    }\r\n\r\n    .flex-child:first-child {\r\n        margin-right: 20px;\r\n    }\r\n\r\n</style>\r\n\r\n\r\n    <b>Charting devices allow the knitter to follow a schematic for the shaping of their knitting.</b> Instead of following written text instructions or a chart, follow the lines to know when to increase and decrease to shape your knitting.<br>This machine is unusual in that the Knit Contour is built into the machine instead of being a separate device.<br><b>With a charting device you can use the provided garment outlines or draw your own outlines of garment pieces at half scale.</b> For example, use a sewing pattern and duplicate the shape (at half scale) on a Knit Contour Pattern Paper and duplicate the design with your machine.<br>As you knit, the machine advances the Pattern Paper and the drawing according to your row gauge. You follow the lines on a scale that represents your stitch gauge.<br><div class=\"text-center\"><span class=\"handwriting\" style=\"font-size:2em\">The secret to success with a charting device (and all knitting)<br> is accurately measuring and recording gauge.</span></div><br><div class=\"flex-container center-block\">\r\n            <div class=\"flex-child\">\r\n                <div class=\"container-border\"><img class=\"lightbulb\" src=\"/challenge/images/v2/86/lightbulb_icon_40x40.png\"><br> For more about Swatching, visit:<br>\r\n                    the <a href=\"/classrooms/87/swatching-is-not-optional\" target=\"_blank\"><b>Knit it Now Classroom: Swatching is NOT Optional</b></a>\r\n                </div>\r\n            </div>\r\n\r\n        </div>\r\n    \r\n    <img src=\"/challenge/images/v2/98/charting_device_gif.gif\">\r\n<br>\r\n<hr class=\"style13\">\r\n\r\nRoll over the \"spots\" to see the names of the Knit Contour parts<br>",
+              "html": "<style>\r\n    .container-border {\r\n        border: 1px solid #ccc;\r\n        border-radius: 15px;\r\n        padding-top: 20px;\r\n        padding-right: 20px;\r\n        padding-bottom: 20px;\r\n        padding-left: 20px;\r\n        text-align: center;\r\n    }\r\n\r\n    hr.style13 {\r\n        height: 10px;\r\n        border: 0;\r\n        box-shadow: 0 10px 10px -10px #8c8b8b inset;\r\n    }\r\n\r\n    .ctr {\r\n        text-align: center;\r\n    }\r\n\r\n    .lightbulb {\r\n        display: block;\r\n        margin-left: auto;\r\n        margin-right: auto;\r\n    }\r\n\r\n\r\n    .flex-container {\r\n        display: flex;\r\n        justify-content: space-around;\r\n        width: 50%;\r\n    }\r\n\r\n    .flex-child:first-child {\r\n        margin-right: 20px;\r\n    }\r\n\r\n</style>\r\n\r\n\r\n    <b>Charting devices allow the knitter to follow a schematic for the shaping of their knitting.</b> Instead of following written text instructions or a chart, follow the lines to know when to increase and decrease to shape your knitting.<br>This machine is unusual in that the Knit Contour is built into the machine instead of being a separate device.<br><b>With a charting device you can use the provided garment outlines or draw your own outlines of garment pieces at half scale.</b> For example, use a sewing pattern and duplicate the shape (at half scale) on a Knit Contour Pattern Paper and duplicate the design with your machine.<br>As you knit, the machine advances the Pattern Paper and the drawing according to your row gauge. You follow the lines on a scale that represents your stitch gauge.<br><div class=\"text-center\"><span class=\"handwriting\" style=\"font-size:2em\">The secret to success with a charting device (and all knitting)<br> is accurately measuring and recording gauge.</span></div><br><div class=\"flex-container center-block\">\r\n            <div class=\"flex-child\">\r\n                <div class=\"container-border\"><img class=\"lightbulb\" src=\"/images/course-content/98/lightbulb_icon_40x40.png\"><br> For more about Swatching, visit:<br>\r\n                    the <a href=\"/classrooms/87/swatching-is-not-optional\" target=\"_blank\"><b>Knit it Now Classroom: Swatching is NOT Optional</b></a>\r\n                </div>\r\n            </div>\r\n\r\n        </div>\r\n    \r\n    <img src=\"/images/course-content/98/charting_device_gif.gif\">\r\n<br>\r\n<hr class=\"style13\">\r\n\r\nRoll over the \"spots\" to see the names of the Knit Contour parts<br>",
               "legacyComponentId": 8392,
               "order": 1
             },
@@ -1674,7 +1777,7 @@
               "legacyFields": {
                 "IMAGE_HEIGHT": "326",
                 "IMAGE_WIDTH": "1000",
-                "SPOTT_IMAGE": "/challenge/images/v2/98/knit_contour.jpg",
+                "SPOTT_IMAGE": "/images/course-content/98/knit_contour.jpg",
                 "SPOT_CORD_1": "top: 34.355828220858896%;  left: 5.1%;  width: 2%;  height: 6.134969325153374%;",
                 "SPOT_CORD_2": "top: 42.331288343558285%;  left: 9.6%;  width: 2%;  height: 6.134969325153374%;",
                 "SPOT_CORD_3": "top: 42.944785276073624%;  left: 34.1%;  width: 2%;  height: 6.134969325153374%;",
@@ -1727,25 +1830,25 @@
             },
             {
               "type": "richText",
-              "html": "<style>\r\n.flex-container {\r\ndisplay: flex;\r\njustify-content: center;\r\nwidth=\"50%\";\r\n}\r\n\r\n.flex-child:first-child {\r\nmargin-right: 20px;\r\npadding: 20px;\r\nmargin-bottom: 20px;\r\n}\r\n\r\n.flex-child2 {\r\nmargin-right: 20px;\r\nborder: 1px solid;\r\npadding: 20px;\r\nmargin-bottom: 20px;\r\n}\r\n\r\n@media (max-width: 800px) {\r\n.flex-container {\r\nflex-direction: column;\r\n}\r\n\r\n</style>\r\n\r\n                    <div class=\"circle\"><a href=\"#\">1</a></div><span class=\"def\"> Establish YOUR gauge</span><br></div>\r\n\r\nEstablish your gauge over 40 stitches and 60 rows <br><img src=\"/challenge/images/v2/98/swatch_row.jpg\">\r\n<img src=\"/challenge/images/v2/98/swatch_stitches.jpg\">\r\n\r\n<hr class=\"style13\">\r\n",
+              "html": "<style>\r\n.flex-container {\r\ndisplay: flex;\r\njustify-content: center;\r\nwidth=\"50%\";\r\n}\r\n\r\n.flex-child:first-child {\r\nmargin-right: 20px;\r\npadding: 20px;\r\nmargin-bottom: 20px;\r\n}\r\n\r\n.flex-child2 {\r\nmargin-right: 20px;\r\nborder: 1px solid;\r\npadding: 20px;\r\nmargin-bottom: 20px;\r\n}\r\n\r\n@media (max-width: 800px) {\r\n.flex-container {\r\nflex-direction: column;\r\n}\r\n\r\n</style>\r\n\r\n                    <div class=\"circle\"><a href=\"#\">1</a></div><span class=\"def\"> Establish YOUR gauge</span><br></div>\r\n\r\nEstablish your gauge over 40 stitches and 60 rows <br><img src=\"/images/course-content/98/swatch_row.jpg\">\r\n<img src=\"/images/course-content/98/swatch_stitches.jpg\">\r\n\r\n<hr class=\"style13\">\r\n",
               "legacyComponentId": 8441,
               "order": 2
             },
             {
               "type": "richText",
-              "html": "<div class=\"circle\"><a href=\"#\">2</a></div><span class=\"def\"> Once you establish YOUR row gauge (in 4\"/10cm) use these dials to set the machine.</span><br>\r\n\r\n\t<ol>\r\n<li>Set the <b>Change Dial</b> to <i class=\"fa fa-caret-left fa-2x\" aria-hidden=\"true\"></i><br><em>The Row Number Dial will turn freely</em>\r\n<li>Turn the row number dial until your ROW GAUGE is displayed in the <b>Row Number Window</b></li>\r\n<li>Set the <b>Change Dial</b><br>If your row gauge is between 30-60:<br> set the <b>Change Dial</b> to 30-60<br>If your row gauge is between 61-120:<br> set the <b>Change Dial</b> to 30-60<br><em>This will instruct the device to advance the pattern paper accordingly</em></li>\r\n</ol>\r\n\r\n\r\n\t<img class=\"img-thumbnail\" src=\"/challenge/images/v2/98/row_gauge4.jpg\">\r\n\r\n\r\n<hr class=\"style13\">\r\n",
+              "html": "<div class=\"circle\"><a href=\"#\">2</a></div><span class=\"def\"> Once you establish YOUR row gauge (in 4\"/10cm) use these dials to set the machine.</span><br>\r\n\r\n\t<ol>\r\n<li>Set the <b>Change Dial</b> to <i class=\"fa fa-caret-left fa-2x\" aria-hidden=\"true\"></i><br><em>The Row Number Dial will turn freely</em>\r\n<li>Turn the row number dial until your ROW GAUGE is displayed in the <b>Row Number Window</b></li>\r\n<li>Set the <b>Change Dial</b><br>If your row gauge is between 30-60:<br> set the <b>Change Dial</b> to 30-60<br>If your row gauge is between 61-120:<br> set the <b>Change Dial</b> to 30-60<br><em>This will instruct the device to advance the pattern paper accordingly</em></li>\r\n</ol>\r\n\r\n\r\n\t<img class=\"img-thumbnail\" src=\"/images/course-content/98/row_gauge4.jpg\">\r\n\r\n\r\n<hr class=\"style13\">\r\n",
               "legacyComponentId": 8438,
               "order": 3
             },
             {
               "type": "richText",
-              "html": "<div class=\"circle\"><a href=\"#\">3</a></div><span class=\"def\"> Select and Insert a Stitch Scale</span><br>\r\n    \r\n        The <b>Stitch Scales</b> are designed to represent different stitch gauges (4\"/10cm) measured by the Gauge Scale (ruler) or with a regular ruler.\r\n        <ol>\r\n            <li>Choose the scale for your stitch gauge</li>\r\n            <li>Set the paper lever to <i class=\"fa fa-caret-down fa-2x\" aria-hidden=\"true\"></i> (up)</li>\r\n            <li>Insert the scale behind the clips</li>\r\n        </ol>\r\n\r\n        <em>NOTE: Some scales have the zero in the center of the scale. These are used for garment pieces that are shaped on both sides, like slacks and leggings. <br>In general the scales with zero on the left are used and the shaping is mirrored as needed<br></em><br>\r\n        <img class=\"img-thumbnail\" src=\"/challenge/images/v2/98/zero.jpg\">\r\n    \r\n    \r\n        <img class=\"img-thumbnail\" src=\"/challenge/images/v2/98/insert_scale_gif.gif\">\r\n    \r\n\r\n\r\n<hr class=\"style13\">\r\n",
+              "html": "<div class=\"circle\"><a href=\"#\">3</a></div><span class=\"def\"> Select and Insert a Stitch Scale</span><br>\r\n    \r\n        The <b>Stitch Scales</b> are designed to represent different stitch gauges (4\"/10cm) measured by the Gauge Scale (ruler) or with a regular ruler.\r\n        <ol>\r\n            <li>Choose the scale for your stitch gauge</li>\r\n            <li>Set the paper lever to <i class=\"fa fa-caret-down fa-2x\" aria-hidden=\"true\"></i> (up)</li>\r\n            <li>Insert the scale behind the clips</li>\r\n        </ol>\r\n\r\n        <em>NOTE: Some scales have the zero in the center of the scale. These are used for garment pieces that are shaped on both sides, like slacks and leggings. <br>In general the scales with zero on the left are used and the shaping is mirrored as needed<br></em><br>\r\n        <img class=\"img-thumbnail\" src=\"/images/course-content/98/zero.jpg\">\r\n    \r\n    \r\n        <img class=\"img-thumbnail\" src=\"/images/course-content/98/insert_scale_gif.gif\">\r\n    \r\n\r\n\r\n<hr class=\"style13\">\r\n",
               "legacyComponentId": 8442,
               "order": 4
             },
             {
               "type": "richText",
-              "html": "<div class=\"circle\"><a href=\"#\">4</a></div><span class=\"def\"> Insert and set the Paper Pattern</span><br>\r\n\r\n   <ol>\r\n           \r\n            <li>Set the paper lever to <i class=\"fa fa-circle\" aria-hidden=\"true\"></i> (down) to release it</li>\r\n            <li>Slip the paper pattern into the slot</li>\r\n<li>Pull the paper through to align it (use the center lines on front and back)</li>\r\n <li>Set the paper lever to <i class=\"fa fa-caret-down fa-2x\" aria-hidden=\"true\"></i> (up) to engage it.</li>\r\n        </ol>\r\n\r\n\r\n\r\n\t<img class=\"img-thumbnail\" src=\"/challenge/images/v2/98/insert_paper_gif.gif\">\r\n\r\n\r\n\r\n\r\n\r\n\r\n   <ol start=\"5\">\r\n          <br><li>Use the <b>Feeding Dial</b> to position the paper</li>\r\n        </ol>\r\n\r\n\r\n\r\n\t<img class=\"img-thumbnail\" src=\"/challenge/images/v2/98/insert_paper1_gif.gif\">\r\n\r\n\r\n\r\n<hr class=\"style13\">",
+              "html": "<div class=\"circle\"><a href=\"#\">4</a></div><span class=\"def\"> Insert and set the Paper Pattern</span><br>\r\n\r\n   <ol>\r\n           \r\n            <li>Set the paper lever to <i class=\"fa fa-circle\" aria-hidden=\"true\"></i> (down) to release it</li>\r\n            <li>Slip the paper pattern into the slot</li>\r\n<li>Pull the paper through to align it (use the center lines on front and back)</li>\r\n <li>Set the paper lever to <i class=\"fa fa-caret-down fa-2x\" aria-hidden=\"true\"></i> (up) to engage it.</li>\r\n        </ol>\r\n\r\n\r\n\r\n\t<img class=\"img-thumbnail\" src=\"/images/course-content/98/insert_paper_gif.gif\">\r\n\r\n\r\n\r\n\r\n\r\n\r\n   <ol start=\"5\">\r\n          <br><li>Use the <b>Feeding Dial</b> to position the paper</li>\r\n        </ol>\r\n\r\n\r\n\r\n\t<img class=\"img-thumbnail\" src=\"/images/course-content/98/insert_paper1_gif.gif\">\r\n\r\n\r\n\r\n<hr class=\"style13\">",
               "legacyComponentId": 8443,
               "order": 5
             }
@@ -1770,23 +1873,23 @@
               "type": "imageGallery",
               "slides": [
                 {
-                  "src": "/v2/98/1.jpg",
+                  "src": "/images/course-content/98/1.jpg",
                   "caption": "The supplied knitting diagrams have multiple sizes on a page.<br>\r\n<b>TIP:</b> Use a highlighter to note your size and make it easier to follow"
                 },
                 {
-                  "src": "/v2/98/2.jpg",
+                  "src": "/images/course-content/98/2.jpg",
                   "caption": "This line indicates that I should have 67 stitches in work on the right side of zero."
                 },
                 {
-                  "src": "/v2/98/31.jpg",
+                  "src": "/images/course-content/98/31.jpg",
                   "caption": "As the knitting progresses and the pattern sheet advances we follow the lines. <br><br>\r\n<ul><li>Row numbers on the left (follow your row counter)</li>\r\n<li>For the armhole we would bind off 13 stitches according to the scale</li>\r\n</ul>"
                 },
                 {
-                  "src": "/v2/98/4.jpg",
+                  "src": "/images/course-content/98/4.jpg",
                   "caption": "Following the line, on this row, we'd decrease 1 stitch"
                 },
                 {
-                  "src": "/v2/98/5.jpg",
+                  "src": "/images/course-content/98/5.jpg",
                   "caption": "At the neckline we would work decreases following the lines on both sides"
                 }
               ],
@@ -1799,7 +1902,7 @@
             },
             {
               "type": "richText",
-              "html": "<span class=\"yellow_highlight\">As you are knitting, it is important that the carriage hits the Feed Lever. </span> This feed lever controls both the Knit Leader advancement AND the row counter advancement.\r\n\r\n<img class=\"img-thumbnail center-block\" src=\"/challenge/images/v2/98/feed lever.jpg\">",
+              "html": "<span class=\"yellow_highlight\">As you are knitting, it is important that the carriage hits the Feed Lever. </span> This feed lever controls both the Knit Leader advancement AND the row counter advancement.\r\n\r\n<img class=\"img-thumbnail center-block\" src=\"/images/course-content/98/feed%20lever.jpg\">",
               "legacyComponentId": 8446,
               "order": 3
             }
