@@ -1,10 +1,4 @@
 import {
-  MILE_A_MINUTE_HATS_CARD_COPY,
-  MILE_A_MINUTE_HATS_IMAGES,
-  MILE_A_MINUTE_HATS_PATH,
-  MILE_A_MINUTE_HATS_TITLE,
-} from "./mileAMinuteHats";
-import {
   QUICK_HAND_WARMERS_CARD_COPY,
   QUICK_HAND_WARMERS_IMAGES,
   QUICK_HAND_WARMERS_PATH,
@@ -89,11 +83,6 @@ export type KnitAbleLandingCard = {
   };
 };
 
-/** Landing-card badge for free embedded patterns. Other Knit-ables stay unlabeled. */
-export function knitAbleCardHasFreePatternBadge(href: string): boolean {
-  return href === QUICK_HAND_WARMERS_PATH || href === MILE_A_MINUTE_HATS_PATH;
-}
-
 export const KNIT_ABLES_CARDS: readonly KnitAbleLandingCard[] = [
   {
     href: QUICK_HAND_WARMERS_PATH,
@@ -155,11 +144,5 @@ export const KNIT_ABLES_CARDS: readonly KnitAbleLandingCard[] = [
     title: WORSTED_COLOR_BLOCK_SOCKS_TITLE,
     description: WORSTED_COLOR_BLOCK_SOCKS_CARD_COPY,
     image: WORSTED_COLOR_BLOCK_SOCKS_IMAGES.hero,
-  },
-  {
-    href: MILE_A_MINUTE_HATS_PATH,
-    title: MILE_A_MINUTE_HATS_TITLE,
-    description: MILE_A_MINUTE_HATS_CARD_COPY,
-    image: MILE_A_MINUTE_HATS_IMAGES.hero,
   },
 ];

@@ -7,10 +7,14 @@ import WatsonMemberCourses from "../../../components/watson/WatsonMemberCourses.
 import WatsonMemberOrders from "../../../components/watson/WatsonMemberOrders.astro";
 import WatsonMemberOverview from "../../../components/watson/WatsonMemberOverview.astro";
 import WatsonPageShell from "../../../components/watson/WatsonPageShell.astro";
+import { buildLegacyCustomerProfileUrl } from "../../../lib/watson/customerIdentifier";
+import { loadLegacyCustomerProfile } from "../../../lib/watson/customerProfile";
 import {
   buildMemberOverviewFields,
   buildMemberSearchReturnUrl,
+  formatMemberDetailCurrentMembership,
   getLegacyMemberById,
+  MEMBER_DETAIL_CURRENT_MEMBERSHIP_UNAVAILABLE,
   watsonMemberNotFoundHtml,
 } from "../../../lib/watson/memberDetail";
 import { getMemberLegacySupportNoteCount } from "../../../lib/watson/memberSupportNotes";
@@ -47,11 +51,17 @@ let supportNoteCount = 0;
 let watsonNoteCount = 0;
 let courses: Awaited<ReturnType<typeof getMemberCourses>> = [];
 let loadError: string | null = null;
+let currentMembershipText = MEMBER_DETAIL_CURRENT_MEMBERSHIP_UNAVAILABLE;
+const profileHref = buildLegacyCustomerProfileUrl(memberid, searchQuery);
 
 try {
   member = await getLegacyMemberById(memberid);
   if (member) {
-    [orderCount, membershipCount, savedPatternCount, pdfPurchaseCount, supportNoteCount, watsonNoteCount, courses] =
+    const profilePromise = loadLegacyCustomerProfile(memberid).then(
+      (profile) => profile,
+      () => null,
+    );
+    const [orders, memberships, savedPatterns, pdfPurchases, supportNotes, watsonNotes, memberCourses, profile] =
       await Promise.all([
         getMemberOrderCount(memberid),
         getMemberMembershipCount(memberid),
@@ -60,7 +70,27 @@ try {
         getMemberLegacySupportNoteCount(memberid),
         getMemberWatsonNoteCount(memberid),
         getMemberCourses(memberid),
+        profilePromise,
       ]);
+    orderCount = orders;
+    membershipCount = memberships;
+    savedPatternCount = savedPatterns;
+    pdfPurchaseCount = pdfPurchases;
+    supportNoteCount = supportNotes;
+    watsonNoteCount = watsonNotes;
+    courses = memberCourses;
+
+    if (profile?.ok) {
+      const lookupFailed =
+        profile.profile.memberstackLinkStatus === "load_error" ||
+        Boolean(profile.profile.memberstack.loadError) ||
+        !profile.profile.memberstack.configured;
+      currentMembershipText = formatMemberDetailCurrentMembership({
+        currentPlan: profile.profile.headerView.currentPlan,
+        membershipStatus: profile.profile.headerView.membershipStatus,
+        lookupFailed,
+      });
+    }
   }
 } catch (error) {
   loadError = error instanceof Error ? error.message : "Unable to load member.";
@@ -99,6 +129,10 @@ const displayName = member ? formatMemberDisplayName(member) : "Member Detail";
       heading={displayName}
       intro={`Legacy member ID: ${memberid}`}
     >
+      <p slot="after-title" class="watson-member__current-membership" data-current-membership-line>
+        <span data-current-membership>{currentMembershipText}</span>
+        <a href={profileHref} data-customer-profile-link>View customer profile</a>
+      </p>
       <p slot="head" class="watson__back-link">
         <a href={backHref}>? Back to Search</a>
       </p>

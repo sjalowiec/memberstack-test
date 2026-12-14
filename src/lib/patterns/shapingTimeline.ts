@@ -167,14 +167,10 @@ function backInnerNeckRow(
   stairRowCount: number,
   neckInnerRowSpan: number,
   shallowHold: boolean,
-  /** Drop-shoulder straight shoulders: multi-stitch groups bind off; a 1-stitch group decreases. */
-  neckEdgeBindOrDecrease = false,
-  /** Deep straight shoulders: neck bind-offs and decreases on odd rows, when the carriage is at the neck. */
-  deepNeckEdgeOnOddRows = false,
   /**
    * Straight-shoulder back short rows. Setup rows have no neck-edge hold.
-   * Additional holds are on the rows from {@link straightShoulderBackShortRowHoldIndex}
-   * (carriage back at the shoulder, needles opposite the carriage). Kind stays hold.
+   * Additional holds are on the rows from {@link straightShoulderBackShortRowHoldIndex}.
+   * Kind stays hold. Other patterns leave this off.
    */
   shortRowHoldsOppositeCarriage = false,
 ): { events: ShapingEvent[]; innerNetL: number; innerNetR: number } {
@@ -186,14 +182,12 @@ function backInnerNeckRow(
   }
 
   if (!shallowHold) {
-    // Default deep: local RC 2, 4, 6… Action index 0, 1, 2…
-    // Straight-shoulder drop shoulder at the armhole: odd rows 1, 3, 5… so the carriage is at the neck.
+    // Deep: local RC 2, 4, 6… → action index 0, 1, 2…
     const localFromCenter = i + 1;
-    const onActionRow = deepNeckEdgeOnOddRows ? localFromCenter % 2 === 1 : localFromCenter % 2 === 0;
-    if (!onActionRow) {
+    if (localFromCenter % 2 !== 0) {
       return { events, innerNetL, innerNetR };
     }
-    const actionIndex = deepNeckEdgeOnOddRows ? (localFromCenter - 1) / 2 : localFromCenter / 2 - 1;
+    const actionIndex = localFromCenter / 2 - 1;
     if (actionIndex < stairRowCount) {
       const leftStair = neckPlan.left.stairSteps;
       const rightStair = neckPlan.right.stairSteps;
@@ -263,14 +257,12 @@ function backInnerNeckRow(
   const si = j / 2;
   const lb = neckPlan.left.holdGroups[si] ?? 0;
   const rb = neckPlan.right.holdGroups[si] ?? 0;
-  const kindFor = (amount: number): ShapingEvent["kind"] =>
-    !neckEdgeBindOrDecrease ? "hold" : amount <= 1 ? "decrease" : "bindOff";
   if (lb > 0) {
-    events.push({ kind: kindFor(lb), side: "left", edge: "inner", amount: lb });
+    events.push({ kind: "hold", side: "left", edge: "inner", amount: lb });
     innerNetL += lb;
   }
   if (rb > 0) {
-    events.push({ kind: kindFor(rb), side: "right", edge: "inner", amount: rb });
+    events.push({ kind: "hold", side: "right", edge: "inner", amount: rb });
     innerNetR += rb;
   }
   return { events, innerNetL, innerNetR };
@@ -754,20 +746,6 @@ export type BuildTimelineOptions = {
    */
   straightShoulders?: boolean;
   /**
-   * Full-width Drop Shoulder shallow round neck with straight shoulders.
-   * Neck-edge groups become bind-offs (2 or more stitches) or fully fashioned
-   * decreases (1 stitch) on the existing odd rows. Setup and center stay holds.
-   * Edge groups are aligned to the needle-bed shoulder sections. Default off so
-   * sleeveless, set-in, cardigan, and sloped-shoulder timelines stay on holds.
-   */
-  straightShoulderShallowNeckEdge?: boolean;
-  /**
-   * Full-width Drop Shoulder deep round neck with straight shoulders, when the
-   * neckline starts on the armhole-marker row. Neck-edge bind-offs and decreases
-   * move to the odd rows. Stitch groups stay the deep-round plan. Default off.
-   */
-  straightShoulderDeepNeckEdge?: boolean;
-  /**
    * Straight-shoulder back short rows. Hold groups are sized from `groupDepthRows`
    * (the measured neck depth). The timeline span is `neckDepthRows`, the execution
    * length from the straight-shoulder back short-row block. Shaped-shoulder patterns
@@ -889,15 +867,11 @@ export function buildTimeline(inputs: ShapingTimelineInputs, options?: BuildTime
   const centerBindOffAmount = neckPlan.centerBindOff;
   const shallowHold =
     inputs.neckProfile === "back" || frontRoundPlan!.strategy === "shallow-round";
-  const straightShoulderShallowNeckEdge =
-    options?.straightShoulderShallowNeckEdge === true && shallowHold;
-  const straightShoulderDeepNeckEdge =
-    options?.straightShoulderDeepNeckEdge === true && !shallowHold;
   const backShortRowHolds =
     inputs.neckProfile === "back" &&
     shallowHold &&
     options?.straightShoulderBackShortRowNeck != null;
-  if (straightShoulderShallowNeckEdge || backShortRowHolds) {
+  if (backShortRowHolds) {
     const aligned = alignShallowHoldGroupsToShoulderSections(
       B,
       centerBindOffAmount,
@@ -925,7 +899,7 @@ export function buildTimeline(inputs: ShapingTimelineInputs, options?: BuildTime
     Math.floor(shoulderBandTotal / 2) + Math.floor(neckOpeningRemainingAfterBo / 2);
   let rightStart =
     Math.ceil(shoulderBandTotal / 2) + Math.ceil(neckOpeningRemainingAfterBo / 2);
-  if (straightShoulderShallowNeckEdge || backShortRowHolds) {
+  if (backShortRowHolds) {
     const layout = computeShallowBackNeckNeedleLayout(B, centerBindOffAmount);
     if (layout.stitchCounts.leftShoulder > 0 && layout.stitchCounts.rightShoulder > 0) {
       leftStart = layout.stitchCounts.leftShoulder;
@@ -1001,8 +975,6 @@ export function buildTimeline(inputs: ShapingTimelineInputs, options?: BuildTime
       stairRowCount,
       neckInnerRowSpan,
       shallowHold,
-      straightShoulderShallowNeckEdge && !backShortRowHolds,
-      straightShoulderDeepNeckEdge,
       backShortRowHolds,
     );
     plannedInnerLPerRow.push(Math.max(0, planned.innerNetL));
@@ -1066,8 +1038,6 @@ export function buildTimeline(inputs: ShapingTimelineInputs, options?: BuildTime
       stairRowCount,
       neckInnerRowSpan,
       shallowHold,
-      straightShoulderShallowNeckEdge && !backShortRowHolds,
-      straightShoulderDeepNeckEdge,
       backShortRowHolds,
     );
     events.push(...inner.events);

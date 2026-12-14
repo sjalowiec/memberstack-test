@@ -223,6 +223,21 @@ describe("account purchase history", () => {
     expect(history.emailNote).toContain("Guest checkout");
   });
 
+  it("does not look up another signed-in account's email", async () => {
+    const queryFn = vi.fn(async () => []);
+    await loadAccountPurchaseHistory(VERIFIED, {
+      queryFn,
+      resolveLegacyLink: async () => ({ status: "none" }),
+    });
+    await loadAccountPurchaseHistory(OTHER, {
+      queryFn,
+      resolveLegacyLink: async () => ({ status: "none" }),
+    });
+    const lookups = queryFn.mock.calls.filter((call) => call[0] === SHOPIFY_ORDERS_BY_EMAILS_SQL);
+    expect(lookups[1]?.[1]?.[0]).toEqual(["other-customer@example.com"]);
+    expect(lookups[0]?.[1]?.[0]).not.toEqual(lookups[1]?.[1]?.[0]);
+  });
+
   it("does not query when the verified email is missing", async () => {
     const queryFn = vi.fn(async () => {
       throw new Error("no query without an email");

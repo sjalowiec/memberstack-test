@@ -1,29 +1,15 @@
 # Knit-able inspiration template
 
-The current standard is Hand to Machine Inspiration, recorded in `docs/lego-blocks.md`. The public label above the project title is “Hand to Machine Inspiration.” Backend code, Watson, and `/knit-ables/` routes keep the Knit-ables name. The puzzle-piece logo is retired from that standard.
-
-Copy the Nifty Gifty Stocking page for a new project:
-
-- https://knititnow.com/knit-ables/nifty-gifty-stocking
-- `src/pages/knit-ables/nifty-gifty-stocking.astro`
-
-Christmas Stockings, Your Way is the other current reference. It uses the same public label and shows the optional “Through the Eyes of a Machine Knitter” section:
-
-- https://knititnow.com/knit-ables/christmas-stockings-your-way
-- `src/pages/knit-ables/christmas-stockings-your-way.astro`
-
-`KnitAbleInspirationPage` remains for earlier Knit-ables, including Coco Loco Tank, Rhythmic Colour Top, and Vest in Show. Christmas Stockings, Your Way also renders through it, with the logo hidden. Copy, images, colors, pattern and builder links, affiliate URLs, and lesson references stay in that Knit-able’s data module. The shared layout does not contain a specific Knit-able’s details.
+New Knit-ables use the Coco Loco Tank layout through `KnitAbleInspirationPage`. Copy, images, colors, pattern and builder links, affiliate URLs, and lesson references stay in that Knit-able’s data module. The shared layout does not contain a specific Knit-able’s details.
 
 Branch Out Tank, Teenage Kicks Socks, and Worsted Color-Block Socks keep their own pages.
 
 ## Add the next Knit-able
 
 1. Put images in `public/images/knit-ables/{slug}/`.
-2. Build the page from `src/pages/knit-ables/nifty-gifty-stocking.astro`. Pass `Hand to Machine Inspiration` to `KnitAblePageHeader` and set `showLogo={false}`. Include only the optional sections that have content. See `docs/lego-blocks.md`.
-3. Keep `export const prerender = false`, call `loadKnitAblePageAccess` with the page path, and set the response status when the page is hidden. Unpublished and scheduled pages stay real 404s. Watson can preview with `?preview=1`.
+2. Add `src/lib/knit-ables/{name}.ts` and export a `KnitAbleInspirationPageContent` object. `src/lib/knit-ables/cocoLocoTank.ts` is the working example.
+3. Add `src/pages/knit-ables/{slug}.astro`. Keep `export const prerender = false`, call `loadKnitAblePageAccess` with the page path, set the response status when the page is hidden, and render `KnitAbleInspirationPage` only when `knitAbleAccess.visible` is true. Unpublished and scheduled pages stay real 404s. Watson can preview with `?preview=1`.
 4. Add a card to `KNIT_ABLES_CARDS` in `src/lib/knit-ables/knitAblesLanding.ts`. The schedule only recognizes slugs from that list. Leave the slug out of `KNIT_ABLE_INITIAL_PUBLISH_DATES` so it stays unpublished until Watson saves a date.
-
-The tables below describe `KnitAbleInspirationPage` for the earlier pages that still use it.
 
 ## Required fields
 
@@ -34,7 +20,7 @@ The tables below describe `KnitAbleInspirationPage` for the earlier pages that s
 | `title` | Page title. The layout adds `\| Knit it Now`. |
 | `description` | Meta description. |
 | `hero` | Inspiration photo: `src`, `alt`, `width`, `height`. It links to the original pattern. |
-| `tagline` | Short line under the title. Earlier pages that still show the puzzle logo place it beside the title. |
+| `tagline` | Short line under the puzzle logo and title. |
 | `intro` | Introduction under the tagline. |
 | `builder.heading` | Soft green panel heading. |
 | `builder.introduction` | Panel introduction. `before` is required. Add `link` and `after` when the builder name sits in the middle of the sentence. |
@@ -58,11 +44,11 @@ Omit the field, or leave a list empty, and the layout drops that piece.
 | `yarn.image` | Optional yarn photo. `featured` and `imagePlacement` (`above` or `beside`) match `KnitAbleYarnCard`. |
 | `lessons` | Helpful member lessons. The panel is collapsed. The summary count is `items.length`. Each `href` must be `/videos/{contentId}` so the existing lesson modal and membership check can open it. |
 | `perspective` | Machine-knitter notes after the photo and before the builder. `heading`, optional `intro`, and `points` with a bold `lead` plus `paragraphs`. A paragraph can be a string, or text mixed with `{ label, href }` links. Set `introVoice` to put only the intro in an outlined speech bubble. Set `callout` on one point for a modest tip. The section is not a stack of cards. |
-| `affiliateDisclosure` | Affiliate note. Include it when the page has affiliate links. It sits at the end of the page unless `affiliateDisclosureBeforeLinks` is true, which places the same note above the pattern and yarn links. |
+| `affiliateDisclosure` | Affiliate note at the end of the page. Include it when the page has affiliate links. |
 
 ## Shared pieces the template already uses
 
-- `KnitAblePageHeader` for the eyebrow and title. The puzzle logo is retired from the Hand to Machine Inspiration standard. `showLogo` stays on only for earlier pages that still use this template.
+- `KnitAblePageHeader` for the puzzle logo, eyebrow, and title
 - `KnitAbleLinkedImage` and `KnitAbleYarnCard`
 - `KnitAblePreviewBanner` and the request-time schedule gate
 - `initPatternBuilderLandingCta` for member and visitor actions

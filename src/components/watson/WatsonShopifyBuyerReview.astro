@@ -1,0 +1,191 @@
+---
+import type { BuyerProvisionState } from "../../lib/watson/shopifyBuyerProvision";
+import { shopifyBuyerProvisionMode } from "../../lib/watson/shopifyBuyerProvision";
+
+interface Props {
+  rows: BuyerProvisionState[];
+  loadError: string | null;
+}
+
+const { rows, loadError } = Astro.props;
+const mode = shopifyBuyerProvisionMode();
+
+function reviewLabel(reason: BuyerProvisionState["reviewReason"]): string {
+  if (reason === "no_usable_email") return "No usable checkout email";
+  if (reason === "ambiguous_identity") return "Email matches more than one account";
+  if (reason === "unclear_email_owner") return "Checkout email was not stored; ownership needs review";
+  return "Needs review";
+}
+
+function failedSteps(row: BuyerProvisionState): string {
+  const steps: string[] = [];
+  if (row.accountStatus === "failed") steps.push("account");
+  if (row.emailStatus === "failed") steps.push("email");
+  if (row.acStatus === "failed") steps.push("ActiveCampaign");
+  return steps.join(", ");
+}
+---
+
+<section class="watson__panel" aria-labelledby="watson-buyer-setup-heading">
+  <h2 id="watson-buyer-setup-heading" class="watson__panel-title">Buyer account setup</h2>
+  <p class="watson-buyer__note">
+    Paid Shopify orders stay in this sales list either way. Orders paid after
+    2026-12-04 00:00 UTC can be linked to a free account or given one, using the checkout email.
+    Earlier orders, including #1059, are left out. Password setup stays on My Account.
+    ActiveCampaign is a separate step, so a contact sync failure does not block the account or
+    Purchases. Enter one order number. An empty box does not process every stored order. This site
+    is currently in
+    <strong>{mode === "live" ? "live" : "dry-run"}</strong>
+    mode. A dry run does not create accounts or change ActiveCampaign.
+  </p>
+
+  {
+    loadError ? (
+      <p class="watson__status watson__status--error" role="alert">
+        {loadError}
+      </p>
+    ) : null
+  }
+
+  <div class="watson-buyer__actions">
+    <label class="watson-buyer__label" for="watson-buyer-order">
+      Order number
+      <input id="watson-buyer-order" class="watson-buyer__input" type="text" placeholder="Order number" />
+    </label>
+    <button type="button" class="watson-report__button" id="watson-buyer-dry-run">
+      Dry-run buyer setup
+    </button>
+    {
+      mode === "live" ? (
+        <button type="button" class="watson-report__button" id="watson-buyer-live">
+          Retry failed steps
+        </button>
+      ) : null
+    }
+  </div>
+  <p class="watson-buyer__status" id="watson-buyer-status" aria-live="polite"></p>
+  <pre class="watson-buyer__report" id="watson-buyer-report" hidden></pre>
+
+  {
+    rows.length === 0 ? (
+      <p class="watson-buyer__note">No stored orders need review, and no setup step is failed.</p>
+    ) : (
+      <div class="watson-report__table-wrap">
+        <table class="watson-report__table">
+          <thead>
+            <tr>
+              <th>Order</th>
+              <th>Checkout email</th>
+              <th>Review</th>
+              <th>Failed steps</th>
+              <th>Detail</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr>
+                <td>
+                  <a href={`/watson/sales/${encodeURIComponent(row.shopifyOrderId)}`}>
+                    #{row.orderNumber || row.shopifyOrderId}
+                  </a>
+                </td>
+                <td>{row.checkoutEmail ?? "—"}</td>
+                <td>{row.reviewStatus === "needs_review" ? reviewLabel(row.reviewReason) : "—"}</td>
+                <td>{failedSteps(row) || "—"}</td>
+                <td>{row.accountError || row.emailError || row.acError || "—"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    )
+  }
+</section>
+
+<script>
+  const statusEl = document.getElementById("watson-buyer-status");
+  const reportEl = document.getElementById("watson-buyer-report");
+  const orderInput = document.getElementById("watson-buyer-order");
+
+  async function run(live: boolean): Promise<void> {
+    if (!statusEl || !reportEl) return;
+    statusEl.textContent = live ? "Retrying buyer setup…" : "Running buyer setup dry run…";
+    reportEl.hidden = true;
+    const orderNumber =
+      orderInput instanceof HTMLInputElement ? orderInput.value.trim() : "";
+    if (!orderNumber) {
+      statusEl.textContent =
+        "Enter one order number. This does not process every stored order. Orders paid at or before 2026-12-04 00:00 UTC, including #1059, are left out.";
+      return;
+    }
+    try {
+      const response = await fetch("/api/watson/shopify/buyer-provision", {
+        method: "POST",
+        headers: { Accept: "application/json", "Content-Type": "application/json" },
+        body: JSON.stringify({ live, orderNumber: orderNumber || undefined }),
+      });
+      const payload = await response.json();
+      if (!response.ok || !payload.ok) {
+        statusEl.textContent = payload.error || `Buyer setup failed (HTTP ${response.status}).`;
+        return;
+      }
+      const summary = payload.summary ?? {};
+      statusEl.textContent = `${payload.mode === "live" ? "Live" : "Dry run"}: ${summary.createAccounts ?? 0} accounts to create, ${summary.linkAccounts ?? 0} to link, ${summary.skippedBeforeLaunch ?? 0} before the launch cutoff, ${summary.subscribe ?? 0} marketing opt-ins, ${summary.preserveUnsubscribe ?? 0} unsubscribes kept, ${summary.needsReview ?? 0} need review.`;
+      reportEl.hidden = false;
+      reportEl.textContent = JSON.stringify(payload.results ?? [], null, 2);
+      if (payload.mode === "live") window.location.reload();
+    } catch {
+      statusEl.textContent = "Buyer setup failed. Network or server error.";
+    }
+  }
+
+  document.getElementById("watson-buyer-dry-run")?.addEventListener("click", () => {
+    void run(false);
+  });
+  document.getElementById("watson-buyer-live")?.addEventListener("click", () => {
+    void run(true);
+  });
+</script>
+
+<style>
+  .watson-buyer__note {
+    margin: 0 0 0.75rem;
+    color: #4b5563;
+    line-height: 1.5;
+  }
+
+  .watson-buyer__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: end;
+    margin-bottom: 0.75rem;
+  }
+
+  .watson-buyer__label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+
+  .watson-buyer__input {
+    min-width: 8rem;
+    padding: 0.4rem 0.55rem;
+  }
+
+  .watson-buyer__status {
+    min-height: 1.4rem;
+  }
+
+  .watson-buyer__report {
+    max-height: 24rem;
+    overflow: auto;
+    padding: 0.75rem;
+    background: #f8faf8;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    font-size: 0.8rem;
+  }
+</style>

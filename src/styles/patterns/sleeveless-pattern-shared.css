@@ -1,4 +1,4 @@
-﻿  .sleeveless-pattern-page {
+  .sleeveless-pattern-page {
     --sg-accent: #c2614e;
     /* Sticky in-page nav bar height (single-row mobile; ~two rows when pills wrap on desktop). */
     --pattern-inpage-nav-height: 3.35rem;

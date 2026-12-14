@@ -106,6 +106,7 @@ describe("memberOrders", () => {
             order_name: "#1001",
             processed_at: "2024-03-15T14:00:00.000Z",
             customer_email: "Sue@Example.com",
+            checkout_email: "Sue@Example.com",
             currency: "USD",
             total_price: "999.00",
             total_refunded: "0",

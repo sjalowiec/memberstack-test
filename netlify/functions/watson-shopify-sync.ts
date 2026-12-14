@@ -10,10 +10,12 @@
  *   SHOPIFY_API_VERSION
  *   WATSON_SHOPIFY_SYNC_SECRET  (if set, POST/GET must send header X-Watson-Sync-Secret)
  *
- * Schedule is configured in netlify.toml. Manual sync remains available at
- * POST /api/watson/shopify/sync (Watson session required).
+ * Schedule is configured in netlify.toml. After orders are saved, buyer setup
+ * runs for each eligible paid order. Manual sync remains available at
+ * POST /api/watson/shopify/sync (Watson session required). The Watson
+ * buyer-setup button remains the manual retry.
  */
-import { syncShopifyOrders } from "../../src/lib/watson/shopifyOrdersSync";
+import { runScheduledShopifyImport } from "../../src/lib/watson/shopifyScheduledImport";
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -42,14 +44,31 @@ export default async (req: Request): Promise<Response> => {
   }
 
   try {
-    const result = await syncShopifyOrders({ triggerSource: "scheduled" });
+    const run = await runScheduledShopifyImport();
     return json(
       {
-        ok: result.ok,
-        result,
-        error: result.errorMessage,
+        ok: run.sync.ok,
+        result: run.sync,
+        buyerSetup: run.buyerSetup
+          ? {
+              mode: run.buyerSetup.mode,
+              orders: run.buyerSetup.orders,
+              failures: run.buyerSetup.failures ?? [],
+              results: run.buyerSetup.results.map((result) => ({
+                orderNumber: result.orderNumber,
+                shopifyOrderId: result.shopifyOrderId,
+                accountAction: result.accountAction,
+                accountStatus: result.state.accountStatus,
+                emailAction: result.emailAction,
+                acAction: result.acAction,
+                acStatus: result.state.acStatus,
+              })),
+            }
+          : null,
+        buyerSetupError: run.buyerSetupError,
+        error: run.sync.errorMessage,
       },
-      result.ok ? 200 : 502,
+      run.sync.ok ? 200 : 502,
     );
   } catch (error) {
     console.error("watson-shopify-sync failed:", error);

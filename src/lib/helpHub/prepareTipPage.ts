@@ -17,13 +17,12 @@ import {
 } from "./memberResources";
 import { isMemberOnlyToolPath } from "../tools/toolMembership";
 import { helpHubRelatedToolButton, type HelpHubRelatedToolButton } from "./adminForm";
-import { resolveHelpHubWatchAndLearn, type HelpHubWatchAndLearnVideo } from "./watchAndLearn";
+import { renderHelpHubExplanation, solutionHtmlWithLoadableImages } from "./solutionHtml";
 import { resolveHelpHubPublicVideo } from "./publicVideo";
 import {
   helpHubRelatedToolModal,
   type HelpHubRelatedToolModal,
 } from "./relatedToolModal";
-import { renderHelpHubExplanation, solutionHtmlWithLoadableImages } from "./solutionHtml";
 
 export { solutionHtmlWithLoadableImages };
 
@@ -76,8 +75,6 @@ export type HelpHubPageTip = {
   tryImageCaption?: string;
   relatedLessons?: (string | number)[];
   relatedLibraryVideos?: unknown;
-  /** Related catalog videos shown after Try This. Titles and access come from the catalog. */
-  watchAndLearn?: unknown;
   memberResourceOrder?: unknown;
   relatedToolEyebrow?: string;
   relatedToolTitle?: string;
@@ -191,9 +188,6 @@ export function prepareHelpHubTipPage(
     memberResourceCards,
     memberLessonsSectionTitle:
       memberResourceCards.length === 1 ? "Member Lesson" : "Member Lessons",
-    watchAndLearnVideos: resolveHelpHubWatchAndLearn(tip.watchAndLearn, catalogVideosHelpHub, {
-      tipSlug,
-    }) satisfies HelpHubWatchAndLearnVideo[],
     whyBody: whyBodyRaw,
     publicVideo: resolveHelpHubPublicVideo(tip),
     tipJumpLinks: Array.isArray(tip.jumpLinks)

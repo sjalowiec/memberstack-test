@@ -166,14 +166,6 @@ const yarnImage = content.yarn.image;
 
       {placeBuilderBesidePhoto ? null : <KnitAbleInspirationBuilder content={content} />}
 
-      {
-        disclosure && content.affiliateDisclosureBeforeLinks ? (
-          <p class="knit-able-affiliate" role="note">
-            {disclosure}
-          </p>
-        ) : null
-      }
-
       <div class="knit-able-pair">
         <section class="knit-able-source" aria-labelledby="knit-able-source-heading">
           <h2 id="knit-able-source-heading">{content.pattern.heading}</h2>
@@ -291,13 +283,7 @@ const yarnImage = content.yarn.image;
           </section>
         ) : null
       }
-      {
-        disclosure && !content.affiliateDisclosureBeforeLinks ? (
-          <p class="knit-able-affiliate" role="note">
-            {disclosure}
-          </p>
-        ) : null
-      }
+      {disclosure ? <p class="knit-able-affiliate" role="note">{disclosure}</p> : null}
     </article>
     {favoriteContentId ? <FavoritesRuntime contentType="knit-able" /> : null}
   </div>
