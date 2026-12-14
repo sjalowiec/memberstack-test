@@ -45,6 +45,18 @@ function escapeAttr(value: string): string {
   return escapeText(value).replace(/"/g, "&quot;");
 }
 
+/**
+ * Nonbreaking spaces in a machine step, including a space already saved as
+ * visible `&amp;nbsp;` text. The match stops at that entity, so an ordinary
+ * `&amp;` in the same step is left alone.
+ */
+const MACHINE_STEP_NBSP =
+  /&(?:amp;|#0*38;|#x0*26;)*(?:nbsp|#0*160|#x0*a0);|\u00A0/gi;
+
+function normalizeMachineStepSpaces(value: string): string {
+  return value.replace(MACHINE_STEP_NBSP, " ");
+}
+
 function isSafeStepHref(href: string): boolean {
   const value = href.trim();
   if (!value || value.length > 500 || /[\s<>"']/.test(value)) return false;
@@ -94,7 +106,8 @@ export function sanitizeCmsMachineStep(input: unknown): string {
 
 function sanitizeCmsMarkup(input: unknown, machineStep: boolean): string {
   if (typeof input !== "string") return "";
-  const raw = input.replace(/\u0000/g, "").trim();
+  const source = machineStep ? normalizeMachineStepSpaces(input) : input;
+  const raw = source.replace(/\u0000/g, "").trim();
   if (!raw) return "";
   if (!/<[a-z!/]/i.test(raw)) return plainToRich(raw);
 

@@ -81,6 +81,82 @@ describe("Skill Builder editor documents", () => {
     expect(twice).toBe(once);
   });
 
+  it("turns a nonbreaking space before a glossary link into an ordinary space", () => {
+    const expected =
+      'ravel cord <a href="/glossary/scrap-and-ravel-cast-on" class="glossary-link">scrap and ravel cast on</a>';
+    const stored = [
+      'ravel cord&nbsp;<a href="/glossary/scrap-and-ravel-cast-on">scrap and ravel cast on</a>',
+      'ravel cord&amp;nbsp;<a href="/glossary/scrap-and-ravel-cast-on">scrap and ravel cast on</a>',
+      'ravel cord&amp;amp;nbsp;<a href="/glossary/scrap-and-ravel-cast-on">scrap and ravel cast on</a>',
+      "ravel cord\u00A0<a href=\"/glossary/scrap-and-ravel-cast-on\">scrap and ravel cast on</a>",
+      'ravel cord&#160;<a href="/glossary/scrap-and-ravel-cast-on">scrap and ravel cast on</a>',
+      'ravel cord&#xA0;<a href="/glossary/scrap-and-ravel-cast-on">scrap and ravel cast on</a>',
+      'ravel cord&amp;#160;<a href="/glossary/scrap-and-ravel-cast-on">scrap and ravel cast on</a>',
+    ];
+
+    for (const step of stored) {
+      const once = sanitizeCmsMachineStep(step);
+      const twice = sanitizeCmsMachineStep(once);
+      const thrice = sanitizeCmsMachineStep(twice);
+      expect(once).toBe(expected);
+      expect(twice).toBe(once);
+      expect(thrice).toBe(once);
+      expect(once).not.toContain("nbsp");
+      expect(once).not.toContain("&amp;amp;");
+    }
+  });
+
+  it("keeps glossary links, formatting, and line breaks while cleaning a machine step", () => {
+    const once = sanitizeCmsMachineStep(
+      "<p>Use a <b>light</b>&nbsp;weight.<br>Hang a ravel cord&amp;nbsp;<a href=\"/glossary/scrap-and-ravel-cast-on\" class=\"glossary-link\">scrap and ravel cast on</a> and an <i>open</i> stitch.</p>",
+    );
+    const twice = sanitizeCmsMachineStep(once);
+    expect(once).toBe(
+      '<p>Use a <strong>light</strong> weight.<br>Hang a ravel cord <a href="/glossary/scrap-and-ravel-cast-on" class="glossary-link">scrap and ravel cast on</a> and an <em>open</em> stitch.</p>',
+    );
+    expect(twice).toBe(once);
+  });
+
+  it("leaves an ordinary ampersand in a machine step encoded once", () => {
+    const once = sanitizeCmsMachineStep("<p>Fish &amp; chips</p>");
+    expect(once).toBe("<p>Fish &amp; chips</p>");
+    expect(sanitizeCmsMachineStep(once)).toBe(once);
+    expect(sanitizeCmsRichText("<p>Keep&amp;nbsp;this</p>")).toBe("<p>Keep&amp;nbsp;this</p>");
+  });
+
+  it("cleans the encoded Mock Ribbing step without changing the other steps", () => {
+    const original = mockRibbingDocument();
+    const saved = validateSkillBuilderDocument(
+      {
+        ...original,
+        atYourMachine: {
+          ...original.atYourMachine,
+          steps: [
+            original.atYourMachine.steps[0] ?? "",
+            'ravel cord&amp;nbsp;<a href="/glossary/scrap-and-ravel-cast-on" class="glossary-link">scrap and ravel cast on</a><br>Next row.',
+            original.atYourMachine.steps[2] ?? "",
+          ],
+        },
+      },
+      { intent: "draft" },
+    );
+    expect(saved.ok).toBe(true);
+    if (!saved.ok) return;
+    expect(saved.document.introductionHtml).toBe(original.introductionHtml);
+    expect(saved.document.sueTipHtml).toBe(original.sueTipHtml);
+    expect(saved.document.atYourMachine.introHtml).toBe(original.atYourMachine.introHtml);
+    expect(saved.document.atYourMachine.steps[0]).toBe(original.atYourMachine.steps[0]);
+    expect(saved.document.atYourMachine.steps[2]).toBe(original.atYourMachine.steps[2]);
+    expect(saved.document.atYourMachine.steps[1]).toBe(
+      'ravel cord <a href="/glossary/scrap-and-ravel-cast-on" class="glossary-link">scrap and ravel cast on</a><br>Next row.',
+    );
+
+    const again = validateSkillBuilderDocument(saved.document, { intent: "publish" });
+    expect(again.ok).toBe(true);
+    if (!again.ok) return;
+    expect(again.document.atYourMachine.steps).toEqual(saved.document.atYourMachine.steps);
+  });
+
   it("does not treat a glossary link click as a checkbox click", () => {
     const link = { closest: (selector: string) => (selector === "a[href]" ? {} : null) };
     const text = { closest: () => null };
