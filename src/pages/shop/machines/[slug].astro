@@ -212,6 +212,11 @@ const includeFinalSaleBullet = showsMachineFinalSaleNotice({
 const orderingNotes = sale.shippingNotes
   ? orderingInfoWithFinalSaleBullet(sale.shippingNotes, includeFinalSaleBullet)
   : null;
+const storedWarrantyCopy = [sale.shippingNotes, sale.longDescriptionHtml, sale.shortDescriptionHtml]
+  .filter(Boolean)
+  .join(" ");
+const showSilverReedWarrantyLink =
+  resolved.brand === "Silver Reed" && !storedWarrantyCopy.includes("/downloads/Silver_Reed_warranty.pdf");
 ---
 
 <Layout {title} {description}>
@@ -307,11 +312,14 @@ const orderingNotes = sale.shippingNotes
       </section>
     )}
 
-    {includeFinalSaleBullet && resolved.brand !== "Taitexma" && !sale.shippingNotes && (
+    {(includeFinalSaleBullet || showSilverReedWarrantyLink) && resolved.brand !== "Taitexma" && !sale.shippingNotes && (
       <section class="machine-section machine-ordering" aria-label="Ordering Information">
         <h2 class="section-title">Ordering Information</h2>
         <ul class="machine-ordering-list">
-          <li>{MACHINE_FINAL_SALE_NOTICE}</li>
+          {includeFinalSaleBullet && <li>{MACHINE_FINAL_SALE_NOTICE}</li>}
+          {showSilverReedWarrantyLink && (
+            <li><a href="/downloads/Silver_Reed_warranty.pdf">Silver Reed warranty (PDF).</a></li>
+          )}
         </ul>
       </section>
     )}
