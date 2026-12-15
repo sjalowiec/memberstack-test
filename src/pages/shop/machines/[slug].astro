@@ -25,6 +25,11 @@ import {
   shopAvailabilityBadge,
 } from "../../../lib/machines/machineAdminFields";
 import { MACHINE_SALES_HOLD } from "../../../lib/machines/machineSalesHold";
+import {
+  MACHINE_FINAL_SALE_NOTICE,
+  orderingInfoWithFinalSaleBullet,
+  showsMachineFinalSaleNotice,
+} from "../../../lib/machines/machineFinalSaleNotice";
 
 const CONTACT_HREF = "/contact";
 
@@ -198,6 +203,15 @@ function formatPrice(value: number | null): string | null {
 }
 const priceLabel = formatPrice(sale.price);
 const catalogBack = shopCatalogBackLink(resolved.productType);
+const includeFinalSaleBullet = showsMachineFinalSaleNotice({
+  productType: resolved.productType,
+  label: [name, resolved.notes, sale.shortDescriptionHtml, sale.longDescriptionHtml]
+    .filter(Boolean)
+    .join(" "),
+});
+const orderingNotes = sale.shippingNotes
+  ? orderingInfoWithFinalSaleBullet(sale.shippingNotes, includeFinalSaleBullet)
+  : null;
 ---
 
 <Layout {title} {description}>
@@ -237,8 +251,8 @@ const catalogBack = shopCatalogBackLink(resolved.productType);
           )}
         </div>
       </div>
-      {sale.shippingNotes && resolved.brand !== "Taitexma" && (
-        <div class="machine-shipping" set:html={sale.shippingNotes} />
+      {orderingNotes && resolved.brand !== "Taitexma" && (
+        <div class="machine-shipping" set:html={orderingNotes} />
       )}
     </section>
 
@@ -265,7 +279,7 @@ const catalogBack = shopCatalogBackLink(resolved.productType);
       sale.shippingNotes && (
       <section class="machine-section machine-ordering" aria-label="Ordering Information">
         <h2 class="section-title">Ordering Information</h2>
-        <div class="machine-ordering-copy" set:html={sale.shippingNotes} />
+        <div class="machine-ordering-copy" set:html={orderingNotes} />
       </section>
     )}
 
@@ -285,6 +299,20 @@ const catalogBack = shopCatalogBackLink(resolved.productType);
             ? `You may place your order now to reserve a machine from the shipment expected on ${expectedShipDateLabel}. We'll keep you informed of the delivery schedule and notify you as soon as your machine ships.`
             : `You may place your order now to reserve a machine from the next available shipment. We'll keep you informed of the delivery schedule and notify you as soon as your machine ships.`}
         </p>
+        {includeFinalSaleBullet && (
+          <ul class="machine-ordering-list">
+            <li>{MACHINE_FINAL_SALE_NOTICE}</li>
+          </ul>
+        )}
+      </section>
+    )}
+
+    {includeFinalSaleBullet && resolved.brand !== "Taitexma" && !sale.shippingNotes && (
+      <section class="machine-section machine-ordering" aria-label="Ordering Information">
+        <h2 class="section-title">Ordering Information</h2>
+        <ul class="machine-ordering-list">
+          <li>{MACHINE_FINAL_SALE_NOTICE}</li>
+        </ul>
       </section>
     )}
 
@@ -624,6 +652,15 @@ const catalogBack = shopCatalogBackLink(resolved.productType);
 
   .machine-ordering-copy :global(p + p) {
     margin-top: 0.75rem;
+  }
+
+  .machine-ordering-list,
+  .machine-ordering-copy :global(ul) {
+    margin: 0.75rem 0 0;
+    padding-left: 1.25rem;
+    font-size: 1rem;
+    color: #5a6b47;
+    line-height: 1.7;
   }
 
   .machine-gallery {

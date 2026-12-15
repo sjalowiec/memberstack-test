@@ -15,6 +15,8 @@
  * only the known fields below are coerced.
  */
 
+import { MACHINE_FINAL_SALE_NOTICE } from "./machineFinalSaleNotice";
+
 export type MachineImage = { url: string; isMain: boolean };
 export type MachineAccessory = { model: string; title: string; category: string };
 export type MachineManual = { title: string; type: string; url: string };
@@ -287,7 +289,7 @@ export function defaultOrderingInfoHtml(brand: unknown): string | null {
     "<ul>",
     `  <li>Ships via ${carrier}.</li>`,
     "  <li>Shipping is available within the United States only.</li>",
-    "  <li>All knitting machine sales are final. We do not accept returns or exchanges on knitting machines.</li>",
+    `  <li>${MACHINE_FINAL_SALE_NOTICE}</li>`,
     '  <li>Includes a 90-day manufacturer\'s warranty. See our <a href="/warranty">Warranty Policy</a> for complete details.</li>',
     "  <li>Your machine will be carefully packed, and tracking information will be provided when your order ships.</li>",
     "</ul>",
