@@ -281,8 +281,13 @@ const ORDERING_INFO_CARRIERS: Record<string, string> = {
  * without a template so callers can leave the field untouched.
  */
 export function defaultOrderingInfoHtml(brand: unknown): string | null {
-  const carrier = ORDERING_INFO_CARRIERS[asString(brand).trim().toLowerCase()];
+  const key = asString(brand).trim().toLowerCase();
+  const carrier = ORDERING_INFO_CARRIERS[key];
   if (!carrier) return null;
+  const silverReedWarranty =
+    key === "silver reed"
+      ? '  <li><a href="/downloads/Silver_Reed_warranty.pdf">Silver Reed warranty (PDF).</a></li>'
+      : null;
   return [
     "<h2>Ordering Information</h2>",
     "",
@@ -290,7 +295,7 @@ export function defaultOrderingInfoHtml(brand: unknown): string | null {
     `  <li>Ships via ${carrier}.</li>`,
     "  <li>Shipping is available within the United States only.</li>",
     `  <li>${MACHINE_FINAL_SALE_NOTICE}</li>`,
-    '  <li>Includes a 90-day manufacturer\'s warranty. See our <a href="/warranty">Warranty Policy</a> for complete details.</li>',
+    ...(silverReedWarranty ? [silverReedWarranty] : []),
     "  <li>Your machine will be carefully packed, and tracking information will be provided when your order ships.</li>",
     "</ul>",
   ].join("\n");

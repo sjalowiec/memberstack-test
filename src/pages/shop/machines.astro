@@ -190,6 +190,11 @@ function formatPrice(value: number | null): string | null {
                                   {shortHtml && (
                                     <div class="machine-short" set:html={shortHtml} />
                                   )}
+                                  {product.brand === "Silver Reed" && (
+                                    <p class="machine-warranty-link">
+                                      <a href="/downloads/Silver_Reed_warranty.pdf">Silver Reed warranty (PDF).</a>
+                                    </p>
+                                  )}
                                   {priceLabel && <p class="machine-price">{priceLabel}</p>}
                                   {lk150CourseBonus && (
                                     <p class="machine-course-callout">
@@ -752,6 +757,17 @@ function formatPrice(value: number | null): string | null {
   .machine-short :global(ol) {
     margin: 0.6rem 0 0;
     padding-left: 1.25rem;
+  }
+
+  .machine-warranty-link {
+    margin: 0.85rem 0 0;
+    font-size: 0.9rem;
+    line-height: 1.45;
+  }
+
+  .machine-warranty-link a {
+    color: var(--kbm-green);
+    font-weight: 600;
   }
 
   .machine-short :global(a) {
