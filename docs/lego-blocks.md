@@ -219,3 +219,21 @@ Use when:
 A pattern has a sizing category, a standard size, or both. Finished measurements and gauge stay editable. Do not add this control to the builder step where the knitter is still choosing the first size.
 
 Built as `src/components/patterns/PatternSizingReference.astro`. Summary/Edit pages paint the stored category and size into it. The builder still uses its own size step while the pattern is being created.
+
+---------------------------------------------------
+
+SHAPING STEP STITCH COUNT
+
+Location:
+src/lib/patterns/legoBlocks/shapingStepStitchCount.ts
+
+Purpose:
+Tells the knitter that the stitch count beside a shaping step is the number of stitches in work when they reach that row counter, before the action.
+
+Wording:
+"The stitch count shown for each shaping step is the number of stitches you should have in work before you begin that step."
+
+Use when:
+A pattern shows a running stitch count beside a shaping action, in written instructions, a row-by-row chart, or a neckline and shoulder checklist. Place the block once on each piece, where the reader first sees those counts, on screen and in print. Use it only after that pattern's displayed counts follow this rule. A grouped instruction uses the count before the whole group. A row-by-row chart uses the count before that row. A completed-section result, such as "92 sts remain after shaping," stays a separate result.
+
+Set-In Sleeve uses this block. Other builders can adopt the same block when their counts match.

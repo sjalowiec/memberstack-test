@@ -255,15 +255,22 @@ describe("set-in sleeve pattern choices", () => {
     const chartBlock = result.sleeveDisplayRows.find(
       (row) => row.kind === "block" && row.sleeveShapingChartRows && row.sleeveShapingChartRows.length > 0,
     );
+    const taperSource = buildDropShoulderSleeveShapingChartRows({
+      topSts: result.sleevePiece!.topSts,
+      wristSts: result.sleevePiece!.wristSts,
+      cuffRows: result.sleevePiece!.cuffRows,
+      sleeveBodyRows: result.sleevePiece!.sleeveBodyRows,
+      sleeveTotalRows: result.sleevePiece!.sleeveTotalRows,
+      direction: "cuff-up",
+    }).filter((row) => row.stitchesRemaining > 0);
+    let taperAtStart = result.sleevePiece!.wristSts;
+    const taperAtStartRows = taperSource.map((row) => {
+      const stitchesRemaining = taperAtStart;
+      taperAtStart = row.stitchesRemaining;
+      return { ...row, stitchesRemaining };
+    });
     expect(chartBlock && chartBlock.kind === "block" ? chartBlock.sleeveShapingChartRows : []).toEqual(
-      buildDropShoulderSleeveShapingChartRows({
-        topSts: result.sleevePiece!.topSts,
-        wristSts: result.sleevePiece!.wristSts,
-        cuffRows: result.sleevePiece!.cuffRows,
-        sleeveBodyRows: result.sleevePiece!.sleeveBodyRows,
-        sleeveTotalRows: result.sleevePiece!.sleeveTotalRows,
-        direction: "cuff-up",
-      }).filter((row) => row.stitchesRemaining > 0),
+      taperAtStartRows,
     );
     const cuffBlock = result.sleeveDisplayRows.find(
       (row, index) =>
@@ -294,7 +301,7 @@ describe("set-in sleeve pattern choices", () => {
       ),
     );
     expect(capOpening && capOpening.kind === "block" ? capOpening.rc : "").toMatch(/^RC: \d{3}$/);
-    expect(capOpening && capOpening.kind === "block" ? capOpening.stitchCount : 0).toBeLessThan(
+    expect(capOpening && capOpening.kind === "block" ? capOpening.stitchCount : 0).toBe(
       result.sleevePiece?.topSts ?? 0,
     );
     const html = renderPatternDisplayRowsHtml(result.sleeveDisplayRows, { pieceSectionId: "sleeve" });
@@ -324,7 +331,7 @@ describe("set-in sleeve pattern choices", () => {
     expect(cap).not.toBeNull();
     expect(capRows[capRows.length - 1]).toMatchObject({
       rc: (result.sleevePiece?.sleeveBodyRows ?? 0) + (cap?.totals.capRows ?? -1),
-      stitchesRemaining: 0,
+      stitchesRemaining: cap?.totals.finalStitches,
     });
     expect(capRows[capRows.length - 1]?.action).toBe(
       `Bind off the remaining ${cap?.totals.finalStitches ?? 0} stitches`,
@@ -917,7 +924,7 @@ describe("set-in back neckline and shoulder checklist", () => {
     expect(html).not.toMatch(/ns-shaping-chart__row-counter-number">RC/);
     expect(html).toContain("Action");
     expect(html).toContain("Edge");
-    expect(html).toContain("Sts Remaining");
+    expect(html).toContain("Sts at Start");
     expect(html).toContain('type="checkbox"');
     expect(html).toContain("ns-shaping-chart--second-shoulder");
     expect(html).toContain("data-second-shoulder-content");
@@ -1062,7 +1069,7 @@ describe("set-in front neckline and shoulder checklist", () => {
     expect(html).not.toMatch(/ns-shaping-chart__row-counter-number">RC/);
     expect(html).toContain("Action");
     expect(html).toContain("Edge");
-    expect(html).toContain("Sts Remaining");
+    expect(html).toContain("Sts at Start");
     expect(html).toContain('type="checkbox"');
     const map = buildSleevelessRoundNeckShapingMapData(result.frontNeckShoulderTimeline, {
       firstArmholeRc: result.debug.armholeStartRow,
@@ -1312,9 +1319,18 @@ describe("set-in sleeve center seams", () => {
       return stitches;
     }
     const backStart = lastArmholeStitches(seamed.displayRows);
-    const frontStart = lastArmholeStitches(seamed.frontDisplayRows);
-    expect(backStart - Number(backNeck?.[2])).toBe(Number(backNeck?.[3]));
-    expect(frontStart - Number(frontNeck?.[2])).toBe(Number(frontNeck?.[3]));
+    expect(Number(backNeck?.[3])).toBe(backStart);
+    const frontChart = pieces.rightFront!.frontNeckShoulderShapingChart;
+    const frontRcStart = armholeLocalRcActiveShoulderChecklistStart(
+      frontChart,
+      pieces.rightFront!.debug.armholeStartRow,
+      { includeCenterNecklineSetupRow: true },
+    );
+    const frontNeckRow = buildActiveSideInstructionTableRows(frontChart, frontRcStart, {
+      includeCenterNecklineSetupRow: true,
+      countsAtStart: true,
+    }).find((row) => row.edge === "Neck");
+    expect(frontNeckRow?.stitchesAtStart).toBe(Number(frontNeck?.[3]));
     expect(backHtml).toContain('class="ns-shaping-chart');
     expect(frontHtml).toContain('class="ns-shaping-chart');
   });
@@ -1382,8 +1398,8 @@ describe("set-in sleeve center seams", () => {
     expect(back.bodyShapingChartId).not.toBe(front.bodyShapingChartId);
     const backHem = seamed.centerSeamPieces!.leftBack.debug.cardiganHalfLeftCastOnSts ?? 0;
     const frontHem = seamed.centerSeamPieces!.rightFront!.debug.cardiganHalfLeftCastOnSts ?? 0;
-    expect(back.bodyShapingChartRows?.[0]?.stitchesRemaining).toBe(backHem - 1);
-    expect(front.bodyShapingChartRows?.[0]?.stitchesRemaining).toBe(frontHem - 1);
+    expect(back.bodyShapingChartRows?.[0]?.stitchesRemaining).toBe(backHem);
+    expect(front.bodyShapingChartRows?.[0]?.stitchesRemaining).toBe(frontHem);
     expect(back.bodyShapingChartRows?.[0]?.action).toMatch(/armhole edge/i);
     expect(front.bodyShapingChartRows?.[0]?.action).toMatch(/armhole edge/i);
     const backHtml = renderPatternDisplayRowsHtml(seamed.displayRows, { pieceSectionId: "back" });
@@ -1591,8 +1607,8 @@ describe("set-in sleeve center seams", () => {
     expect(blockRc(six.sleeveDisplayRows, "Bind off the remaining 6 stitches")).toBe("RC: 265");
     const sixChart = capChartRows(six.sleeveDisplayRows);
     expect(sixChart.at(-1)?.rc).toBe(265);
-    expect(sixChart.at(-1)?.stitchesRemaining).toBe(0);
-    expect(sixChart[0]?.stitchesRemaining).toBe(168 - 17);
+    expect(sixChart.at(-1)?.stitchesRemaining).toBe(6);
+    expect(sixChart[0]?.stitchesRemaining).toBe(168);
     const sixPrint = renderSleevelessPrintPieceHtml(six.sleeveDisplayRows, "", "sleeve");
     expect(sixPrint).toContain("Bind off the remaining 6 stitches");
     expect(sixPrint).toContain("RC: 265");

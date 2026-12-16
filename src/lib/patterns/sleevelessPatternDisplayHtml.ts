@@ -115,6 +115,7 @@ export function renderPatternDisplayBlockHtml(
         ...(row.bodyShapingChartTitle ? { title: row.bodyShapingChartTitle } : {}),
         completedRowsSwitchLabel: row.bodyShapingChartCompletedRowsLabel,
         counterNote: row.chartCounterNote,
+        ...(row.shapingCountColumnLabel ? { countColumnLabel: row.shapingCountColumnLabel } : {}),
       }),
     );
   }
@@ -126,6 +127,7 @@ export function renderPatternDisplayBlockHtml(
           : `drop-shoulder-sleeve-shaping-chart-${pieceSectionId}`,
         showTitle: false,
         counterNote: row.chartCounterNote,
+        ...(row.shapingCountColumnLabel ? { countColumnLabel: row.shapingCountColumnLabel } : {}),
       }),
     );
   }

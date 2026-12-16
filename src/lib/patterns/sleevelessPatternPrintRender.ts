@@ -107,6 +107,7 @@ function renderPrintBlockRow(
         chartId: row.bodyShapingChartId || `sleeveless-body-shaping-chart-${pieceKey}`,
         ...(row.bodyShapingChartTitle ? { title: row.bodyShapingChartTitle } : {}),
         counterNote: row.chartCounterNote,
+        ...(row.shapingCountColumnLabel ? { countColumnLabel: row.shapingCountColumnLabel } : {}),
       }),
     );
   }
@@ -118,6 +119,7 @@ function renderPrintBlockRow(
           : `drop-shoulder-sleeve-shaping-chart-${pieceKey}`,
         showTitle: false,
         counterNote: row.chartCounterNote,
+        ...(row.shapingCountColumnLabel ? { countColumnLabel: row.shapingCountColumnLabel } : {}),
       }),
     );
   }

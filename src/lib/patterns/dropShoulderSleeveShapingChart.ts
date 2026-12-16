@@ -238,6 +238,8 @@ export type DropShoulderSleeveShapingChartRenderOptions = {
   showTitle?: boolean;
   /** Names the row counter this sleeve chart uses. Omitted charts keep the generic print header. */
   counterNote?: string;
+  /** Count column header. Defaults to Sts Remaining. */
+  countColumnLabel?: string;
 };
 
 /**
@@ -251,6 +253,7 @@ export function renderDropShoulderSleeveShapingChartHtml(
   const chartId = String(options.chartId || "drop-shoulder-sleeve-shaping-chart").trim();
   const headingId = `${chartId}-heading`;
   const showTitle = options.showTitle !== false;
+  const countColumnLabel = options.countColumnLabel?.trim() || "Sts Remaining";
 
   const rowsHtml = rows
     .map((row) => {
@@ -290,7 +293,7 @@ export function renderDropShoulderSleeveShapingChartHtml(
           <th scope="col" class="ns-shaping-chart__th-row">RC</th>
           <th scope="col" class="ns-shaping-chart__th-action">Action</th>
           <th scope="col" class="ns-shaping-chart__th-group">Edge</th>
-          <th scope="col" class="ns-shaping-chart__th-num">Sts Remaining</th>
+          <th scope="col" class="ns-shaping-chart__th-num">${escapeHtml(countColumnLabel)}</th>
         </tr>
       </thead>
       <tbody>${rowsHtml}</tbody>

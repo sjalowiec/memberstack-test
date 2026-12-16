@@ -19,6 +19,7 @@ import {
   plainKnitSpanCarriageEdgeDisplay,
 } from "./neckShoulderShapingChart";
 import { chartCounterNoteHtml } from "./chartCounterHeader";
+import { SHAPING_STEP_STITCH_COUNT_NOTE } from "./legoBlocks/shapingStepStitchCount";
 import { PATTERN_PRINT_ESSENTIAL_DISCLOSURE_CLASS } from "./patternEssentialDisclosurePrint";
 import {
   ACTIVE_SHOULDER_CHART_INTRO_SENTENCE,
@@ -947,6 +948,7 @@ function formatActiveSideRc(rc: number): string {
 }
 
 function activeSideStsRemainingHeader(chart?: NeckShoulderShapingChart): string {
+  if (chart?.shapingCountsAtStart) return "Sts at Start";
   if (
     chart &&
     isFullWidthVNeckFrontStyleChart(chart) &&
@@ -957,6 +959,14 @@ function activeSideStsRemainingHeader(chart?: NeckShoulderShapingChart): string 
   return "Sts Remaining";
 }
 
+function activeSideStsCountNote(chart?: NeckShoulderShapingChart): string {
+  if (chart?.shapingCountsAtStart) return SHAPING_STEP_STITCH_COUNT_NOTE;
+  if (activeSideStsRemainingHeader(chart) === "Sts Remaining (active side)") {
+    return "Sts Remaining is for the active side after the divide.";
+  }
+  return "Sts Remaining is for this side only.";
+}
+
 /**
  * Sts Remaining cell text for a checklist row — uses the optional divide/transition display string
  * (e.g. `37 needles in work`) when present, otherwise the numeric active-shoulder count.
@@ -964,7 +974,9 @@ function activeSideStsRemainingHeader(chart?: NeckShoulderShapingChart): string 
 function activeSideStsRemainingCellHtml(r: ActiveSideInstructionTableRow): string {
   const override =
     typeof r.stitchesRemainingDisplay === "string" ? r.stitchesRemainingDisplay.trim() : "";
-  return override ? escapeHtml(override) : String(r.stitchesRemaining);
+  if (override) return escapeHtml(override);
+  if (typeof r.stitchesAtStart === "number") return String(Math.max(0, Math.floor(r.stitchesAtStart)));
+  return String(r.stitchesRemaining);
 }
 
 /**
@@ -1007,6 +1019,7 @@ export function compactActiveSideInstructionRowsForPrint(
         action: NECK_SHOULDER_PRINT_KNIT_EVEN_LABEL,
         edge,
         stitchesRemaining: row.stitchesRemaining,
+        ...(row.stitchesAtStart !== undefined ? { stitchesAtStart: row.stitchesAtStart } : {}),
       });
     } else {
       out.push({
@@ -1427,6 +1440,20 @@ function activeShoulderChecklistOptions(
   };
 }
 
+function activeSideChecklistBuildOptions(
+  chart: NeckShoulderShapingChart,
+  options?: NeckShoulderChartRenderOptions,
+): {
+  includeCenterNecklineSetupRow?: boolean;
+  invertCarriageParity?: boolean;
+  armholeMarkerWithNecklineRc?: number;
+  countsAtStart?: boolean;
+} | undefined {
+  const base = activeShoulderChecklistOptions(options);
+  if (!chart.shapingCountsAtStart) return base;
+  return { ...(base ?? {}), countsAtStart: true };
+}
+
 function chartBodyRowsHtml(
   chart: NeckShoulderShapingChart,
   chartProgressId: string,
@@ -1443,7 +1470,7 @@ function chartBodyRowsHtml(
     let activeRows = buildActiveSideInstructionTableRows(
       chart,
       activeSideRcStart,
-      activeShoulderChecklistOptions(options),
+      activeSideChecklistBuildOptions(chart, options),
     );
     if (options?.hideCenterNecklineSetupRow === true) {
       activeRows = activeRows.filter((r) => !isCenterNecklineSetupChecklistRow(r));
@@ -1526,6 +1553,9 @@ export function renderNeckShoulderShapingChartTableOnlyHtml(
 ): string {
   const headingId = `${idPrefix}-heading`;
   const introParts = [
+    chart.shapingCountsAtStart
+      ? `<p class="ns-shaping-chart__active-side-note" data-shaping-count-note>${escapeHtml(SHAPING_STEP_STITCH_COUNT_NOTE)}</p>`
+      : "",
     typeof introHtml === "string" && introHtml.trim() ? introHtml : "",
     options?.suppressCarriagePositionTip === true ? "" : renderCarriagePositionPatternTipHtml(options),
   ].filter((part) => part.trim());
@@ -1540,7 +1570,7 @@ export function renderNeckShoulderShapingChartTableOnlyHtml(
   const vNeckStyleOneRowPerRc =
     isFullWidthVNeckFrontStyleChart(chart) && options?.fullWidthChartOneRowPerRc !== false;
   const activeRowsBuilt = activeSideOnly
-    ? buildActiveSideInstructionTableRows(chart, activeSideRcStart, activeShoulderChecklistOptions(options))
+    ? buildActiveSideInstructionTableRows(chart, activeSideRcStart, activeSideChecklistBuildOptions(chart, options))
     : [];
   const activeRowsRaw =
     options?.hideCenterNecklineSetupRow === true
@@ -1861,7 +1891,7 @@ export function renderNeckShoulderShapingPrintInstructionTableHtml(
   const printRowsRaw = buildActiveSideInstructionTableRows(
     chart,
     activeSideRcStart,
-    activeShoulderChecklistOptions(options),
+    activeSideChecklistBuildOptions(chart, options),
   );
   const vNeckStyleOneRowPerRc =
     isFullWidthVNeckFrontStyleChart(chart) && options?.fullWidthChartOneRowPerRc !== false;
@@ -1949,11 +1979,7 @@ export function renderNeckShoulderShapingPrintInstructionTableHtml(
     </table>
   </div>
   ${renderActiveSideBindoffRemainingHtml(printRowsRaw, "ns-shaping-mini__bindoff-remaining")}
-  <p class="ns-shaping-mini__sts-note">${
-    activeSideStsRemainingHeader(chart) === "Sts Remaining (active side)"
-      ? "Sts Remaining is for the active side after the divide."
-      : "Sts Remaining is for this side only."
-  }</p>
+  <p class="ns-shaping-mini__sts-note">${escapeHtml(activeSideStsCountNote(chart))}</p>
   ${
     sequentialShoulderHeadings
       ? ""

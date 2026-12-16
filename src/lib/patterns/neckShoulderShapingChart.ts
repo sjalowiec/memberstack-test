@@ -69,6 +69,11 @@ export type NeckShoulderShapingChart = {
    * Leftover stitches use the closing bind-off sentence, which does not add a knitted row.
    */
   finishShoulderInsideRowBudget?: boolean;
+  /**
+   * Checklist and print prose show the stitches in work at each row before the action.
+   * The default checklist still shows the count after the action.
+   */
+  shapingCountsAtStart?: boolean;
 };
 
 export type NeckShoulderShapingChartDisplayRow = {

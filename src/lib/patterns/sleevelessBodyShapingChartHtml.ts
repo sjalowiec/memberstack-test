@@ -111,6 +111,8 @@ export type SleevelessBodyShapingChartRenderOptions = {
   completedRowsSwitchLabel?: string;
   /** Names the row counter. Keeps a later piece's reset from being copied onto this chart. */
   counterNote?: string;
+  /** Count column header. Defaults to Sts Remaining. */
+  countColumnLabel?: string;
 };
 
 /**
@@ -125,6 +127,7 @@ export function renderSleevelessBodyShapingChartHtml(
   const chartId = String(options.chartId || "sleeveless-body-shaping-chart").trim();
   const headingId = `${chartId}-heading`;
   const title = options.title ?? "Body Shaping Chart";
+  const countColumnLabel = options.countColumnLabel?.trim() || "Sts Remaining";
 
   const rowsHtml = rows
     .map((r) => {
@@ -160,7 +163,7 @@ export function renderSleevelessBodyShapingChartHtml(
           <th scope="col" class="ns-shaping-chart__th-complete" aria-label="Completion status">Done</th>
           <th scope="col" class="ns-shaping-chart__th-row">RC</th>
           <th scope="col" class="ns-shaping-chart__th-action">Action</th>
-          <th scope="col" class="ns-shaping-chart__th-num">Sts Remaining</th>
+          <th scope="col" class="ns-shaping-chart__th-num">${escapeHtml(countColumnLabel)}</th>
         </tr>
       </thead>
       <tbody>${rowsHtml}</tbody>
