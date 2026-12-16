@@ -942,14 +942,24 @@ const SLEEVE_CAP_PREFERRED_BIND_OFF = "Use your preferred bind-off method.";
 const SLEEVE_CAP_BIND_OFF_METHOD =
   "For each shaping bind-off, bind off at the carriage edge, then knit across. Work the next shaping step at its listed row count.";
 
+const SLEEVE_CAP_ALTERNATING_BIND_OFFS =
+  "Work the initial bind-offs one side at a time, alternating sides.";
+
 function sleeveCapHeightNote(inchesTall: number): string {
-  return `Sleeve-cap height is ${inchesTall.toFixed(2)} in, measured from the end of the cuff-to-upper-arm length.`;
+  return `The sleeve cap measures ${inchesTall.toFixed(2)} in from the underarm to the top of the cap.`;
 }
 
-function sleeveCapDecreaseSentence(stitchesEachSide: number, everyRows: number, times: number): string {
+function sleeveCapDecreaseSentence(
+  stitchesEachSide: number,
+  everyRows: number,
+  times: number,
+  firstBothSides: boolean,
+): string {
   const interval = everyRows <= 1 ? "every row" : `every ${everyRows} rows`;
   const timesLabel = times === 1 ? "time" : "times";
-  return `Decrease ${stitchesEachSide} ${stitchWord(stitchesEachSide)} at each end ${interval}, ${times} ${timesLabel}.`;
+  const decrease = `decrease ${stitchesEachSide} ${stitchWord(stitchesEachSide)} on each side`;
+  if (firstBothSides) return `Now ${decrease} ${interval}, ${times} ${timesLabel}.`;
+  return `Decrease ${stitchesEachSide} ${stitchWord(stitchesEachSide)} on each side ${interval}, ${times} ${timesLabel}.`;
 }
 
 function sleeveCapCountedLine(rc: number, paragraphs: string[], stitches: number | undefined, rows: number): CountLine {
@@ -1019,6 +1029,7 @@ function buildSleeveCapInstructionModel(
       opening,
       SLEEVE_CAP_PREFERRED_BIND_OFF,
       SLEEVE_CAP_BIND_OFF_METHOD,
+      SLEEVE_CAP_ALTERNATING_BIND_OFFS,
     ]);
     bindOffMethodStated = true;
   } else {
@@ -1027,6 +1038,7 @@ function buildSleeveCapInstructionModel(
   rc = bindOffs.rc;
   stitches = bindOffs.stitches;
 
+  let firstBothSidesDecrease = true;
   for (const zone of [
     cap.workingCap.zones.lower,
     cap.workingCap.zones.middle,
@@ -1039,14 +1051,20 @@ function buildSleeveCapInstructionModel(
       for (const actionRc of actionRows) {
         chartRows.push({
           rc: actionRc,
-          action: `Decrease ${step.stitchesEachSide} ${stitchWord(step.stitchesEachSide)} at each end`,
-          edge: "Each end",
+          action: `Decrease ${step.stitchesEachSide} ${stitchWord(step.stitchesEachSide)} on each side`,
+          edge: "Each side",
           stitchesRemaining: after,
         });
         after -= step.stitchesEachSide * 2;
       }
       const rows = step.times * step.everyRows;
-      const sentence = sleeveCapDecreaseSentence(step.stitchesEachSide, step.everyRows, step.times);
+      const sentence = sleeveCapDecreaseSentence(
+        step.stitchesEachSide,
+        step.everyRows,
+        step.times,
+        firstBothSidesDecrease,
+      );
+      firstBothSidesDecrease = false;
       lines.push(sleeveCapCountedLine(actionRows[0] ?? rc, [sentence], stitches, rows));
       rc += rows;
       stitches = after;
@@ -1293,7 +1311,7 @@ export function generateSetInSleeveInstructions(
           `Finished bust ${inches(finished.bustInches)}, hip ${inches(finished.hipInches)}, length ${inches(finished.lengthInches)}.`,
           `Shoulder width ${inches(finished.shoulderWidthInches)}. Armhole depth ${inches(finished.armholeDepthInches)}.`,
           `Finished upper arm ${inches(finished.finishedUpperArmInches)}. Wrist ${inches(finished.wristInches)}.`,
-          `Sleeve length from cuff to upper arm ${inches(finished.sleeveLengthInches)}. Sleeve-cap height ${inches(result.sleeveCap.totals.capHeightInches)} is not included in that length.`,
+          `Sleeve length from cuff to upper arm ${inches(finished.sleeveLengthInches)}. ${sleeveCapHeightNote(result.sleeveCap.totals.capHeightInches)}`,
           `Armhole method: ${armhole.method}. The same armhole is used on the front and the back.`,
           ...result.needles.messages,
           ...checks.limitations,

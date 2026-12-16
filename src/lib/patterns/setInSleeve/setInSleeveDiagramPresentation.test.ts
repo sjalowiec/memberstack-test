@@ -109,6 +109,25 @@ describe("set-in sleeve sample diagram presentation", () => {
     expect(frontBaseline).toBeLessThan(Number(attr(frontN, "data-shoulder-y")) - 12);
   });
 
+  it("measures the set-in armhole to the shoulder top and names the neck-depth rows", () => {
+    const data = pattern({});
+    const result = generateSetInSleevePattern(data);
+    const front = tryBuildLiveSleevelessFrontStsRowsDiagramSvg(result, data, "in") ?? "";
+    const back = tryBuildLiveSleevelessBackStsRowsDiagramSvg(result, data, "in") ?? "";
+    expect(result.debug.armholeRows).toBe(51);
+    expect(result.debug.backNeckDepthRows).toBe(8);
+
+    for (const svg of [front, back]) {
+      const armhole = svg.match(/data-measure="armhole"><line [^>]*y1="([^"]+)"[^>]*y2="([^"]+)"/);
+      expect(Number(armhole?.[1])).toBeCloseTo(Number(attr(svg, "data-shoulder-top-y")), 2);
+      expect(Number(armhole?.[2])).toBeCloseTo(Number(attr(svg, "data-armhole-start-y")), 2);
+      expect(svg).toContain(">51 rows<");
+      expect(svg).toContain(">neck depth<");
+    }
+    expect(back).toContain(">8 rows<");
+    expect(front).toContain(`>${result.debug.frontNeckDepthRows} rows<`);
+  });
+
   it("draws a proportional hem band on front and back overview diagrams", () => {
     const two = pattern({ hemDepth: "2" });
     const five = pattern({ hemDepth: "5" });

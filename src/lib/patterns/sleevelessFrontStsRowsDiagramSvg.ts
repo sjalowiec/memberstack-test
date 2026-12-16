@@ -512,7 +512,7 @@ function drawMeasurements(model: SleevelessFrontStsRowsDiagramModel, frame: Fram
   parts.push(
     verticalArrow(
       rightArrowX,
-      frame.shoulderY,
+      model.setInPresentation === true ? frame.shoulderTopY : frame.shoulderY,
       frame.armholeStartY,
       rightLabelX,
       "length-measurement",
@@ -540,6 +540,7 @@ function drawMeasurements(model: SleevelessFrontStsRowsDiagramModel, frame: Fram
       "neck-depth",
       [
         ...countLines(model.neckline.depthRows, "rows", finished.neckDepthInches, unit, ` data-rows="${fmtNum(model.neckline.depthRows)}"`),
+        ...(model.setInPresentation === true ? [{ text: "neck depth" }] : []),
       ],
       "middle",
       neckDepthLabelY != null ? { labelY: neckDepthLabelY } : undefined,
