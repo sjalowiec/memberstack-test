@@ -45,6 +45,10 @@ import {
   separateBaseline,
 } from "./shapingNotationCrowdLayout";
 import type { SleevelessBackPatternResult } from "./sleevelessPatternOutput";
+import {
+  drawSetInShoulderNotation,
+  isSetInSleeveDiagramPattern,
+} from "./setInSleeve/setInSleeveDiagramPresentation";
 
 const VB_W = SLEEVELESS_BACK_GARMENT_VB_W;
 const VB_H = SLEEVELESS_BACK_GARMENT_VB_H;
@@ -607,22 +611,41 @@ export function buildSleevelessBackShapingNotationDiagramSvg(
   const shAnchorX = shoulderMidX + (-slopeDy / slopeLen) * SHOULDER_LABEL_GAP;
   const shAnchorY = shoulderMidY + (slopeDx / slopeLen) * SHOULDER_LABEL_GAP;
   const shLastBaseline = shAnchorY;
-  const shLabelX = clamp(
-    Math.max(shAnchorX, rightShoulderOutlineXAtY(frame, shLastBaseline) + SHOULDER_OUTLINE_CLEARANCE),
-    frame.neckRight + 4,
-    ARMHOLE_LABEL_SAFE_MAX_X,
-  );
-  parts.push(
-    `<g data-role="shoulder-label-zone" data-x="${fmtNum(shLabelX)}" data-y="${fmtNum(shLastBaseline)}"></g>`,
-  );
-  parts.push(
-    drawNotationStack(
-      shLines,
-      shLabelX,
-      shLastBaseline,
-      `data-role="shoulder-shaping" data-label-zone="shoulder" data-notation="${escapeXml(labels.shoulderShaping)}"`,
-    ),
-  );
+  const setInShoulder = isSetInSleeveDiagramPattern(patternData)
+    ? drawSetInShoulderNotation({
+        lines: shLines,
+        notation: labels.shoulderShaping,
+        shoulderY: frame.shoulderY,
+        neckCornerY: frame.neckCornerY,
+        outlineXAtY: (y) => rightShoulderOutlineXAtY(frame, y),
+        fontSize: FS_NOTATION,
+        gap: NOTATION_GAP,
+        maxX: ARMHOLE_LABEL_SAFE_MAX_X,
+        fill: MUTED,
+        textFont: textFont(FS_NOTATION),
+        escapeXml,
+      })
+    : null;
+  if (setInShoulder) {
+    parts.push(setInShoulder.markup);
+  } else {
+    const shLabelX = clamp(
+      Math.max(shAnchorX, rightShoulderOutlineXAtY(frame, shLastBaseline) + SHOULDER_OUTLINE_CLEARANCE),
+      frame.neckRight + 4,
+      ARMHOLE_LABEL_SAFE_MAX_X,
+    );
+    parts.push(
+      `<g data-role="shoulder-label-zone" data-x="${fmtNum(shLabelX)}" data-y="${fmtNum(shLastBaseline)}"></g>`,
+    );
+    parts.push(
+      drawNotationStack(
+        shLines,
+        shLabelX,
+        shLastBaseline,
+        `data-role="shoulder-shaping" data-label-zone="shoulder" data-notation="${escapeXml(labels.shoulderShaping)}"`,
+      ),
+    );
+  }
 
   const bodyLines =
     frame.bodyDirection === "straight" ? [] : labels.bodyShaping.split("\n").filter(Boolean);

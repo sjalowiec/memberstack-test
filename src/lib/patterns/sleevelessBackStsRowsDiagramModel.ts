@@ -25,6 +25,7 @@ import type { SleevelessBackPatternResult } from "./sleevelessPatternOutput";
 import { armholeBindOffDecreaseFromEachSide } from "./sleevelessBackJapaneseNotation";
 import type { StitchDecreasePoint } from "./shapingNotationCompress";
 import { collectCompleteShoulderShapingPoints } from "./shoulderShapingNotation";
+import { isSetInSleeveDiagramPattern } from "./setInSleeve/setInSleeveDiagramPresentation";
 
 export type SleevelessBackStsRowsBodyShapingDirection = "straight" | "inward" | "outward";
 
@@ -110,6 +111,8 @@ export type SleevelessBackStsRowsDiagramModel = {
   /** Split-half width on the needles. Back pieces are drawn full width, so this stays null. */
   halfPiece: SweaterShoulderSpan | null;
   finished: SleevelessStsRowsFinishedSpans;
+  /** Set-in sleeve diagrams draw the hem at the same vertical scale as the piece. */
+  setInPresentation?: boolean;
 };
 
 function storedInches(n: unknown): number | undefined {
@@ -381,5 +384,6 @@ export function buildSleevelessBackStsRowsDiagramModel(
     crossShoulder: shoulderSpans.crossShoulder,
     halfPiece: shoulderSpans.halfPiece,
     finished: sleevelessPieceFinishedSpans(d, patternData, garmentStyle, hemStitches, bustStitches, unit),
+    ...(isSetInSleeveDiagramPattern(patternData) ? { setInPresentation: true } : {}),
   };
 }

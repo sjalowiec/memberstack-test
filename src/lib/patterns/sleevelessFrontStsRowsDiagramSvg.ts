@@ -49,6 +49,10 @@ import {
   type SleevelessFrontStsRowsDiagramModel,
 } from "./sleevelessFrontStsRowsDiagramModel";
 import type { SleevelessBackPatternResult } from "./sleevelessPatternOutput";
+import {
+  drawSetInOverviewHemBand,
+  outlineXAtY,
+} from "./setInSleeve/setInSleeveDiagramPresentation";
 
 const VB_W = SLEEVELESS_FRONT_GARMENT_VB_W;
 const VB_H = SLEEVELESS_FRONT_GARMENT_VB_H;
@@ -769,10 +773,30 @@ export function buildSleevelessFrontStsRowsDiagramSvg(
     decreaseEvents.length > 0 ? yAtRc(decreaseEvents[0]!.garmentRc, bands) : frame.lastArmholeY;
 
   const cardigan = isCardiganFrontModel(model);
+  const tapered = usesAlineBodySilhouette(model);
+  const leftHemSide = cardigan
+    ? [
+        { x: frame.left, y: frame.bottomY },
+        { x: frame.left, y: frame.armholeStartY },
+      ]
+    : bodySidePoints(frame, "left", tapered);
+  const rightHemSide = bodySidePoints(frame, "right", tapered);
   const parts = [
     cardigan
-      ? drawCardiganSilhouette(frame, model.neckline.style, usesAlineBodySilhouette(model))
-      : drawSilhouette(frame, model.neckline.style, usesAlineBodySilhouette(model)),
+      ? drawCardiganSilhouette(frame, model.neckline.style, tapered)
+      : drawSilhouette(frame, model.neckline.style, tapered),
+    model.setInPresentation === true
+      ? drawSetInOverviewHemBand({
+          hemRows: model.rows.hemRows,
+          hemY: frame.hemY,
+          bottomY: frame.bottomY,
+          leftHemX: outlineXAtY(leftHemSide, frame.hemY),
+          rightHemX: outlineXAtY(rightHemSide, frame.hemY),
+          leftBottomX: outlineXAtY(leftHemSide, frame.bottomY),
+          rightBottomX: outlineXAtY(rightHemSide, frame.bottomY),
+          outlineStroke: STROKE,
+        })
+      : "",
     drawMeasurements(model, frame),
   ];
   if (model.neckline.style === "v-neck") {

@@ -77,6 +77,22 @@ describe("resolveEffectiveHemDepthInches", () => {
     ).toBe(4);
   });
 
+  it("keeps a saved Set-In Sleeve hem of 0 inches", () => {
+    const data = patternData({ patternMode: "express", hemDepthOverride: "0" });
+    (data.style as Record<string, unknown>).construction = "set-in-sleeve";
+    (data.style as Record<string, unknown>).constructionAuthored = "set-in-sleeve";
+    expect(resolveEffectiveHemDepthInches(data, "misses")).toBe(0);
+  });
+
+  it("still treats a sleeveless hem of 0 inches as invalid", () => {
+    expect(
+      resolveEffectiveHemDepthInches(
+        patternData({ patternMode: "custom-build", hemDepthOverride: "0" }),
+        "misses",
+      ),
+    ).toBe(2);
+  });
+
   it("falls back to audience default when override is invalid", () => {
     expect(
       resolveEffectiveHemDepthInches(

@@ -126,6 +126,7 @@ function allocateBands(args: {
   bodyRows: number;
   armholeRows: number;
   rowsPerInch: number;
+  proportionalHem?: boolean;
 }): {
   bands: SleevelessBackGarmentYBand[];
   hemH: number;
@@ -150,7 +151,7 @@ function allocateBands(args: {
   let armholeH = (armholeIn / raw) * usable;
   let shoulderH = (shoulderIn / raw) * usable;
 
-  if (hemH > 0) {
+  if (hemH > 0 && args.proportionalHem !== true) {
     hemH = clamp(hemH, SLEEVELESS_BACK_STS_ROWS_VISUAL.minHem, SLEEVELESS_BACK_STS_ROWS_VISUAL.maxHem);
   }
   bodyH = clamp(bodyH, SLEEVELESS_BACK_STS_ROWS_VISUAL.minBody, SLEEVELESS_BACK_STS_ROWS_VISUAL.maxBody);
@@ -242,6 +243,7 @@ export function buildSleevelessBackGarmentFrame(
     bodyRows,
     armholeRows: model.rows.armholeRows,
     rowsPerInch: model.rows.rowsPerInch,
+    proportionalHem: model.setInPresentation === true,
   });
   const bands = allocated.bands;
 

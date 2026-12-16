@@ -38,6 +38,10 @@ import {
   stitchesRowsDiagramLabel,
 } from "./patternStitchesRowsDiagramLabel";
 import type { SleevelessBackPatternResult } from "./sleevelessPatternOutput";
+import {
+  drawSetInOverviewHemBand,
+  outlineXAtY,
+} from "./setInSleeve/setInSleeveDiagramPresentation";
 
 const VB_W = SLEEVELESS_BACK_GARMENT_VB_W;
 const VB_H = SLEEVELESS_BACK_GARMENT_VB_H;
@@ -499,7 +503,25 @@ export function buildSleevelessBackStsRowsDiagramSvg(
   const firstDecreaseY =
     decreaseEvents.length > 0 ? sleevelessBackYAtRc(decreaseEvents[0]!.garmentRc, bands) : frame.lastArmholeY;
 
-  const parts = [drawSilhouette(frame, usesSleevelessBackAlineBodySilhouette(model)), drawMeasurements(model, frame)];
+  const tapered = usesSleevelessBackAlineBodySilhouette(model);
+  const leftHemSide = sleevelessBackBodySidePoints(frame, "left", tapered);
+  const rightHemSide = sleevelessBackBodySidePoints(frame, "right", tapered);
+  const parts = [
+    drawSilhouette(frame, tapered),
+    model.setInPresentation === true
+      ? drawSetInOverviewHemBand({
+          hemRows: model.rows.hemRows,
+          hemY: frame.hemY,
+          bottomY: frame.bottomY,
+          leftHemX: outlineXAtY(leftHemSide, frame.hemY),
+          rightHemX: outlineXAtY(rightHemSide, frame.hemY),
+          leftBottomX: outlineXAtY(leftHemSide, frame.bottomY),
+          rightBottomX: outlineXAtY(rightHemSide, frame.bottomY),
+          outlineStroke: STROKE,
+        })
+      : "",
+    drawMeasurements(model, frame),
+  ];
   const safeBody = parts
     .join("")
     .replace(/\bNaN\b/g, "0")

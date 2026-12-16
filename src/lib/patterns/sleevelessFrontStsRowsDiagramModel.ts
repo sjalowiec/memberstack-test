@@ -33,6 +33,7 @@ import {
 } from "./sleevelessFrontJapaneseNotation";
 import { sleevelessCardiganFrontEdgeFinishingMode } from "./sleevelessPatternFinishing";
 import { shoulderStitchesPerSideForDiagram } from "./sleevelessGarmentDiagramReplacements";
+import { isSetInSleeveDiagramPattern } from "./setInSleeve/setInSleeveDiagramPresentation";
 import type { SleevelessBackPatternResult } from "./sleevelessPatternOutput";
 import { armholeBindOffDecreaseFromEachSide } from "./sleevelessBackJapaneseNotation";
 import { buildSleevelessRoundNeckShapingSchedule } from "./sleevelessRoundNeckShapingSchedule";
@@ -163,6 +164,8 @@ export type SleevelessFrontStsRowsDiagramModel = {
   halfPiece: SweaterShoulderSpan | null;
   frontBand?: SleevelessFrontStsRowsFrontBand;
   finished: SleevelessStsRowsFinishedSpans;
+  /** Set-in sleeve diagrams draw the hem at the same vertical scale as the piece. */
+  setInPresentation?: boolean;
 };
 
 function optionalInches(n: unknown): number | undefined {
@@ -559,6 +562,7 @@ export function buildSleevelessFrontStsRowsDiagramModel(
       fullShoulderStitches: stitchesAfterArmhole,
     }),
     finished: frontFinishedSpans(result, patternData, "pullover", hemStitches, bustStitches),
+    ...(isSetInSleeveDiagramPattern(patternData) ? { setInPresentation: true } : {}),
   };
 }
 
@@ -752,5 +756,6 @@ function buildCardiganFrontStsRowsDiagramModel(
       widths.hemStitches,
       widths.bustStitches,
     ),
+    ...(isSetInSleeveDiagramPattern(patternData) ? { setInPresentation: true } : {}),
   };
 }
