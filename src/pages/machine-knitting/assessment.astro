@@ -82,6 +82,7 @@ const pageDescription =
                 </p>
                 <label class="fts-signup__label" for="assess-first-name">
                   First name
+                  <span class="fts-signup__required" aria-hidden="true">*</span>
                 </label>
                 <input
                   class="fts-signup__input"
@@ -90,6 +91,8 @@ const pageDescription =
                   type="text"
                   autocomplete="given-name"
                   maxlength="80"
+                  required
+                  aria-required="true"
                 />
                 <label class="fts-signup__label" for="assess-email">
                   Email address
@@ -296,6 +299,15 @@ const pageDescription =
       signupError.hidden = true;
       signupError.textContent = "";
       signupThanks.hidden = true;
+      const firstNameInput = signup.querySelector<HTMLInputElement>("#assess-first-name");
+      if (!String(data.get("firstName") ?? "").trim()) {
+        signupError.hidden = false;
+        signupError.textContent = "Please enter your first name.";
+        firstNameInput?.setAttribute("aria-invalid", "true");
+        firstNameInput?.focus();
+        return;
+      }
+      firstNameInput?.removeAttribute("aria-invalid");
       signupSubmit.disabled = true;
       try {
         const response = await fetch("/api/machine-knitting/assessment-signup", {

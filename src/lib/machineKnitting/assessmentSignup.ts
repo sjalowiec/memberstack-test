@@ -54,6 +54,7 @@ const CONSENT_PROTECTED_STATUSES: ReadonlySet<ActiveCampaignListStatus> = new Se
 export const ASSESSMENT_SIGNUP_MESSAGES = {
   sent: "Check your email for these results and the checklist.",
   genericFailure: "We couldn’t send your results right now. Please try again in a moment.",
+  missingFirstName: "Please enter your first name.",
   invalidEmail: "Please enter a valid email address.",
   fieldTooLong: "Please shorten your entries and try again.",
   invalidAnswers: "Choose an answer to each question.",
@@ -239,6 +240,7 @@ export async function handleAssessmentSignupRequest(
   ) {
     return failure(400, ASSESSMENT_SIGNUP_MESSAGES.fieldTooLong);
   }
+  if (!firstName) return failure(400, ASSESSMENT_SIGNUP_MESSAGES.missingFirstName);
   if (!isValidEmailAddress(email)) return failure(400, ASSESSMENT_SIGNUP_MESSAGES.invalidEmail);
 
   const answers = parseAnswers(body);
