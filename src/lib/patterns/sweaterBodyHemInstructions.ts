@@ -200,20 +200,41 @@ export function sweaterBodyHemChoiceLines(
   return presentLines([`${summary} ${choose}`, ...numbered], options);
 }
 
+function countPhrase(count: number, singular: string, plural: string): string {
+  const n = Math.max(0, Math.floor(count));
+  return n === 1 ? `1 ${singular}` : `${n} ${plural}`;
+}
+
 /**
- * Set-in back hem only. The shared visible lines stay the finished depth and
- * the finished row-counter reading. These sentences name the knitter's method
- * and the folded mock-ribbing row count for this pattern.
+ * Set-in back hem only. The main instructions name the method, the finished
+ * size, and one row-counter setting. Folded mock ribbing stays in the tip.
  */
-export function setInBackHemClarificationLines(hemRows: number): string[] {
+export function setInBackHemMainLines(hemStitches: number, hemRows: number): string[] {
   const finished = Math.max(0, Math.floor(hemRows));
-  const knitted = finished * 2;
-  const finishedDepth = finished === 1 ? "1 row" : `${finished} rows`;
-  const knittedDepth = knitted === 1 ? "1 knitted row" : `${knitted} knitted rows`;
+  const stitches = countPhrase(hemStitches, "stitch", "stitches");
+  const rows = countPhrase(finished, "row", "rows");
   return [
     "Work the hem using your preferred hem or ribbing method.",
-    `Folded mock ribbing takes ${knittedDepth} for a finished depth of ${finishedDepth}. Set the row counter to ${finishedHemRowCounterLabel(finished)} before starting the body.`,
+    `The finished hem is ${stitches} wide and ${rows} deep.`,
+    `When the hem is complete, set the row counter to ${finishedHemRowCounterLabel(finished)} before starting the body.`,
   ];
+}
+
+/** Folded mock ribbing row count for the Set-In Sleeve Hem methods tip. */
+export function setInBackHemFoldedMockRibbingLine(hemRows: number): string {
+  const finished = Math.max(0, Math.floor(hemRows));
+  const knitted = finished * 2;
+  return `If you're using folded mock ribbing, knit ${countPhrase(knitted, "row", "rows")} for a finished depth of ${countPhrase(finished, "row", "rows")}.`;
+}
+
+/** Put the folded mock-ribbing sentence at the start of the existing tip body. */
+export function withSetInBackHemFoldedMockRibbingTip(tipHtml: string, hemRows: number): string {
+  const sentence = setInBackHemFoldedMockRibbingLine(hemRows);
+  if (tipHtml.includes(sentence)) return tipHtml;
+  const paragraph = `<p>${sentence}</p>`;
+  const marker = '<div class="pattern-quick-tip__body">';
+  if (tipHtml.includes(marker)) return tipHtml.replace(marker, `${marker}${paragraph}`);
+  return `${tipHtml}${paragraph}`;
 }
 
 export function sweaterBodyHemChoiceDisplay(

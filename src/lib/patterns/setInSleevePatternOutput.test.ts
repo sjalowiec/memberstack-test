@@ -1916,7 +1916,10 @@ describe("set-in sleeve center seams", () => {
     const front = textOf(onePiece.frontDisplayRows);
     expect(back).toMatch(/Cast on \d+ stitches for the back/);
     expect(back.indexOf("Cast on")).toBeLessThan(back.indexOf("The finished hem is"));
-    expect(back).toContain("When the hem is complete, the row counter shows");
+    expect(back).toContain("Work the hem using your preferred hem or ribbing method.");
+    expect(back).toContain("When the hem is complete, set the row counter to");
+    expect(back).not.toContain("Folded mock ribbing takes");
+    expect(back).not.toContain("When the hem is complete, the row counter shows");
     expect(back).not.toContain("Finish your hem to match the back");
     expect(back).not.toMatch(/bust dart/i);
     expect(dartCount(onePiece.displayRows)).toBe(0);
@@ -1929,9 +1932,12 @@ describe("set-in sleeve center seams", () => {
     const backPrint = renderSleevelessPrintPieceHtml(onePiece.displayRows, "", "back");
     const printed = [...backPrint.matchAll(/<p class="print-line">([^<]*)<\/p>/g)].map((match) => match[1] ?? "").join("\n");
     expect(printed).toContain("The finished hem is");
-    expect(printed).toContain("When the hem is complete, the row counter shows");
+    expect(printed).toContain("When the hem is complete, set the row counter to");
+    expect(printed).not.toContain("When the hem is complete, the row counter shows");
     expect(printed).not.toContain("Choose one way to work it");
+    expect(printed).not.toContain("If you're using folded mock ribbing");
     expect(backPrint).toContain("Hem methods");
+    expect(backPrint).toContain("If you're using folded mock ribbing");
 
     const saved = pattern({
       bodyShape: "aline",
@@ -1946,7 +1952,7 @@ describe("set-in sleeve center seams", () => {
     const left = seamedBack.slice(0, seamedBack.indexOf(SET_IN_RIGHT_BACK_REVERSE_TITLE));
     const right = seamedBack.slice(seamedBack.indexOf(SET_IN_RIGHT_BACK_REVERSE_TITLE));
     expect(left.indexOf("Cast on")).toBeLessThan(left.indexOf("The finished hem is"));
-    expect(left).toContain("When the hem is complete, the row counter shows");
+    expect(left).toContain("When the hem is complete, set the row counter to");
     expect(left).not.toContain("Finish your hem to match the back");
     expect(left).toContain("includes one center seam stitch");
     expect(left).toContain("Shape only at the armhole edge");

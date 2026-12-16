@@ -60,9 +60,9 @@ import type { SetInArmholePlan } from "./setInSleeve/setInArmhole";
 import { buildPatternQuickTipInnerHtml } from "./patternQuickTip";
 import {
   SWEATER_BODY_HEM_TECHNIQUE_TIP_ID,
-  setInBackHemClarificationLines,
-  sweaterBodyHemChoiceDisplay,
+  setInBackHemMainLines,
   sweaterBodyHemTechniqueTipFields,
+  withSetInBackHemFoldedMockRibbingTip,
 } from "./sweaterBodyHemInstructions";
 import { withSetInSleeveConstructionAuthored } from "./setInSleeveConstructionIdentity";
 import {
@@ -981,22 +981,9 @@ function asSetInBackHemBlock(
   row: Extract<SleevelessPatternDisplayRow, { kind: "block" }>,
   fallbackHemRows: number,
 ): Extract<SleevelessPatternDisplayRow, { kind: "block" }> {
-  const text = hemInstructionText(row);
   const stitches = row.stitchCount ?? 0;
   const hemRows = hemRowsFromBlock(row, fallbackHemRows);
-  if (text.includes("The finished hem is") && !text.includes("Finish your hem to match the back") && row.tipId === SWEATER_BODY_HEM_TECHNIQUE_TIP_ID) {
-    return withSetInBackHemClarification(row, hemRows);
-  }
-  const display = sweaterBodyHemChoiceDisplay(stitches, hemRows);
-  return withSetInBackHemClarification(
-    {
-      ...row,
-      paragraphs: display.paragraphs,
-      trustedParagraphs: display.trustedParagraphs,
-      ...sweaterBodyHemTechniqueTipFields(stitches, hemRows),
-    },
-    hemRows,
-  );
+  return withSetInBackHemMain(row, stitches, hemRows);
 }
 
 const SET_IN_MACHINE_HOLD_SENTENCE = "Set your machine to HOLD.";
@@ -1040,22 +1027,20 @@ function insertSetInBackHoldBeforeLifeline(
   });
 }
 
-function withSetInBackHemClarification(
+function withSetInBackHemMain(
   row: Extract<SleevelessPatternDisplayRow, { kind: "block" }>,
+  hemStitches: number,
   hemRows: number,
 ): Extract<SleevelessPatternDisplayRow, { kind: "block" }> {
-  const extra = setInBackHemClarificationLines(hemRows);
-  const paragraphs = [...row.paragraphs];
-  for (const line of extra) {
-    if (!paragraphs.includes(line)) paragraphs.push(line);
-  }
-  const trusted = row.trustedParagraphs ? [...row.trustedParagraphs] : undefined;
-  if (trusted) {
-    for (const line of extra) {
-      if (!trusted.some((item) => item.replace(/<[^>]+>/g, " ").includes(line))) trusted.push(line);
-    }
-  }
-  return { ...row, paragraphs, ...(trusted ? { trustedParagraphs: trusted } : {}) };
+  const lines = setInBackHemMainLines(hemStitches, hemRows);
+  const tip = sweaterBodyHemTechniqueTipFields(hemStitches, hemRows);
+  return {
+    ...row,
+    paragraphs: lines,
+    trustedParagraphs: lines,
+    ...tip,
+    tipHtml: withSetInBackHemFoldedMockRibbingTip(tip.tipHtml, hemRows),
+  };
 }
 
 /**
