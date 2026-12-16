@@ -11,6 +11,11 @@
  * {@link resolveEffectiveHemDepthInches}); other fields are stored for future use.
  */
 import { isCustomBuildPatternMode, positiveMeasurementInches } from "./customBuildEffectiveArmholeDepth";
+import { parseHemDepthOverrideInches } from "./customBuildEffectiveHemDepth";
+import {
+  hasAuthoritativeSetInSleeveConstruction,
+  isSetInSleeveWorkspaceMeasurementSummaryPage,
+} from "./setInSleeveConstructionIdentity";
 import { isSetInSleeveTesterSampleActive } from "./setInSleeveTesterSampleLock";
 import { formatSwatchCountForGaugeInput } from "./gaugeDisplayFormat";
 import {
@@ -68,6 +73,19 @@ function parsePositiveInches(raw: string): number | undefined {
   const n = parseFloat(s.replace(/[^\d.-]/g, ""));
   if (!Number.isFinite(n) || n <= 0) return undefined;
   return roundQuarter(n);
+}
+
+function setInSleeveHemZeroAllowed(): boolean {
+  if (typeof document !== "undefined" && isSetInSleeveWorkspaceMeasurementSummaryPage()) return true;
+  return hasAuthoritativeSetInSleeveConstruction(section(getCurrentPattern().style));
+}
+
+function parseDiagramOverrideInches(key: string, raw: string): number | undefined {
+  if (key === "hemDepth") {
+    const hem = parseHemDepthOverrideInches(raw, setInSleeveHemZeroAllowed());
+    if (hem === 0) return 0;
+  }
+  return parsePositiveInches(raw);
 }
 
 function formatOverrideInches(n: number): string {
@@ -201,12 +219,15 @@ export function collectCustomBuildMeasurementOverridesFromDom(
       // Preserve the physical width typed in cm; converting via the shared helper avoids the
       // quarter-inch snap that silently shrank cm entries (e.g. 16 cm neck opening -> 6.25 in).
       const n = parseFloat(raw.replace(/[^\d.-]/g, ""));
-      if (Number.isFinite(n) && n > 0) {
+      if (key === "hemDepth" && n === 0 && setInSleeveHemZeroAllowed()) {
+        out[key] = "0";
+      } else if (Number.isFinite(n) && n > 0) {
         out[key] = formatCanonicalInchesFromCm(centimetersToCanonicalInches(n));
       }
     } else {
-      const inches = parsePositiveInches(raw);
-      if (inches !== undefined) out[key] = formatOverrideInches(inches);
+      const inches = parseDiagramOverrideInches(key, raw);
+      if (inches === 0) out[key] = "0";
+      else if (inches !== undefined) out[key] = formatOverrideInches(inches);
     }
   }
   return out;

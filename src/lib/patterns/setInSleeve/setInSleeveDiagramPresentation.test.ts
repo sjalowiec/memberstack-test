@@ -7,6 +7,7 @@ import { tryBuildLiveSleevelessFrontStsRowsDiagramSvg } from "../sleevelessFront
 import { tryBuildLiveSleevelessBackStsRowsDiagramSvg } from "../sleevelessBackStsRowsDiagramSvg";
 import { tryBuildLiveSleevelessBackNotationSvg } from "../sleevelessBackShapingNotationDiagramSvg";
 import { tryBuildLiveSleevelessFrontCardiganRoundNotationSvg } from "../sleevelessFrontCardiganRoundShapingNotationDiagramSvg";
+import { tryBuildLiveSleevelessFrontRoundNotationSvg } from "../sleevelessFrontRoundShapingNotationDiagramSvg";
 
 const MISSES_3: ChartRow = {
   bust_or_chest: 34,
@@ -151,5 +152,60 @@ describe("set-in sleeve sample diagram presentation", () => {
     expect(back).not.toContain('data-measure="hem"');
     expect(Number(attr(front, "data-visual-hem-h"))).toBe(0);
     expect(Number(attr(back, "data-visual-hem-h"))).toBe(0);
+  });
+
+  it("draws the same proportional hem band on front and back shaping notation", () => {
+    const two = pattern({ hemDepth: "2" });
+    const five = pattern({ hemDepth: "5" });
+    const zero = pattern({ hemDepth: "0" });
+    const twoResult = generateSetInSleevePattern(two);
+    const fiveResult = generateSetInSleevePattern(five);
+    const zeroResult = generateSetInSleevePattern(zero);
+    const twoFront = tryBuildLiveSleevelessFrontCardiganRoundNotationSvg(twoResult, two) ?? "";
+    const twoBack = tryBuildLiveSleevelessBackNotationSvg(twoResult, two) ?? "";
+    const fiveFront = tryBuildLiveSleevelessFrontCardiganRoundNotationSvg(fiveResult, five) ?? "";
+    const fiveBack = tryBuildLiveSleevelessBackNotationSvg(fiveResult, five) ?? "";
+    const zeroFront = tryBuildLiveSleevelessFrontCardiganRoundNotationSvg(zeroResult, zero) ?? "";
+    const zeroBack = tryBuildLiveSleevelessBackNotationSvg(zeroResult, zero) ?? "";
+
+    for (const svg of [twoFront, twoBack, fiveFront, fiveBack]) {
+      expect(svg).toContain('data-role="hem-band"');
+      expect(svg).toContain('fill="#c3d39a"');
+      expect(svg).toContain('data-role="hem-boundary"');
+      expect(svg).toContain('data-role="rc-hem"');
+    }
+
+    const hemBandHeight = (svg: string): number => {
+      const path = svg.match(/data-role="hem-band" d="([^"]+)"/)?.[1] ?? "";
+      const ys = [...path.matchAll(/[ML] [-\d.]+ ([-\d.]+)/g)].map((match) => Number(match[1]));
+      return ys.length ? Math.max(...ys) - Math.min(...ys) : 0;
+    };
+    const twoHemH = hemBandHeight(twoFront);
+    const fiveHemH = hemBandHeight(fiveFront);
+    const fiveGarmentH = Number(attr(fiveFront, "data-bottom-y")) - Number(attr(fiveFront, "data-shoulder-top-y"));
+    expect(fiveHemH).toBeGreaterThan(twoHemH * 1.8);
+    expect(fiveHemH / fiveGarmentH).toBeGreaterThan(0.14);
+    expect(hemBandHeight(fiveBack)).toBeGreaterThan(40);
+
+    expect(zeroFront).not.toContain('data-role="hem-band"');
+    expect(zeroFront).not.toContain('data-role="hem-boundary"');
+    expect(zeroFront).not.toContain('data-role="rc-hem"');
+    expect(zeroBack).not.toContain('data-role="hem-band"');
+    expect(zeroBack).not.toContain('data-role="hem-boundary"');
+    expect(zeroBack).not.toContain('data-role="rc-hem"');
+  });
+
+  it("keeps a 5-inch pullover front notation hem on the same scale as Stitches and Rows", () => {
+    const five = pattern({ hemDepth: "5" });
+    (five.style as Record<string, unknown>).garmentStyle = "pullover";
+    const fiveResult = generateSetInSleevePattern(five);
+    const overview = tryBuildLiveSleevelessFrontStsRowsDiagramSvg(fiveResult, five, "in") ?? "";
+    const notation = tryBuildLiveSleevelessFrontRoundNotationSvg(fiveResult, five) ?? "";
+    const path = notation.match(/data-role="hem-band" d="([^"]+)"/)?.[1] ?? "";
+    const ys = [...path.matchAll(/[ML] [-\d.]+ ([-\d.]+)/g)].map((match) => Number(match[1]));
+    const notationHemH = ys.length ? Math.max(...ys) - Math.min(...ys) : 0;
+    expect(notation).toContain('data-role="hem-boundary"');
+    expect(notationHemH).toBeGreaterThan(60);
+    expect(notationHemH / Number(attr(overview, "data-visual-garment-h"))).toBeGreaterThan(0.14);
   });
 });

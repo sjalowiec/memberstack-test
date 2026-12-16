@@ -46,6 +46,7 @@ import {
 } from "./shapingNotationCrowdLayout";
 import type { SleevelessBackPatternResult } from "./sleevelessPatternOutput";
 import {
+  drawSetInPatternHemBand,
   drawSetInShoulderNotation,
   isSetInSleeveDiagramPattern,
 } from "./setInSleeve/setInSleeveDiagramPresentation";
@@ -395,6 +396,15 @@ export function buildSleevelessBackShapingNotationDiagramSvg(
 
   const parts: string[] = [
     drawSilhouette(frame, tapered),
+    drawSetInPatternHemBand({
+      patternData,
+      hemRows: model.rows.hemRows,
+      hemY: frame.hemY,
+      bottomY: frame.bottomY,
+      leftSide: sleevelessBackBodySidePoints(frame, "left", tapered),
+      rightSide: sleevelessBackBodySidePoints(frame, "right", tapered),
+      outlineStroke: STROKE,
+    }),
     dashedLine(
       gutterX + 6,
       frame.armholeStartY,

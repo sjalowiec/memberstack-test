@@ -44,6 +44,7 @@ import {
   type SleevelessFrontStsRowsDiagramModel,
 } from "./sleevelessFrontStsRowsDiagramModel";
 import type { SleevelessBackPatternResult } from "./sleevelessPatternOutput";
+import { drawSetInPatternHemBand } from "./setInSleeve/setInSleeveDiagramPresentation";
 
 const VB_W = 400;
 const VB_H = 480;
@@ -324,6 +325,15 @@ export function buildSleevelessFrontCardiganVNeckShapingNotationDiagramSvg(
 
   const parts: string[] = [
     drawSilhouette(frame, tapered),
+    drawSetInPatternHemBand({
+      patternData,
+      hemRows: model.rows.hemRows,
+      hemY: frame.hemY,
+      bottomY: frame.bottomY,
+      leftSide: sleevelessFrontCardiganCenterFrontPoints(frame),
+      rightSide: sleevelessFrontBodySidePoints(frame, "right", tapered),
+      outlineStroke: STROKE,
+    }),
     dashedLine(
       gutterX + 6,
       frame.armholeStartY,

@@ -57,6 +57,7 @@ import type { SleevelessBackPatternResult } from "./sleevelessPatternOutput";
 import {
   SET_IN_FRONT_SHOULDER_CLEARANCE,
   SET_IN_FRONT_SHOULDER_RAISE,
+  drawSetInPatternHemBand,
   drawSetInShoulderNotation,
   isSetInSleeveDiagramPattern,
 } from "./setInSleeve/setInSleeveDiagramPresentation";
@@ -395,6 +396,15 @@ export function buildSleevelessFrontCardiganRoundShapingNotationDiagramSvg(
 
   const parts: string[] = [
     drawSilhouette(frame, tapered),
+    drawSetInPatternHemBand({
+      patternData,
+      hemRows: model.rows.hemRows,
+      hemY: frame.hemY,
+      bottomY: frame.bottomY,
+      leftSide: sleevelessFrontCardiganCenterFrontPoints(frame),
+      rightSide: sleevelessFrontBodySidePoints(frame, "right", tapered),
+      outlineStroke: STROKE,
+    }),
     dashedLine(
       gutterX + 6,
       frame.armholeStartY,

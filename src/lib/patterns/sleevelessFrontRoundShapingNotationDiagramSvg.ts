@@ -46,6 +46,7 @@ import {
 import { SLEEVELESS_FRONT_STS_ROWS_VISUAL } from "./sleevelessFrontStsRowsDiagramSvg";
 import { shoulderStitchesPerSideForDiagram } from "./sleevelessGarmentDiagramReplacements";
 import type { SleevelessBackPatternResult } from "./sleevelessPatternOutput";
+import { drawSetInPatternHemBand } from "./setInSleeve/setInSleeveDiagramPresentation";
 import { buildSleevelessRoundNeckShapingSchedule } from "./sleevelessRoundNeckShapingSchedule";
 import {
   compressStitchDecreasePointsToNotationLines,
@@ -309,6 +310,7 @@ function allocateBands(args: {
   bodyRows: number;
   armholeRows: number;
   rowsPerInch: number;
+  proportionalHem?: boolean;
 }): { bands: YBand[]; hemH: number; bodyH: number; armholeH: number; shoulderH: number } {
   const hemRc = Math.max(0, args.hemRc);
   const armholeStartRc = Math.max(hemRc, args.armholeStartRc);
@@ -327,7 +329,9 @@ function allocateBands(args: {
   let armholeH = (armholeIn / raw) * usable;
   let shoulderH = (shoulderIn / raw) * usable;
 
-  if (hemH > 0) hemH = clamp(hemH, SLEEVELESS_FRONT_STS_ROWS_VISUAL.minHem, SLEEVELESS_FRONT_STS_ROWS_VISUAL.maxHem);
+  if (hemH > 0 && args.proportionalHem !== true) {
+    hemH = clamp(hemH, SLEEVELESS_FRONT_STS_ROWS_VISUAL.minHem, SLEEVELESS_FRONT_STS_ROWS_VISUAL.maxHem);
+  }
   bodyH = clamp(bodyH, SLEEVELESS_FRONT_STS_ROWS_VISUAL.minBody, SLEEVELESS_FRONT_STS_ROWS_VISUAL.maxBody);
   armholeH = clamp(
     armholeH,
@@ -460,6 +464,7 @@ function buildFrame(
     bodyRows,
     armholeRows: model.rows.armholeRows,
     rowsPerInch: model.rows.rowsPerInch,
+    proportionalHem: model.setInPresentation === true,
   });
   const bands = allocated.bands;
 
@@ -736,6 +741,15 @@ export function buildSleevelessFrontRoundShapingNotationDiagramSvg(
 
   const parts: string[] = [
     drawSilhouette(frame, tapered, model.bodyShaping.direction),
+    drawSetInPatternHemBand({
+      patternData,
+      hemRows: model.rows.hemRows,
+      hemY: frame.hemY,
+      bottomY: frame.bottomY,
+      leftSide: sleevelessFrontBodySidePoints(frame, "left", tapered),
+      rightSide: sleevelessFrontBodySidePoints(frame, "right", tapered),
+      outlineStroke: STROKE,
+    }),
     dashedLine(
       gutterX + 6,
       frame.armholeStartY,

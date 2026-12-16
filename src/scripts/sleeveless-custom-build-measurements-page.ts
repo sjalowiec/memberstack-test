@@ -15,6 +15,7 @@ import {
   type MeasurementDisplayUnit,
 } from "../lib/patterns/patternMeasurementDisplayUnit";
 import { getDefaultHemLengthInches, getDefaultCuffLengthInches } from "../lib/patterns/hemDefaults";
+import { parseHemDepthOverrideInches } from "../lib/patterns/customBuildEffectiveHemDepth";
 import { parseCuffDepthOverrideInches } from "../lib/patterns/customBuildEffectiveCuffDepth";
 import {
   formatEditableSleeveCuffDepthDisplay,
@@ -730,6 +731,32 @@ function parseMergedInches(value: string | undefined, fallback: number): number 
   return n ?? fallback;
 }
 
+function isSetInHemDepthField(key: DiagramFieldKey): boolean {
+  return key === "hemDepth" && isSetInSleeveWorkspaceMeasurementSummaryPage();
+}
+
+function parseEditableHemDepthInches(
+  raw: string,
+  displayUnit: UiLengthUnit | null | undefined,
+): number | undefined {
+  if (displayUnit === "cm") {
+    const n = parseFloat(raw.replace(/[^\d.-]/g, ""));
+    if (Number.isFinite(n) && n === 0) return 0;
+  }
+  const inches =
+    displayUnit == null ? parseInchesInput(raw) : parseMeasurementInputToInches(raw, displayUnit);
+  if (inches !== undefined) return inches;
+  return parseHemDepthOverrideInches(raw, true) === 0 ? 0 : undefined;
+}
+
+function formatEditableHemDepthDisplay(
+  inches: number | undefined,
+  unit: UiLengthUnit | null | undefined,
+): string {
+  if (inches === 0) return "0";
+  return formatMeasurementDisplayFromInches(inches, unit ?? "in");
+}
+
 function sleevelessMeasurementInputFromMerged(
   merged: Record<DiagramFieldKey, string>,
 ): SleevelessMeasurementGarmentInput {
@@ -741,7 +768,11 @@ function sleevelessMeasurementInputFromMerged(
     neckOpeningInches: parseMergedInches(merged.finishedNeckOpeningWidth, 7),
     neckDepthInches: parseMergedInches(merged.neckDepth, 3),
     shoulderWidthInches: parseMergedInches(merged.shoulderWidth, 4.5),
-    hemDepthInches: parseMergedInches(merged.hemDepth, 2),
+    hemDepthInches:
+      parseHemDepthOverrideInches(
+        merged.hemDepth,
+        isSetInSleeveWorkspaceMeasurementSummaryPage(),
+      ) ?? 2,
   };
 }
 
@@ -780,7 +811,11 @@ function dropShoulderMeasurementInputFromMerged(
     armholeDepthInches: parseMergedInches(merged.armholeDepth, 8),
     neckOpeningInches: parseMergedInches(merged.finishedNeckOpeningWidth, 7),
     neckDepthInches: parseMergedInches(merged.neckDepth, 3),
-    hemDepthInches: parseMergedInches(merged.hemDepth, 2),
+    hemDepthInches:
+      parseHemDepthOverrideInches(
+        merged.hemDepth,
+        isSetInSleeveWorkspaceMeasurementSummaryPage(),
+      ) ?? 2,
     upperArmInches: parseMergedInches(merged.upperArm, 12),
     cuffCircumferenceInches: parseMergedInches(merged.wrist, 8),
     sleeveLengthInches: parseMergedInches(merged.sleeveLength, 18),
@@ -1147,7 +1182,9 @@ function createDiagramFieldBox(
   input.setAttribute("aria-label", `${field.label} in ${unit === "cm" ? "centimeters" : "inches"}`);
   input.value = isSleeveCuffDepthField(field.key)
     ? formatEditableSleeveCuffDepthDisplay(parseCuffDepthOverrideInches(valueInches), unit)
-    : formatMeasurementDisplayFromInches(parseStoredInchesForDisplay(valueInches), unit);
+    : isSetInHemDepthField(field.key)
+      ? formatEditableHemDepthDisplay(parseHemDepthOverrideInches(valueInches, true), unit)
+      : formatMeasurementDisplayFromInches(parseStoredInchesForDisplay(valueInches), unit);
 
   const unitEl = document.createElement("span");
   unitEl.className = "measurement-unit express-mbp-box__unit";
@@ -1300,6 +1337,16 @@ function collectValues(
             : raw;
       continue;
     }
+    if (isSetInHemDepthField(key)) {
+      const inches = parseEditableHemDepthInches(raw, displayUnit ?? null);
+      out[key] =
+        inches === 0
+          ? "0"
+          : inches !== undefined
+            ? formatCanonicalInchesForUnit(inches, displayUnit)
+            : raw;
+      continue;
+    }
     if (displayUnit == null) {
       out[key] = raw;
       continue;
@@ -1364,6 +1411,13 @@ function validateFields(root: HTMLElement, displayUnit: UiLengthUnit | null): bo
       }
       continue;
     }
+    if (isSetInHemDepthField(field.key)) {
+      if (parseHemDepthOverrideInches(raw, true) === undefined) {
+        setFieldError(root, field.key, "Enter 0 or a positive number");
+        ok = false;
+      }
+      continue;
+    }
     if (parseInchesInput(raw) === undefined) {
       setFieldError(root, field.key, "Enter a positive number");
       ok = false;
@@ -1388,6 +1442,12 @@ function persistFromRoot(root: HTMLElement, displayUnit: UiLengthUnit | null): v
       const cuffInches = parseCuffDepthOverrideInches(raw);
       if (cuffInches === undefined) continue;
       toStore[key] = cuffInches === 0 ? "0" : formatCanonicalInchesForUnit(cuffInches, displayUnit);
+      continue;
+    }
+    if (isSetInHemDepthField(key)) {
+      const hemInches = parseHemDepthOverrideInches(raw, true);
+      if (hemInches === undefined) continue;
+      toStore[key] = hemInches === 0 ? "0" : formatCanonicalInchesForUnit(hemInches, displayUnit);
       continue;
     }
     const n = parseFloat(raw.replace(/[^\d.-]/g, ""));
@@ -1537,14 +1597,20 @@ function wireFieldPersistence(root: HTMLElement, getDisplayUnit: () => UiLengthU
     const displayUnit = getDisplayUnit();
     const n = isSleeveCuffDepthField(key)
       ? parseEditableSleeveCuffDepthInches(el.value, displayUnit)
-      : displayUnit == null
-        ? parseInchesInput(el.value)
-        : parseMeasurementInputToInches(el.value, displayUnit);
+      : isSetInHemDepthField(key)
+        ? parseEditableHemDepthInches(el.value, displayUnit)
+        : displayUnit == null
+          ? parseInchesInput(el.value)
+          : parseMeasurementInputToInches(el.value, displayUnit);
     if (el.value.trim() && n === undefined) {
       setFieldError(
         root,
         key,
-        isSleeveCuffDepthField(key) ? SLEEVE_CUFF_RIBBING_DEPTH_ERROR : "Enter a positive number",
+        isSleeveCuffDepthField(key)
+          ? SLEEVE_CUFF_RIBBING_DEPTH_ERROR
+          : isSetInHemDepthField(key)
+            ? "Enter 0 or a positive number"
+            : "Enter a positive number",
       );
       refreshPatternValidationUi(root, displayUnit);
       return;
@@ -1696,11 +1762,15 @@ function applyDiagramUnitDisplay(
       box.querySelector("[data-cb-measure-unit-suffix]") ?? box.querySelector(".express-mbp-box__unit");
     const inches = isSleeveCuffDepthField(field.key)
       ? parseCuffDepthOverrideInches(inchesRaw)
-      : parseStoredInchesForDisplay(inchesRaw);
+      : isSetInHemDepthField(field.key)
+        ? parseHemDepthOverrideInches(inchesRaw, true)
+        : parseStoredInchesForDisplay(inchesRaw);
     if (input) {
       input.value = isSleeveCuffDepthField(field.key)
         ? formatEditableSleeveCuffDepthDisplay(inches, unit)
-        : formatMeasurementDisplayFromInches(inches, unit);
+        : isSetInHemDepthField(field.key)
+          ? formatEditableHemDepthDisplay(inches, unit)
+          : formatMeasurementDisplayFromInches(inches, unit);
       const fieldLabel =
         isSetInSleeveWorkspaceMeasurementSummaryPage() && field.key === "wrist"
           ? "Cuff circumference"

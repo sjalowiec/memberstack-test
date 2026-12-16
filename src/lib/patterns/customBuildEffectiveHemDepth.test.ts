@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { buildSleevelessGarmentDiagramReplacements } from "./sleevelessGarmentDiagramReplacements";
 import { calculateHemRowsFromInches, getDefaultHemLengthInches } from "./hemDefaults";
-import { resolveEffectiveHemDepthInches } from "./customBuildEffectiveHemDepth";
+import {
+  parseHemDepthOverrideInches,
+  resolveEffectiveHemDepthInches,
+} from "./customBuildEffectiveHemDepth";
 import { generateSleevelessBackPattern } from "./sleevelessPatternOutput";
 
 const baseMeasurements = {
@@ -75,6 +78,12 @@ describe("resolveEffectiveHemDepthInches", () => {
         "misses",
       ),
     ).toBe(4);
+  });
+
+  it("accepts a Set-In Sleeve hem of 0 inches and rejects that zero elsewhere", () => {
+    expect(parseHemDepthOverrideInches("0", true)).toBe(0);
+    expect(parseHemDepthOverrideInches("0", false)).toBeUndefined();
+    expect(parseHemDepthOverrideInches("2", false)).toBe(2);
   });
 
   it("keeps a saved Set-In Sleeve hem of 0 inches", () => {

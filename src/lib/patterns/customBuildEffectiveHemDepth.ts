@@ -18,18 +18,31 @@ function section(obj: unknown): Record<string, unknown> {
   return {};
 }
 
+/**
+ * Parse a hem-depth override. Set-In Sleeve may save 0 inches so the diagram
+ * can omit the hem band. Other sweaters keep a positive hem only.
+ */
+export function parseHemDepthOverrideInches(
+  raw: unknown,
+  allowZero: boolean,
+): number | undefined {
+  if (raw === undefined || raw === null) return undefined;
+  const text = String(raw).trim();
+  if (!text) return undefined;
+  const n = typeof raw === "number" ? raw : Number(text.replace(/[^\d.-]/g, ""));
+  if (!Number.isFinite(n) || n < 0) return undefined;
+  if (n === 0) return allowZero ? 0 : undefined;
+  return positiveMeasurementInches(raw);
+}
+
 function customBuildHemDepthOverrideInches(patternData: Record<string, unknown>): number | undefined {
   const fit = section(patternData.fit);
   const overrides = section(fit.cbMeasurementOverrides);
-  const positive = positiveMeasurementInches(overrides.hemDepth);
-  if (positive !== undefined) return positive;
-  const raw = overrides.hemDepth;
-  const zero =
-    raw === 0 ||
-    (typeof raw === "string" && Number(String(raw).replace(/[^\d.-]/g, "")) === 0);
-  if (!zero) return undefined;
   const style = section(patternData.style);
-  return hasAuthoritativeSetInSleeveConstruction(style) ? 0 : undefined;
+  return parseHemDepthOverrideInches(
+    overrides.hemDepth,
+    hasAuthoritativeSetInSleeveConstruction(style),
+  );
 }
 
 /**
