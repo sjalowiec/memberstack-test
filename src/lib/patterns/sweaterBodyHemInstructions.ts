@@ -200,6 +200,22 @@ export function sweaterBodyHemChoiceLines(
   return presentLines([`${summary} ${choose}`, ...numbered], options);
 }
 
+/**
+ * Set-in back hem only. The shared visible lines stay the finished depth and
+ * the finished row-counter reading. These sentences name the knitter's method
+ * and the folded mock-ribbing row count for this pattern.
+ */
+export function setInBackHemClarificationLines(hemRows: number): string[] {
+  const finished = Math.max(0, Math.floor(hemRows));
+  const knitted = finished * 2;
+  const finishedDepth = finished === 1 ? "1 row" : `${finished} rows`;
+  const knittedDepth = knitted === 1 ? "1 knitted row" : `${knitted} knitted rows`;
+  return [
+    "Work the hem using your preferred hem or ribbing method.",
+    `Folded mock ribbing takes ${knittedDepth} for a finished depth of ${finishedDepth}. Set the row counter to ${finishedHemRowCounterLabel(finished)} before starting the body.`,
+  ];
+}
+
 export function sweaterBodyHemChoiceDisplay(
   hemStitches: number,
   hemRows: number,

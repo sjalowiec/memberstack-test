@@ -54,7 +54,6 @@ import {
   roundNeckPlanFinishHeldStitchesLine,
 } from "../roundNeckPlanPresentation";
 import {
-  ARMHOLE_RC_FROM_RESET_NOTE,
   formatCenterNecklineBindOffShapingExecution,
   formatCenterNecklineHoldShapingExecution,
   formatRcColon,
@@ -321,6 +320,9 @@ function decreaseScheduleBlock(args: {
   return { block, rc: args.startRc + rows, stitches, rows };
 }
 
+const ARMHOLE_EITHER_SIDE_NOTE =
+  "You can begin armhole shaping with the carriage on either side.";
+
 function armholeResetBlocks(): SetInArmholeDisplayBlock[] {
   return [
     {
@@ -328,11 +330,14 @@ function armholeResetBlocks(): SetInArmholeDisplayBlock[] {
       paragraphs: [],
       plainText: RESET_ROW_COUNTER_TEXT,
     },
-    {
-      paragraphs: [ARMHOLE_RC_FROM_RESET_NOTE],
-      plainText: ARMHOLE_RC_FROM_RESET_NOTE,
-    },
   ];
+}
+
+function armholeEitherSideBlock(): SetInArmholeDisplayBlock {
+  return {
+    paragraphs: [ARMHOLE_EITHER_SIDE_NOTE],
+    plainText: ARMHOLE_EITHER_SIDE_NOTE,
+  };
 }
 
 function armholeCompleteBlock(rc: number, stitches: number): SetInArmholeDisplayBlock {
@@ -365,7 +370,16 @@ export function setInArmholeInstructionBlocks(
     stopBeforeLocalRc,
     { explainRoutine: false },
   );
-  blocks.push(...bindOffs.blocks);
+  let eitherSideNoted = false;
+  const noteEitherSide = () => {
+    if (eitherSideNoted) return;
+    eitherSideNoted = true;
+    blocks.push(armholeEitherSideBlock());
+  };
+  if (bindOffs.blocks.length > 0) {
+    noteEitherSide();
+    blocks.push(...bindOffs.blocks);
+  }
   let rc = bindOffs.rc;
   let stitches = bindOffs.stitches;
   const stopped = stopBeforeLocalRc !== undefined && rc >= stopBeforeLocalRc;
@@ -380,7 +394,10 @@ export function setInArmholeInstructionBlocks(
       edgePhrase: "each armhole edge",
       stopBeforeLocalRc,
     });
-    if (decreases.block) blocks.push(decreases.block);
+    if (decreases.block) {
+      noteEitherSide();
+      blocks.push(decreases.block);
+    }
     rc = decreases.rc;
     stitches = decreases.stitches;
     if (stopBeforeLocalRc === undefined && decreases.rows !== armhole.decreaseRows) {
@@ -920,6 +937,8 @@ function recordBindOffRows(
   });
 }
 
+const SLEEVE_CAP_PREFERRED_BIND_OFF = "Use your preferred bind-off method.";
+
 const SLEEVE_CAP_BIND_OFF_METHOD =
   "For each shaping bind-off, bind off at the carriage edge, then knit across. Work the next shaping step at its listed row count.";
 
@@ -996,7 +1015,11 @@ function buildSleeveCapInstructionModel(
   const bindOffs = groupedBindOffLines(rc, stitches, underarmAmounts, undefined, { explainRoutine: false });
   recordBindOffRows(chartRows, rc, stitches, underarmAmounts);
   if (bindOffs.blocks.length > 0) {
-    appendSleeveCapBindOffs(lines, bindOffs.blocks, bindOffs.rows, [opening, SLEEVE_CAP_BIND_OFF_METHOD]);
+    appendSleeveCapBindOffs(lines, bindOffs.blocks, bindOffs.rows, [
+      opening,
+      SLEEVE_CAP_PREFERRED_BIND_OFF,
+      SLEEVE_CAP_BIND_OFF_METHOD,
+    ]);
     bindOffMethodStated = true;
   } else {
     lines.push(sleeveCapCountedLine(rc, [opening], stitches > 0 ? stitches : undefined, 0));
@@ -1039,7 +1062,7 @@ function buildSleeveCapInstructionModel(
       lines,
       slope.blocks,
       slope.rows,
-      bindOffMethodStated ? [] : [SLEEVE_CAP_BIND_OFF_METHOD],
+      bindOffMethodStated ? [] : [SLEEVE_CAP_PREFERRED_BIND_OFF, SLEEVE_CAP_BIND_OFF_METHOD],
     );
     rc = slope.rc;
     stitches = slope.stitches;

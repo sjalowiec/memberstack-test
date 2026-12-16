@@ -32,6 +32,7 @@ import {
   sleevelessFrontArmholePoints,
   sleevelessFrontArmholeSilhouetteCommands,
   sleevelessFrontBodySidePoints,
+  sleevelessFrontRightBodyOutlineXAtY,
   sleevelessFrontGarmentFmtNum,
   sleevelessFrontPolylineD,
   sleevelessFrontYAtRc,
@@ -206,6 +207,32 @@ function verticalArrow(
     measurementTexts(lines, labelX, midY, role, measure, anchor, lineGap),
     `</g>`,
   ].join("");
+}
+
+function labelTextWidth(text: string, fontSize: number): number {
+  return Math.max(fontSize, text.length * fontSize * 0.56);
+}
+
+/** Right edge of the front silhouette at a garment Y. */
+function rightGarmentEdgeX(frame: Frame, y: number, tapered: boolean): number {
+  if (y >= frame.armholeStartY - 0.5) return sleevelessFrontRightBodyOutlineXAtY(frame, y, tapered);
+  if (y <= frame.shoulderY) {
+    const span = frame.shoulderY - frame.neckCornerY;
+    const t = span > 0 ? Math.max(0, Math.min(1, (frame.shoulderY - y) / span)) : 0;
+    return frame.afterRight + t * (frame.neckRight - frame.afterRight);
+  }
+  const pts = sleevelessFrontArmholePoints(frame, "right");
+  for (let i = 0; i < pts.length - 1; i += 1) {
+    const a = pts[i]!;
+    const b = pts[i + 1]!;
+    const y1 = Math.min(a.y, b.y);
+    const y2 = Math.max(a.y, b.y);
+    if (y < y1 - 0.01 || y > y2 + 0.01) continue;
+    const span = b.y - a.y;
+    const t = span !== 0 ? (y - a.y) / span : 0;
+    return a.x + t * (b.x - a.x);
+  }
+  return Math.max(frame.afterRight, frame.right);
 }
 
 function horizontalArrow(
@@ -471,6 +498,13 @@ function drawMeasurements(model: SleevelessFrontStsRowsDiagramModel, frame: Fram
     );
   }
 
+  const armholeMeasureLines = countLines(
+    model.rows.armholeRows,
+    "rows",
+    finished.armholeDepthInches,
+    unit,
+    ` data-rows="${fmtNum(model.rows.armholeRows)}"`,
+  );
   parts.push(
     verticalArrow(
       rightArrowX,
@@ -479,12 +513,18 @@ function drawMeasurements(model: SleevelessFrontStsRowsDiagramModel, frame: Fram
       rightLabelX,
       "length-measurement",
       "armhole",
-      [
-        ...countLines(model.rows.armholeRows, "rows", finished.armholeDepthInches, unit, ` data-rows="${fmtNum(model.rows.armholeRows)}"`),
-      ],
+      armholeMeasureLines,
       "start",
     ),
   );
+  const armholeMeasureTextRight =
+    rightLabelX +
+    Math.max(
+      0,
+      ...armholeMeasureLines.map((line, index) =>
+        labelTextWidth(line.text, index === 0 ? FS_STITCH : FS_SECONDARY),
+      ),
+    );
 
   parts.push(
     verticalArrow(
@@ -670,6 +710,31 @@ function drawMeasurements(model: SleevelessFrontStsRowsDiagramModel, frame: Fram
   const shoulderCenterY =
     Math.max(shoulderLabelY, splitHalfLineY > 0 ? Math.max(splitHalfLineY + 52, neckLabelY + 84) : shoulderLabelY) +
     ((shoulderLines.length - 1) / 2) * LINE_GAP;
+  const shoulderTapered = usesSleevelessFrontAlineBodySilhouette(model);
+  const shoulderMid = (Math.min(frame.afterRight, frame.neckRight) + Math.max(frame.afterRight, frame.neckRight)) / 2;
+  const shoulderOverlapsGarment = shoulderLines.some((line, index) => {
+    const size = index === 0 ? FS_STITCH : FS_SECONDARY;
+    const dy = (index - (shoulderLines.length - 1) / 2) * LINE_GAP;
+    const y = shoulderCenterY + dy;
+    const left = shoulderMid - labelTextWidth(line.text, size) / 2;
+    return left < rightGarmentEdgeX(frame, y, shoulderTapered) - 4;
+  });
+  const shoulderGarmentEdge = Math.max(
+    frame.right,
+    ...shoulderLines.map((_, index) => {
+      const dy = (index - (shoulderLines.length - 1) / 2) * LINE_GAP;
+      return rightGarmentEdgeX(frame, shoulderCenterY + dy, shoulderTapered);
+    }),
+  );
+  const shoulderTextWidth = Math.max(
+    ...shoulderLines.map((line, index) => labelTextWidth(line.text, index === 0 ? FS_STITCH : FS_SECONDARY)),
+  );
+  const shoulderClearX = shoulderOverlapsGarment
+    ? Math.min(
+        SLEEVELESS_FRONT_STS_ROWS_VIEWBOX.width - shoulderTextWidth - 4,
+        Math.max(shoulderGarmentEdge + 14, armholeMeasureTextRight + 12),
+      )
+    : undefined;
   parts.push(
     horizontalArrow(
       shoulderArrowY,
@@ -679,6 +744,7 @@ function drawMeasurements(model: SleevelessFrontStsRowsDiagramModel, frame: Fram
       "width-measurement",
       "shoulder",
       shoulderLines,
+      shoulderClearX !== undefined ? { labelX: shoulderClearX, labelAnchor: "start" } : undefined,
     ),
   );
   parts.push(

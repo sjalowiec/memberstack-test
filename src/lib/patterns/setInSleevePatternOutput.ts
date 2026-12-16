@@ -60,6 +60,7 @@ import type { SetInArmholePlan } from "./setInSleeve/setInArmhole";
 import { buildPatternQuickTipInnerHtml } from "./patternQuickTip";
 import {
   SWEATER_BODY_HEM_TECHNIQUE_TIP_ID,
+  setInBackHemClarificationLines,
   sweaterBodyHemChoiceDisplay,
   sweaterBodyHemTechniqueTipFields,
 } from "./sweaterBodyHemInstructions";
@@ -984,15 +985,77 @@ function asSetInBackHemBlock(
   const stitches = row.stitchCount ?? 0;
   const hemRows = hemRowsFromBlock(row, fallbackHemRows);
   if (text.includes("The finished hem is") && !text.includes("Finish your hem to match the back") && row.tipId === SWEATER_BODY_HEM_TECHNIQUE_TIP_ID) {
-    return row;
+    return withSetInBackHemClarification(row, hemRows);
   }
   const display = sweaterBodyHemChoiceDisplay(stitches, hemRows);
-  return {
-    ...row,
-    paragraphs: display.paragraphs,
-    trustedParagraphs: display.trustedParagraphs,
-    ...sweaterBodyHemTechniqueTipFields(stitches, hemRows),
-  };
+  return withSetInBackHemClarification(
+    {
+      ...row,
+      paragraphs: display.paragraphs,
+      trustedParagraphs: display.trustedParagraphs,
+      ...sweaterBodyHemTechniqueTipFields(stitches, hemRows),
+    },
+    hemRows,
+  );
+}
+
+const SET_IN_MACHINE_HOLD_SENTENCE = "Set your machine to HOLD.";
+
+function lineIsLifelineBeforeDividing(line: string): boolean {
+  return /lifeline\s+before dividing the neckline/i.test(line.replace(/<[^>]+>/g, " "));
+}
+
+function lineSetsMachineToHold(line: string): boolean {
+  return /set your machine to hold/i.test(line.replace(/<[^>]+>/g, " "));
+}
+
+function insertHoldBeforeLifeline(lines: readonly string[] | undefined): readonly string[] | undefined {
+  if (!lines) return lines;
+  const index = lines.findIndex(lineIsLifelineBeforeDividing);
+  if (index < 0 || lines.some(lineSetsMachineToHold)) return lines;
+  return [...lines.slice(0, index), SET_IN_MACHINE_HOLD_SENTENCE, ...lines.slice(index)];
+}
+
+/** Back neckline only: HOLD sits immediately above the optional lifeline. */
+function insertSetInBackHoldBeforeLifeline(
+  rows: readonly SleevelessPatternDisplayRow[],
+): SleevelessPatternDisplayRow[] {
+  let backNeck = false;
+  return rows.map((row) => {
+    if (row.kind === "section") {
+      backNeck = /BACK NECKLINE/i.test(row.title.replace(/&amp;/g, "&"));
+      return row;
+    }
+    if (!backNeck || row.kind !== "block") return row;
+    const paragraphs = insertHoldBeforeLifeline(row.paragraphs);
+    const trusted = row.trustedParagraphs
+      ? insertHoldBeforeLifeline(row.trustedParagraphs)
+      : row.trustedParagraphs;
+    if (paragraphs === row.paragraphs && trusted === row.trustedParagraphs) return row;
+    return {
+      ...row,
+      ...(paragraphs ? { paragraphs: [...paragraphs] } : {}),
+      ...(trusted ? { trustedParagraphs: [...trusted] } : {}),
+    };
+  });
+}
+
+function withSetInBackHemClarification(
+  row: Extract<SleevelessPatternDisplayRow, { kind: "block" }>,
+  hemRows: number,
+): Extract<SleevelessPatternDisplayRow, { kind: "block" }> {
+  const extra = setInBackHemClarificationLines(hemRows);
+  const paragraphs = [...row.paragraphs];
+  for (const line of extra) {
+    if (!paragraphs.includes(line)) paragraphs.push(line);
+  }
+  const trusted = row.trustedParagraphs ? [...row.trustedParagraphs] : undefined;
+  if (trusted) {
+    for (const line of extra) {
+      if (!trusted.some((item) => item.replace(/<[^>]+>/g, " ").includes(line))) trusted.push(line);
+    }
+  }
+  return { ...row, paragraphs, ...(trusted ? { trustedParagraphs: trusted } : {}) };
 }
 
 /**
@@ -1069,6 +1132,7 @@ function prepareCenterSeamHalf(
   if (piece === "back") {
     rows = applySetInBackOpening(rows, half.debug.hemRows);
     rows = applySplitBackInstructionCues(rows, side, startCarriage);
+    rows = insertSetInBackHoldBeforeLifeline(rows);
   } else {
     rows = applyCastOnCarriageCue(rows, startCarriage, armholeSide);
   }
@@ -1554,7 +1618,9 @@ export function generateSetInSleevePattern(
     ...needleLines,
   ]);
 
-  const backRows = rewriteSetInDisplayRows(applySetInBackOpening(displayRows, debug.hemRows));
+  const backRows = insertSetInBackHoldBeforeLifeline(
+    rewriteSetInDisplayRows(applySetInBackOpening(displayRows, debug.hemRows)),
+  );
   const frontRows = rewriteSetInDisplayRows(frontDisplayRows);
 
   return {

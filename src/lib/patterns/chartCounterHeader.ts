@@ -36,13 +36,27 @@ export function chartUsesArmholeRowCounter(args: {
   return true;
 }
 
+export function shoulderShapingChartCounterLine(startingRc: number): string {
+  const n = Math.max(0, Math.floor(startingRc));
+  return `With the row counter at RC: ${String(n).padStart(3, "0")}, follow the shoulder shaping chart below.`;
+}
+
 export function setInNecklineChartCounterNote(args: {
   necklineStartLocalRc?: number | null;
   continuousGarmentRc?: boolean;
+  startingRc?: number | null;
 }): string {
-  return chartUsesArmholeRowCounter(args)
-    ? ARMHOLE_RC_CHART_COUNTER_NOTE
-    : CONTINUOUS_PIECE_CHART_COUNTER_NOTE;
+  const explicit = args.startingRc;
+  if (typeof explicit === "number" && Number.isFinite(explicit) && explicit >= 0) {
+    return shoulderShapingChartCounterLine(explicit);
+  }
+  if (!args.continuousGarmentRc) {
+    const local = args.necklineStartLocalRc;
+    if (typeof local === "number" && Number.isFinite(local) && local >= 0) {
+      return shoulderShapingChartCounterLine(local);
+    }
+  }
+  return CONTINUOUS_PIECE_CHART_COUNTER_NOTE;
 }
 
 export function cuffUpSleeveShapingChartCounterNote(cuffWasReset: boolean): string {

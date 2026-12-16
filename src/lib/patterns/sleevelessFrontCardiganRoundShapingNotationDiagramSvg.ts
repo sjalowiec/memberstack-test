@@ -15,6 +15,7 @@ import {
   dropStackKeepingGaps,
   notationBoxHitsSegment,
   notationElbowLeader,
+  notationBoxesOverlap,
   notationLabelBox,
   placeUpwardStackClearOfCeiling,
   rcBaselineGap,
@@ -526,6 +527,18 @@ export function buildSleevelessFrontCardiganRoundShapingNotationDiagramSvg(
     }
   }
 
+  const garmentEdgeXAt = (y: number) => {
+    if (y >= frame.armholeStartY - 0.5) return sleevelessFrontRightBodyOutlineXAtY(frame, y, tapered);
+    if (y >= frame.lastArmholeY) return Math.max(rightArmholeOutlineXAtY(frame, y), frame.afterRight);
+    return Math.max(rightShoulderOutlineXAtY(frame, y), frame.afterRight);
+  };
+  const labelXClearOfGarment = (preferredX: number, y: number, line: string) => {
+    const box = notationLabelBox(preferredX, y, line, FS_NOTATION, "start");
+    const edge = garmentEdgeXAt(y);
+    if (box.left >= edge - 1) return preferredX;
+    return clamp(edge + ARMHOLE_LABEL_CLEARANCE, edge + ARMHOLE_LABEL_CLEARANCE, ARMHOLE_LABEL_SAFE_MAX_X);
+  };
+
   const ahLines = labels.armholeShaping.split("\n").filter(Boolean);
   const armholeStack = [
     { role: "armhole-bo", notation: labels.armholeBo, line: labels.armholeBo },
@@ -557,10 +570,15 @@ export function buildSleevelessFrontCardiganRoundShapingNotationDiagramSvg(
   parts.push(
     `<g data-role="armhole-label-zone" data-x="${fmtNum(armholeLabelX)}" data-y="${fmtNum(armholeBoY)}" data-outline-x="${fmtNum(armholeOutlineX)}" data-clearance="${fmtNum(ARMHOLE_LABEL_CLEARANCE)}"></g>`,
   );
-  for (const [i, entry] of armholeStack.entries()) {
+  const armholePlacedLabels = armholeStack.map((entry, i) => {
     const y = armholeYs[i]!;
+    const x =
+      y > frame.armholeStartY + 1 ? labelXClearOfGarment(armholeLabelX, y, entry.line) : armholeLabelX;
+    return { entry, x, y };
+  });
+  for (const [i, placed] of armholePlacedLabels.entries()) {
     parts.push(
-      `<text data-role="${entry.role}" data-notation="${escapeXml(entry.notation)}" data-label-zone="armhole" data-stack-order="${i}" x="${fmtNum(armholeLabelX)}" y="${fmtNum(y)}" text-anchor="start" fill="${MUTED}" ${textFont(FS_NOTATION)}>${escapeXml(entry.line)}</text>`,
+      `<text data-role="${placed.entry.role}" data-notation="${escapeXml(placed.entry.notation)}" data-label-zone="armhole" data-stack-order="${i}" x="${fmtNum(placed.x)}" y="${fmtNum(placed.y)}" text-anchor="start" fill="${MUTED}" ${textFont(FS_NOTATION)}>${escapeXml(placed.entry.line)}</text>`,
     );
   }
   if (armholePlaced.firstOverflow >= 0) {
@@ -635,7 +653,8 @@ export function buildSleevelessFrontCardiganRoundShapingNotationDiagramSvg(
   parts.push(
     `<g data-role="neck-label-zone" data-x="${fmtNum(neckLabelX)}" data-y="${fmtNum(neckDrawnLast)}" data-scoop-x="${fmtNum(scoopX)}" data-rc-safe-x="${fmtNum(rcSafeX)}" data-placement="cardigan-round-scoop"></g>`,
   );
-  if (neckTopY >= frame.neckStartY - 2 || neckLabelX - neckLeaderEdgeX > 22) {
+  const neckLeavesScoop = neckYs.some((y) => y > frame.neckStartY + 1);
+  if (!neckLeavesScoop && (neckTopY >= frame.neckStartY - 2 || neckLabelX - neckLeaderEdgeX > 22)) {
     parts.push(
       notationElbowLeader({
         role: "neck-label-leader",
@@ -646,10 +665,46 @@ export function buildSleevelessFrontCardiganRoundShapingNotationDiagramSvg(
       }),
     );
   }
-  for (const [i, entry] of neckStack.entries()) {
+  const neckXClearOfBody = (y: number, line: string) => {
+    if (y <= frame.neckStartY + 1) return neckLabelX;
+    let x = labelXClearOfGarment(neckLabelX, y, line);
+    if (x === neckLabelX) return x;
+    for (const arm of armholePlacedLabels) {
+      const neckBox = notationLabelBox(x, y, line, FS_NOTATION, "start");
+      const armBox = notationLabelBox(arm.x, arm.y, arm.entry.line, FS_NOTATION, "start");
+      if (!notationBoxesOverlap(neckBox, armBox, 2)) continue;
+      x = clamp(armBox.right + 6, armBox.right + 6, ARMHOLE_LABEL_SAFE_MAX_X);
+    }
+    const settled = notationLabelBox(x, y, line, FS_NOTATION, "start");
+    const stillHits = armholePlacedLabels.some((arm) =>
+      notationBoxesOverlap(
+        settled,
+        notationLabelBox(arm.x, arm.y, arm.entry.line, FS_NOTATION, "start"),
+        2,
+      ),
+    );
+    return stillHits ? neckLabelX : x;
+  };
+  const neckPlaced = neckStack.map((entry, i) => {
     const y = neckYs[i]!;
+    const x = neckXClearOfBody(y, entry.line);
+    return { entry, x, y, moved: x !== neckLabelX };
+  });
+  for (const [i, placed] of neckPlaced.entries()) {
     parts.push(
-      `<text data-role="${entry.role}" data-notation="${escapeXml(entry.notation)}" data-label-zone="neck" data-stack-order="${i}" x="${fmtNum(neckLabelX)}" y="${fmtNum(y)}" text-anchor="start" fill="${MUTED}" ${textFont(FS_NOTATION)}>${escapeXml(entry.line)}</text>`,
+      `<text data-role="${placed.entry.role}" data-notation="${escapeXml(placed.entry.notation)}" data-label-zone="neck" data-stack-order="${i}" x="${fmtNum(placed.x)}" y="${fmtNum(placed.y)}" text-anchor="start" fill="${MUTED}" ${textFont(FS_NOTATION)}>${escapeXml(placed.entry.line)}</text>`,
+    );
+  }
+  const firstMovedNeck = neckPlaced.find((item) => item.moved);
+  if (firstMovedNeck) {
+    parts.push(
+      notationElbowLeader({
+        role: "neck-label-leader",
+        edgeX: frame.neckRight,
+        edgeY: frame.neckStartY,
+        labelX: firstMovedNeck.x,
+        labelY: firstMovedNeck.y,
+      }),
     );
   }
 
