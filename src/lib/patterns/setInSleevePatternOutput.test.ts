@@ -268,7 +268,8 @@ describe("set-in sleeve pattern choices", () => {
     expect(overview).toContain("pullover, round neckline");
     expect(overview).toContain("cuff-up");
     expect(overview).toMatch(/Finished bust 4\d/);
-    expect(overview).toContain("separate from the cuff-to-upper-arm length");
+    expect(overview).toContain("The sleeve cap measures");
+    expect(overview).toContain("from the underarm to the top of the cap.");
     expect(back).toContain("Bind off");
     expect(back).toMatch(/Decrease 1 stitch at each armhole edge every other row, \d+ times \(RC:/);
     expect(back).not.toContain("Knit these rows even");
@@ -277,7 +278,10 @@ describe("set-in sleeve pattern choices", () => {
     expect(sleeve).toContain("Increase 1 stitch at each side every");
     expect(sleeve).toMatch(/\(RC: \d{3}(?:, \d{3})+\)/);
     expect(sleeve).not.toMatch(/\(RC: \d{3}, RC:/);
-    expect(sleeve).toContain("Sleeve-cap height");
+    expect(sleeve).toContain("The sleeve cap measures");
+    expect(sleeve).toContain("from the underarm to the top of the cap.");
+    expect(sleeve).toContain("Work the initial bind-offs one side at a time, alternating sides.");
+    expect(sleeve).toContain("Now decrease 1 stitch on each side");
     expect(result.sleeveDisplayRows.map((row) => (row.kind === "section" ? row.title : ""))).toEqual(
       expect.arrayContaining(["CUFF", "SLEEVE BODY", "SLEEVE SHAPING CHART", "SLEEVE CAP"]),
     );

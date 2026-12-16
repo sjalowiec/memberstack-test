@@ -128,8 +128,8 @@ function expectedSleeveCapChart(cap: SetInSleeveCapSuccess, startRc: number) {
       for (let index = 0; index < step.times; index += 1) {
         rows.push({
           rc: rc + index * step.everyRows,
-          action: `Decrease ${step.stitchesEachSide} ${stitchWord(step.stitchesEachSide)} at each end`,
-          edge: "Each end",
+          action: `Decrease ${step.stitchesEachSide} ${stitchWord(step.stitchesEachSide)} on each side`,
+          edge: "Each side",
           stitchesRemaining: stitches,
         });
         stitches -= step.stitchesEachSide * 2;
@@ -155,7 +155,7 @@ function expectedSleeveCapChart(cap: SetInSleeveCapSuccess, startRc: number) {
 function parseCapChartLines(lines: string[]) {
   return lines.map((line) => {
     const match =
-      /^RC: (\d+) (.+)\. (One side|Other side|Each end|All stitches)\. (\d+) stitch(?:es)?\.$/.exec(line);
+      /^RC: (\d+) (.+)\. (One side|Other side|Each side|All stitches)\. (\d+) stitch(?:es)?\.$/.exec(line);
     expect(match, line).not.toBeNull();
     return {
       rc: Number(match?.[1]),
@@ -274,7 +274,12 @@ describe("set-in sleeve written instructions", () => {
     expect(sleeves).not.toContain("Middle cap:");
     expect(sleeves).not.toContain("Upper cap:");
     expect(sleeves).not.toContain("Upper slope.");
-    expect(sleeves).toMatch(/Decrease \d+ stitch(?:es)? at each end every/);
+    expect(sleeves).toContain("Work the initial bind-offs one side at a time, alternating sides.");
+    expect(sleeves).toMatch(/Now decrease \d+ stitch(?:es)? on each side/);
+    expect(sleeves).toMatch(/Decrease \d+ stitch(?:es)? on each side every/);
+    expect(sleeves).not.toContain("at each end");
+    expect(sleeves).toContain("The sleeve cap measures");
+    expect(sleeves).toContain("from the underarm to the top of the cap.");
     expect(alternate.sleeveCap.totals.finalStitches).toBe(6);
     expect(sleeves).toContain("Bind off the remaining 6 stitches without knitting another row.");
     expect(remainCounts(sleeves).every((count) => Number.isInteger(count) && count >= 0)).toBe(true);
@@ -378,7 +383,9 @@ describe("set-in sleeve written instructions", () => {
       expect(capText, label).not.toContain("Knit these rows even");
       expect(capText, label).not.toContain("before knitting that row");
 
-      expect(capText, label).toMatch(/Decrease \d+ stitch(?:es)? at each end every/);
+      expect(capText, label).toMatch(/Now decrease \d+ stitch(?:es)? on each side/);
+      expect(capText, label).toMatch(/Decrease \d+ stitch(?:es)? on each side every/);
+      expect(capText, label).not.toContain("at each end");
       expect(capText, label).not.toMatch(/(?:Lower|Middle|Upper) cap:/);
       expect(capText, label).not.toMatch(/\(RC: \d{3}(?:, \d{3})*\)/);
       expect(

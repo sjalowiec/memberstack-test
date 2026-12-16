@@ -334,7 +334,7 @@ function drawMeasurements(model: SleevelessBackStsRowsDiagramModel, frame: Frame
   parts.push(
     verticalArrow(
       rightArrowX,
-      frame.shoulderY,
+      model.setInPresentation === true ? frame.shoulderTopY : frame.shoulderY,
       frame.armholeStartY,
       rightLabelX,
       "length-measurement",
@@ -354,6 +354,7 @@ function drawMeasurements(model: SleevelessBackStsRowsDiagramModel, frame: Frame
       unit,
       ` data-rows="${fmtNum(model.neckline.depthRows)}"`,
     );
+    if (model.setInPresentation === true) neckLines.push({ text: "neck depth" });
     const neckLabelWidth = Math.max(...neckLines.map((line) => line.text.length * FS_STITCH * 0.56));
     const neckLabelX = Math.max(8, neckDepthX - 12 - neckLabelWidth / 2);
     parts.push(

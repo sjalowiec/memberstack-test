@@ -1622,7 +1622,7 @@ export function generateSetInSleevePattern(
     `Finished bust ${debug.finishedBustChest ?? "—"} in. Hip ${positive(measurements.finished_hip) ?? debug.finishedBustChest ?? "—"} in. Length ${debug.backNeckToHem ?? "—"} in.`,
     `Shoulder width ${debug.shoulderWidthInches ?? "—"} in. Armhole depth ${debug.armholeDepth ?? "—"} in.`,
     sleeveCap
-      ? `Finished upper arm ${sleeveCap.sleeve.finishedUpperArmInches.toFixed(2)} in. Sleeve-cap height ${sleeveCap.totals.capHeightInches.toFixed(2)} in is separate from the cuff-to-upper-arm length.`
+      ? `Finished upper arm ${sleeveCap.sleeve.finishedUpperArmInches.toFixed(2)} in. The sleeve cap measures ${sleeveCap.totals.capHeightInches.toFixed(2)} in from the underarm to the top of the cap.`
       : "Sleeve measurements could not be finished.",
     plan ? `Armhole method: ${plan.method}. The same armhole plan is used on the front and the back.` : "",
     ...needleLines,
