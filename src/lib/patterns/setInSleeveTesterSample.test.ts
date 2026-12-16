@@ -9,6 +9,7 @@ import {
   setInSleeveCapOutlineMarks,
 } from "./setInSleeve/setInSleeveDiagram";
 import { generateSetInSleevePattern } from "./setInSleevePatternOutput";
+import { renderPatternDisplayRowsHtml } from "./sleevelessPatternDisplayHtml";
 import { renderSleevelessPrintPieceHtml } from "./sleevelessPatternPrintRender";
 import {
   buildSetInSleeveTesterSampleDraft,
@@ -107,8 +108,21 @@ describe("Misses size 3 set-in sleeve tester sample", () => {
       "If you're using folded mock ribbing, knit 28 rows for a finished depth of 14 rows.",
     );
 
+    const screen = renderPatternDisplayRowsHtml(result.displayRows, { pieceSectionId: "back" });
     const printed = renderSleevelessPrintPieceHtml(result.displayRows, "", "back");
     const printedPlain = printed.replace(/<[^>]+>/g, " ");
+    const screenPlain = screen.replace(/<[^>]+>/g, " ");
+    const holdAt = screenPlain.search(/Set your machine to\s+HOLD\s*\./);
+    const lifelineAt = screenPlain.toLowerCase().search(/lifeline\s+before dividing the neckline/);
+    expect(holdAt).toBeGreaterThan(-1);
+    expect(lifelineAt).toBeGreaterThan(holdAt);
+    expect(screen).toContain('data-glossary-id="185"');
+    expect(screen).toContain("Holding Position");
+    expect(printed).toContain('data-glossary-id="185"');
+    expect(printedPlain).toMatch(/Set your machine to\s+HOLD\s*\./);
+    expect(printedPlain.toLowerCase().search(/lifeline\s+before dividing the neckline/)).toBeGreaterThan(
+      printedPlain.search(/Set your machine to\s+HOLD\s*\./),
+    );
     expect(printedPlain).toContain("The finished hem is 92 stitches wide and 14 rows deep.");
     expect(printedPlain).toContain(
       "If you're using folded mock ribbing, knit 28 rows for a finished depth of 14 rows.",
