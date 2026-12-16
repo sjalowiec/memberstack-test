@@ -12,6 +12,7 @@ import { tryBuildLiveSleevelessFrontStsRowsDiagramSvg } from "../sleevelessFront
 import type { ChartRow } from "../sleevelessExpressSizeChartTypes";
 import { computeDefaultMeasurementsFromChartRow } from "../sleevelessExpressSizeChartClient";
 import { generateSetInSleevePattern } from "../setInSleevePatternOutput";
+import { buildSetInSleeveTesterSampleGeneratorInput } from "../setInSleeveTesterSample";
 import { withSetInSleeveConstructionAuthored } from "../setInSleeveConstructionIdentity";
 import {
   castOnEdgeDiagramLabel,
@@ -341,6 +342,7 @@ describe("set-in sleeve diagram presentation", () => {
       expect(sts).toContain(`data-${role}="true"`);
     }
     expect(sts).toContain("cuff to underarm, not including the cap");
+    expect(sts).not.toContain("sleeve width at the underarm");
     expect(Number(diagramAttr(sts, "data-sleeve-length-inches"))).toBeCloseTo(
       Number(diagramAttr(sts, "data-cuff-depth-inches")) +
         Number(diagramAttr(sts, "data-sleeve-body-inches")),
@@ -678,6 +680,26 @@ describe("set-in sleeve diagram presentation", () => {
     expect(capLabelY - noteY).toBeGreaterThanOrEqual(28);
     expect(capTopY).toBeGreaterThan(capLabelY + 30);
 
+    const sample = generateSetInSleevePattern(buildSetInSleeveTesterSampleGeneratorInput());
+    const sampleSvg = tryBuildSetInSleeveStitchesRowsSvg(diagramInputFor(sample))!;
+    expect(sampleSvg).not.toContain("sleeve width at the underarm");
+    expect(sampleSvg).toContain("62 sts");
+    expect(sampleSvg).toContain("12.25 in");
+    const sampleCapStart = Number(diagramAttr(sampleSvg, "data-cap-start-y"));
+    const marker = dimensionLine(sampleSvg, "upper-arm-width");
+    const underarm = svgLine(sampleSvg, 'data-sleeve-upper-arm-axis="true"');
+    const countY = textBaseline(sampleSvg, "upper-arm-width");
+    expect(marker.y).toBeGreaterThan(sampleCapStart);
+    expect(marker.y).toBeLessThan(sampleCapStart + 24);
+    expect(countY).toBeGreaterThan(marker.y + 20);
+    expect(marker.x1).toBeCloseTo(underarm.x1, 2);
+    expect(marker.x2).toBeCloseTo(underarm.x2, 2);
+    const capHeight = dimensionLine(sampleSvg, "cap-height");
+    const sleeveLength = dimensionLine(sampleSvg, "sleeve-body-length");
+    expect(capHeight.x).toBeCloseTo(sleeveLength.x, 2);
+    expect(capHeight.y2).toBeCloseTo(sleeveLength.y1, 2);
+    expect(capHeight.y2).toBeCloseTo(sampleCapStart, 2);
+
     for (const data of samples) {
       const result = generateSetInSleevePattern(data);
       const diagram = tryBuildSetInSleeveStitchesRowsSvg(diagramInputFor(result))!;
@@ -700,6 +722,27 @@ function sleeveSections(svg: string) {
     body: cuffJoinY - capStartY,
     cap: capStartY - capTopY,
   };
+}
+
+function svgLine(svg: string, marker: string): { x1: number; x2: number; y1: number; y2: number; x: number; y: number } {
+  const tag = svg.match(new RegExp(`<line\\b[^>]*${marker}[^>]*>`)) ?? svg.match(new RegExp(`<line\\b[^>]*data-${marker}="true"[^>]*>`));
+  const value = (name: string) => Number(tag?.[0].match(new RegExp(`${name}="([^"]+)"`))?.[1]);
+  const x1 = value("x1");
+  const x2 = value("x2");
+  const y1 = value("y1");
+  const y2 = value("y2");
+  return { x1, x2, y1, y2, x: x1, y: y1 };
+}
+
+function dimensionLine(svg: string, role: string) {
+  const group = svg.match(new RegExp(`data-${role}="true">([\\s\\S]*?)</g>`));
+  const tag = group?.[1].match(/<line\b[^>]*>/)?.[0] ?? "";
+  const value = (name: string) => Number(tag.match(new RegExp(`${name}="([^"]+)"`))?.[1]);
+  const x1 = value("x1");
+  const x2 = value("x2");
+  const y1 = value("y1");
+  const y2 = value("y2");
+  return { x1, x2, y1, y2, x: x1, y: y1 };
 }
 
 function textBaseline(svg: string, role: string): number {
