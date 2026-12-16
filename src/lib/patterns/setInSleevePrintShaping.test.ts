@@ -120,6 +120,41 @@ function assertChecklistRows(paragraphs: readonly string[], rows: readonly Activ
   }
 }
 
+function rowRcs(row: ActiveSideInstructionTableRow): number[] {
+  const end = row.rcEnd !== undefined && row.rcEnd > row.rc ? row.rcEnd : row.rc;
+  const rcs: number[] = [];
+  for (let rc = row.rc; rc <= end; rc += 1) rcs.push(rc);
+  return rcs;
+}
+
+function assertAccountsForEveryRow(rows: readonly ActiveSideInstructionTableRow[]): void {
+  const condensed = condenseChecklistRows(rows);
+  const shaping = rows
+    .filter((row) => row.action !== NECK_SHOULDER_PRINT_KNIT_EVEN_LABEL)
+    .flatMap(rowRcs)
+    .sort((a, b) => a - b);
+  const knit = rows
+    .filter((row) => row.action === NECK_SHOULDER_PRINT_KNIT_EVEN_LABEL)
+    .flatMap(rowRcs)
+    .sort((a, b) => a - b);
+  expect([...condensed.shapingRcs].sort((a, b) => a - b)).toEqual(shaping);
+  const knitAccounted = [...condensed.interveningKnitRcs, ...condensed.plainKnitRcs].sort((a, b) => a - b);
+  expect(knitAccounted).toEqual(knit);
+  expect(new Set(condensed.shapingRcs).size).toBe(condensed.shapingRcs.length);
+  expect(new Set(knitAccounted).size).toBe(knitAccounted.length);
+  const covered = new Set<number>();
+  for (const group of condensed.groups) {
+    expect(condensed.lines).toContain(group.line);
+    expect(group.line).toContain(group.carriage);
+    expect(group.line).toContain(formatRcColon(group.rcs[0]!));
+    if (group.times > 1) expect(group.line).toContain(`${group.times} times`);
+    for (const rc of group.rcs) {
+      expect(covered.has(rc)).toBe(false);
+      covered.add(rc);
+    }
+  }
+}
+
 describe("set-in instructions-only neckline shaping", () => {
   it("prints the on-screen neckline instead of a second essay", () => {
     const result = generateSetInSleevePattern(pattern());

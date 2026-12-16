@@ -733,15 +733,23 @@ const AUDIENCE_LABELS = SLEEVELESS_CHART_AUDIENCE_LABELS;
       if (row.bodyShapingChartRows && row.bodyShapingChartRows.length > 0) {
         leftBits.push(
           renderSleevelessBodyShapingChartHtml(row.bodyShapingChartRows, {
-            chartId: `sleeveless-body-shaping-chart-${pieceSectionId || "back"}`,
+            chartId: row.bodyShapingChartId || `sleeveless-body-shaping-chart-${pieceSectionId || "back"}`,
+            ...(row.bodyShapingChartTitle ? { title: row.bodyShapingChartTitle } : {}),
+            completedRowsSwitchLabel: row.bodyShapingChartCompletedRowsLabel,
+            counterNote: row.chartCounterNote,
+            ...(row.shapingCountColumnLabel ? { countColumnLabel: row.shapingCountColumnLabel } : {}),
           })
         );
       }
       if (row.sleeveShapingChartRows && row.sleeveShapingChartRows.length > 0) {
         leftBits.push(
           renderDropShoulderSleeveShapingChartHtml(row.sleeveShapingChartRows, {
-            chartId: `drop-shoulder-sleeve-shaping-chart-${pieceSectionId || "sleeve"}`,
+            chartId: row.sleeveShapingChartId
+              ? `${row.sleeveShapingChartId}-${pieceSectionId || "sleeve"}`
+              : `drop-shoulder-sleeve-shaping-chart-${pieceSectionId || "sleeve"}`,
             showTitle: false,
+            counterNote: row.chartCounterNote,
+            ...(row.shapingCountColumnLabel ? { countColumnLabel: row.shapingCountColumnLabel } : {}),
           }),
         );
       }
