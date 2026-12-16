@@ -247,12 +247,37 @@ describe("homepage promo markup contract", () => {
     expect(indexAstro).not.toContain("{HOME_HERO_GUEST_HEADING}");
     expect(indexAstro).not.toContain("knitting-machine.webp");
 
+    const helpStart = indexAstro.indexOf('id="home-help-heading"');
     const featureStart = indexAstro.indexOf('class="home-v2-featured"');
-    const featureEnd = indexAstro.indexOf("SECTION 2");
+    const featureEnd = indexAstro.indexOf("SECTION 3");
     const feature = indexAstro.slice(featureStart, featureEnd);
+    const cards = indexAstro.slice(
+      indexAstro.indexOf("const helpTodayCards"),
+      indexAstro.indexOf("const exploreCards"),
+    );
+    const helpIntro =
+      "Make things you’re proud of on your knitting machine with step-by-step video lessons, patterns sized for you, and help when you get stuck.";
+    expect(indexAstro.split(helpIntro).length - 1).toBe(1);
+    expect(indexAstro.indexOf(helpIntro)).toBeLessThan(helpStart);
+    expect(helpStart).toBeGreaterThan(-1);
+    expect(featureStart).toBeGreaterThan(helpStart);
+    expect(featureEnd).toBeGreaterThan(featureStart);
+    expect(cards.indexOf('title: "New to machine knitting"')).toBeLessThan(
+      cards.indexOf('title: "Returning after a break"'),
+    );
+    expect(cards.indexOf('title: "Returning after a break"')).toBeLessThan(
+      cards.indexOf('title: "Creating patterns that fit"'),
+    );
+    expect(cards.indexOf('title: "Creating patterns that fit"')).toBeLessThan(
+      cards.indexOf('title: "Stuck on a project"'),
+    );
+    expect(cards).toContain('href: "/getting-started-guide"');
+    expect(cards).toContain("PATTERN_BUILDERS_HOME_HREF");
+    expect(cards).toContain('href: "/help-hub"');
     expect(HOMEPAGE_FEATURED_INTRO_HEADING).toBe("Hand → Machine");
     expect(HOMEPAGE_FEATURED_MORE_LABEL).toBe("Browse all Hand → Machine ideas");
     expect(feature).toContain(HOMEPAGE_FEATURED_INTRO_HEADING);
+    expect(feature).toContain(HOMEPAGE_FEATURED_MORE_LABEL);
     expect(feature).toContain('src="/icons/hand-machine.svg"');
     expect(feature).toContain('alt=""');
     expect(feature).not.toContain(">Hand to Machine</h1>");
@@ -278,7 +303,6 @@ describe("homepage promo markup contract", () => {
     expect(feature).toMatch(
       /href="\/knit-ables" class="home-v2-featured__more"/,
     );
-    expect(feature).toContain(HOMEPAGE_FEATURED_MORE_LABEL);
     expect(feature).not.toContain("data-home-promo");
     expect(feature).not.toContain("Become a Member");
   });

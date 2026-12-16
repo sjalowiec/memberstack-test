@@ -170,6 +170,35 @@ Astro.response.headers.set("Netlify-CDN-Cache-Control", "public, max-age=0, must
     />
   </Fragment>
   <div class="home-v2">
+    <div class="home-v2__lead">
+      <!-- ========== SECTION 2: How can we help? ========== -->
+      <section class="home-v2-section" aria-labelledby="home-help-heading">
+        <header class="home-v2-section__header">
+          <p class="home-v2-help-intro">Make things you’re proud of on your knitting machine with step-by-step video lessons, patterns sized for you, and help when you get stuck.</p>
+          <h2 id="home-help-heading">How can Knit It Now help you today?</h2>
+        </header>
+        <div class="home-v2-grid home-v2-grid--four">
+          {helpTodayCards.map((card) => (
+            <a href={card.href} class="home-v2-audience-card">
+              <div class="home-v2-audience-card__media">
+                <img
+                  src={card.image}
+                  alt={card.alt}
+                  class="home-v2-audience-card__img"
+                  width="601"
+                  height="361"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </div>
+              <h3>{card.title}</h3>
+              <p>{card.copy}</p>
+            </a>
+          ))}
+        </div>
+      </section>
+    </div>
+
     <!-- Homepage inspiration feature. Same block for visitors and members. -->
     <section class="home-v2-featured" aria-labelledby="home-featured-knitable-heading">
       <div class="home-v2-featured__panel">
@@ -216,32 +245,6 @@ Astro.response.headers.set("Netlify-CDN-Cache-Control", "public, max-age=0, must
     </section>
 
     <div class="home-v2__content">
-      <!-- ========== SECTION 2: How can we help? ========== -->
-      <section class="home-v2-section" aria-labelledby="home-help-heading">
-        <header class="home-v2-section__header">
-          <h2 id="home-help-heading">How can Knit It Now help you today?</h2>
-        </header>
-        <div class="home-v2-grid home-v2-grid--four">
-          {helpTodayCards.map((card) => (
-            <a href={card.href} class="home-v2-audience-card">
-              <div class="home-v2-audience-card__media">
-                <img
-                  src={card.image}
-                  alt={card.alt}
-                  class="home-v2-audience-card__img"
-                  width="601"
-                  height="361"
-                  loading="lazy"
-                  decoding="async"
-                />
-              </div>
-              <h3>{card.title}</h3>
-              <p>{card.copy}</p>
-            </a>
-          ))}
-        </div>
-      </section>
-
       <!-- ========== SECTION 3: Explore Knit It Now ========== -->
       <section class="home-v2-section home-v2-section--soft" id="explore" aria-labelledby="home-explore-heading">
         <header class="home-v2-section__header">
@@ -473,10 +476,20 @@ Astro.response.headers.set("Netlify-CDN-Cache-Control", "public, max-age=0, must
     background: #fafaf8;
   }
 
+  .home-v2__lead,
   .home-v2__content {
     max-width: var(--home-max);
     margin: 0 auto;
     padding: 0 var(--home-gutter) 4.5rem;
+  }
+
+  .home-v2__lead {
+    padding-top: clamp(1.15rem, 2.5vw, 1.75rem);
+    padding-bottom: 0;
+  }
+
+  .home-v2__lead .home-v2-section {
+    margin-bottom: clamp(2.25rem, 4vw, 3.25rem);
   }
 
   /* —— Featured Knit-able hero (static homepage mockup) —— */
@@ -668,6 +681,14 @@ Astro.response.headers.set("Netlify-CDN-Cache-Control", "public, max-age=0, must
   .home-v2-section__header {
     text-align: center;
     margin-bottom: clamp(2rem, 3.5vw, 2.75rem);
+  }
+
+  .home-v2-help-intro {
+    margin: 0 auto 0.5rem;
+    max-width: 40rem;
+    font-size: clamp(1rem, 1.5vw, 1.125rem);
+    line-height: 1.6;
+    color: #4d5a48;
   }
 
   .home-v2-section__header h2 {
@@ -1127,6 +1148,7 @@ Astro.response.headers.set("Netlify-CDN-Cache-Control", "public, max-age=0, must
   }
 
   @media (max-width: 639px) {
+    .home-v2__lead,
     .home-v2__content {
       padding-inline: 1rem;
     }
