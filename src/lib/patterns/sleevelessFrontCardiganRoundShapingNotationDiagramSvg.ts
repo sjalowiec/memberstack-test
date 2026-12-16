@@ -55,6 +55,8 @@ import {
 } from "./sleevelessFrontStsRowsDiagramModel";
 import type { SleevelessBackPatternResult } from "./sleevelessPatternOutput";
 import {
+  SET_IN_FRONT_SHOULDER_CLEARANCE,
+  SET_IN_FRONT_SHOULDER_RAISE,
   drawSetInShoulderNotation,
   isSetInSleeveDiagramPattern,
 } from "./setInSleeve/setInSleeveDiagramPresentation";
@@ -731,6 +733,8 @@ export function buildSleevelessFrontCardiganRoundShapingNotationDiagramSvg(
         fontSize: FS_NOTATION,
         gap: NOTATION_GAP,
         maxX: ARMHOLE_LABEL_SAFE_MAX_X,
+        clearance: SET_IN_FRONT_SHOULDER_CLEARANCE,
+        raise: SET_IN_FRONT_SHOULDER_RAISE,
         fill: MUTED,
         textFont: textFont(FS_NOTATION),
         escapeXml,

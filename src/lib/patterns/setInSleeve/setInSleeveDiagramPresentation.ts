@@ -8,9 +8,11 @@
 
 import { hasAuthoritativeSetInSleeveConstruction } from "../setInSleeveConstructionIdentity";
 
-export const SET_IN_HEM_BAND_FILL = "#e4ead8";
-export const SET_IN_HEM_BOUNDARY_STROKE = "#8d977c";
+export const SET_IN_HEM_BAND_FILL = "#c3d39a";
+export const SET_IN_HEM_BOUNDARY_STROKE = "#5f7040";
 export const SET_IN_SHOULDER_CLEARANCE = 12;
+export const SET_IN_FRONT_SHOULDER_CLEARANCE = 6;
+export const SET_IN_FRONT_SHOULDER_RAISE = 8;
 
 type Pt = { x: number; y: number };
 
@@ -76,7 +78,7 @@ export function drawSetInOverviewHemBand(args: {
   return [
     `<path data-role="hem-band" d="${d}" fill="${SET_IN_HEM_BAND_FILL}" stroke="none"/>`,
     `<path data-role="hem-outline" d="M ${fmt(args.leftBottomX)} ${fmt(args.bottomY)} L ${fmt(args.leftHemX)} ${fmt(args.hemY)} M ${fmt(args.rightHemX)} ${fmt(args.hemY)} L ${fmt(args.rightBottomX)} ${fmt(args.bottomY)} M ${fmt(args.leftBottomX)} ${fmt(args.bottomY)} L ${fmt(args.rightBottomX)} ${fmt(args.bottomY)}" fill="none" stroke="${args.outlineStroke}" stroke-width="1.6" stroke-linejoin="round"/>`,
-    `<line data-role="hem-boundary" x1="${fmt(args.leftHemX)}" y1="${fmt(args.hemY)}" x2="${fmt(args.rightHemX)}" y2="${fmt(args.hemY)}" stroke="${SET_IN_HEM_BOUNDARY_STROKE}" stroke-width="1" fill="none"/>`,
+    `<line data-role="hem-boundary" x1="${fmt(args.leftHemX)}" y1="${fmt(args.hemY)}" x2="${fmt(args.rightHemX)}" y2="${fmt(args.hemY)}" stroke="${SET_IN_HEM_BOUNDARY_STROKE}" stroke-width="1.25" fill="none"/>`,
   ].join("");
 }
 
@@ -99,6 +101,8 @@ export function drawSetInShoulderNotation(args: {
   gap: number;
   maxX: number;
   minX?: number;
+  clearance?: number;
+  raise?: number;
   fill: string;
   textFont: string;
   escapeXml: (text: string) => string;
@@ -106,20 +110,28 @@ export function drawSetInShoulderNotation(args: {
   const lines = args.lines.filter((line) => line.length > 0);
   if (lines.length === 0) return null;
 
+  const clearance = args.clearance ?? SET_IN_SHOULDER_CLEARANCE;
+  const raise = args.raise ?? 0;
   const stackH = Math.max(0, (lines.length - 1) * args.gap);
   const slopeTop = Math.min(args.shoulderY, args.neckCornerY);
   const slopeBottom = Math.max(args.shoulderY, args.neckCornerY);
   const midY = (args.shoulderY + args.neckCornerY) / 2;
-  const lastBaseline = Math.min(args.shoulderY - 10, Math.max(slopeTop + 2, midY + stackH / 2));
+  const lastBaseline = Math.min(
+    args.shoulderY - 10 - raise,
+    Math.max(slopeTop + 2, midY + stackH / 2 - raise),
+  );
   const ys = lines.map((_, index) => lastBaseline - index * args.gap);
-  const outlineMax = Math.max(...ys.map((y) => args.outlineXAtY(y)), args.outlineXAtY(midY));
+  const descent = args.fontSize * 0.22;
+  const outlineMax = Math.max(
+    ...ys.map((y) => args.outlineXAtY(y + descent)),
+    ...ys.map((y) => args.outlineXAtY(y)),
+  );
   const widest = Math.max(...lines.map((line) => notationWidth(line, args.fontSize)));
-  const minX = Math.max(outlineMax + SET_IN_SHOULDER_CLEARANCE, args.minX ?? 0);
-  const x = clamp(minX, outlineMax + 4, Math.max(outlineMax + 4, args.maxX - widest));
-
   const groupCenterY = lastBaseline - stackH / 2 - args.fontSize * 0.35;
-  const edgeY = clamp(midY, slopeTop + 1, slopeBottom - 1);
+  const edgeY = clamp(groupCenterY, slopeTop + 1, slopeBottom - 1);
   const edgeX = args.outlineXAtY(edgeY);
+  const minX = Math.max(outlineMax + clearance, edgeX + 8, args.minX ?? 0);
+  const x = clamp(minX, outlineMax + 4, Math.max(outlineMax + 4, args.maxX - widest));
   const labelJoinX = x - 3;
   const leader =
     Math.abs(groupCenterY - edgeY) < 1.5

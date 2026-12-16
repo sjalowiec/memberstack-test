@@ -96,10 +96,16 @@ describe("set-in sleeve sample diagram presentation", () => {
       const expectedX = afterRight + t * (neckRight - afterRight);
       expect(leader.edgeX).toBeCloseTo(expectedX, 1);
       expect(leader.edgeY).not.toBeCloseTo(shoulderY, 1);
-      expect(leader.labelX - leader.edgeX).toBeGreaterThan(10);
-      expect(leader.labelX - leader.edgeX).toBeLessThan(28);
+      expect(leader.labelX - leader.edgeX).toBeGreaterThan(8);
       expect(leader.labelX).toBeGreaterThan(leader.edgeX);
     }
+
+    const frontLeader = leaderPoints(frontN);
+    expect(frontLeader.labelX).toBeLessThan(216);
+    const frontBaseline = Number(
+      frontN.match(/data-role="shoulder-shaping"[^>]*data-stack-order="0"[^>]* y="([^"]+)"/)?.[1],
+    );
+    expect(frontBaseline).toBeLessThan(Number(attr(frontN, "data-shoulder-y")) - 12);
   });
 
   it("draws a proportional hem band on front and back overview diagrams", () => {
@@ -112,9 +118,11 @@ describe("set-in sleeve sample diagram presentation", () => {
     const fiveBack = tryBuildLiveSleevelessBackStsRowsDiagramSvg(fiveResult, five, "in") ?? "";
 
     expect(twoFront).toContain('data-role="hem-band"');
+    expect(twoFront).toContain('fill="#c3d39a"');
     expect(fiveFront).toContain('data-role="hem-band"');
     expect(fiveFront).toContain('data-role="hem-boundary"');
     expect(fiveBack).toContain('data-role="hem-band"');
+    expect(fiveBack).toContain('fill="#c3d39a"');
     expect(fiveBack).toContain('data-role="hem-boundary"');
 
     const twoHemH = Number(attr(twoFront, "data-visual-hem-h"));
