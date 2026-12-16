@@ -9,6 +9,7 @@ import {
   setInSleeveCapOutlineMarks,
 } from "./setInSleeve/setInSleeveDiagram";
 import { generateSetInSleevePattern } from "./setInSleevePatternOutput";
+import { renderSleevelessPrintPieceHtml } from "./sleevelessPatternPrintRender";
 import {
   buildSetInSleeveTesterSampleDraft,
   buildSetInSleeveTesterSampleGeneratorInput,
@@ -88,6 +89,33 @@ describe("Misses size 3 set-in sleeve tester sample", () => {
     expect(html).not.toContain("center-back seam");
     expect(html).not.toContain("center-front seam");
     expect(html).toContain("Join shoulders");
+
+    const backText = result.displayRows
+      .map((row) => (row.kind === "block" ? (row.paragraphs ?? []).join("\n") : ""))
+      .join("\n");
+    expect(backText).toContain("Work the hem using your preferred hem or ribbing method.");
+    expect(backText).toContain("The finished hem is 92 stitches wide and 14 rows deep.");
+    expect(backText).toContain(
+      "When the hem is complete, set the row counter to RC: 014 before starting the body.",
+    );
+    expect(backText).not.toContain("Folded mock ribbing");
+    expect(backText.match(/set the row counter to RC: 014 before starting the body/g)).toHaveLength(1);
+    const hemTip = result.displayRows.find(
+      (row) => row.kind === "block" && row.tipId === "sweater-body-hem-methods",
+    );
+    expect(hemTip && hemTip.kind === "block" ? hemTip.tipHtml : "").toContain(
+      "If you're using folded mock ribbing, knit 28 rows for a finished depth of 14 rows.",
+    );
+
+    const printed = renderSleevelessPrintPieceHtml(result.displayRows, "", "back");
+    const printedPlain = printed.replace(/<[^>]+>/g, " ");
+    expect(printedPlain).toContain("The finished hem is 92 stitches wide and 14 rows deep.");
+    expect(printedPlain).toContain(
+      "If you're using folded mock ribbing, knit 28 rows for a finished depth of 14 rows.",
+    );
+    expect(result.frontDisplayRows.some((row) =>
+      row.kind === "block" && (row.trustedParagraphs ?? []).some((line) => line.includes('data-glossary-id="185"')),
+    )).toBe(false);
   });
 
   it("draws a rounded sleeve cap that follows the written cap shaping", () => {
