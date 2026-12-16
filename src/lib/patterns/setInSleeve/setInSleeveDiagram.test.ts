@@ -620,7 +620,7 @@ describe("set-in sleeve diagram presentation", () => {
     });
     const laidOpenSvg = tryBuildSetInSleeveStitchesRowsSvg(diagramInputFor(laidOpen))!;
     const laidOpenSections = sleeveSections(laidOpenSvg);
-    const laidOpenUpper = groupWidth(laidOpenSvg, "upper-arm-width");
+    const laidOpenUpper = underarmAxisWidth(laidOpenSvg);
     const cuffToUnderarm = laidOpenSections.cuff + laidOpenSections.body;
     expect(laidOpen.sleeveFinishedInches?.sleeveLengthInches).toBeCloseTo(16.5, 2);
     expect(laidOpen.sleeveCap?.sleeve.finishedUpperArmInches).toBeCloseTo(14, 2);
@@ -663,7 +663,7 @@ describe("set-in sleeve diagram presentation", () => {
     });
     const savedSts = tryBuildSetInSleeveStitchesRowsSvg(diagramInputFor(savedShape))!;
     const savedShaping = tryBuildSetInSleeveShapingNotationSvg(diagramInputFor(savedShape))!;
-    const savedUpper = groupWidth(savedSts, "upper-arm-width");
+    const savedUpper = underarmAxisWidth(savedSts);
     const savedLength = sleeveSections(savedSts).cuff + sleeveSections(savedSts).body;
     expect(savedUpper / savedLength).toBeCloseTo(11.75 / 16.25, 3);
     expect(savedUpper / savedLength).toBeCloseTo(0.7231, 3);
@@ -692,8 +692,11 @@ describe("set-in sleeve diagram presentation", () => {
     expect(marker.y).toBeGreaterThan(sampleCapStart);
     expect(marker.y).toBeLessThan(sampleCapStart + 24);
     expect(countY).toBeGreaterThan(marker.y + 20);
-    expect(marker.x1).toBeCloseTo(underarm.x1, 2);
-    expect(marker.x2).toBeCloseTo(underarm.x2, 2);
+    const leftInset = marker.x1 - underarm.x1;
+    const rightInset = underarm.x2 - marker.x2;
+    expect(leftInset).toBeGreaterThan(12);
+    expect(rightInset).toBeCloseTo(leftInset, 1);
+    expect((marker.x1 + marker.x2) / 2).toBeCloseTo((underarm.x1 + underarm.x2) / 2, 1);
     expect(sampleSvg).toMatch(/data-role="cap-start"[^>]*stroke="transparent"/);
     const visibleAtUnderarm = horizontalLines(sampleSvg).filter(
       (line) =>
@@ -786,6 +789,11 @@ function textBaseline(svg: string, role: string): number {
   return Number(own?.[1] ?? nested?.[1]);
 }
 
+function underarmAxisWidth(svg: string): number {
+  const line = svgLine(svg, 'data-sleeve-upper-arm-axis="true"');
+  return Math.abs(line.x2 - line.x1);
+}
+
 function groupWidth(svg: string, attr: string): number {
   const group = svg.match(new RegExp(`data-${attr}="true">([\\s\\S]*?)</g>`));
   const lines = [...(group?.[1] ?? "").matchAll(/<line\b[^>]*\bx1="([^"]+)"[^>]*\bx2="([^"]+)"/g)];
@@ -804,7 +812,7 @@ function expectProportionalSleeve(svg: string, result: ReturnType<typeof generat
   expect(sections.cuff / cuffIn).toBeCloseTo(pxPerInch, 1);
   expect(sections.cap / capIn).toBeCloseTo(pxPerInch, 1);
   expect(sections.cuff + sections.body).toBeCloseTo((cuffIn + bodyIn) * pxPerInch, 1);
-  const upperW = groupWidth(svg, "upper-arm-width");
+  const upperW = underarmAxisWidth(svg);
   const wristW = groupWidth(svg, "wrist-width");
   const topW = groupWidth(svg, "cap-top-width");
   expect(upperW / cap.sleeve.finishedUpperArmInches).toBeCloseTo(pxPerInch, 1);
