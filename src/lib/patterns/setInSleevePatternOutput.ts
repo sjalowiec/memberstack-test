@@ -57,6 +57,7 @@ import {
   type SetInArmholeDisplayBlock,
 } from "./setInSleeve/setInSleeveInstructions";
 import type { SetInArmholePlan } from "./setInSleeve/setInArmhole";
+import { buildGlossaryTooltipPlaceholderHtml } from "../glossary/glossaryTooltipPrint";
 import { buildPatternQuickTipInnerHtml } from "./patternQuickTip";
 import {
   SWEATER_BODY_HEM_TECHNIQUE_TIP_ID,
@@ -986,7 +987,28 @@ function asSetInBackHemBlock(
   return withSetInBackHemMain(row, stitches, hemRows);
 }
 
+const HOLDING_POSITION_GLOSSARY_ID = 185;
 const SET_IN_MACHINE_HOLD_SENTENCE = "Set your machine to HOLD.";
+
+function escapeHoldHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+/** Screen and print keep the sentence. Only the word HOLD opens the glossary. */
+function setInMachineHoldTrustedSentence(): string {
+  const hold = buildGlossaryTooltipPlaceholderHtml(
+    HOLDING_POSITION_GLOSSARY_ID,
+    "HOLD",
+    escapeHoldHtml,
+    escapeHoldHtml,
+    { ariaLabel: "Holding Position" },
+  );
+  return `Set your machine to ${hold}.`;
+}
 
 function lineIsLifelineBeforeDividing(line: string): boolean {
   return /lifeline\s+before dividing the neckline/i.test(line.replace(/<[^>]+>/g, " "));
@@ -996,11 +1018,14 @@ function lineSetsMachineToHold(line: string): boolean {
   return /set your machine to hold/i.test(line.replace(/<[^>]+>/g, " "));
 }
 
-function insertHoldBeforeLifeline(lines: readonly string[] | undefined): readonly string[] | undefined {
+function insertHoldBeforeLifeline(
+  lines: readonly string[] | undefined,
+  holdLine: string,
+): readonly string[] | undefined {
   if (!lines) return lines;
   const index = lines.findIndex(lineIsLifelineBeforeDividing);
   if (index < 0 || lines.some(lineSetsMachineToHold)) return lines;
-  return [...lines.slice(0, index), SET_IN_MACHINE_HOLD_SENTENCE, ...lines.slice(index)];
+  return [...lines.slice(0, index), holdLine, ...lines.slice(index)];
 }
 
 /** Back neckline only: HOLD sits immediately above the optional lifeline. */
@@ -1014,9 +1039,9 @@ function insertSetInBackHoldBeforeLifeline(
       return row;
     }
     if (!backNeck || row.kind !== "block") return row;
-    const paragraphs = insertHoldBeforeLifeline(row.paragraphs);
+    const paragraphs = insertHoldBeforeLifeline(row.paragraphs, SET_IN_MACHINE_HOLD_SENTENCE);
     const trusted = row.trustedParagraphs
-      ? insertHoldBeforeLifeline(row.trustedParagraphs)
+      ? insertHoldBeforeLifeline(row.trustedParagraphs, setInMachineHoldTrustedSentence())
       : row.trustedParagraphs;
     if (paragraphs === row.paragraphs && trusted === row.trustedParagraphs) return row;
     return {
