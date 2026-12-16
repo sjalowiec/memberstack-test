@@ -82,6 +82,29 @@ export function drawSetInOverviewHemBand(args: {
   ].join("");
 }
 
+/** Same shaded hem as the Stitches & Rows overview, using this diagram's hem line. */
+export function drawSetInPatternHemBand(args: {
+  patternData: unknown;
+  hemRows: number;
+  hemY: number;
+  bottomY: number;
+  leftSide: readonly Pt[];
+  rightSide: readonly Pt[];
+  outlineStroke: string;
+}): string {
+  if (!isSetInSleeveDiagramPattern(args.patternData)) return "";
+  return drawSetInOverviewHemBand({
+    hemRows: args.hemRows,
+    hemY: args.hemY,
+    bottomY: args.bottomY,
+    leftHemX: outlineXAtY(args.leftSide, args.hemY),
+    rightHemX: outlineXAtY(args.rightSide, args.hemY),
+    leftBottomX: outlineXAtY(args.leftSide, args.bottomY),
+    rightBottomX: outlineXAtY(args.rightSide, args.bottomY),
+    outlineStroke: args.outlineStroke,
+  });
+}
+
 function notationWidth(text: string, fontSize: number): number {
   return Math.max(fontSize, text.length * fontSize * 0.56);
 }

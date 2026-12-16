@@ -72,18 +72,24 @@ function finishArmholesBody(deps: SleevelessFinishingHtmlDeps): string {
     </p>`;
 }
 
+const TURNING_ROW_GLOSSARY_ID = 324;
+
 function finishFrontEdgesPickupBody(
   pickupSts: number | undefined,
   deps: SleevelessFinishingHtmlDeps,
+  linkTurningRow: boolean,
 ): string {
   const xx =
     pickupSts !== undefined && Number.isFinite(pickupSts) && pickupSts > 0
       ? String(Math.round(pickupSts))
       : "the calculated number of";
+  const firstTurningRow = linkTurningRow
+    ? deps.glossaryTooltip(TURNING_ROW_GLOSSARY_ID, "turning row")
+    : "turning row";
   return `<ul>
       <li>Pick up approximately ${xx} stitches evenly along one front edge, beginning at the hem and ending at the neckline.</li>
       <li>Knit the first side of the band.</li>
-      <li>Knit 1 turning row.</li>
+      <li>Knit 1 ${firstTurningRow}.</li>
       <li>Knit the second side of the band.</li>
       <li>Bind off loosely.</li>
       <li>Fold the band on the turning row and stitch it down.</li>
@@ -108,11 +114,12 @@ function finishFrontEdgesBody(
   mode: SleevelessCardiganFrontEdgeFinishingMode,
   pickupSts: number | undefined,
   deps: SleevelessFinishingHtmlDeps,
+  linkTurningRow: boolean,
 ): string {
   if (mode === "verticalBand") {
     return finishFrontEdgesVerticalBandBody();
   }
-  return finishFrontEdgesPickupBody(pickupSts, deps);
+  return finishFrontEdgesPickupBody(pickupSts, deps, linkTurningRow);
 }
 
 /** Catalog pages for the neckline help links. Chosen from the same key as the modal button. */
@@ -298,6 +305,7 @@ function stepBodyHtml(
         cardiganFrontEdgeFinishingMode ?? "pickup",
         frontEdgePickupSts,
         deps,
+        isSetInSleeve,
       );
     case "finishNeckline":
       return finishNecklineBody(deps, neckbandPickup, isSetInSleeve);

@@ -460,6 +460,25 @@ describe("set-in sleeve pattern choices", () => {
     expect(html).not.toContain("Seam from hem to underarm.");
     expect(html).not.toContain("Hang the live sleeve stitches.");
     expect(html).toContain("Finish Front Edges");
+    expect(html).toContain("Knit 1 turning row.");
+    expect(html).toContain("Fold the band on the turning row and stitch it down.");
+  });
+
+  it("links the first set-in finishing turning row to glossary 324", () => {
+    const html = buildSleevelessFinishingStepsHtml({
+      isCardigan: true,
+      isSetInSleeve: true,
+      deps: {
+        ...finishingDeps,
+        glossaryTooltip: (id, term) =>
+          `<span class="glossary-tooltip-placeholder" data-glossary-id="${id}" data-term="${term}">${term}</span>`,
+      },
+    });
+    expect(html).toContain('data-glossary-id="324"');
+    expect(html).toContain('data-term="turning row"');
+    expect(html.match(/data-glossary-id="324"/g)).toHaveLength(1);
+    expect(html).toContain("Knit 1 <span class=\"glossary-tooltip-placeholder\" data-glossary-id=\"324\" data-term=\"turning row\">turning row</span>.");
+    expect(html).toContain("Fold the band on the turning row and stitch it down.");
   });
 
   it("keeps V-neck instructions off the round-neck path", () => {

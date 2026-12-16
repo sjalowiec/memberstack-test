@@ -33,6 +33,7 @@ import {
 import { collectCompleteShoulderShapingPoints } from "./shoulderShapingNotation";
 import { rcBaselineGap, separateBaseline } from "./shapingNotationCrowdLayout";
 import type { SleevelessBackPatternResult } from "./sleevelessPatternOutput";
+import { drawSetInPatternHemBand } from "./setInSleeve/setInSleeveDiagramPresentation";
 
 const VB_W = 400;
 const VB_H = 480;
@@ -712,6 +713,31 @@ export function buildSleevelessFrontVNeckShapingNotationDiagramSvg(
 
   const parts: string[] = [
     drawSilhouette(frame, leftShoulder, rightShoulder),
+    drawSetInPatternHemBand({
+      patternData,
+      hemRows: d.hemRows,
+      hemY: frame.hemY,
+      bottomY: frame.bottomY,
+      leftSide: bodySidePoints(
+        frame.hemLeft,
+        frame.left,
+        frame.bottomY,
+        frame.bodyShapeStartY,
+        frame.bodyShapeEndY,
+        frame.armholeStartY,
+        frame.bodyDirection,
+      ),
+      rightSide: bodySidePoints(
+        frame.hemRight,
+        frame.right,
+        frame.bottomY,
+        frame.bodyShapeStartY,
+        frame.bodyShapeEndY,
+        frame.armholeStartY,
+        frame.bodyDirection,
+      ),
+      outlineStroke: STROKE,
+    }),
     dashedLine(
       gutterX + 6,
       frame.armholeStartY,
