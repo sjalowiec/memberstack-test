@@ -726,19 +726,24 @@ function sleeveLengthCaption(frame: SleeveFrame, model: SetInSleeveDiagramModel)
   ].join("");
 }
 
+/** Visual inset only. The underarm measurement stays on the invisible axis. */
+const UPPER_ARM_MARKER_INSET = 16;
+
 /**
  * Underarm width sits in the sleeve body, just below the underarm row.
- * The stitch count is centered under that row, and the width sits under the
- * count. The marker stays clear of both lines of type.
+ * Both ends stop short of the outline. The stitch count is centered under
+ * the line, and the width sits under the count.
  */
 function upperArmWidthMarker(frame: SleeveFrame, model: SetInSleeveDiagramModel): string {
   const lineY = frame.capStartY + 8;
   const countY = lineY + 34;
+  const left = sideX(frame, lineY, "left") + UPPER_ARM_MARKER_INSET;
+  const right = sideX(frame, lineY, "right") - UPPER_ARM_MARKER_INSET;
   return [
     `<g class="set-in-sleeve-diagram__upper-arm-width" data-upper-arm-width="true">`,
-    `<line x1="${fmtNum(frame.upperLeft)}" y1="${fmtNum(lineY)}" x2="${fmtNum(frame.upperRight)}" y2="${fmtNum(lineY)}" stroke="${DS_ARROW}" stroke-width="1.6" fill="none"/>`,
-    endCap(frame.upperLeft, lineY, false),
-    endCap(frame.upperRight, lineY, false),
+    `<line x1="${fmtNum(left)}" y1="${fmtNum(lineY)}" x2="${fmtNum(right)}" y2="${fmtNum(lineY)}" stroke="${DS_ARROW}" stroke-width="1.6" fill="none"/>`,
+    endCap(left, lineY, false),
+    endCap(right, lineY, false),
     countMeasure(model.upperArmWidthLabel, frame.midX, countY, "middle"),
     `</g>`,
   ].join("");
