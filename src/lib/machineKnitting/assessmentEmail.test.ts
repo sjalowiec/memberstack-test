@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import {
   ASSESSMENT_CHECKLIST_BUTTON_TEXT,
   ASSESSMENT_PATH,
+  ASSESSMENT_RESULTS_CLOSING,
   ASSESSMENT_RESULTS_OPENING,
   ASSESSMENT_RESULTS_SUBJECT,
   RESULT_HEADINGS,
@@ -280,6 +281,46 @@ describe("assessment results email", () => {
     );
     expect(message.text).toContain(`${ASSESSMENT_CHECKLIST_BUTTON_TEXT}: ${checklistUrl}`);
     expect(message.html).toContain(ASSESSMENT_CHECKLIST_BUTTON_TEXT);
+  });
+
+  it("ends with the agreed closing right after What you might make", () => {
+    const message = buildAssessmentResultsMessage(answers, checklistUrl, "Sue");
+    const lastReply = composeAssessmentResults(answers).replies[3];
+    const closingText = [
+      "That’s the big picture.",
+      "",
+      "Starting tomorrow, we’ll take it one step at a time. One short note from me each day, for five days:",
+      "",
+      "Day 1: How hard could it be?",
+      "Day 2: Start with the yarn",
+      "Day 3: Before you buy",
+      "Day 4: Two rectangles",
+      "Day 5: Learn with me",
+      "",
+      "Happy knitting,",
+      "Sue",
+      "",
+      "P.S. Keep that checklist handy. We’ll use it on Day 3.",
+    ].join("\n");
+    expect(message.text.endsWith(closingText)).toBe(true);
+    const lastReplyEnd = lastReply.link
+      ? `${lastReply.link.text}: ${lastReply.link.href}`
+      : lastReply.text;
+    expect(message.text).toContain(`${lastReplyEnd}\n\n${closingText}`);
+    expect(message.text.indexOf(RESULT_HEADINGS[3])).toBeLessThan(message.text.indexOf("That’s the big picture."));
+    expect(message.html.indexOf(RESULT_HEADINGS[3])).toBeLessThan(message.html.indexOf("That’s the big picture."));
+    expect(message.html.endsWith(
+      "<p>That’s the big picture.</p>" +
+        "<p>Starting tomorrow, we’ll take it one step at a time. One short note from me each day, for five days:</p>" +
+        "<p>Day 1: How hard could it be?<br>Day 2: Start with the yarn<br>Day 3: Before you buy<br>Day 4: Two rectangles<br>Day 5: Learn with me</p>" +
+        "<p>Happy knitting,<br>Sue</p>" +
+        "<p>P.S. Keep that checklist handy. We’ll use it on Day 3.</p>",
+    )).toBe(true);
+    expect(ASSESSMENT_RESULTS_CLOSING.days).toHaveLength(5);
+    expect(message.text).not.toContain("Hi Sue,");
+    expect(message.text).not.toContain("Hi there,");
+    expect(message.text).not.toContain("\u2014");
+    expect(message.html).not.toContain("\u2014");
   });
 });
 

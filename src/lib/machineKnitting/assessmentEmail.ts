@@ -224,6 +224,22 @@ export const ASSESSMENT_RESULTS_OPENING =
 
 export const ASSESSMENT_CHECKLIST_BUTTON_TEXT = "Download my printable checklist";
 
+/** Closing after "What you might make": the five welcome notes and Sue's sign-off. */
+export const ASSESSMENT_RESULTS_CLOSING = {
+  bigPicture: "That’s the big picture.",
+  lead: "Starting tomorrow, we’ll take it one step at a time. One short note from me each day, for five days:",
+  days: [
+    "Day 1: How hard could it be?",
+    "Day 2: Start with the yarn",
+    "Day 3: Before you buy",
+    "Day 4: Two rectangles",
+    "Day 5: Learn with me",
+  ],
+  signOff: "Happy knitting,",
+  name: "Sue",
+  postscript: "P.S. Keep that checklist handy. We’ll use it on Day 3.",
+} as const;
+
 export const ASSESSMENT_CHECKLIST_PATH = "/downloads/machine-knitting-starter-checklist.pdf";
 
 export const ASSESSMENT_CHECKLIST_LINK_TEXT = "The Machine Knitting Starter & Buying Checklist";
@@ -265,6 +281,16 @@ export function buildAssessmentResultsMessage(
       lines.push("");
       return lines;
     }),
+    ASSESSMENT_RESULTS_CLOSING.bigPicture,
+    "",
+    ASSESSMENT_RESULTS_CLOSING.lead,
+    "",
+    ...ASSESSMENT_RESULTS_CLOSING.days,
+    "",
+    ASSESSMENT_RESULTS_CLOSING.signOff,
+    ASSESSMENT_RESULTS_CLOSING.name,
+    "",
+    ASSESSMENT_RESULTS_CLOSING.postscript,
   ].join("\n");
 
   const replyHtml = results.replies
@@ -279,6 +305,11 @@ export function buildAssessmentResultsMessage(
     `<p>${escapeHtml(ASSESSMENT_RESULTS_OPENING)}</p>`,
     `<p style="margin:20px 0;"><a href="${escapeHtml(checklistUrl)}" style="display:inline-block;background:#52682d;color:#ffffff;font-weight:600;text-decoration:none;padding:12px 18px;border-radius:6px;">${escapeHtml(ASSESSMENT_CHECKLIST_BUTTON_TEXT)}</a></p>`,
     replyHtml,
+    `<p>${escapeHtml(ASSESSMENT_RESULTS_CLOSING.bigPicture)}</p>`,
+    `<p>${escapeHtml(ASSESSMENT_RESULTS_CLOSING.lead)}</p>`,
+    `<p>${ASSESSMENT_RESULTS_CLOSING.days.map(escapeHtml).join("<br>")}</p>`,
+    `<p>${escapeHtml(ASSESSMENT_RESULTS_CLOSING.signOff)}<br>${escapeHtml(ASSESSMENT_RESULTS_CLOSING.name)}</p>`,
+    `<p>${escapeHtml(ASSESSMENT_RESULTS_CLOSING.postscript)}</p>`,
   ].join("");
 
   return { subject: ASSESSMENT_RESULTS_SUBJECT, text, html };
