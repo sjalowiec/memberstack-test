@@ -4459,10 +4459,14 @@ table {
         "continuous-garment-rc";
     const setInBackCounterNote = setInNecklineChartCounterNote({
       necklineStartLocalRc: result?.debug?.backNecklineStartLocalRC,
+      startingRc: result?.debug?.backNecklineStartLocalRC,
     });
     const setInFrontCounterNote = setInNecklineChartCounterNote({
       necklineStartLocalRc: result?.debug?.frontNecklineStartLocalRC,
       continuousGarmentRc: setInFrontContinuousGarmentRc,
+      startingRc: setInFrontContinuousGarmentRc
+        ? result?.debug?.frontNecklineStartRC
+        : result?.debug?.frontNecklineStartLocalRC,
     });
     const frontShapingMapNote =
       "The shoulder is at the top of this map. Neckline steps continue down to the center. The checklist uses the same row numbers, starting at the center neckline and working upward.";

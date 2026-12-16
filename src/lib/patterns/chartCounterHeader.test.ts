@@ -94,7 +94,7 @@ describe("chart counter headers", () => {
       chartUsesArmholeRowCounter({ necklineStartLocalRc: 12, continuousGarmentRc: true }),
     ).toBe(false);
     expect(setInNecklineChartCounterNote({ necklineStartLocalRc: 12 })).toBe(
-      ARMHOLE_RC_CHART_COUNTER_NOTE,
+      "With the row counter at RC: 012, follow the shoulder shaping chart below.",
     );
     expect(setInNecklineChartCounterNote({ continuousGarmentRc: true })).toBe(
       CONTINUOUS_PIECE_CHART_COUNTER_NOTE,
@@ -112,8 +112,12 @@ describe("chart counter headers", () => {
         resolveFrontVNeckRowCounterDisplayPolicy(result.debug.frontArmholeNecklineOverlap) ===
         "continuous-garment-rc",
     });
-    expect(backNote).toBe(ARMHOLE_RC_CHART_COUNTER_NOTE);
-    expect(frontNote).toBe(ARMHOLE_RC_CHART_COUNTER_NOTE);
+    expect(backNote).toBe(
+      `With the row counter at RC: ${String(result.debug.backNecklineStartLocalRC).padStart(3, "0")}, follow the shoulder shaping chart below.`,
+    );
+    expect(frontNote).toBe(
+      `With the row counter at RC: ${String(result.debug.frontNecklineStartLocalRC).padStart(3, "0")}, follow the shoulder shaping chart below.`,
+    );
 
     const backStart = armholeLocalRcActiveShoulderChecklistStart(
       result.neckShoulderShapingChart!,
@@ -155,12 +159,12 @@ describe("chart counter headers", () => {
     expect(firstRc(backHtml)).toBe(firstRc(withoutNote));
     expect(firstRc(backHtml)).not.toBe("");
     expect(backStart).toBeGreaterThan(0);
-    expect(backHtml).toContain(ARMHOLE_RC_CHART_COUNTER_NOTE);
+    expect(backHtml).toContain(backNote);
     expect(backHtml).toContain("Second Shoulder Checklist");
     expect(backHtml).toContain(`Set the row counter to RC: ${firstRc(backHtml)}`);
     expect(withoutNote).toContain(`Set the row counter to RC: ${firstRc(withoutNote)}`);
     expect(backHtml.match(/data-chart-counter-note/g)?.length).toBeGreaterThan(1);
-    expect(frontHtml).toContain(ARMHOLE_RC_CHART_COUNTER_NOTE);
+    expect(frontHtml).toContain(frontNote);
     expect(frontHtml).not.toContain(CHART_COUNTER_RESET_BEFORE_THIS_CHART);
     const frontRows = buildActiveSideInstructionTableRows(
       result.frontNeckShoulderShapingChart,
@@ -192,8 +196,10 @@ describe("chart counter headers", () => {
       armholeStartRow: pieces.rightFront!.debug.armholeStartRow,
     });
     expect(withSeams.needleCapacity?.offerSeams).toBe(true);
-    expect(backHtml).toContain(ARMHOLE_RC_CHART_COUNTER_NOTE);
-    expect(frontHtml).toContain(ARMHOLE_RC_CHART_COUNTER_NOTE);
+    expect(backHtml).toContain("With the row counter at RC:");
+    expect(frontHtml).toContain("With the row counter at RC:");
+    expect(backHtml).not.toContain(ARMHOLE_RC_CHART_COUNTER_NOTE);
+    expect(frontHtml).not.toContain(ARMHOLE_RC_CHART_COUNTER_NOTE);
     expect(firstRc(backHtml)).not.toBe("");
     expect(firstRc(frontHtml)).not.toBe("");
     expect(firstRc(backHtml)).not.toBe(firstRc(frontHtml));
@@ -211,11 +217,15 @@ describe("chart counter headers", () => {
       piece: "back",
       notationSupported: false,
       shapingMapData: backMap,
-      counterNote: ARMHOLE_RC_CHART_COUNTER_NOTE,
+      counterNote: setInNecklineChartCounterNote({
+        necklineStartLocalRc: result.debug.backNecklineStartLocalRC,
+      }),
     });
     expect(frontMap).not.toBeNull();
     expect(html).toContain("Shaping Map");
-    expect(html).toContain(ARMHOLE_RC_CHART_COUNTER_NOTE);
+    expect(html).toContain(
+      `With the row counter at RC: ${String(result.debug.backNecklineStartLocalRC).padStart(3, "0")}, follow the shoulder shaping chart below.`,
+    );
     expect(html).toContain("data-chart-counter-note");
   });
 

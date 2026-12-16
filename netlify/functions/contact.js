@@ -380,6 +380,7 @@ export async function handleContactPost(req, event, deps = {}) {
       : "New contact form submission";
     const noticeEmail =
       email === SET_IN_SLEEVE_TESTER_NO_FOLLOW_UP_EMAIL ? "not provided" : email;
+    const emailLabel = sampleFeedbackNotice ? "Follow-up email" : "Email";
     const replyTo =
       email && email !== SET_IN_SLEEVE_TESTER_NO_FOLLOW_UP_EMAIL ? email : undefined;
     const attachmentNames = uniqueAttachmentFilenames(submittedImages);
@@ -387,7 +388,7 @@ export async function handleContactPost(req, event, deps = {}) {
 `${noticeHeading}
 
 Name: ${name}
-Email: ${noticeEmail}
+${emailLabel}: ${noticeEmail}
 Subject: ${subject || ""}
 Source: ${formSource || ""}
 IP: ${ip}
@@ -402,7 +403,7 @@ ${submittedImages.length > 0 ? imagesTextSection(submittedImages, imageStorages,
     const htmlBody = `
       <h2>${escapeHtml(noticeHeading)}</h2>
       <p><strong>Name:</strong> ${escapeHtml(name)}</p>
-      <p><strong>Email:</strong> ${escapeHtml(noticeEmail)}</p>
+      <p><strong>${escapeHtml(emailLabel)}:</strong> ${escapeHtml(noticeEmail)}</p>
       ${subject ? `<p><strong>Subject:</strong> ${escapeHtml(subject)}</p>` : ""}
       ${formSource ? `<p><strong>Source:</strong> ${escapeHtml(formSource)}</p>` : ""}
       <p><strong>IP:</strong> ${escapeHtml(ip)}</p>

@@ -346,7 +346,8 @@ describe("contact submission handler", () => {
     const payload = resendPayload(fetchImpl);
     expect(payload.to).toBe("sue@knititnow.com");
     expect(payload.subject).toBe(SET_IN_SLEEVE_TESTER_FEEDBACK_SUBJECT);
-    expect(payload.text).toContain("Email: not provided");
+    expect(payload.text).toContain("Follow-up email: not provided");
+    expect(payload.from).not.toBe(SET_IN_SLEEVE_TESTER_NO_FOLLOW_UP_EMAIL);
     expect(payload.text).toContain(SET_IN_SLEEVE_TESTER_FEEDBACK_SUBJECT);
     expect(payload.reply_to).toBeUndefined();
   });
@@ -366,7 +367,10 @@ describe("contact submission handler", () => {
 
     expect(res.status).toBe(200);
     expect(persistence.messages[0].email).toBe("ada@example.com");
-    expect(resendPayload(fetchImpl).reply_to).toBe("ada@example.com");
+    const payload = resendPayload(fetchImpl);
+    expect(payload.reply_to).toBe("ada@example.com");
+    expect(payload.from).not.toBe("ada@example.com");
+    expect(payload.text).toContain("Follow-up email: ada@example.com");
   });
 
   it("does not store honeypot submissions", async () => {

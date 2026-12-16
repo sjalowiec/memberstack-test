@@ -52,7 +52,8 @@ describe("set-in sleeve sample welcome", () => {
       "What I noticed was · What made you pause, or what was especially clear?",
     );
     expect(welcome).toContain("What would have helped me is · Optional");
-    expect(welcome).toContain("My email, if you’d like to follow up · Optional");
+    expect(welcome).toContain("Email address (optional)");
+    expect(welcome).toContain("Leave your email if you’d like me to reply.");
     expect(welcome).toContain('name="noticed"');
     expect(welcome).toContain('action="/.netlify/functions/contact"');
     expect(welcome).toContain(`value={SET_IN_SLEEVE_TESTER_FEEDBACK_SOURCE}`);

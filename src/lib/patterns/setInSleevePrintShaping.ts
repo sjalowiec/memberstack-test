@@ -870,10 +870,17 @@ export function renderSetInCenterSeamNeckChartHtml(args: {
     firstGarmentRow !== undefined && typeof args.armholeStartRow === "number"
       ? firstGarmentRow - args.armholeStartRow
       : undefined;
+  const continuousGarmentRc =
+    overlap != null && resolveFrontVNeckRowCounterDisplayPolicy(overlap) === "continuous-garment-rc";
+  const startingRc = continuousGarmentRc
+    ? firstGarmentRow
+    : necklineStartLocalRc !== undefined && necklineStartLocalRc >= 0
+      ? necklineStartLocalRc
+      : undefined;
   const counterNote = setInNecklineChartCounterNote({
     necklineStartLocalRc,
-    continuousGarmentRc:
-      overlap != null && resolveFrontVNeckRowCounterDisplayPolicy(overlap) === "continuous-garment-rc",
+    continuousGarmentRc,
+    startingRc,
   });
   const neckRc = armholeLocalRcFirstActiveSideNecklineShapingAction(args.chart, args.armholeStartRow);
   const label = `RC:${String(Math.max(0, Math.floor(neckRc ?? 0))).padStart(3, "0")}`;

@@ -728,29 +728,21 @@ function drawStitchesRowsDimensions(frame: SleeveFrame, model: SetInSleeveDiagra
   const bands = stitchesRowsBands(frame.capTopY);
   const wristLineY = frame.wristY + 28;
   const topLineY = bands.capLineY;
-  const bodyH = frame.cuffJoinY - frame.capStartY;
-  const upperLineY = frame.capStartY + Math.min(36, Math.max(18, bodyH * 0.16));
   const lengthX = frame.upperRight + 36;
+  const underarmY = frame.capStartY;
+  const underarmLabelY = underarmY + 18;
   return [
     sleeveLengthCaption(frame, model),
     horizontalWidth(frame.wristLeft, frame.wristRight, wristLineY, wristLineY + 16, model.wristWidthLabel, "wrist-width"),
     horizontalWidth(frame.topLeft, frame.topRight, topLineY, bands.capLabelY, model.topWidthLabel, "cap-top-width"),
     `<g class="set-in-sleeve-diagram__upper-arm-width" data-upper-arm-width="true">`,
-    `<line x1="${fmtNum(frame.upperLeft)}" y1="${fmtNum(frame.capStartY)}" x2="${fmtNum(frame.upperLeft)}" y2="${fmtNum(upperLineY)}" stroke="${DS_ARROW}" stroke-width="1" opacity="0.7" fill="none"/>`,
-    `<line x1="${fmtNum(frame.upperRight)}" y1="${fmtNum(frame.capStartY)}" x2="${fmtNum(frame.upperRight)}" y2="${fmtNum(upperLineY)}" stroke="${DS_ARROW}" stroke-width="1" opacity="0.7" fill="none"/>`,
-    `<line x1="${fmtNum(frame.upperLeft)}" y1="${fmtNum(upperLineY)}" x2="${fmtNum(frame.upperRight)}" y2="${fmtNum(upperLineY)}" stroke="${DS_ARROW}" stroke-width="1.4" fill="none"/>`,
-    endCap(frame.upperLeft, upperLineY, false),
-    endCap(frame.upperRight, upperLineY, false),
-    countMeasure(model.upperArmWidthLabel, frame.midX, upperLineY + 16, "middle"),
+    `<line x1="${fmtNum(frame.upperLeft)}" y1="${fmtNum(underarmY)}" x2="${fmtNum(frame.upperRight)}" y2="${fmtNum(underarmY)}" stroke="${DS_ARROW}" stroke-width="1.6" fill="none"/>`,
+    endCap(frame.upperLeft, underarmY, false),
+    endCap(frame.upperRight, underarmY, false),
+    countMeasure(model.upperArmWidthLabel, frame.midX, underarmLabelY, "middle"),
+    `<text data-role="upper-arm-width-caption" x="${fmtNum(frame.midX)}" y="${fmtNum(underarmLabelY + 34)}" text-anchor="middle" fill="${DS_MUTED}" ${textFont(16)}>sleeve width at the underarm</text>`,
     `</g>`,
-    verticalLength(
-      frame.canvasWidth - 24,
-      frame.capTopY,
-      frame.capStartY,
-      model.capHeightLabel,
-      "cap-height",
-      "left",
-    ),
+    verticalLength(lengthX, frame.capTopY, frame.capStartY, model.capHeightLabel, "cap-height", "right"),
     verticalLength(lengthX, frame.capStartY, frame.cuffJoinY, model.sleeveBodyLengthLabel, "sleeve-body-length", "right"),
     verticalLength(lengthX, frame.cuffJoinY, frame.wristY, model.cuffDepthLabel, "cuff-depth", "right"),
   ].join("");
