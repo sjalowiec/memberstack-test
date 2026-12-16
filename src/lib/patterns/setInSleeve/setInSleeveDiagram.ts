@@ -690,7 +690,8 @@ function drawOverview(frame: SleeveFrame): string {
   return [
     `<path class="ds-sleeve-diagram__body" data-role="sleeve-outline" d="${sleeveOutlinePath(frame)}" fill="${DS_FILL}" stroke="${DS_STROKE}" stroke-width="1.75" stroke-linejoin="round"/>`,
     `<line data-role="cuff-join" x1="${fmtNum(frame.wristLeft)}" y1="${fmtNum(frame.cuffJoinY)}" x2="${fmtNum(frame.wristRight)}" y2="${fmtNum(frame.cuffJoinY)}" stroke="${DS_STROKE}" stroke-width="1.1" fill="none"/>`,
-    `<line data-role="cap-start" data-sleeve-upper-arm-axis="true" x1="${fmtNum(frame.upperLeft)}" y1="${fmtNum(frame.capStartY)}" x2="${fmtNum(frame.upperRight)}" y2="${fmtNum(frame.capStartY)}" stroke="${DS_STROKE}" stroke-width="1.1" fill="none"/>`,
+    // Underarm width is drawn by the stitch-count marker. This axis stays invisible.
+    `<line data-role="cap-start" data-sleeve-upper-arm-axis="true" x1="${fmtNum(frame.upperLeft)}" y1="${fmtNum(frame.capStartY)}" x2="${fmtNum(frame.upperRight)}" y2="${fmtNum(frame.capStartY)}" stroke="transparent" stroke-width="1" fill="none"/>`,
     `<line data-sleeve-length-axis="true" x1="${fmtNum(frame.midX)}" y1="${fmtNum(frame.capStartY)}" x2="${fmtNum(frame.midX)}" y2="${fmtNum(frame.wristY)}" stroke="transparent" stroke-width="1" fill="none"/>`,
     `<text data-role="sleeve-piece-label" x="${fmtNum(frame.midX)}" y="${fmtNum(titleY)}" text-anchor="middle" dominant-baseline="middle" fill="${DS_STROKE}" ${textFont(SLEEVE_FS_TITLE, DS_FW_TITLE)}>SLEEVE</text>`,
   ].join("");

@@ -694,6 +694,28 @@ describe("set-in sleeve diagram presentation", () => {
     expect(countY).toBeGreaterThan(marker.y + 20);
     expect(marker.x1).toBeCloseTo(underarm.x1, 2);
     expect(marker.x2).toBeCloseTo(underarm.x2, 2);
+    expect(sampleSvg).toMatch(/data-role="cap-start"[^>]*stroke="transparent"/);
+    const visibleAtUnderarm = horizontalLines(sampleSvg).filter(
+      (line) =>
+        line.stroke !== "transparent" &&
+        Math.abs(line.y1 - sampleCapStart) < 30 &&
+        Math.abs(line.x2 - line.x1) > 80,
+    );
+    expect(visibleAtUnderarm).toEqual([
+      expect.objectContaining({ x1: marker.x1, x2: marker.x2, y1: marker.y }),
+    ]);
+    const markerGroup = sampleSvg.match(/data-upper-arm-width="true">([\s\S]*?)<\/g>/)?.[1] ?? "";
+    expect(markerGroup.match(/<rect\b/g)?.length).toBe(2);
+    const sampleShaping = tryBuildSetInSleeveShapingNotationSvg(diagramInputFor(sample))!;
+    expect(
+      horizontalLines(sampleShaping).filter(
+        (line) =>
+          line.stroke !== "transparent" &&
+          Math.abs(line.y1 - sampleCapStart) < 30 &&
+          Math.abs(line.x2 - line.x1) > 80,
+      ),
+    ).toEqual([]);
+    expect(sampleShaping).toContain('data-role="sleeve-outline"');
     const capHeight = dimensionLine(sampleSvg, "cap-height");
     const sleeveLength = dimensionLine(sampleSvg, "sleeve-body-length");
     expect(capHeight.x).toBeCloseTo(sleeveLength.x, 2);
@@ -722,6 +744,18 @@ function sleeveSections(svg: string) {
     body: cuffJoinY - capStartY,
     cap: capStartY - capTopY,
   };
+}
+
+function horizontalLines(svg: string): { x1: number; x2: number; y1: number; y2: number; stroke: string }[] {
+  return [...svg.matchAll(/<line\b[^>]*>/g)].flatMap((tag) => {
+    const value = (name: string) => tag[0].match(new RegExp(`${name}="([^"]+)"`))?.[1] ?? "";
+    const x1 = Number(value("x1"));
+    const x2 = Number(value("x2"));
+    const y1 = Number(value("y1"));
+    const y2 = Number(value("y2"));
+    if (Math.abs(y1 - y2) > 0.5 || Math.abs(x2 - x1) < 20) return [];
+    return [{ x1, x2, y1, y2, stroke: value("stroke") }];
+  });
 }
 
 function svgLine(svg: string, marker: string): { x1: number; x2: number; y1: number; y2: number; x: number; y: number } {
