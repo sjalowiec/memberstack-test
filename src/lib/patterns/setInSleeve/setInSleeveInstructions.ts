@@ -96,6 +96,11 @@ type CountLine = {
   rows?: number;
   /** Counter reading shown in the instruction column. */
   displayRc?: number;
+  /**
+   * Stitches in work at this row before the action. The accounting field
+   * {@link stitches} stays the count after the line so cap checks can end at zero.
+   */
+  columnStitches?: number;
 };
 
 export const SET_IN_SLEEVE_CAP_SHAPING_CHART_ID = "set-in-sleeve-cap-shaping-chart";
@@ -248,6 +253,7 @@ function groupedBindOffLines(
     if (groupRows <= 0) break;
     const where =
       groupRows === 1 ? "the next row" : `each of the next ${groupRows} ${rowWord(groupRows)}`;
+    const stitchesAtStart = stitches;
     stitches -= group.stitches * groupRows;
     const bindOff = `Bind off ${group.stitches} ${stitchWord(group.stitches)} at the beginning of ${where}.`;
     const each = groupRows === 1 ? "this bind-off" : "each of these bind-offs";
@@ -255,12 +261,12 @@ function groupedBindOffLines(
       options?.explainRoutine === false
         ? bindOff
         : `${bindOff} The carriage is at the edge being bound off. Take those stitches off the needle. After ${each}, knit across to the opposite edge and work the next action there. Do not add a plain row.`;
-    lines.push(`${formatRcColon(rc)} ${instruction} ${remain(stitches)}`);
+    lines.push(`${formatRcColon(rc)} ${instruction}`);
     blocks.push({
       rc,
       paragraphs: [instruction],
-      stitchCount: stitches,
-      plainText: `${formatRcColon(rc)} ${instruction} ${remain(stitches)}`,
+      stitchCount: stitchesAtStart,
+      plainText: `${formatRcColon(rc)} ${instruction}`,
     });
     rc += groupRows;
     rows += groupRows;
@@ -309,8 +315,8 @@ function decreaseScheduleBlock(args: {
       : {
           rc: args.startRc,
           paragraphs: [sentence],
-          stitchCount: stitches,
-          plainText: `${formatRcColon(args.startRc)} ${sentence} ${remain(stitches)}`,
+          stitchCount: args.startStitches,
+          plainText: `${formatRcColon(args.startRc)} ${sentence}`,
         };
   return { block, rc: args.startRc + rows, stitches, rows };
 }
@@ -431,13 +437,14 @@ export function setInOneEdgeArmholeInstructionBlocks(
       stopped = true;
       break;
     }
+    const stitchesAtStart = stitches;
     stitches -= amount;
     const instruction = `Bind off ${amount} ${stitchWord(amount)} at the armhole edge. The carriage is at the armhole edge before this bind-off. Knit across.`;
     blocks.push({
       rc,
       paragraphs: [instruction],
-      stitchCount: stitches,
-      plainText: `${formatRcColon(rc)} ${instruction} ${remain(stitches)}`,
+      stitchCount: stitchesAtStart,
+      plainText: `${formatRcColon(rc)} ${instruction}`,
     });
     rc += 2;
   }
@@ -542,10 +549,22 @@ function setInSleeveTaperChartRows(
     direction: "cuff-up",
   });
   const last = rows[rows.length - 1];
-  if (last && last.stitchesRemaining === 0 && /bind off/i.test(last.action)) {
-    return rows.slice(0, -1);
-  }
-  return rows;
+  const shapingRows =
+    last && last.stitchesRemaining === 0 && /bind off/i.test(last.action) ? rows.slice(0, -1) : rows;
+  return chartRowsAtStart(shapingRows, input.wristStitches);
+}
+
+/** Each chart cell is the stitch count before that row's action. */
+function chartRowsAtStart<T extends { stitchesRemaining: number }>(
+  rows: readonly T[],
+  stitchesAtFirstRow: number,
+): T[] {
+  let atStart = stitchesAtFirstRow;
+  return rows.map((row) => {
+    const stitchesRemaining = atStart;
+    atStart = row.stitchesRemaining;
+    return { ...row, stitchesRemaining };
+  });
 }
 
 function chartLine(row: DropShoulderSleeveShapingChartRow): string {
@@ -556,11 +575,14 @@ function capDisplayBlock(line: CountLine): Extract<SleevelessPatternDisplayRow, 
   const rcMatch = /^RC:\s*(\d+)\s+([\s\S]+)$/.exec(line.text.trim());
   const remainMatch = /(-?\d+) stitches remain/.exec(line.text);
   const rc = line.displayRc ?? (rcMatch ? Number(rcMatch[1]) : undefined);
-  const stitchCount = remainMatch
-    ? Number(remainMatch[1])
-    : line.stitches !== undefined && line.stitches > 0
-      ? line.stitches
-      : undefined;
+  const stitchCount =
+    line.columnStitches !== undefined
+      ? line.columnStitches
+      : remainMatch
+        ? Number(remainMatch[1])
+        : line.stitches !== undefined && line.stitches > 0
+          ? line.stitches
+          : undefined;
   const paragraphs =
     line.paragraphs ?? [rcMatch ? rcMatch[2]!.split("\n")[0]! : line.text];
   return {
@@ -754,6 +776,7 @@ export function buildSetInCuffUpSleevePresentation(
       paragraphs: [],
       sleeveShapingChartRows: taperRows,
       chartCounterNote: cuffUpSleeveShapingChartCounterNote(sleeveCounterReset),
+      shapingCountColumnLabel: "Sts at Start",
     });
   } else {
     displayRows.push({
@@ -775,6 +798,7 @@ export function buildSetInCuffUpSleevePresentation(
     sleeveShapingChartRows: capModel.chartRows,
     sleeveShapingChartId: SET_IN_SLEEVE_CAP_SHAPING_CHART_ID,
     chartCounterNote: cuffUpSleeveCapChartCounterNote(sleeveCounterReset),
+    shapingCountColumnLabel: "Sts at Start",
   });
 
   return { blocks, displayRows, shapingRcs };
@@ -885,13 +909,13 @@ function recordBindOffRows(
   let rc = startRc;
   let stitches = startStitches;
   bothEdgeBindOffRows(stitchesEachSide).forEach((amount, index) => {
-    stitches -= amount;
     chartRows.push({
       rc,
       action: `Bind off ${amount} ${stitchWord(amount)}`,
       edge: index % 2 === 0 ? "One side" : "Other side",
       stitchesRemaining: stitches,
     });
+    stitches -= amount;
     rc += 1;
   });
 }
@@ -990,17 +1014,17 @@ function buildSleeveCapInstructionModel(
       const actionRows = shapingActionRowNumbers(rc, step.times, step.everyRows);
       let after = stitches;
       for (const actionRc of actionRows) {
-        after -= step.stitchesEachSide * 2;
         chartRows.push({
           rc: actionRc,
           action: `Decrease ${step.stitchesEachSide} ${stitchWord(step.stitchesEachSide)} at each end`,
           edge: "Each end",
           stitchesRemaining: after,
         });
+        after -= step.stitchesEachSide * 2;
       }
       const rows = step.times * step.everyRows;
       const sentence = sleeveCapDecreaseSentence(step.stitchesEachSide, step.everyRows, step.times);
-      lines.push(sleeveCapCountedLine(actionRows[0] ?? rc, [sentence], after, rows));
+      lines.push(sleeveCapCountedLine(actionRows[0] ?? rc, [sentence], stitches, rows));
       rc += rows;
       stitches = after;
     }
@@ -1035,13 +1059,14 @@ function buildSleeveCapInstructionModel(
     paragraphs: [finalBindOff],
     displayRc: rc,
     stitches: 0,
+    columnStitches: stitches,
     rows: 0,
   });
   chartRows.push({
     rc,
     action: `Bind off the remaining ${cap.totals.finalStitches} ${stitchWord(cap.totals.finalStitches)}`,
     edge: "All stitches",
-    stitchesRemaining: 0,
+    stitchesRemaining: stitches,
   });
   return { lines, chartRows };
 }

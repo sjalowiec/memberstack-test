@@ -7,6 +7,10 @@
  */
 
 import { buildVNecklinePlan } from "./legoBlocks/vNeckline";
+import {
+  SHAPING_STEP_STITCH_COUNT_NOTE,
+  shapingStepStitchCountNoteBlock,
+} from "./legoBlocks/shapingStepStitchCount";
 import { resolveEffectiveBackNeckDepthInches } from "./customBuildEffectiveNeckDepth";
 import {
   assessSetInSleeveNeedleCapacity,
@@ -164,6 +168,68 @@ function fitOf(patternData: Record<string, unknown>): string {
   const fit = section(patternData.fit);
   const choice = fit.easeChoice ?? fit.fitChoice ?? fit.fit;
   return typeof choice === "string" && choice.trim() ? choice.trim() : "standard";
+}
+
+const SET_IN_SHAPING_COUNT_COLUMN_LABEL = "Sts at Start";
+
+function countsBeforeEachChartRow<T extends { stitchesRemaining: number }>(
+  rows: readonly T[],
+  stitchesAtFirstRow: number,
+): T[] {
+  let atStart = stitchesAtFirstRow;
+  return rows.map((row) => {
+    const stitchesRemaining = atStart;
+    atStart = row.stitchesRemaining;
+    return { ...row, stitchesRemaining };
+  });
+}
+
+function blockShowsShapingStepCount(
+  row: Extract<SleevelessPatternDisplayRow, { kind: "block" }>,
+): boolean {
+  if (row.rowCounterReset) return false;
+  if ((row.bodyShapingChartRows?.length ?? 0) > 0) return true;
+  if ((row.sleeveShapingChartRows?.length ?? 0) > 0) return true;
+  if (row.stitchCount === undefined) return false;
+  const text = [...(row.paragraphs ?? []), ...(row.trustedParagraphs ?? [])].join(" ");
+  if (/sts remain after shaping/i.test(text)) return false;
+  if (
+    /stitches remain/i.test(text) &&
+    !/\b(bind off|decrease|increase|begin the sleeve cap)\b/i.test(text)
+  ) {
+    return false;
+  }
+  return /\b(bind off|decrease|increase|begin the sleeve cap)\b/i.test(text);
+}
+
+/** Starting stitch counts, the count-column name, and the shared note, once per piece. */
+function presentSetInShapingCounts(
+  rows: readonly SleevelessPatternDisplayRow[],
+): SleevelessPatternDisplayRow[] {
+  const converted = rows.map((row) => {
+    if (row.kind !== "block") return row;
+    const bodyRows = row.bodyShapingChartRows;
+    const hasBodyChart = (bodyRows?.length ?? 0) > 0 && row.stitchCount !== undefined;
+    const hasSleeveChart = (row.sleeveShapingChartRows?.length ?? 0) > 0;
+    if (!hasBodyChart && !hasSleeveChart) return row;
+    return {
+      ...row,
+      ...(hasBodyChart && bodyRows
+        ? { bodyShapingChartRows: countsBeforeEachChartRow(bodyRows, row.stitchCount ?? 0) }
+        : {}),
+      shapingCountColumnLabel: row.shapingCountColumnLabel ?? SET_IN_SHAPING_COUNT_COLUMN_LABEL,
+    };
+  });
+  if (
+    converted.some(
+      (row) => row.kind === "block" && row.paragraphs?.includes(SHAPING_STEP_STITCH_COUNT_NOTE),
+    )
+  ) {
+    return converted;
+  }
+  const index = converted.findIndex((row) => row.kind === "block" && blockShowsShapingStepCount(row));
+  if (index < 0) return converted;
+  return [...converted.slice(0, index), shapingStepStitchCountNoteBlock(), ...converted.slice(index)];
 }
 
 function linesToBlocks(lines: readonly string[]): SleevelessPatternDisplayRow[] {
@@ -1494,10 +1560,10 @@ export function generateSetInSleevePattern(
   return {
     ...body,
     warnings,
-    displayRows: backRows,
-    frontDisplayRows: frontRows,
+    displayRows: presentSetInShapingCounts(backRows),
+    frontDisplayRows: presentSetInShapingCounts(frontRows),
     isSetInSleeve: true,
-    sleeveDisplayRows: rewriteSetInDisplayRows(sleeveDisplayRows),
+    sleeveDisplayRows: presentSetInShapingCounts(rewriteSetInDisplayRows(sleeveDisplayRows)),
     overviewRows,
     sleeveCap,
     sleevePiece,

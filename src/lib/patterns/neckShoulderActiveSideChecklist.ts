@@ -48,8 +48,14 @@ export type ActiveSideInstructionTableRow = {
   edge: string;
   stitchesRemaining: number;
   /**
-   * When set, the Sts Remaining cell renders this string instead of the numeric
-   * {@link stitchesRemaining} (center neckline divide/transition row only, e.g. `37 needles in work`).
+   * Stitches in work at this row before the action. Set only when the checklist
+   * is built with {@link ActiveShoulderChecklistOptions.countsAtStart}.
+   * {@link stitchesRemaining} stays the count after the action.
+   */
+  stitchesAtStart?: number;
+  /**
+   * When set, the count cell renders this string instead of the numeric count
+   * (for example `64 in work` or `24 on this shoulder`).
    * `stitchesRemaining` still tracks the active-shoulder count so downstream rows and bind-off math are unaffected.
    */
   stitchesRemainingDisplay?: string;
@@ -81,6 +87,11 @@ export type ActiveShoulderChecklistOptions = {
    * starts with the carriage on the right.
    */
   invertCarriageParity?: boolean;
+  /**
+   * Show the stitches in work before each action. The divide uses the full piece.
+   * A later action on one shoulder uses that shoulder. Shared row counters are labeled.
+   */
+  countsAtStart?: boolean;
 };
 
 /** Edge label for the center neckline divide/setup row (not a worked shaping pass). */
@@ -729,9 +740,17 @@ function buildSideInstructionTableRows(
   const hasSetup = Boolean(vDivide);
   let checklistIdx = divideInfo ? 1 : 0;
   if (divideInfo) {
-    out.push(buildCenterNecklineSetupChecklistRow(toDisplay(0), divideInfo, chart));
+    const setup = buildCenterNecklineSetupChecklistRow(toDisplay(0), divideInfo, chart);
+    if (options?.countsAtStart) {
+      const fullInWork =
+        divideInfo.stitchesLeftAfter + divideInfo.stitchesRightAfter + divideInfo.centerBindOff;
+      setup.stitchesAtStart = fullInWork;
+      setup.stitchesRemainingDisplay = `${fullInWork} in work`;
+    }
+    out.push(setup);
   } else if (vDivide) {
     const setupRc = toDisplay(0);
+    const fullInWork = Math.max(0, Math.floor(vDivide.left)) + Math.max(0, Math.floor(vDivide.right));
     if (side === "left") {
       const held = Math.max(0, Math.floor(vDivide.left));
       out.push({
@@ -740,15 +759,22 @@ function buildSideInstructionTableRows(
         action: formatSecondShoulderCenterSetupChecklistAction(held),
         edge: ACTIVE_SHOULDER_CENTER_NECKLINE_SETUP_EDGE,
         stitchesRemaining: held,
+        ...(options?.countsAtStart
+          ? { stitchesAtStart: held, stitchesRemainingDisplay: `${held} on this shoulder` }
+          : {}),
       });
     } else {
+      const activeSide = Math.max(0, Math.floor(vDivide.right));
       out.push({
         rc: setupRc,
         carriagePosition: carriageFor(setupRc),
         action: formatVNeckDivideSetupChecklistAction(vDivide.left, vDivide.right),
         edge: ACTIVE_SHOULDER_CENTER_NECKLINE_SETUP_EDGE,
-        stitchesRemaining: Math.max(0, Math.floor(vDivide.right)),
-        stitchesRemainingDisplay: `${Math.max(0, Math.floor(vDivide.right))} (active side)`,
+        stitchesRemaining: activeSide,
+        stitchesRemainingDisplay: options?.countsAtStart
+          ? `${fullInWork} in work`
+          : `${activeSide} (active side)`,
+        ...(options?.countsAtStart ? { stitchesAtStart: fullInWork } : {}),
       });
     }
   }
@@ -835,6 +861,7 @@ function buildSideInstructionTableRows(
       action: activeSideActionText(worked),
       edge: worked.edge,
       stitchesRemaining,
+      ...(options?.countsAtStart ? { stitchesAtStart: beforeAction } : {}),
       ...(passNote ? { passNote } : {}),
     });
     checklistIdx = source.alignDisplayRcToTimeline
@@ -876,12 +903,50 @@ function buildSideInstructionTableRows(
       action: `Bind off remaining ${amount} ${noun}`,
       edge: leftoverEdge,
       stitchesRemaining,
+      ...(options?.countsAtStart ? { stitchesAtStart: amount } : {}),
     });
   }
 
+  const counted = options?.countsAtStart ? labelSharedStartingCounts(out) : out;
   return side === "right"
-    ? annotateArmholeMarkerBesideNeckline(out, options?.armholeMarkerWithNecklineRc)
-    : out;
+    ? annotateArmholeMarkerBesideNeckline(counted, options?.armholeMarkerWithNecklineRc)
+    : counted;
+}
+
+function labelSharedStartingCounts(
+  rows: readonly ActiveSideInstructionTableRow[],
+): ActiveSideInstructionTableRow[] {
+  const withStart = rows.map((row) => {
+    if (row.stitchesAtStart !== undefined || row.rowCounterReset) return row;
+    if (row.action !== NECK_SHOULDER_PRINT_KNIT_EVEN_LABEL) return row;
+    return { ...row, stitchesAtStart: row.stitchesRemaining };
+  });
+  const indexesByRc = new Map<number, number[]>();
+  withStart.forEach((row, index) => {
+    if (row.rowCounterReset || row.stitchesAtStart === undefined) return;
+    if (row.action === NECK_SHOULDER_PRINT_KNIT_EVEN_LABEL) return;
+    const list = indexesByRc.get(row.rc) ?? [];
+    list.push(index);
+    indexesByRc.set(row.rc, list);
+  });
+  return withStart.map((row, index) => {
+    const peers = indexesByRc.get(row.rc);
+    if (!peers || peers.length < 2 || !peers.includes(index) || row.stitchesAtStart === undefined) {
+      return row;
+    }
+    const scope = startingCountScope(row);
+    return { ...row, stitchesRemainingDisplay: `${row.stitchesAtStart} ${scope}` };
+  });
+}
+
+function startingCountScope(row: ActiveSideInstructionTableRow): string {
+  if (isCenterNecklineSetupChecklistRow(row)) {
+    return /^Return to the held/i.test(row.action) ? "on this shoulder" : "in work";
+  }
+  if (/neck/i.test(row.edge)) return "at the neck";
+  if (/shoulder/i.test(row.edge)) return "on this shoulder";
+  if (/armhole/i.test(row.edge)) return "at the armhole";
+  return "before this action";
 }
 
 function annotateArmholeMarkerBesideNeckline(
@@ -1020,6 +1085,10 @@ export function buildSecondShoulderInstructionTableRows(
     };
     if (isCenterNecklineSetupChecklistRow(r)) {
       mirrored.action = formatSecondShoulderCenterSetupChecklistAction(r.stitchesRemaining);
+      if (typeof r.stitchesAtStart === "number") {
+        mirrored.stitchesAtStart = r.stitchesRemaining;
+        mirrored.stitchesRemainingDisplay = `${r.stitchesRemaining} on this shoulder`;
+      }
     }
     const markerPrefix = `${ARMHOLE_MARKER_BESIDE_NECKLINE_SENTENCE} `;
     if (mirrored.action.startsWith(markerPrefix)) {

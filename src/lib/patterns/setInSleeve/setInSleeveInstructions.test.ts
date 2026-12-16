@@ -103,13 +103,13 @@ function expectedSleeveCapChart(cap: SetInSleeveCapSuccess, startRc: number) {
   let rc = startRc;
   let stitches = cap.sleeve.upperArmStitches;
   const bindOff = (amount: number, side: "One side" | "Other side") => {
-    stitches -= amount;
     rows.push({
       rc,
       action: `Bind off ${amount} ${stitchWord(amount)}`,
       edge: side,
       stitchesRemaining: stitches,
     });
+    stitches -= amount;
     rc += 1;
   };
   for (const amount of [
@@ -126,13 +126,13 @@ function expectedSleeveCapChart(cap: SetInSleeveCapSuccess, startRc: number) {
   ]) {
     for (const step of zone.steps) {
       for (let index = 0; index < step.times; index += 1) {
-        stitches -= step.stitchesEachSide * 2;
         rows.push({
           rc: rc + index * step.everyRows,
           action: `Decrease ${step.stitchesEachSide} ${stitchWord(step.stitchesEachSide)} at each end`,
           edge: "Each end",
           stitchesRemaining: stitches,
         });
+        stitches -= step.stitchesEachSide * 2;
       }
       rc += step.times * step.everyRows;
     }
@@ -147,7 +147,7 @@ function expectedSleeveCapChart(cap: SetInSleeveCapSuccess, startRc: number) {
     rc,
     action: `Bind off the remaining ${cap.totals.finalStitches} ${stitchWord(cap.totals.finalStitches)}`,
     edge: "All stitches",
-    stitchesRemaining: 0,
+    stitchesRemaining: stitchesBeforeFinal,
   });
   return { rows, finalRc: rc, stitchesBeforeFinal };
 }
@@ -263,7 +263,7 @@ describe("set-in sleeve written instructions", () => {
     expect(sleeves).toContain(formatParentheticalRcList(taperRcs));
     expect(sleeves).not.toMatch(/\(RC: \d{3}, RC:/);
     expect(sleeves).toMatch(/Increase 1 stitch at each side every \d+ rows \d+ times\./);
-    expect(sleeves).toContain(`Both sides. ${alternate.sleeve.upperArmStitches} stitches.`);
+    expect(sleeves).toContain(`Both sides. ${alternate.sleeve.upperArmStitches - 2} stitches.`);
     expect(sleeves).toContain("82 stitches remain.");
     expect(sleeves).toContain(
       `${formatRcColon(alternate.sleeve.rowsCuffToUpperArm)} Begin with ${alternate.sleeve.upperArmStitches} stitches and the carriage on the`,

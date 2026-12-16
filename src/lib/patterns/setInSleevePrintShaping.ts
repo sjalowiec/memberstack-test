@@ -159,10 +159,14 @@ export function setInFrontPrintShapingOptions(args: {
   };
 }
 
-function checklistBuildOptions(options: SetInNecklinePrintShapingOptions) {
+function checklistBuildOptions(
+  options: SetInNecklinePrintShapingOptions,
+  chart?: NeckShoulderShapingChart | null,
+) {
   return {
     ...(options.includeCenterNecklineSetupRow ? CENTER_SETUP_RC_OPTIONS : {}),
     ...(options.invertCarriageParity ? { invertCarriageParity: true } : {}),
+    ...(chart?.shapingCountsAtStart ? { countsAtStart: true as const } : {}),
   };
 }
 
@@ -184,6 +188,8 @@ type Atom = {
   edge: string;
   carriage: string;
   stitchesRemaining: number;
+  stitchesAtStart?: number;
+  stitchesAtStartLabel?: string;
   passNote?: string;
   rowCounterReset?: boolean;
   rowCounterResetGarmentRc?: number;
@@ -271,6 +277,12 @@ function atomsFromRows(rows: readonly ActiveSideInstructionTableRow[]): Atom[] {
       edge: row.edge,
       carriage,
       stitchesRemaining: Math.max(0, Math.floor(row.stitchesRemaining)),
+      ...(row.stitchesAtStart !== undefined
+        ? { stitchesAtStart: Math.max(0, Math.floor(row.stitchesAtStart)) }
+        : {}),
+      ...(row.stitchesRemainingDisplay?.trim()
+        ? { stitchesAtStartLabel: row.stitchesRemainingDisplay.trim() }
+        : {}),
       ...(row.passNote ? { passNote: row.passNote } : {}),
       ...(row.rowCounterReset ? { rowCounterReset: true } : {}),
       ...(row.rowCounterResetGarmentRc !== undefined
@@ -451,6 +463,23 @@ function knitAfterward(group: ShapingGroup, atoms: readonly Atom[]): string {
   return ` ${parts.join(" ")}`;
 }
 
+function startingCountClause(atom: Atom): string {
+  if (atom.stitchesAtStart === undefined) return "";
+  const label = atom.stitchesAtStartLabel?.trim();
+  if (label) return ` with ${label}`;
+  const count = atom.stitchesAtStart;
+  return ` with ${count} ${count === 1 ? "stitch" : "stitches"}`;
+}
+
+function resultAfterGroup(first: Atom, last: Atom, times: number): string {
+  if (first.stitchesAtStart === undefined) {
+    return ` ${remainText(last.stitchesRemaining)} at ${formatRcColon(last.rc)}.`;
+  }
+  if (last.stitchesRemaining <= 0) return "";
+  const when = times === 1 ? "After this row" : "After these rows";
+  return ` ${when}, ${remainText(last.stitchesRemaining)}.`;
+}
+
 function groupLine(group: ShapingGroup, atoms: readonly Atom[]): string {
   const first = group.members[0]!;
   const last = group.members[group.members.length - 1]!;
@@ -458,14 +487,15 @@ function groupLine(group: ShapingGroup, atoms: readonly Atom[]): string {
   const action = writtenAction(first.action);
   const edge = edgePhrase(first.edge);
   const prefix = group.atSameTime ? "At the same time, " : "";
-  const remain = `${remainText(last.stitchesRemaining)} at ${formatRcColon(last.rc)}.`;
+  const start = startingCountClause(first);
   const detail = `${techniqueAfter(action)}${knitAfterward(group, atoms)}`;
+  const result = resultAfterGroup(first, last, times);
   if (times === 1) {
     const lead = group.atSameTime ? "At the same time, at" : "At";
-    return `${lead} ${formatRcColon(first.rc)}, ${carriageBefore(first.carriage)}, ${action} at the ${edge}.${detail} ${remain}`;
+    return `${lead} ${formatRcColon(first.rc)}${start}, ${carriageBefore(first.carriage)}, ${action} at the ${edge}.${detail}${result}`;
   }
   const beginning = group.atSameTime ? "beginning" : "Beginning";
-  return `${prefix}${beginning} at ${formatRcColon(first.rc)}, ${carriageBefore(first.carriage)}, ${action} at the ${edge}${frequencyPhrase(group.interval, times)}.${detail} ${remain}`;
+  return `${prefix}${beginning} at ${formatRcColon(first.rc)}${start}, ${carriageBefore(first.carriage)}, ${action} at the ${edge}${frequencyPhrase(group.interval, times)}.${detail}${result}`;
 }
 
 function specialLine(atom: Atom, atoms: readonly Atom[]): string {
@@ -478,7 +508,13 @@ function specialLine(atom: Atom, atoms: readonly Atom[]): string {
           nextShapingAtom(atoms, atom.rc)?.rc === atom.rc + 1
         ? " The next row shapes the opposite edge. Knit across by working that shaping. Do not add a plain row."
         : " Then knit across in pattern before the next shaping row.";
-  let sentence = `At ${formatRcColon(atom.rc)}, ${where}${action}.${techniqueAfter(action)}${afterward}`;
+  const begin =
+    atom.stitchesAtStart === undefined
+      ? ""
+      : atom.stitchesAtStartLabel
+        ? `begin with ${atom.stitchesAtStartLabel}, `
+        : `begin with ${atom.stitchesAtStart} ${atom.stitchesAtStart === 1 ? "stitch" : "stitches"}, `;
+  let sentence = `At ${formatRcColon(atom.rc)}, ${where}${begin}${action}.${techniqueAfter(action)}${afterward}`;
   if (atom.rowCounterReset) {
     const garment =
       atom.rowCounterResetGarmentRc !== undefined
@@ -487,7 +523,13 @@ function specialLine(atom: Atom, atoms: readonly Atom[]): string {
     sentence = `Reset the row counter to ${formatRcColon(0)}.${garment} ${sentence}`;
   }
   const remain = remainText(atom.stitchesRemaining);
-  if (!sentence.includes(remain)) sentence = `${sentence} ${remain}.`;
+  const statesResult =
+    /remaining|on (the )?active|needles in work|on this shoulder|active shoulder/i.test(atom.action);
+  if (atom.stitchesAtStart === undefined) {
+    if (!sentence.includes(remain)) sentence = `${sentence} ${remain}.`;
+  } else if (!statesResult && atom.stitchesRemaining !== atom.stitchesAtStart && !sentence.includes(remain)) {
+    sentence = `${sentence} After this step, ${remain}.`;
+  }
   if (atom.passNote) {
     const note = atom.passNote.trim().replace(/\.$/, "");
     sentence = `${sentence} At the same time, ${lowerFirst(note)}.`;
@@ -612,7 +654,7 @@ export function setInNecklinePrintShaping(
 ): SetInNecklinePrintShaping {
   if (!chart?.rows?.length) return { paragraphs: [], firstRows: [], secondRows: [] };
   const rcStart = armholeLocalRcActiveShoulderChecklistStart(chart, armholeStartRow, CENTER_SETUP_RC_OPTIONS);
-  const buildOptions = checklistBuildOptions(options);
+  const buildOptions = checklistBuildOptions(options, chart);
   let active = buildActiveSideInstructionTableRows(chart, rcStart, buildOptions);
   if (options.hideCenterNecklineSetupRow) {
     active = active.filter((row) => !isCenterNecklineSetupChecklistRow(row));

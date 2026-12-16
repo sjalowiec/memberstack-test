@@ -675,6 +675,11 @@ export type SleevelessPatternDisplayRow =
       sleeveShapingChartId?: string;
       /** Header sentence naming this chart's row counter. Presentation only. */
       chartCounterNote?: string;
+      /**
+       * Count-column header when the chart cells are stitches at the start of each row.
+       * Omitted charts keep the renderer's default "Sts Remaining" header.
+       */
+      shapingCountColumnLabel?: string;
       /** Total stitches on the piece after this block; shown in the right column when defined */
       stitchCount?: number;
       /**
@@ -3868,7 +3873,9 @@ export function generateSleevelessBackPattern(
           timeline: backTimelineForChart,
           sleevelessFullWidthVNeckFront: false,
         }),
-        ...(options?.useSetInArmhole === true ? { finishShoulderInsideRowBudget: true } : {}),
+        ...(options?.useSetInArmhole === true
+          ? { finishShoulderInsideRowBudget: true, shapingCountsAtStart: true }
+          : {}),
       };
       neckShoulderChartUsesLiveRows = true;
 
@@ -3898,7 +3905,9 @@ export function generateSleevelessBackPattern(
             ? { frontVNeckArmholeComposition: frontArmholeNecklineOverlap }
             : {}),
         }),
-        ...(options?.useSetInArmhole === true ? { finishShoulderInsideRowBudget: true } : {}),
+        ...(options?.useSetInArmhole === true
+          ? { finishShoulderInsideRowBudget: true, shapingCountsAtStart: true }
+          : {}),
       };
       frontNeckShoulderChartUsesLiveRows = true;
 
