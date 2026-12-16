@@ -18,7 +18,6 @@
  */
 
 import { detectSiteEnvironment } from "../env/siteEnvironment";
-import { helpHubGtagFromPage } from "./helpHubGa";
 import { assessmentQuestions } from "../machineKnitting/assessmentEmail";
 
 export const FTS_CTA_CLICK_EVENT = "fts_cta_click";
@@ -67,13 +66,27 @@ export function resetFitToStitchGaForTests(): void {
   assessmentStarted = false;
 }
 
+/**
+ * The layout installs gtag inside its own script, so window.gtag is not set.
+ * Push to the same dataLayer that script uses (gtag.js reads arguments objects).
+ */
+function gtagFromPage(page: { gtag?: GtagEvent; dataLayer?: unknown[] } | undefined): GtagEvent | undefined {
+  if (!page) return undefined;
+  if (typeof page.gtag === "function") return page.gtag;
+  if (!Array.isArray(page.dataLayer)) return undefined;
+  const dataLayer = page.dataLayer;
+  return function fitToStitchGtag(_command: "event", _name: string, _params: Record<string, string>) {
+    dataLayer.push(arguments);
+  };
+}
+
 function browserContext(): FitToStitchGaContext {
   const page =
     typeof window !== "undefined"
       ? (window as Window & { gtag?: GtagEvent; dataLayer?: unknown[] })
       : undefined;
   return {
-    gtag: helpHubGtagFromPage(page),
+    gtag: gtagFromPage(page),
     hostname: typeof window !== "undefined" ? window.location.hostname : "",
     isViteDev: import.meta.env.DEV === true,
     publicSiteEnv: import.meta.env.PUBLIC_SITE_ENV,
