@@ -618,6 +618,7 @@ function countMeasure(
   anchor: "start" | "middle" | "end",
   extra = "",
   transform?: string,
+  lineGap = LABEL_LINE_GAP,
 ): string {
   return stitchesRowsLabelMarkup({
     label,
@@ -627,7 +628,7 @@ function countMeasure(
     fill: DS_MUTED,
     countSize: LABEL_COUNT,
     measureSize: LABEL_MEASURE,
-    lineGap: LABEL_LINE_GAP,
+    lineGap,
     fontFamily: DS_FONT,
     extra,
     transform,
@@ -724,24 +725,34 @@ function sleeveLengthCaption(frame: SleeveFrame, model: SetInSleeveDiagramModel)
   ].join("");
 }
 
+/**
+ * Underarm width sits in the sleeve body, just below the underarm row.
+ * The stitch count is centered under that row, and the width sits under the
+ * count. The marker stays clear of both lines of type.
+ */
+function upperArmWidthMarker(frame: SleeveFrame, model: SetInSleeveDiagramModel): string {
+  const lineY = frame.capStartY + 8;
+  const countY = lineY + 34;
+  return [
+    `<g class="set-in-sleeve-diagram__upper-arm-width" data-upper-arm-width="true">`,
+    `<line x1="${fmtNum(frame.upperLeft)}" y1="${fmtNum(lineY)}" x2="${fmtNum(frame.upperRight)}" y2="${fmtNum(lineY)}" stroke="${DS_ARROW}" stroke-width="1.6" fill="none"/>`,
+    endCap(frame.upperLeft, lineY, false),
+    endCap(frame.upperRight, lineY, false),
+    countMeasure(model.upperArmWidthLabel, frame.midX, countY, "middle"),
+    `</g>`,
+  ].join("");
+}
+
 function drawStitchesRowsDimensions(frame: SleeveFrame, model: SetInSleeveDiagramModel): string {
   const bands = stitchesRowsBands(frame.capTopY);
   const wristLineY = frame.wristY + 28;
   const topLineY = bands.capLineY;
   const lengthX = frame.upperRight + 36;
-  const underarmY = frame.capStartY;
-  const underarmLabelY = underarmY + 18;
   return [
     sleeveLengthCaption(frame, model),
     horizontalWidth(frame.wristLeft, frame.wristRight, wristLineY, wristLineY + 16, model.wristWidthLabel, "wrist-width"),
     horizontalWidth(frame.topLeft, frame.topRight, topLineY, bands.capLabelY, model.topWidthLabel, "cap-top-width"),
-    `<g class="set-in-sleeve-diagram__upper-arm-width" data-upper-arm-width="true">`,
-    `<line x1="${fmtNum(frame.upperLeft)}" y1="${fmtNum(underarmY)}" x2="${fmtNum(frame.upperRight)}" y2="${fmtNum(underarmY)}" stroke="${DS_ARROW}" stroke-width="1.6" fill="none"/>`,
-    endCap(frame.upperLeft, underarmY, false),
-    endCap(frame.upperRight, underarmY, false),
-    countMeasure(model.upperArmWidthLabel, frame.midX, underarmLabelY, "middle"),
-    `<text data-role="upper-arm-width-caption" x="${fmtNum(frame.midX)}" y="${fmtNum(underarmLabelY + 34)}" text-anchor="middle" fill="${DS_MUTED}" ${textFont(16)}>sleeve width at the underarm</text>`,
-    `</g>`,
+    upperArmWidthMarker(frame, model),
     verticalLength(lengthX, frame.capTopY, frame.capStartY, model.capHeightLabel, "cap-height", "right"),
     verticalLength(lengthX, frame.capStartY, frame.cuffJoinY, model.sleeveBodyLengthLabel, "sleeve-body-length", "right"),
     verticalLength(lengthX, frame.cuffJoinY, frame.wristY, model.cuffDepthLabel, "cuff-depth", "right"),
