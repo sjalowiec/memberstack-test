@@ -540,6 +540,11 @@
     stroke: #333333 !important;
   }
 
+  /* Measurement axes are invisible guides. Keep them invisible when print darkens diagram strokes. */
+  svg line[stroke="transparent"] {
+    stroke: transparent !important;
+  }
+
   /* ========================================
      NOTE & INFO BOXES
      ======================================== */
