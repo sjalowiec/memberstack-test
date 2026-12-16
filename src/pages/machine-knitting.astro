@@ -80,14 +80,14 @@ const fabricImageAlt =
 
           <div class="fts-actions">
             <div class="fts-assess">
-              <a class="kbm-btn kbm-btn-primary" href={ASSESSMENT_PATH}>
+              <a class="kbm-btn kbm-btn-primary" href={ASSESSMENT_PATH} data-fts-cta="hero_assessment">
                 Is Machine Knitting for You?
               </a>
               <p class="fts-assess__note">
                 Answer four quick questions and get a suggested first step based on what you’d like to make.
               </p>
             </div>
-            <a class="fts-text-link" href={ALREADY_HAVE_A_MACHINE_HREF}>
+            <a class="fts-text-link" href={ALREADY_HAVE_A_MACHINE_HREF} data-fts-cta="hero_already_have_machine">
               Already have a machine? Start here
             </a>
           </div>
@@ -179,8 +179,8 @@ const fabricImageAlt =
               </button>
             </div>
             <div class="fts-welcome__links">
-              <a class="kbm-btn kbm-btn-primary" href={ASSESSMENT_PATH}>Is Machine Knitting for You?</a>
-              <a class="kbm-btn kbm-btn-outline" href={GETTING_STARTED_GUIDE_HREF}>Getting Started Guide</a>
+              <a class="kbm-btn kbm-btn-primary" href={ASSESSMENT_PATH} data-fts-cta="video_assessment">Is Machine Knitting for You?</a>
+              <a class="kbm-btn kbm-btn-outline" href={GETTING_STARTED_GUIDE_HREF} data-fts-cta="video_getting_started_guide">Getting Started Guide</a>
             </div>
           </div>
         </div>
@@ -215,10 +215,10 @@ const fabricImageAlt =
             Maybe it was your mother's, or you found one at an estate sale. My Getting Started Guide walks you through finding your model, the manual, and what to check before you knit.
           </p>
           <div class="fts-closet__actions">
-            <a class="kbm-btn kbm-btn-primary" href={GETTING_STARTED_GUIDE_HREF}>
+            <a class="kbm-btn kbm-btn-primary" href={GETTING_STARTED_GUIDE_HREF} data-fts-cta="closet_getting_started_guide">
               Getting Started Guide
             </a>
-            <a class="fts-text-link" href={ASSESSMENT_PATH}>
+            <a class="fts-text-link" href={ASSESSMENT_PATH} data-fts-cta="closet_assessment">
               New to machines? Is Machine Knitting for You?
             </a>
           </div>
@@ -232,8 +232,22 @@ const fabricImageAlt =
 
 <script>
   import { mountWelcomeVideo } from "../lib/machineKnitting/welcomeVideo";
+  import { reportFitToStitchCta, reportFitToStitchVideoPlay } from "../lib/analytics/fitToStitchGa";
 
   mountWelcomeVideo(document);
+
+  document.addEventListener("click", (event) => {
+    const link = event.target instanceof Element ? event.target.closest("a") : null;
+    if (!link) return;
+    const cta = link.classList.contains("fts-header__guide")
+      ? "header_getting_started_guide"
+      : link.dataset.ftsCta ?? "";
+    if (cta) reportFitToStitchCta(cta, "landing");
+  });
+
+  document
+    .querySelector<HTMLButtonElement>("[data-welcome-play]")
+    ?.addEventListener("click", () => reportFitToStitchVideoPlay(), { once: true });
 </script>
 
 <style>

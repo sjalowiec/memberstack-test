@@ -142,6 +142,20 @@ const pageDescription =
     type Q3,
     type Q4,
   } from "../../lib/machineKnitting/assessmentEmail";
+  import {
+    reportAssessmentAnswer,
+    reportAssessmentComplete,
+    reportAssessmentLead,
+    reportAssessmentStart,
+    reportFitToStitchCta,
+  } from "../../lib/analytics/fitToStitchGa";
+
+  document.addEventListener("click", (event) => {
+    const link = event.target instanceof Element ? event.target.closest("a") : null;
+    if (link?.classList.contains("fts-header__guide")) {
+      reportFitToStitchCta("header_getting_started_guide", "assessment");
+    }
+  });
 
   const form = document.querySelector<HTMLFormElement>("#assess-form");
   const intro = document.querySelector<HTMLElement>("#assess-intro");
@@ -257,11 +271,14 @@ const pageDescription =
       });
     };
 
+    form.addEventListener("change", () => reportAssessmentStart());
+
     nextButton.addEventListener("click", () => {
       if (!selected(names[index])) {
         setError("Choose one answer to continue.");
         return;
       }
+      reportAssessmentAnswer(names[index], selected(names[index]));
       if (index < names.length - 1) {
         show(index + 1);
         return;
@@ -277,6 +294,7 @@ const pageDescription =
       resetSignup();
       renderResults(composeAssessmentResults(answers));
       show(steps.length);
+      reportAssessmentComplete();
     });
 
     backButton.addEventListener("click", () => {
@@ -329,6 +347,7 @@ const pageDescription =
         }
         signupThanks.hidden = false;
         signupThanks.textContent = payload.message || "Check your email for these results and the checklist.";
+        reportAssessmentLead();
       } catch {
         signupError.hidden = false;
         signupError.textContent = "We couldn’t send your results right now. Please try again in a moment.";
