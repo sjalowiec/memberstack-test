@@ -321,7 +321,8 @@ describe("assessment page", () => {
     expect(pageSource.indexOf('id="assess-body"')).toBeLessThan(pageSource.indexOf('id="assess-signup"'));
     expect(pageSource).toContain('type="email"');
     expect(pageSource).toContain('id="assess-first-name"');
-    expect(pageSource).not.toMatch(/id="assess-first-name"[\s\S]{0,180}required/);
+    expect(pageSource).toMatch(/id="assess-first-name"[\s\S]{0,180}required/);
+    expect(pageSource).toContain("Please enter your first name.");
     expect(pageSource).not.toContain("Your note");
     expect(pageSource).not.toContain("Public URL");
     expect(pageSource).not.toContain("pending");

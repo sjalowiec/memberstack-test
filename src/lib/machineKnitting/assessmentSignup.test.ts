@@ -4,6 +4,7 @@ import { EMAIL_LIST_SIGNUP_EXPECTED_HOST, EMAIL_LIST_SIGNUP_SOURCE_TAG } from ".
 import { VERIFIED_CONTACT_FROM_EMAIL } from "../email/resendConfig";
 import { assessmentReplies } from "./assessmentEmail";
 import {
+  ASSESSMENT_SIGNUP_MESSAGES,
   ASSESSMENT_SIGNUP_TAG,
   handleAssessmentSignupRequest,
 } from "./assessmentSignup";
@@ -203,7 +204,33 @@ describe("handleAssessmentSignupRequest", () => {
     expect(ac.spies.addTag).toHaveBeenCalledWith("ac_sue", `tag_${ASSESSMENT_SIGNUP_TAG}`);
   });
 
-  it("saves a first name when the contact has none, and starts every results email with the opening", async () => {
+  it("rejects a blank first name before sending anything", async () => {
+    const ac = makeAc();
+    const sent = resendFetch();
+    for (const [index, firstName] of ["", "   ", undefined].entries()) {
+      const result = await handleAssessmentSignupRequest(
+        { ...sample, firstName },
+        {
+          env,
+          origin: "https://kin-dev.netlify.app",
+          createClient: () => ac.client,
+          resend,
+          fetchImpl: sent.fetchImpl as typeof fetch,
+          rateLimitStore: new Map(),
+          clientIp: `203.0.113.${30 + index}`,
+        },
+      );
+      expect(result).toEqual({
+        ok: false,
+        status: 400,
+        error: ASSESSMENT_SIGNUP_MESSAGES.missingFirstName,
+      });
+    }
+    expect(sent.calls).toHaveLength(0);
+    expect(ac.spies.syncContact).not.toHaveBeenCalled();
+  });
+
+  it("saves a first name when the contact has none, and starts the results email with the opening", async () => {
     const ac = makeAc({
       ["robin@example.com"]: {
         id: "ac_newish",
@@ -233,24 +260,6 @@ describe("handleAssessmentSignupRequest", () => {
       email: "robin@example.com",
       firstName: "Robin",
     });
-
-    const fallback = resendFetch();
-    const unnamed = await handleAssessmentSignupRequest(
-      { ...sample, firstName: "   " },
-      {
-        env,
-        origin: "https://kin-dev.netlify.app",
-        createClient: () => ac.client,
-        resend,
-        fetchImpl: fallback.fetchImpl as typeof fetch,
-        rateLimitStore: new Map(),
-        clientIp: "203.0.113.16",
-      },
-    );
-    expect(unnamed.ok).toBe(true);
-    expect(fallback.calls[0]?.body.text.startsWith(
-      "Thanks for taking my “Is Machine Knitting for You?” assessment.",
-    )).toBe(true);
   });
 
   it("emails any address on the DEV host", async () => {
