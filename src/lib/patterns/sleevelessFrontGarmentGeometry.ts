@@ -182,6 +182,8 @@ export function allocateSleevelessFrontGarmentBands(args: {
   bodyRows: number;
   armholeRows: number;
   rowsPerInch: number;
+  /** When true, hem height follows the piece scale instead of the sleeveless visual cap. */
+  proportionalHem?: boolean;
 }): {
   bands: SleevelessFrontGarmentYBand[];
   hemH: number;
@@ -206,7 +208,7 @@ export function allocateSleevelessFrontGarmentBands(args: {
   let armholeH = (armholeIn / raw) * usable;
   let shoulderH = (shoulderIn / raw) * usable;
 
-  if (hemH > 0) {
+  if (hemH > 0 && args.proportionalHem !== true) {
     hemH = clamp(
       hemH,
       SLEEVELESS_FRONT_STS_ROWS_VISUAL.minHem,
@@ -306,6 +308,7 @@ export function buildSleevelessFrontGarmentFrame(
     bodyRows,
     armholeRows: model.rows.armholeRows,
     rowsPerInch: model.rows.rowsPerInch,
+    proportionalHem: model.setInPresentation === true,
   });
   const bands = allocated.bands;
 

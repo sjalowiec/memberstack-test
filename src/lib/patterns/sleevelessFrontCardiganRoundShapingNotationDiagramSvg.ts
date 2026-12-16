@@ -54,6 +54,10 @@ import {
   type SleevelessFrontStsRowsDiagramModel,
 } from "./sleevelessFrontStsRowsDiagramModel";
 import type { SleevelessBackPatternResult } from "./sleevelessPatternOutput";
+import {
+  drawSetInShoulderNotation,
+  isSetInSleeveDiagramPattern,
+} from "./setInSleeve/setInSleeveDiagramPresentation";
 
 const VB_W = 400;
 const VB_H = 480;
@@ -717,19 +721,38 @@ export function buildSleevelessFrontCardiganRoundShapingNotationDiagramSvg(
     (maxX, y) => Math.max(maxX, rightShoulderOutlineXAtY(frame, y)),
     frame.afterRight,
   );
-  const shLabelX = clamp(
-    Math.max(shAnchorX + SHOULDER_OUT_RIGHT, shoulderOutlineX + SHOULDER_OUTLINE_CLEARANCE),
-    shoulderOutlineX + SHOULDER_OUTLINE_CLEARANCE,
-    ARMHOLE_LABEL_SAFE_MAX_X,
-  );
-  parts.push(
-    `<g data-role="shoulder-label-zone" data-x="${fmtNum(shLabelX)}" data-y="${fmtNum(shLastBaseline)}" data-outline-x="${fmtNum(shoulderOutlineX)}" data-slope-t="${fmtNum(SHOULDER_SLOPE_T)}"></g>`,
-  );
-  for (const [i, line] of shLines.entries()) {
-    const y = shYs[i] ?? shLastBaseline;
-    parts.push(
-      `<text data-role="shoulder-shaping" data-label-zone="shoulder" data-notation="${escapeXml(labels.shoulderShaping)}" data-stack-order="${i}" x="${fmtNum(shLabelX)}" y="${fmtNum(y)}" text-anchor="start" fill="${MUTED}" ${textFont(FS_NOTATION)}>${escapeXml(line)}</text>`,
+  const setInShoulder = isSetInSleeveDiagramPattern(patternData)
+    ? drawSetInShoulderNotation({
+        lines: shLines,
+        notation: labels.shoulderShaping,
+        shoulderY: frame.shoulderY,
+        neckCornerY: frame.neckCornerY,
+        outlineXAtY: (y) => rightShoulderOutlineXAtY(frame, y),
+        fontSize: FS_NOTATION,
+        gap: NOTATION_GAP,
+        maxX: ARMHOLE_LABEL_SAFE_MAX_X,
+        fill: MUTED,
+        textFont: textFont(FS_NOTATION),
+        escapeXml,
+      })
+    : null;
+  if (setInShoulder) {
+    parts.push(setInShoulder.markup);
+  } else {
+    const shLabelX = clamp(
+      Math.max(shAnchorX + SHOULDER_OUT_RIGHT, shoulderOutlineX + SHOULDER_OUTLINE_CLEARANCE),
+      shoulderOutlineX + SHOULDER_OUTLINE_CLEARANCE,
+      ARMHOLE_LABEL_SAFE_MAX_X,
     );
+    parts.push(
+      `<g data-role="shoulder-label-zone" data-x="${fmtNum(shLabelX)}" data-y="${fmtNum(shLastBaseline)}" data-outline-x="${fmtNum(shoulderOutlineX)}" data-slope-t="${fmtNum(SHOULDER_SLOPE_T)}"></g>`,
+    );
+    for (const [i, line] of shLines.entries()) {
+      const y = shYs[i] ?? shLastBaseline;
+      parts.push(
+        `<text data-role="shoulder-shaping" data-label-zone="shoulder" data-notation="${escapeXml(labels.shoulderShaping)}" data-stack-order="${i}" x="${fmtNum(shLabelX)}" y="${fmtNum(y)}" text-anchor="start" fill="${MUTED}" ${textFont(FS_NOTATION)}>${escapeXml(line)}</text>`,
+      );
+    }
   }
   parts.push(
     `<text data-role="cast-on" data-notation="${escapeXml(labels.castOn)}" x="${fmtNum(hemMidX)}" y="${fmtNum(Math.min(VB_H - 8, frame.bottomY + 16))}" text-anchor="middle" fill="${MUTED}" ${textFont(FS_NOTATION)}>${escapeXml(labels.castOn)}</text>`,

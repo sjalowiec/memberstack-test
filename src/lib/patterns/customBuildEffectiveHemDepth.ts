@@ -3,11 +3,13 @@
  *
  * A saved `fit.cbMeasurementOverrides.hemDepth` is the finished hem the editor shows.
  * Express and Custom Build both use it. The audience default (2″ adult/kid, 1″ baby)
- * applies only when that field was not saved. Zero is not a hem depth.
+ * applies only when that field was not saved. Zero is not a hem depth, except a
+ * saved Set-In Sleeve hem of 0 inches, which keeps the diagram free of a hem band.
  */
 
 import { positiveMeasurementInches } from "./customBuildEffectiveArmholeDepth";
 import { getDefaultHemLengthInches, type PatternAudience } from "./hemDefaults";
+import { hasAuthoritativeSetInSleeveConstruction } from "./setInSleeveConstructionIdentity";
 
 function section(obj: unknown): Record<string, unknown> {
   if (obj && typeof obj === "object" && !Array.isArray(obj)) {
@@ -19,7 +21,15 @@ function section(obj: unknown): Record<string, unknown> {
 function customBuildHemDepthOverrideInches(patternData: Record<string, unknown>): number | undefined {
   const fit = section(patternData.fit);
   const overrides = section(fit.cbMeasurementOverrides);
-  return positiveMeasurementInches(overrides.hemDepth);
+  const positive = positiveMeasurementInches(overrides.hemDepth);
+  if (positive !== undefined) return positive;
+  const raw = overrides.hemDepth;
+  const zero =
+    raw === 0 ||
+    (typeof raw === "string" && Number(String(raw).replace(/[^\d.-]/g, "")) === 0);
+  if (!zero) return undefined;
+  const style = section(patternData.style);
+  return hasAuthoritativeSetInSleeveConstruction(style) ? 0 : undefined;
 }
 
 /**
