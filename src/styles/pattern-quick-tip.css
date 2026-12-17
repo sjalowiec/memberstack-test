@@ -1,5 +1,9 @@
 /* Quick Tip — lightweight expandable pattern help (import with pattern-tips.css) */
 
+.pattern-tip.pattern-quick-tip[data-tip-id="set-in-sleeve-cap"] {
+  margin: 0;
+}
+
 .pattern-tip.pattern-quick-tip {
   --pattern-quick-tip-accent: #c2614e;
   --pattern-quick-tip-bg: #f7f6f4;

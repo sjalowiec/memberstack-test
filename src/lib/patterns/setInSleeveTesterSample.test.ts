@@ -9,6 +9,10 @@ import {
   setInSleeveCapOutlineMarks,
 } from "./setInSleeve/setInSleeveDiagram";
 import { generateSetInSleevePattern } from "./setInSleevePatternOutput";
+import {
+  SET_IN_SLEEVE_CAP_TIP_ID,
+  SET_IN_SLEEVE_CAP_TIP_TITLE,
+} from "./setInSleeve/setInSleeveInstructions";
 import { renderPatternDisplayRowsHtml } from "./sleevelessPatternDisplayHtml";
 import { renderSleevelessPrintPieceHtml } from "./sleevelessPatternPrintRender";
 import { armholeLocalRcActiveShoulderChecklistStart } from "./neckShoulderActiveSideChecklist";
@@ -327,7 +331,15 @@ describe("Misses size 3 set-in sleeve tester sample", () => {
     expect(nextStep?.kind).toBe("block");
     if (intro?.kind !== "block" || firstStep?.kind !== "block" || nextStep?.kind !== "block") return;
     expect(intro.rc).toBeUndefined();
-    expect(intro.paragraphs.at(-1)).toBe(
+    expect(intro.paragraphs).toEqual([]);
+    expect(intro.tipId).toBe(SET_IN_SLEEVE_CAP_TIP_ID);
+    expect(intro.tipHtml).toContain(SET_IN_SLEEVE_CAP_TIP_TITLE);
+    expect(intro.tipHtml).toContain("Begin with 62 stitches and the carriage on the right.");
+    expect(intro.tipHtml).toContain("Use your preferred bind-off method.");
+    expect(intro.tipHtml).toContain(
+      "For each shaping bind-off, bind off at the carriage edge, then knit across. Work the next shaping step at its listed row count.",
+    );
+    expect(intro.tipHtml).toContain(
       "Work the initial bind-offs one side at a time, alternating sides.",
     );
     expect(firstStep.rc).toBe("RC: 102");

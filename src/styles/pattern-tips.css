@@ -243,8 +243,8 @@
     display: none !important;
   }
 
-  html[data-pattern-print-include-tips="false"] .sleeveless-pattern-row:not(:has(.sleeveless-pattern-line, .sleeveless-pattern-rc, .row-counter-reset, .sleeveless-pattern-sts, .pattern-print-written-shaping, .ns-shaping-chart, .shaping-map)):has(.pattern-tip),
-  html[data-pattern-print-include-tips="false"] .print-inst-row:not(:has(.print-line, .print-rc, .row-counter-reset, .print-inst-sts, .pattern-print-written-shaping)):has(.pattern-tip) {
+  html[data-pattern-print-include-tips="false"] .sleeveless-pattern-row:not(:has(.sleeveless-pattern-line, .sleeveless-pattern-rc, .row-counter-reset, .sleeveless-pattern-sts, .pattern-print-written-shaping, .ns-shaping-chart, .shaping-map)):has(.pattern-tip):not(:has([data-tip-id="set-in-sleeve-cap"])),
+  html[data-pattern-print-include-tips="false"] .print-inst-row:not(:has(.print-line, .print-rc, .row-counter-reset, .print-inst-sts, .pattern-print-written-shaping)):has(.pattern-tip):not(:has([data-tip-id="set-in-sleeve-cap"])) {
     display: none !important;
   }
 
@@ -263,19 +263,27 @@
   }
 
   /*
-   * The hem methods explanation is part of the instruction. Print shows it
-   * open, including when the other pattern tips stay hidden.
+   * The hem methods explanation and the sleeve cap opening are part of the
+   * instruction. Print shows them open, including when the other pattern tips
+   * stay hidden.
    */
   html[data-pattern-print-include-tips="false"] .pattern-tip[data-tip-id="sweater-body-hem-methods"],
   html[data-pattern-print-include-tips="false"] #pattern-content .pattern-tip[data-tip-id="sweater-body-hem-methods"],
   html[data-pattern-print-include-tips="false"] .pattern-tips-scope .pattern-tip[data-tip-id="sweater-body-hem-methods"],
+  html[data-pattern-print-include-tips="false"] .pattern-tip[data-tip-id="set-in-sleeve-cap"],
+  html[data-pattern-print-include-tips="false"] #pattern-content .pattern-tip[data-tip-id="set-in-sleeve-cap"],
+  html[data-pattern-print-include-tips="false"] .pattern-tips-scope .pattern-tip[data-tip-id="set-in-sleeve-cap"],
   .pattern-tips-scope[data-show-tips="false"] .pattern-tip[data-tip-id="sweater-body-hem-methods"],
-  #pattern-content[data-show-tips="false"] .pattern-tip[data-tip-id="sweater-body-hem-methods"] {
+  #pattern-content[data-show-tips="false"] .pattern-tip[data-tip-id="sweater-body-hem-methods"],
+  .pattern-tips-scope[data-show-tips="false"] .pattern-tip[data-tip-id="set-in-sleeve-cap"],
+  #pattern-content[data-show-tips="false"] .pattern-tip[data-tip-id="set-in-sleeve-cap"] {
     display: block !important;
   }
 
   .pattern-tip[data-tip-id="sweater-body-hem-methods"] details > summary + *,
-  .pattern-tip[data-tip-id="sweater-body-hem-methods"] details::details-content {
+  .pattern-tip[data-tip-id="sweater-body-hem-methods"] details::details-content,
+  .pattern-tip[data-tip-id="set-in-sleeve-cap"] details > summary + *,
+  .pattern-tip[data-tip-id="set-in-sleeve-cap"] details::details-content {
     display: block !important;
     content-visibility: visible !important;
     height: auto !important;
