@@ -530,6 +530,25 @@ export const SET_IN_HELD_NECKLINE_FINISH_SENTENCE =
 export const SET_IN_SHOULDER_HOLD_FINISH_SENTENCE =
   "If you held the shoulder stitches, bind off those held shoulder stitches.";
 
+/**
+ * The last neck hold empties the shoulder. The carriage is already there from the
+ * previous pass, so this step must not be knitted as another row.
+ */
+export const FINAL_SHOULDER_HOLD_NO_KNIT_SENTENCE = "Do not knit a row.";
+
+function finalShoulderHoldOmitsKnittedRow(
+  row: ActiveSideInstructionTableRow,
+  isLast: boolean,
+): boolean {
+  return isLast && row.stitchesRemaining <= 0 && /^Hold\b/.test(row.action.trim());
+}
+
+function formatChecklistActionHtml(row: ActiveSideInstructionTableRow, isLast: boolean): string {
+  const base = formatActionCellHtml(row.action);
+  if (!finalShoulderHoldOmitsKnittedRow(row, isLast)) return base;
+  return `${base}. ${escapeHtml(FINAL_SHOULDER_HOLD_NO_KNIT_SENTENCE)}`;
+}
+
 export function checklistHoldFinishLines(rows: readonly { action: string }[]): string[] {
   const lines: string[] = [];
   if (rows.some((row) => /^Hold\b/.test(row.action))) lines.push(SET_IN_HELD_NECKLINE_FINISH_SENTENCE);
@@ -1065,7 +1084,8 @@ function renderActiveSideInstructionRowsTrHtml(
   chartProgressId: string,
 ): string {
   return rows
-    .map((r) => {
+    .map((r, index) => {
+      const isLast = index === rows.length - 1;
       if (r.rowCounterReset) {
         const rowId = buildActiveSideStableRowId(chartProgressId, r);
         const rcAttr = chartProgressRcAttrFromActiveRow(r);
@@ -1086,8 +1106,8 @@ function renderActiveSideInstructionRowsTrHtml(
         : "";
       const passNote = String(r.passNote ?? "").trim();
       const actionHtml = passNote
-        ? `${formatActionCellHtml(r.action)}<div class="ns-shaping-chart__pass-note">${escapeHtml(passNote)}</div>`
-        : formatActionCellHtml(r.action);
+        ? `${formatChecklistActionHtml(r, isLast)}<div class="ns-shaping-chart__pass-note">${escapeHtml(passNote)}</div>`
+        : formatChecklistActionHtml(r, isLast);
       return `<tr class="ns-shaping-chart__tr" data-row-id="${escapeHtml(rowId)}" data-rc="${escapeHtml(rcAttr)}">${doneCell}<td class="ns-shaping-chart__td-rc">${rcNumberHtml}${rcSideHtml}</td><td>${actionHtml}</td><td>${escapeHtml(
         r.edge
       )}</td><td class="ns-shaping-chart__td-num">${activeSideStsRemainingCellHtml(r)}</td></tr>`;
@@ -1965,21 +1985,21 @@ export function renderNeckShoulderShapingPrintInstructionTableHtml(
     ),
   );
   const rowsHtml = printRows
-    .map((r) => {
+    .map((r, index) => {
       const rcDisp = formatActiveSideRcDisplay(r);
       return `<tr class="ns-shaping-mini__row"><td class="ns-shaping-mini__rc">${escapeHtml(
         rcDisp
-      )}</td><td>${escapeHtml(r.carriagePosition)}</td><td>${formatActionCellHtml(r.action)}</td><td>${escapeHtml(
+      )}</td><td>${escapeHtml(r.carriagePosition)}</td><td>${formatChecklistActionHtml(r, index === printRows.length - 1)}</td><td>${escapeHtml(
         r.edge
       )}</td><td class="ns-shaping-mini__sts">${activeSideStsRemainingCellHtml(r)}</td></tr>`;
     })
     .join("");
   const oppositeRowsHtml = oppositePrintRows
-    .map((r) => {
+    .map((r, index) => {
       const rcDisp = formatActiveSideRcDisplay(r);
       return `<tr class="ns-shaping-mini__row"><td class="ns-shaping-mini__rc">${escapeHtml(
         rcDisp
-      )}</td><td>${escapeHtml(r.carriagePosition)}</td><td>${formatActionCellHtml(r.action)}</td><td>${escapeHtml(
+      )}</td><td>${escapeHtml(r.carriagePosition)}</td><td>${formatChecklistActionHtml(r, index === oppositePrintRows.length - 1)}</td><td>${escapeHtml(
         r.edge
       )}</td><td class="ns-shaping-mini__sts">${activeSideStsRemainingCellHtml(r)}</td></tr>`;
     })

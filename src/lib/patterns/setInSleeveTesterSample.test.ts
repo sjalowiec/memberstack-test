@@ -11,6 +11,11 @@ import {
 import { generateSetInSleevePattern } from "./setInSleevePatternOutput";
 import { renderPatternDisplayRowsHtml } from "./sleevelessPatternDisplayHtml";
 import { renderSleevelessPrintPieceHtml } from "./sleevelessPatternPrintRender";
+import { armholeLocalRcActiveShoulderChecklistStart } from "./neckShoulderActiveSideChecklist";
+import {
+  FINAL_SHOULDER_HOLD_NO_KNIT_SENTENCE,
+  renderNeckShoulderShapingChartTableOnlyHtml,
+} from "./neckShoulderShapingChartHtml";
 import {
   buildSetInSleeveTesterSampleDraft,
   buildSetInSleeveTesterSampleGeneratorInput,
@@ -130,6 +135,40 @@ describe("Misses size 3 set-in sleeve tester sample", () => {
     expect(result.frontDisplayRows.some((row) =>
       row.kind === "block" && (row.trustedParagraphs ?? []).some((line) => line.includes('data-glossary-id="185"')),
     )).toBe(false);
+  });
+
+  it("keeps the 51-row armhole and tells the knitter not to knit the final back-neck hold", () => {
+    const input = buildSetInSleeveTesterSampleGeneratorInput();
+    const result = generateSetInSleevePattern(input);
+    expect(result.debug.armholeRows).toBe(51);
+    expect(result.setInArmholePlan?.totalRows).toBe(51);
+    const chart = result.neckShoulderShapingChart;
+    expect(chart).toBeTruthy();
+    if (!chart) return;
+    const rcStart = armholeLocalRcActiveShoulderChecklistStart(chart, result.debug.armholeStartRow, {
+      includeCenterNecklineSetupRow: true,
+    });
+    const checklist = renderNeckShoulderShapingChartTableOnlyHtml(chart, "ns-shaping-chart-back", "", {
+      activeSideOnly: true,
+      activeSideRcStart: rcStart,
+      includeCenterNecklineSetupRow: true,
+      hideCenterNecklineSetupRow: true,
+      tableHeading: "First Shoulder Checklist",
+      collapsibleDefaultOpen: false,
+      resetRowCounterForSecondShoulder: true,
+      shoulderStartingSetup: true,
+      finishHeldNecklineAfterSecondShoulder: true,
+    });
+    const printed = renderSleevelessPrintPieceHtml(result.displayRows, checklist, "back");
+    for (const html of [checklist, printed]) {
+      const at051 = checklistRowsPlain(html, "051");
+      const at050 = checklistRowsPlain(html, "050");
+      expect(at051).toHaveLength(2);
+      expect(at050).toHaveLength(2);
+      for (const row of at051) expect(row).toContain(FINAL_SHOULDER_HOLD_NO_KNIT_SENTENCE);
+      for (const row of at050) expect(row).not.toContain(FINAL_SHOULDER_HOLD_NO_KNIT_SENTENCE);
+    }
+    expect(result.debug.armholeRows).toBe(51);
   });
 
   it("draws a rounded sleeve cap that follows the written cap shaping", () => {
@@ -259,6 +298,13 @@ describe("Misses size 3 set-in sleeve tester sample", () => {
     vi.unstubAllGlobals();
   });
 });
+
+function checklistRowsPlain(html: string, rc: string): string[] {
+  const pattern = new RegExp(`ns-shaping-chart__row-counter-number">${rc}<[\\s\\S]*?</tr>`, "g");
+  return [...html.matchAll(pattern)].map((match) =>
+    (match[0] ?? "").replace(/<[^>]+>/g, " ").replace(/\u00a0/g, " ").replace(/\s+/g, " ").trim(),
+  );
+}
 
 function sleeveCapStitchCounts(
   rows: { kind: string; title?: string; stitchCount?: number; paragraphs?: string[] }[],
