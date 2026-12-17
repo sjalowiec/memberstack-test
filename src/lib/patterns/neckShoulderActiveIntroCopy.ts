@@ -96,6 +96,14 @@ export const CARDIGAN_FRONT_NECKLINE_ONLY_SENTENCE =
 export const CARDIGAN_FRONT_OPPOSITE_FRONT_SENTENCE =
   "Once this front is complete, cut yarn and work the opposite front, reversing the edge shaping.";
 
+/**
+ * Set-in cardigan only. The written front is the left front: even rows put the
+ * carriage on the right at the armhole and shoulder, and odd rows put it on the
+ * left at the neck. The opposite front repeats those counts and rows with the sides swapped.
+ */
+export const SET_IN_CARDIGAN_FRONT_OPPOSITE_FRONT_SENTENCE =
+  "Once this front is complete, cut yarn and repeat the same stitch counts and row numbers for the opposite front. Switch the armhole edge and the shoulder edge to the carriage on the left, and switch the neckline edge to the carriage on the right.";
+
 /** True when intro copy should use V-neck divide wording (not round-neck center scrap/bind-off). */
 export function activeShoulderIntroUsesVNeckDivideCopy(chart?: NeckShoulderShapingChart): boolean {
   return chart !== undefined && isFullWidthVNeckFrontStyleChart(chart);
