@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { buildPatternHelpCardInnerHtml } from "./patternHelpCard";
 import {
@@ -32,6 +34,17 @@ describe("patternHelpCard", () => {
     });
     expect(html).toContain('class="pattern-help-card__details" open>');
     expect(html).not.toContain("fa-book-open");
+    const summary = html.slice(html.indexOf("<summary"), html.indexOf("</summary>"));
+    expect(summary).toContain("pattern-help-card__chevron");
+    expect(summary).toContain("Open card");
+    expect(summary).not.toContain("<button");
+  });
+
+  it("leaves the chevron clickable inside the summary", () => {
+    const css = readFileSync(resolve("src/styles/pattern-help-card.css"), "utf8");
+    const screenCss = css.slice(0, css.indexOf("@media print"));
+    expect(screenCss).not.toContain("pointer-events: none");
+    expect(screenCss).toContain(".pattern-help-card__summary");
   });
 });
 

@@ -69,7 +69,6 @@
   color: var(--pattern-help-card-accent);
   font-size: 0.65rem;
   line-height: 1;
-  pointer-events: none;
 }
 
 .pattern-help-card__chevron i {
