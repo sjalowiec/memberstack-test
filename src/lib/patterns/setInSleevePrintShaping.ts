@@ -15,7 +15,7 @@ import {
   shoulderStartingSetupLine,
   type ActiveSideInstructionTableRow,
 } from "./neckShoulderActiveSideChecklist";
-import { CARDIGAN_FRONT_OPPOSITE_FRONT_SENTENCE } from "./neckShoulderActiveIntroCopy";
+import { SET_IN_CARDIGAN_FRONT_OPPOSITE_FRONT_SENTENCE } from "./neckShoulderActiveIntroCopy";
 import {
   isSleevelessCardiganFrontNeckShoulderChart,
   NECK_SHOULDER_PRINT_KNIT_EVEN_LABEL,
@@ -699,7 +699,7 @@ export function setInNecklinePrintShaping(
   if (singleSide) {
     if (cardigan && !options.singleSide) {
       paragraphs.push(
-        `${CARDIGAN_FRONT_OPPOSITE_FRONT_SENTENCE} Use the same row numbers. Keep neckline shaping on the neck edge and shoulder shaping on the shoulder edge, with the carriage on the opposite side. ${SET_IN_REVERSE_CARRIAGE_SWAP}`,
+        SET_IN_CARDIGAN_FRONT_OPPOSITE_FRONT_SENTENCE,
       );
     }
     if (options.singleSide) paragraphs.push(...centerSeamChecklistFinishLines(active));

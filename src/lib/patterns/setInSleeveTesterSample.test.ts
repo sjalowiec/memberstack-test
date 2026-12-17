@@ -12,10 +12,12 @@ import { generateSetInSleevePattern } from "./setInSleevePatternOutput";
 import { renderPatternDisplayRowsHtml } from "./sleevelessPatternDisplayHtml";
 import { renderSleevelessPrintPieceHtml } from "./sleevelessPatternPrintRender";
 import { armholeLocalRcActiveShoulderChecklistStart } from "./neckShoulderActiveSideChecklist";
+import { SET_IN_CARDIGAN_FRONT_OPPOSITE_FRONT_SENTENCE } from "./neckShoulderActiveIntroCopy";
 import {
   FINAL_SHOULDER_HOLD_NO_KNIT_SENTENCE,
   renderNeckShoulderShapingChartTableOnlyHtml,
 } from "./neckShoulderShapingChartHtml";
+import { renderSleevelessPatternTabFrontChartTableHtml } from "./sleevelessFrontChartIntroHtml";
 import {
   buildSetInSleeveTesterSampleDraft,
   buildSetInSleeveTesterSampleGeneratorInput,
@@ -169,6 +171,19 @@ describe("Misses size 3 set-in sleeve tester sample", () => {
       for (const row of at050) expect(row).not.toContain(FINAL_SHOULDER_HOLD_NO_KNIT_SENTENCE);
     }
     expect(result.debug.armholeRows).toBe(51);
+  });
+
+  it("keeps one front shoulder checklist and names the opposite-front edges", () => {
+    const result = generateSetInSleevePattern(buildSetInSleeveTesterSampleGeneratorInput());
+    const html = renderSleevelessPatternTabFrontChartTableHtml(result, {
+      relocateIntro: true,
+    });
+    expect(html).toContain("First Shoulder Checklist");
+    expect(html).toContain(SET_IN_CARDIGAN_FRONT_OPPOSITE_FRONT_SENTENCE);
+    expect(html).not.toContain("reversing the edge shaping");
+    expect(html).not.toContain("Second Shoulder Checklist");
+    expect(html).not.toContain("Opposite Front Shoulder Checklist");
+    expect(html).not.toContain("ns-shaping-chart--second-shoulder");
   });
 
   it("draws a rounded sleeve cap that follows the written cap shaping", () => {

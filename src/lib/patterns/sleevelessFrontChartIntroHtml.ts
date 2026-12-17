@@ -93,7 +93,7 @@ export function renderSleevelessFrontChartIntroHtml(
 type SleevelessPatternTabFrontResult = Pick<
   SleevelessBackPatternResult,
   "debug" | "frontNeckShoulderShapingChart"
->;
+> & { isSetInSleeve?: boolean };
 
 export type SleevelessPatternTabFrontChartRenderOptions = {
   /**
@@ -165,6 +165,7 @@ export function sleevelessPatternTabFrontChartTableOptions(
       ? { finishHeldNecklineAfterSecondShoulder: true }
       : {}),
     ...(options?.omitOppositePieceNote === true ? { omitOppositePieceNote: true } : {}),
+    ...(result.isSetInSleeve === true ? { setInOppositeFront: true } : {}),
     ...(options?.counterNote ? { counterNote: options.counterNote } : {}),
     suppressCarriagePositionTip: relocateIntro,
     ...(frontUsesShoulderTabs

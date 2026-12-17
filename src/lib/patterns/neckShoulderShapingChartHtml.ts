@@ -38,6 +38,7 @@ import {
   CARDIGAN_FRONT_NECKLINE_START_TAIL,
   CARDIGAN_FRONT_VNECK_START_TAIL,
   CARDIGAN_FRONT_OPPOSITE_FRONT_SENTENCE,
+  SET_IN_CARDIGAN_FRONT_OPPOSITE_FRONT_SENTENCE,
   CARDIGAN_FRONT_NECKLINE_ONLY_SENTENCE,
   CARDIGAN_FRONT_SHAPING_TOGETHER_SENTENCE,
   BIND_OFF_GLOSSARY_ID,
@@ -895,9 +896,12 @@ function instructionWithHeldStitches(
   isCardiganFront: boolean,
   shouldersShaped = true,
   secondShoulderStartRc?: number,
+  setInOppositeFront = false,
 ): string {
   if (isCardiganFront) {
-    return CARDIGAN_FRONT_OPPOSITE_FRONT_SENTENCE;
+    return setInOppositeFront
+      ? SET_IN_CARDIGAN_FRONT_OPPOSITE_FRONT_SENTENCE
+      : CARDIGAN_FRONT_OPPOSITE_FRONT_SENTENCE;
   }
   const held = Math.max(0, Math.floor(heldShoulderStitches));
   const edgeSuffix = shouldersShaped
@@ -933,6 +937,7 @@ function instructionWithHeldStitchesHtml(
   isCardiganFront: boolean,
   shouldersShaped = true,
   secondShoulderStartRc?: number,
+  setInOppositeFront = false,
 ): string {
   return withFreePassGlossaryLink(
     escapeHtmlWithEmphasis(
@@ -942,6 +947,7 @@ function instructionWithHeldStitchesHtml(
         isCardiganFront,
         shouldersShaped,
         secondShoulderStartRc,
+        setInOppositeFront,
       ),
       activeShoulderReverseShapingEmphasis(shouldersShaped),
     ),
@@ -1155,6 +1161,11 @@ export type NeckShoulderChartRenderOptions = {
    * Omit the cardigan line that says to work the opposite front.
    */
   omitOppositePieceNote?: boolean;
+  /**
+   * Set-in cardigan front: name the swapped carriage sides for the opposite front.
+   * Other cardigans keep {@link CARDIGAN_FRONT_OPPOSITE_FRONT_SENTENCE}.
+   */
+  setInOppositeFront?: boolean;
   /**
    * When false, shoulders are worked straight (drop shoulder), so the second-shoulder completion
    * copy reverses only the neckline shaping. Defaults to true (sleeveless: neckline + shoulder shaping).
@@ -1835,6 +1846,8 @@ ${collapsible ? secondShoulderCollapsibleHtml : secondShoulderLegacyHtml}`
             false,
             true,
             shouldersShaped,
+            undefined,
+            options?.setInOppositeFront === true,
           )}</p>`
         : "";
 
@@ -1921,6 +1934,7 @@ export function renderNeckShoulderShapingPrintInstructionTableHtml(
     activeSideRcStart?: number;
     fullWidthChartOneRowPerRc?: boolean;
     isCardiganFront?: boolean;
+    setInOppositeFront?: boolean;
     includeCenterNecklineSetupRow?: boolean;
     armholeMarkerWithNecklineRc?: number;
   },
@@ -2026,7 +2040,7 @@ export function renderNeckShoulderShapingPrintInstructionTableHtml(
   ${
     sequentialShoulderHeadings
       ? ""
-      : `<p class="ns-shaping-mini__sts-note">${instructionWithHeldStitchesHtml(heldShoulderStitches, false, isCardiganFront)}</p>`
+      : `<p class="ns-shaping-mini__sts-note">${instructionWithHeldStitchesHtml(heldShoulderStitches, false, isCardiganFront, true, undefined, options?.setInOppositeFront === true)}</p>`
   }
   ${
     showSecondShoulderChecklist
@@ -2049,7 +2063,7 @@ export function renderNeckShoulderShapingPrintInstructionTableHtml(
     ${
       sequentialShoulderHeadings
         ? ""
-        : `<p class="ns-shaping-mini__sts-note">${instructionWithHeldStitchesHtml(heldShoulderStitches, true, isCardiganFront)}</p>`
+        : `<p class="ns-shaping-mini__sts-note">${instructionWithHeldStitchesHtml(heldShoulderStitches, true, isCardiganFront, true, undefined, options?.setInOppositeFront === true)}</p>`
     }
   </section>`
       : ""
