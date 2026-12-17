@@ -50,6 +50,12 @@ import {
 } from "./sleevelessFrontStsRowsDiagramModel";
 import type { SleevelessBackPatternResult } from "./sleevelessPatternOutput";
 import {
+  expandViewBoxForLabelInk,
+  placeVerticalMeasurementLabel,
+  verticalArrowClearOfInk,
+  type VerticalMeasurementLabelPlacement,
+} from "./legoBlocks/verticalMeasurementLabel";
+import {
   drawSetInOverviewHemBand,
   outlineXAtY,
 } from "./setInSleeve/setInSleeveDiagramPresentation";
@@ -406,33 +412,53 @@ function drawSilhouette(frame: Frame, neckStyle: "v-neck" | "round", tapered: bo
   ].join("");
 }
 
-function drawMeasurements(model: SleevelessFrontStsRowsDiagramModel, frame: Frame): string {
+function drawMeasurements(
+  model: SleevelessFrontStsRowsDiagramModel,
+  frame: Frame,
+): { markup: string; labelInk: VerticalMeasurementLabelPlacement[] } {
   const unit = model.finished.unit;
   const finished = model.finished;
-  // Total-length line stays close to the body. Labels stay in the wide left
-  // gutter so the larger type remains readable and does not sit on the line.
-  const totalArrowX = Math.max(40, frame.left - 24);
-  const hemArrowX = Math.max(totalArrowX + 12, frame.left - 10);
-  const leftGutterLabelX = 58;
+  // Arrow positions stay with this renderer. Labels sit one shared gap
+  // from those arrows, on the side chosen here.
+  const preferredTotalX = Math.max(40, frame.left - 24);
+  const hemArrowX = Math.max(preferredTotalX + 12, frame.left - 10);
   const hemLineGap = 32;
   const canvasRight = SLEEVELESS_FRONT_STS_ROWS_VIEWBOX.width;
   const rightArrowX = Math.min(canvasRight - 124, frame.right + 18);
-  const rightLabelX = Math.min(canvasRight - 108, rightArrowX + 16);
   const cardigan = isCardiganFrontModel(model);
   const cardiganV = cardigan && model.neckline.style === "v-neck";
   const cardiganRound = cardigan && model.neckline.style === "round";
   const neckDepthX = cardiganV
-    ? Math.max(totalArrowX + 12, frame.left - 14)
+    ? Math.max(preferredTotalX + 12, frame.left - 14)
     : cardiganRound
-      ? Math.max(totalArrowX + 10, frame.left - 16)
+      ? Math.max(preferredTotalX + 10, frame.left - 16)
       : Math.min(frame.cx - 22, frame.neckLeft - 12);
-  const neckDepthLabelX = cardiganV || cardiganRound ? leftGutterLabelX : neckDepthX - 20;
   const neckDepthLabelY = cardiganV
     ? Math.max(52, Math.min((frame.neckCornerY + frame.neckStartY) / 2, frame.shoulderTopY + 36))
     : cardiganRound
       ? (frame.neckCornerY + frame.neckStartY) / 2
       : undefined;
   const parts: string[] = [];
+  const labelInk: VerticalMeasurementLabelPlacement[] = [];
+  let leftInkMin = Number.POSITIVE_INFINITY;
+  const besideArrow = (
+    arrowX: number,
+    side: "left" | "right",
+    lines: readonly { text: string }[],
+  ) => {
+    const placed = placeVerticalMeasurementLabel({
+      arrowX,
+      side,
+      fontSize: FS_STITCH,
+      lines: lines.map((line, index) => ({
+        text: line.text,
+        fontSize: index === 0 ? FS_STITCH : FS_SECONDARY,
+      })),
+    });
+    labelInk.push(placed);
+    if (side === "left") leftInkMin = Math.min(leftInkMin, placed.minX);
+    return placed;
+  };
 
   const totalLengthLines = [
     ...countLines(model.rows.expectedGarmentRows, "rows", finished.garmentLengthInches, unit, ` data-rows="${fmtNum(model.rows.expectedGarmentRows)}"`),
@@ -453,50 +479,39 @@ function drawMeasurements(model: SleevelessFrontStsRowsDiagramModel, frame: Fram
     );
   }
 
-  parts.push(
-    verticalArrow(
-      totalArrowX,
-      frame.shoulderTopY,
-      frame.bottomY,
-      leftGutterLabelX,
-      "length-measurement",
-      "garment-length",
-      totalLengthLines,
-    ),
+  const bodyLengthLines = knittedLines(
+    model.rows.rowsFromCastOnToArmholeStart,
+    "rows",
+    model.rows.rowsPerInch,
+    unit,
+    ` data-rows="${fmtNum(model.rows.rowsFromCastOnToArmholeStart)}"`,
   );
-
+  const bodyLengthLabel = besideArrow(rightArrowX, "right", bodyLengthLines);
   parts.push(
     verticalArrow(
       rightArrowX,
       frame.armholeStartY,
       frame.bottomY,
-      rightLabelX,
+      bodyLengthLabel.labelX,
       "length-measurement",
       "body-length",
-      [
-        ...knittedLines(
-          model.rows.rowsFromCastOnToArmholeStart,
-          "rows",
-          model.rows.rowsPerInch,
-          unit,
-          ` data-rows="${fmtNum(model.rows.rowsFromCastOnToArmholeStart)}"`,
-        ),
-      ],
-      "start",
+      bodyLengthLines,
+      bodyLengthLabel.anchor,
     ),
   );
 
   if (model.rows.hemRows > 0) {
+    const hemLabel = besideArrow(hemArrowX, "left", hemLines);
     parts.push(
       verticalArrow(
         hemArrowX,
         frame.hemY,
         frame.bottomY,
-        leftGutterLabelX,
+        hemLabel.labelX,
         "length-measurement",
         "hem",
         hemLines,
-        "middle",
+        hemLabel.anchor,
         { lineGap: hemLineGap, labelY: hemLabelY },
       ),
     );
@@ -509,41 +524,52 @@ function drawMeasurements(model: SleevelessFrontStsRowsDiagramModel, frame: Fram
     unit,
     ` data-rows="${fmtNum(model.rows.armholeRows)}"`,
   );
+  const armholeLabel = besideArrow(rightArrowX, "right", armholeMeasureLines);
   parts.push(
     verticalArrow(
       rightArrowX,
       model.setInPresentation === true ? frame.shoulderTopY : frame.shoulderY,
       frame.armholeStartY,
-      rightLabelX,
+      armholeLabel.labelX,
       "length-measurement",
       "armhole",
       armholeMeasureLines,
-      "start",
+      armholeLabel.anchor,
     ),
   );
-  const armholeMeasureTextRight =
-    rightLabelX +
-    Math.max(
-      0,
-      ...armholeMeasureLines.map((line, index) =>
-        labelTextWidth(line.text, index === 0 ? FS_STITCH : FS_SECONDARY),
-      ),
-    );
+  const armholeMeasureTextRight = armholeLabel.maxX;
 
+  const neckDepthLines = [
+    ...countLines(model.neckline.depthRows, "rows", finished.neckDepthInches, unit, ` data-rows="${fmtNum(model.neckline.depthRows)}"`),
+    ...(model.setInPresentation === true ? [{ text: "neck depth" }] : []),
+  ];
+  const neckLabel = besideArrow(neckDepthX, "left", neckDepthLines);
   parts.push(
     verticalArrow(
       neckDepthX,
       frame.neckCornerY,
       frame.neckStartY,
-      neckDepthLabelX,
+      neckLabel.labelX,
       "length-measurement",
       "neck-depth",
-      [
-        ...countLines(model.neckline.depthRows, "rows", finished.neckDepthInches, unit, ` data-rows="${fmtNum(model.neckline.depthRows)}"`),
-        ...(model.setInPresentation === true ? [{ text: "neck depth" }] : []),
-      ],
-      "middle",
+      neckDepthLines,
+      neckLabel.anchor,
       neckDepthLabelY != null ? { labelY: neckDepthLabelY } : undefined,
+    ),
+  );
+
+  const totalArrowX = verticalArrowClearOfInk(preferredTotalX, leftInkMin);
+  const totalLabel = besideArrow(totalArrowX, "left", totalLengthLines);
+  parts.push(
+    verticalArrow(
+      totalArrowX,
+      frame.shoulderTopY,
+      frame.bottomY,
+      totalLabel.labelX,
+      "length-measurement",
+      "garment-length",
+      totalLengthLines,
+      totalLabel.anchor,
     ),
   );
 
@@ -756,7 +782,7 @@ function drawMeasurements(model: SleevelessFrontStsRowsDiagramModel, frame: Fram
     `<g data-role="shoulder-width-anchor" data-x="${fmtNum(shoulderMidX)}" data-y="${fmtNum(shoulderArrowY)}"></g>`,
   );
 
-  return parts.join("");
+  return { markup: parts.join(""), labelInk };
 }
 
 /**
@@ -782,6 +808,16 @@ export function buildSleevelessFrontStsRowsDiagramSvg(
       ]
     : bodySidePoints(frame, "left", tapered);
   const rightHemSide = bodySidePoints(frame, "right", tapered);
+  const measured = drawMeasurements(model, frame);
+  const viewBox = expandViewBoxForLabelInk(
+    {
+      x: 0,
+      y: 0,
+      width: SLEEVELESS_FRONT_STS_ROWS_VIEWBOX.width,
+      height: SLEEVELESS_FRONT_STS_ROWS_VIEWBOX.height,
+    },
+    measured.labelInk,
+  );
   const parts = [
     cardigan
       ? drawCardiganSilhouette(frame, model.neckline.style, tapered)
@@ -798,7 +834,7 @@ export function buildSleevelessFrontStsRowsDiagramSvg(
           outlineStroke: STROKE,
         })
       : "",
-    drawMeasurements(model, frame),
+    measured.markup,
   ];
   if (model.neckline.style === "v-neck") {
     const vX = cardigan ? frame.neckLeft : frame.cx;
@@ -836,11 +872,11 @@ export function buildSleevelessFrontStsRowsDiagramSvg(
     : ` data-front-piece="fullFront" data-neckline-construction="${escapeXml(model.neckline.construction)}"`;
 
   return [
-    `<svg xmlns="http://www.w3.org/2000/svg" class="sleeveless-front-sts-rows-svg" viewBox="0 0 ${SLEEVELESS_FRONT_STS_ROWS_VIEWBOX.width} ${SLEEVELESS_FRONT_STS_ROWS_VIEWBOX.height}" width="100%" height="auto" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="sleeveless-front-sts-rows-title" data-sleeveless-front-sts-rows-generated="true" data-supported="true" data-piece="${escapeXml(model.piece)}" data-garment-style="${escapeXml(model.garmentStyle)}"${cardiganAttrs} data-body-shape="${escapeXml(model.bodyShape)}" data-neckline-style="${escapeXml(model.neckline.style)}" data-hem-sts="${fmtNum(model.widths.hemStitches)}" data-bust-sts="${fmtNum(model.widths.bustStitches)}" data-after-armhole-sts="${fmtNum(model.widths.stitchesAfterArmhole)}" data-neck-sts="${fmtNum(model.widths.necklineStitches)}" data-shoulder-sts="${fmtNum(model.widths.shoulderStitchesPerSide)}" data-hem-width="${fmtNum(frame.hemWidth)}" data-bust-width="${fmtNum(frame.bodyWidth)}" data-after-armhole-width="${fmtNum(frame.afterWidth)}" data-true-after-width="${fmtNum(frame.trueAfterWidth)}" data-upper-scale="${fmtNum(frame.upperScale)}" data-neck-width="${fmtNum(frame.neckWidth)}" data-shoulder-side-width="${fmtNum(frame.shoulderSideWidth)}" data-px-per-stitch="${fmtNum(frame.pxPerStitch)}" data-cx="${fmtNum(frame.cx)}" data-hem-left="${fmtNum(frame.hemLeft)}" data-hem-right="${fmtNum(frame.hemRight)}" data-bust-left="${fmtNum(frame.left)}" data-bust-right="${fmtNum(frame.right)}" data-after-left="${fmtNum(frame.afterLeft)}" data-after-right="${fmtNum(frame.afterRight)}" data-bo-left="${fmtNum(frame.boLeft)}" data-bo-right="${fmtNum(frame.boRight)}" data-neck-left="${fmtNum(frame.neckLeft)}" data-neck-right="${fmtNum(frame.neckRight)}" data-bottom-y="${fmtNum(frame.bottomY)}" data-hem-y="${fmtNum(frame.hemY)}" data-shape-start-y="${fmtNum(frame.shapeStartY)}" data-shape-end-y="${fmtNum(frame.shapeEndY)}" data-shape-start-rc="${fmtNum(model.bodyShaping.startRc)}" data-shape-end-rc="${fmtNum(model.bodyShaping.endRc)}" data-body-shaping-direction="${escapeXml(model.bodyShaping.direction)}" data-armhole-start-y="${fmtNum(frame.armholeStartY)}" data-last-armhole-y="${fmtNum(frame.lastArmholeY)}" data-first-decrease-y="${fmtNum(firstDecreaseY)}" data-neck-start-y="${fmtNum(frame.neckStartY)}" data-shoulder-y="${fmtNum(frame.shoulderY)}" data-neck-corner-y="${fmtNum(frame.neckCornerY)}" data-shoulder-top-y="${fmtNum(frame.shoulderTopY)}" data-visual-hem-h="${fmtNum(frame.visualHemH)}" data-visual-body-h="${fmtNum(frame.visualBodyH)}" data-visual-armhole-h="${fmtNum(frame.visualArmholeH)}" data-visual-shoulder-h="${fmtNum(frame.visualShoulderH)}" data-visual-neck-h="${fmtNum(frame.visualNeckH)}" data-visual-garment-h="${fmtNum(frame.visualGarmentH)}" data-armhole-start-rc="${fmtNum(model.armhole.startGarmentRc)}" data-last-armhole-rc="${fmtNum(model.armhole.lastGarmentRc)}" data-neck-start-rc="${fmtNum(model.neckline.startGarmentRc)}" data-divide-rc="${fmtNum(divideRc)}" data-shoulder-start-rc="${fmtNum(model.shoulder.startGarmentRc)}" data-hem-rows="${fmtNum(model.rows.hemRows)}" data-body-length-rows="${fmtNum(model.rows.rowsFromCastOnToArmholeStart)}" data-side-seam-rows="${fmtNum(model.rows.sideSeamRowsAboveHem)}" data-armhole-rows="${fmtNum(model.rows.armholeRows)}" data-neck-depth-rows="${fmtNum(model.neckline.depthRows)}" data-total-rows="${fmtNum(model.rows.expectedGarmentRows)}" data-bind-off-sts="${fmtNum(model.armhole.bindOffStsEachSide)}" data-decrease-sts="${fmtNum(model.armhole.decreaseStsEachSide)}" data-shoulder-contour="slope" data-shoulder-point-count="${model.shoulder.points.length}" data-neck-decrease-count="${neckDecreaseCount}" data-bind-off-rc="${fmtNum(bindOffEvent?.garmentRc ?? model.armhole.startGarmentRc)}"${roundAttrs}>`,
+    `<svg xmlns="http://www.w3.org/2000/svg" class="sleeveless-front-sts-rows-svg" viewBox="${fmtNum(viewBox.x)} 0 ${fmtNum(viewBox.width)} ${fmtNum(viewBox.height)}" width="100%" height="auto" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="sleeveless-front-sts-rows-title" data-sleeveless-front-sts-rows-generated="true" data-supported="true" data-piece="${escapeXml(model.piece)}" data-garment-style="${escapeXml(model.garmentStyle)}"${cardiganAttrs} data-body-shape="${escapeXml(model.bodyShape)}" data-neckline-style="${escapeXml(model.neckline.style)}" data-hem-sts="${fmtNum(model.widths.hemStitches)}" data-bust-sts="${fmtNum(model.widths.bustStitches)}" data-after-armhole-sts="${fmtNum(model.widths.stitchesAfterArmhole)}" data-neck-sts="${fmtNum(model.widths.necklineStitches)}" data-shoulder-sts="${fmtNum(model.widths.shoulderStitchesPerSide)}" data-hem-width="${fmtNum(frame.hemWidth)}" data-bust-width="${fmtNum(frame.bodyWidth)}" data-after-armhole-width="${fmtNum(frame.afterWidth)}" data-true-after-width="${fmtNum(frame.trueAfterWidth)}" data-upper-scale="${fmtNum(frame.upperScale)}" data-neck-width="${fmtNum(frame.neckWidth)}" data-shoulder-side-width="${fmtNum(frame.shoulderSideWidth)}" data-px-per-stitch="${fmtNum(frame.pxPerStitch)}" data-cx="${fmtNum(frame.cx)}" data-hem-left="${fmtNum(frame.hemLeft)}" data-hem-right="${fmtNum(frame.hemRight)}" data-bust-left="${fmtNum(frame.left)}" data-bust-right="${fmtNum(frame.right)}" data-after-left="${fmtNum(frame.afterLeft)}" data-after-right="${fmtNum(frame.afterRight)}" data-bo-left="${fmtNum(frame.boLeft)}" data-bo-right="${fmtNum(frame.boRight)}" data-neck-left="${fmtNum(frame.neckLeft)}" data-neck-right="${fmtNum(frame.neckRight)}" data-bottom-y="${fmtNum(frame.bottomY)}" data-hem-y="${fmtNum(frame.hemY)}" data-shape-start-y="${fmtNum(frame.shapeStartY)}" data-shape-end-y="${fmtNum(frame.shapeEndY)}" data-shape-start-rc="${fmtNum(model.bodyShaping.startRc)}" data-shape-end-rc="${fmtNum(model.bodyShaping.endRc)}" data-body-shaping-direction="${escapeXml(model.bodyShaping.direction)}" data-armhole-start-y="${fmtNum(frame.armholeStartY)}" data-last-armhole-y="${fmtNum(frame.lastArmholeY)}" data-first-decrease-y="${fmtNum(firstDecreaseY)}" data-neck-start-y="${fmtNum(frame.neckStartY)}" data-shoulder-y="${fmtNum(frame.shoulderY)}" data-neck-corner-y="${fmtNum(frame.neckCornerY)}" data-shoulder-top-y="${fmtNum(frame.shoulderTopY)}" data-visual-hem-h="${fmtNum(frame.visualHemH)}" data-visual-body-h="${fmtNum(frame.visualBodyH)}" data-visual-armhole-h="${fmtNum(frame.visualArmholeH)}" data-visual-shoulder-h="${fmtNum(frame.visualShoulderH)}" data-visual-neck-h="${fmtNum(frame.visualNeckH)}" data-visual-garment-h="${fmtNum(frame.visualGarmentH)}" data-armhole-start-rc="${fmtNum(model.armhole.startGarmentRc)}" data-last-armhole-rc="${fmtNum(model.armhole.lastGarmentRc)}" data-neck-start-rc="${fmtNum(model.neckline.startGarmentRc)}" data-divide-rc="${fmtNum(divideRc)}" data-shoulder-start-rc="${fmtNum(model.shoulder.startGarmentRc)}" data-hem-rows="${fmtNum(model.rows.hemRows)}" data-body-length-rows="${fmtNum(model.rows.rowsFromCastOnToArmholeStart)}" data-side-seam-rows="${fmtNum(model.rows.sideSeamRowsAboveHem)}" data-armhole-rows="${fmtNum(model.rows.armholeRows)}" data-neck-depth-rows="${fmtNum(model.neckline.depthRows)}" data-total-rows="${fmtNum(model.rows.expectedGarmentRows)}" data-bind-off-sts="${fmtNum(model.armhole.bindOffStsEachSide)}" data-decrease-sts="${fmtNum(model.armhole.decreaseStsEachSide)}" data-shoulder-contour="slope" data-shoulder-point-count="${model.shoulder.points.length}" data-neck-decrease-count="${neckDecreaseCount}" data-bind-off-rc="${fmtNum(bindOffEvent?.garmentRc ?? model.armhole.startGarmentRc)}"${roundAttrs}>`,
     `<title id="sleeveless-front-sts-rows-title">${title}</title>`,
     `<desc>${escapeXml(desc)}</desc>`,
     `<style type="text/css"><![CDATA[text{font-family:${FONT}}]]></style>`,
-    `<rect x="0" y="0" width="${SLEEVELESS_FRONT_STS_ROWS_VIEWBOX.width}" height="${SLEEVELESS_FRONT_STS_ROWS_VIEWBOX.height}" fill="#fff"/>`,
+    `<rect x="${fmtNum(viewBox.x)}" y="0" width="${fmtNum(viewBox.width)}" height="${fmtNum(viewBox.height)}" fill="#fff"/>`,
     safeBody,
     `</svg>`,
   ].join("");
@@ -873,8 +909,8 @@ export type CenterSeamDiagramLabel = {
   centerEdge: "left" | "right";
 };
 
-function reflectPathData(d: string, width: number): string {
-  const flip = (n: number) => Math.round((width - n) * 100) / 100;
+function reflectPathData(d: string, width: number, originX = 0): string {
+  const flip = (n: number) => Math.round((originX + originX + width - n) * 100) / 100;
   return d.replace(/([MLC])([^MLCZ]*)/g, (_match, command: string, rest: string) => {
     const nums = rest
       .trim()
@@ -894,18 +930,18 @@ function reflectPathData(d: string, width: number): string {
 }
 
 /** Flip a finished schematic so the center edge and armhole edge trade sides. Text stays readable. */
-export function mirrorStsRowsDiagramHorizontally(svg: string, width = VB_W): string {
+export function mirrorStsRowsDiagramHorizontally(svg: string, width = VB_W, originX = 0): string {
   const flip = (raw: string) => {
     const value = Number(raw);
     if (!Number.isFinite(value)) return raw;
-    return String(Math.round((width - value) * 100) / 100);
+    return String(Math.round((originX + originX + width - value) * 100) / 100);
   };
   const rects: string[] = [];
   let out = svg.replace(/<rect\b[^>]*\/?>/g, (rect) => {
     rects.push(rect);
     return `__RECT_${rects.length - 1}__`;
   });
-  out = out.replace(/\bd="([^"]*)"/g, (_match, d: string) => `d="${reflectPathData(d, width)}"`);
+  out = out.replace(/\bd="([^"]*)"/g, (_match, d: string) => `d="${reflectPathData(d, width, originX)}"`);
   out = out.replace(/\bpoints="([^"]*)"/g, (_match, points: string) => {
     const flipped = points.replace(/(-?\d+(?:\.\d+)?)(?=,)/g, (n: string) => flip(n));
     return `points="${flipped}"`;
@@ -933,12 +969,13 @@ function withCenterSeamDiagramLabel(svg: string, label: CenterSeamDiagramLabel):
     /<title[^>]*>[\s\S]*?<\/title>/,
     `<title id="sleeveless-front-sts-rows-title">${escapeXml(title)}</title>`,
   );
-  const viewBoxWidth = Number(labeled.match(/viewBox="0 0 ([0-9.]+)/)?.[1]);
-  const canvasWidth = Number.isFinite(viewBoxWidth) && viewBoxWidth > 0 ? viewBoxWidth : VB_W;
-  const name = `<text data-role="piece-label" data-center-edge="${label.centerEdge}" x="${fmtNum(canvasWidth / 2)}" y="${fmtNum(VB_H / 2)}" text-anchor="middle" fill="#243126" font-size="18" font-weight="700">${escapeXml(label.pieceLabel)}</text>`;
+  const viewBoxMatch = /viewBox="(-?\d+(?:\.\d+)?) (?:-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?) /.exec(labeled);
+  const originX = viewBoxMatch ? Number(viewBoxMatch[1]) : 0;
+  const canvasWidth = viewBoxMatch && Number(viewBoxMatch[2]) > 0 ? Number(viewBoxMatch[2]) : VB_W;
+  const name = `<text data-role="piece-label" data-center-edge="${label.centerEdge}" x="${fmtNum(originX + canvasWidth / 2)}" y="${fmtNum(VB_H / 2)}" text-anchor="middle" fill="#243126" font-size="18" font-weight="700">${escapeXml(label.pieceLabel)}</text>`;
   const withName = labeled.replace("</svg>", `${name}</svg>`);
   if (label.centerEdge !== "right") return withName;
-  return mirrorStsRowsDiagramHorizontally(withName, canvasWidth);
+  return mirrorStsRowsDiagramHorizontally(withName, canvasWidth, originX);
 }
 
 export function tryBuildLiveSleevelessFrontStsRowsDiagramSvg(

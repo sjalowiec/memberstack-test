@@ -196,9 +196,11 @@ function expectUpperSilhouetteMatchesStitchBudget(
 describe("buildSleevelessBackStsRowsDiagramSvg", () => {
   it("generates a responsive SVG for a normal straight-body Back", () => {
     const { svg, model } = svgFor(straightBackPattern());
-    expect(svg).toContain(
-      `viewBox="0 0 ${SLEEVELESS_BACK_STS_ROWS_VIEWBOX.width} ${SLEEVELESS_BACK_STS_ROWS_VIEWBOX.height}"`,
-    );
+    const [viewX, viewY, viewW, viewH] = (/viewBox="([^"]+)"/.exec(svg)?.[1] ?? "").split(/\s+/).map(Number);
+    expect(viewY).toBe(0);
+    expect(viewH).toBe(SLEEVELESS_BACK_STS_ROWS_VIEWBOX.height);
+    expect(viewX).toBeLessThanOrEqual(0);
+    expect(viewX + viewW).toBeGreaterThanOrEqual(SLEEVELESS_BACK_STS_ROWS_VIEWBOX.width - 0.05);
     const castOn = /data-measure="cast-on"[\s\S]*?<\/g>/.exec(svg)?.[0] ?? "";
     expect(castOn).not.toBe("");
     let lowest = 0;
