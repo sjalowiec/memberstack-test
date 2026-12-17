@@ -43,8 +43,29 @@ function blockPiecesBody(deps: SleevelessFinishingHtmlDeps): string {
     <p>Blocking before seaming helps neckline and armhole edges relax and makes finishing easier.</p>`;
 }
 
-function joinShouldersBody(deps: SleevelessFinishingHtmlDeps): string {
-  return `<p class="pattern-finishing-lead">Join one shoulder using your preferred method.</p>
+/** Set-in sleeve joins shoulders and the neckband in a different order for each garment. */
+type SetInShoulderNeckbandOrder = "cardigan" | "pullover" | "shared";
+
+function setInShoulderNeckbandOrder(isSetInSleeve: boolean, isCardigan: boolean): SetInShoulderNeckbandOrder {
+  if (!isSetInSleeve) return "shared";
+  return isCardigan ? "cardigan" : "pullover";
+}
+
+function joinShouldersLead(order: SetInShoulderNeckbandOrder): string {
+  if (order === "cardigan") return "Join both shoulder seams using your preferred method.";
+  if (order === "pullover") {
+    return "Join one shoulder seam using your preferred method. Leave the other shoulder open.";
+  }
+  return "Join one shoulder using your preferred method.";
+}
+
+function joinShouldersBody(
+  deps: SleevelessFinishingHtmlDeps,
+  isSetInSleeve = false,
+  isCardigan = false,
+): string {
+  const lead = joinShouldersLead(setInShoulderNeckbandOrder(isSetInSleeve, isCardigan));
+  return `<p class="pattern-finishing-lead">${lead}</p>
     <ul>
       <li>${deps.glossaryTooltip(745, "Linker")}</li>
       <li>crochet slip stitch</li>
@@ -141,7 +162,9 @@ function finishNecklineBody(
   deps: SleevelessFinishingHtmlDeps,
   neckbandPickup: NeckbandPickupInstructionViewModel | null | undefined,
   isSetInSleeve = false,
+  isCardigan = false,
 ): string {
+  const order = setInShoulderNeckbandOrder(isSetInSleeve, isCardigan);
   const listItems: string[] = [];
   if (neckbandPickup) {
     listItems.push(`<li>${deps.escapeHtml(neckbandPickup.primaryText)}</li>`);
@@ -149,9 +172,18 @@ function finishNecklineBody(
       listItems.push(`<li>${deps.escapeHtml(neckbandPickup.estimateNoteText)}</li>`);
     }
   }
+  if (order === "cardigan") {
+    listItems.push("<li>Knit and attach the neckband.</li>");
+  } else if (order === "pullover") {
+    listItems.push("<li>Knit and attach the neckband with the other shoulder open.</li>");
+  }
   listItems.push("<li>Work the neckline trim or neckband.</li>");
   listItems.push("<li>Finish the neckband as desired.</li>");
-  listItems.push("<li>Join the remaining shoulder seam and neckband seam.</li>");
+  if (order === "pullover") {
+    listItems.push("<li>Join the second shoulder seam and close the neckband seam.</li>");
+  } else if (order === "shared") {
+    listItems.push("<li>Join the remaining shoulder seam and neckband seam.</li>");
+  }
   const warningHtml = neckbandPickup?.needleLimitWarning
     ? `\n    <p class="sg-pattern-soft-warning" role="status">${deps.escapeHtml(neckbandPickup.needleLimitWarning)}</p>`
     : "";
@@ -286,6 +318,7 @@ function stepBodyHtml(
   neckbandPickup: NeckbandPickupInstructionViewModel | null | undefined,
   isSetInSleeve: boolean,
   centerSeams: "pullover" | "cardigan" | undefined,
+  isCardigan: boolean,
 ): string {
   switch (id) {
     case "blockPieces":
@@ -293,7 +326,7 @@ function stepBodyHtml(
     case "joinCenterSeams":
       return joinCenterSeamsBody(centerSeams);
     case "joinShoulders":
-      return joinShouldersBody(deps);
+      return joinShouldersBody(deps, isSetInSleeve, isCardigan);
     case "finishArmholes":
       return finishArmholesBody(deps);
     case "finishFrontEdges":
@@ -304,7 +337,7 @@ function stepBodyHtml(
         isSetInSleeve,
       );
     case "finishNeckline":
-      return finishNecklineBody(deps, neckbandPickup, isSetInSleeve);
+      return finishNecklineBody(deps, neckbandPickup, isSetInSleeve, isCardigan);
     case "attachSleeves":
       return attachSleevesBody(dropShoulderSleeveDirection, isSetInSleeve);
     case "joinSideSeams":
@@ -354,6 +387,7 @@ export function buildSleevelessFinishingStepsHtml(options: {
         options.neckbandPickup,
         isSetInSleeve,
         options.centerSeams,
+        options.isCardigan,
       ),
     ),
   );
@@ -378,18 +412,41 @@ function finishFrontEdgesPrintLine(
   return `${stepNumber}. Finish front edges: pick up ${xx} stitches evenly along each front edge from hem to neckline; work the band, bind off loosely, and repeat on the opposite edge (add buttonholes if desired).`;
 }
 
+function joinShouldersPrintLine(stepNumber: number, order: SetInShoulderNeckbandOrder): string {
+  if (order === "cardigan") return `${stepNumber}. Join both shoulder seams with your preferred method.`;
+  if (order === "pullover") {
+    return `${stepNumber}. Join one shoulder seam with your preferred method. Leave the other shoulder open.`;
+  }
+  return `${stepNumber}. Join shoulders with your preferred method.`;
+}
+
+function necklineClosingInstructions(order: SetInShoulderNeckbandOrder): string {
+  if (order === "cardigan") {
+    return "Knit and attach the neckband. Work trim or neckband, finish as desired.";
+  }
+  if (order === "pullover") {
+    return "Knit and attach the neckband with the other shoulder open. Work trim or neckband, finish as desired, then join the second shoulder seam and close the neckband seam.";
+  }
+  return "Work trim or neckband, finish as desired, join the remaining shoulder and neckband seams.";
+}
+
 function finishNecklinePrintLine(
   stepNumber: number,
   neckbandPickup: NeckbandPickupInstructionViewModel | null | undefined,
+  order: SetInShoulderNeckbandOrder,
 ): string {
+  const closing = necklineClosingInstructions(order);
   if (!neckbandPickup) {
-    return `${stepNumber}. Finish the neckline (work trim or neckband, finish as desired, join the remaining shoulder and neckband seams).`;
+    if (order === "shared") {
+      return `${stepNumber}. Finish the neckline (work trim or neckband, finish as desired, join the remaining shoulder and neckband seams).`;
+    }
+    return `${stepNumber}. Finish the neckline: ${closing}`;
   }
   const note =
     neckbandPickup.estimateNoteText !== undefined
       ? ` ${neckbandPickup.estimateNoteText}`
       : "";
-  const instructions = `${stepNumber}. Finish the neckline: ${neckbandPickup.primaryText}${note} Work trim or neckband, finish as desired, join the remaining shoulder and neckband seams.`;
+  const instructions = `${stepNumber}. Finish the neckline: ${neckbandPickup.primaryText}${note} ${closing}`;
   if (!neckbandPickup.needleLimitWarning) return instructions;
   return `${instructions}<p class="print-warnings" role="status">${escapePrintText(neckbandPickup.needleLimitWarning)}</p>`;
 }
@@ -419,6 +476,7 @@ export function buildSleevelessFinishingPrintListHtml(options: {
     centerSeams: options.centerSeams,
   });
   const items: string[] = [];
+  const shoulderNeckbandOrder = setInShoulderNeckbandOrder(isSetInSleeve, options.isCardigan);
 
   for (let i = 0; i < ids.length; i++) {
     const id = ids[i]!;
@@ -435,7 +493,7 @@ export function buildSleevelessFinishingPrintListHtml(options: {
         );
         break;
       case "joinShoulders":
-        items.push(`${n}. Join shoulders with your preferred method.`);
+        items.push(joinShouldersPrintLine(n, shoulderNeckbandOrder));
         break;
       case "finishArmholes":
         items.push(
@@ -452,7 +510,7 @@ export function buildSleevelessFinishingPrintListHtml(options: {
         );
         break;
       case "finishNeckline":
-        items.push(finishNecklinePrintLine(n, options.neckbandPickup));
+        items.push(finishNecklinePrintLine(n, options.neckbandPickup, shoulderNeckbandOrder));
         break;
       case "attachSleeves":
         items.push(attachSleevesPrintLine(n, dropShoulderSleeveDirection, isSetInSleeve));
