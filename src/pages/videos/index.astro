@@ -328,9 +328,9 @@ const forceMemberView =
       queueSearchCommit,
       rememberSearchCommit,
     } from "../../lib/searchActivityClient";
-    import { rankSearchText } from "../../lib/searchSynonyms";
     import { catalogVideoPlaybackAccess } from "../../lib/videos/catalogVideoPlaybackAccess";
     import { videoDescriptionPlainText } from "../../lib/videos/videoDescriptionHtml";
+    import { libraryVideoHaystack, videoLibrarySearchRank } from "../../lib/videos/videoLibrarySearch";
 
     installSearchCommitLogger();
     import {
@@ -541,10 +541,8 @@ const forceMemberView =
       el.textContent = msg;
     }
 
-    function videoCatalogHaystack(video) {
-      return [video?.title, videoDescriptionPlainText(video?.description || ""), video?.summary]
-        .filter(Boolean)
-        .join(" ");
+    function videoSearchRank(video) {
+      return videoLibrarySearchRank(video, libraryVideoHaystack(video), currentSearch);
     }
 
     function render(cat) {
@@ -560,11 +558,12 @@ const forceMemberView =
         : videos;
 
       if (currentSearch) {
-        filtered = filtered.filter((v) => rankSearchText(videoCatalogHaystack(v), currentSearch) > 0);
+        filtered = filtered.filter((v) => videoSearchRank(v) > 0);
       }
 
       // Non-members: free/open videos first; members keep alphabetical order only.
-      // Within each access group, the visitor's own words rank ahead of synonyms.
+      // Within each access group, an exact video number ranks first, then the
+      // visitor's own words, then synonyms.
       const preferFreeFirst =
         ACCESS_STATE === "logged_out" || ACCESS_STATE === "no_access";
       filtered = sortWithFreeContentFirst(filtered, {
@@ -572,9 +571,7 @@ const forceMemberView =
         preferFreeFirst,
         compare: (a, b) => {
           if (currentSearch) {
-            const rank =
-              rankSearchText(videoCatalogHaystack(b), currentSearch) -
-              rankSearchText(videoCatalogHaystack(a), currentSearch);
+            const rank = videoSearchRank(b) - videoSearchRank(a);
             if (rank) return rank;
           }
           return (a.title || "").localeCompare(b.title || "");
