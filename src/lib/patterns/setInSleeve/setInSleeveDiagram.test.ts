@@ -552,7 +552,10 @@ describe("set-in sleeve diagram presentation", () => {
       })
       .join("\n");
     expect(written).toContain(
-      `${formatRcColon(piece.sleeveBodyRows)} Begin with ${cap.sleeve.upperArmStitches} stitches and the carriage on the`,
+      `Begin with ${cap.sleeve.upperArmStitches} stitches and the carriage on the`,
+    );
+    expect(written).toContain(
+      `${formatRcColon(piece.sleeveBodyRows)} Bind off`,
     );
     expect(written).toContain(
       `${formatRcColon(piece.sleeveBodyRows + cap.totals.capRows)} Bind off the remaining ${cap.totals.finalStitches}`,

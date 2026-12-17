@@ -312,6 +312,31 @@ describe("Misses size 3 set-in sleeve tester sample", () => {
     await expect(resolvePatternMembershipGateDecision()).resolves.toMatchObject({ state: "locked" });
     vi.unstubAllGlobals();
   });
+
+  it("gives the first sleeve-cap shaping step the same block gap as the next step", () => {
+    const result = generateSetInSleevePattern(buildSetInSleeveTesterSampleGeneratorInput());
+    const capStart = result.sleeveDisplayRows.findIndex(
+      (row) => row.kind === "section" && row.title === "SLEEVE CAP",
+    );
+    const capRows = result.sleeveDisplayRows.slice(capStart + 1);
+    const intro = capRows[0];
+    const firstStep = capRows[1];
+    const nextStep = capRows[2];
+    expect(intro?.kind).toBe("block");
+    expect(firstStep?.kind).toBe("block");
+    expect(nextStep?.kind).toBe("block");
+    if (intro?.kind !== "block" || firstStep?.kind !== "block" || nextStep?.kind !== "block") return;
+    expect(intro.rc).toBeUndefined();
+    expect(intro.paragraphs.at(-1)).toBe(
+      "Work the initial bind-offs one side at a time, alternating sides.",
+    );
+    expect(firstStep.rc).toBe("RC: 102");
+    expect(firstStep.paragraphs).toEqual([
+      "Bind off 5 stitches at the beginning of each of the next 2 rows.",
+    ]);
+    expect(firstStep.stitchCount).toBe(62);
+    expect(nextStep.rc).toBe("RC: 104");
+  });
 });
 
 function checklistRowsPlain(html: string, rc: string): string[] {
