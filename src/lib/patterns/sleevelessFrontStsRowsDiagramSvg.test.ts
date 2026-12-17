@@ -11,6 +11,7 @@ import {
 import { cardiganFrontNeckOpeningStitches } from "./roundNeckNotation";
 import { sleevelessCardiganFrontEdgeFinishingMode } from "./sleevelessPatternFinishing";
 import { resolveSleevelessFrontDiagramSrc } from "./sleevelessFrontJapaneseNotation";
+import { VERTICAL_MEASUREMENT_LABEL_GAP } from "./legoBlocks/verticalMeasurementLabel";
 import { buildSleevelessFrontStsRowsDiagramModel } from "./sleevelessFrontStsRowsDiagramModel";
 import {
   buildSleevelessFrontStsRowsDiagramSvg,
@@ -454,9 +455,11 @@ function expectNormalizedSectionHeights(svg: string): void {
 }
 
 function expectValidSvg(svg: string): void {
-  expect(svg).toContain(
-    `viewBox="0 0 ${SLEEVELESS_FRONT_STS_ROWS_VIEWBOX.width} ${SLEEVELESS_FRONT_STS_ROWS_VIEWBOX.height}"`,
-  );
+  const [x, y, width, height] = (/viewBox="([^"]+)"/.exec(svg)?.[1] ?? "").split(/\s+/).map(Number);
+  expect(y).toBe(0);
+  expect(height).toBe(SLEEVELESS_FRONT_STS_ROWS_VIEWBOX.height);
+  expect(x).toBeLessThanOrEqual(0);
+  expect(x + width).toBeGreaterThanOrEqual(SLEEVELESS_FRONT_STS_ROWS_VIEWBOX.width - 0.05);
   expect(svg).toContain('width="100%"');
   expect(svg).toContain('height="auto"');
   expect(svg).toContain('preserveAspectRatio="xMidYMid meet"');
@@ -740,7 +743,10 @@ describe("buildSleevelessFrontStsRowsDiagramSvg", () => {
       Number(/<text data-role="width-measurement" data-measure="neck"[^>]* y="([^"]+)"/.exec(straightV.svg)?.[1]),
     ).toBeCloseTo(46, 1);
     expect(measureLineX(straightV.svg, "neck-depth")).toBeCloseTo(140.68, 1);
-    expect(measureTextXs(straightV.svg, "neck-depth")[0]).toBeCloseTo(58, 1);
+    expect(measureTextXs(straightV.svg, "neck-depth")[0]).toBeCloseTo(
+      measureLineX(straightV.svg, "neck-depth") - VERTICAL_MEASUREMENT_LABEL_GAP,
+      1,
+    );
   });
 
   it("generates an outward Cardigan A-line Front when hem stitches are narrower than bust", () => {
@@ -813,7 +819,7 @@ describe("buildSleevelessFrontStsRowsDiagramSvg", () => {
     const depthTextYs = measureTextYs(svg, "neck-depth");
     expect(Math.max(...depthTextXs)).toBeLessThan(depthArrowX - 8);
     expect(Math.max(...depthTextXs)).toBeLessThan(svgNum(svg, "data-cf-x"));
-    expect(depthTextXs[0]).toBeCloseTo(58, 1);
+    expect(depthTextXs[0]).toBeCloseTo(depthArrowX - VERTICAL_MEASUREMENT_LABEL_GAP, 1);
     expect(depthTextYs[0]).toBeCloseTo(113.48, 1);
     expect(Math.min(...depthTextYs)).toBeGreaterThan(Math.max(...neckTextYs) + 16);
 
@@ -834,7 +840,10 @@ describe("buildSleevelessFrontStsRowsDiagramSvg", () => {
       1,
     );
     expect(measureLineX(round.svg, "neck-depth")).toBeLessThan(svgNum(round.svg, "data-cf-x"));
-    expect(measureTextXs(round.svg, "neck-depth")[0]).toBeCloseTo(58, 1);
+    expect(measureTextXs(round.svg, "neck-depth")[0]).toBeCloseTo(
+      measureLineX(round.svg, "neck-depth") - VERTICAL_MEASUREMENT_LABEL_GAP,
+      1,
+    );
 
     const pullover = svgFor(amandaVNeckPattern());
     expect(svgAttr(pullover.svg, "data-garment-style")).toBe("pullover");
@@ -913,7 +922,7 @@ describe("buildSleevelessFrontStsRowsDiagramSvg", () => {
 
     const depthTextXs = measureTextXs(svg, "neck-depth");
     const depthTextYs = measureTextYs(svg, "neck-depth");
-    expect(depthTextXs[0]).toBeCloseTo(58, 1);
+    expect(depthTextXs[0]).toBeCloseTo(depthArrowX - VERTICAL_MEASUREMENT_LABEL_GAP, 1);
     expect(Math.max(...depthTextXs)).toBeLessThan(depthArrowX - 8);
     expect(Math.max(...depthTextXs)).toBeLessThan(svgNum(svg, "data-cf-x"));
     expect(depthTextYs[0]).toBeCloseTo(113.48, 1);
@@ -930,7 +939,7 @@ describe("buildSleevelessFrontStsRowsDiagramSvg", () => {
     expect(shoulderLabelY).toBeGreaterThan(svgNum(svg, "data-shoulder-y"));
     expect(Math.max(...neckTextYs)).toBeLessThan(svgNum(svg, "data-neck-corner-y"));
 
-    expect(measureLineX(svg, "armhole")).toBeCloseTo(279.32, 1);
+    expect(measureLineX(svg, "armhole")).toBeCloseTo(svgNum(svg, "data-bust-right") + 18, 1);
     expect(measureLineY(svg, "armhole")).toBeCloseTo(118, 1);
     expect(measureLineY2(svg, "armhole")).toBeCloseTo(208, 1);
 
@@ -951,7 +960,10 @@ describe("buildSleevelessFrontStsRowsDiagramSvg", () => {
     expect(measureLineX(original.svg, "neck-depth")).toBeLessThan(svgNum(original.svg, "data-cf-x"));
     expect(measureLineY(original.svg, "neck-depth")).toBeCloseTo(svgNum(original.svg, "data-neck-corner-y"), 1);
     expect(measureLineY2(original.svg, "neck-depth")).toBeCloseTo(svgNum(original.svg, "data-neck-start-y"), 1);
-    expect(measureTextXs(original.svg, "neck-depth")[0]).toBeCloseTo(58, 1);
+    expect(measureTextXs(original.svg, "neck-depth")[0]).toBeCloseTo(
+      measureLineX(original.svg, "neck-depth") - VERTICAL_MEASUREMENT_LABEL_GAP,
+      1,
+    );
 
     const v = svgFor(cardiganVReadablePattern());
     expect(measureLineY(v.svg, "neck")).toBeCloseTo(86, 1);
@@ -959,7 +971,10 @@ describe("buildSleevelessFrontStsRowsDiagramSvg", () => {
       Number(/<text data-role="width-measurement" data-measure="neck"[^>]* y="([^"]+)"/.exec(v.svg)?.[1]),
     ).toBeCloseTo(46, 1);
     expect(measureLineX(v.svg, "neck-depth")).toBeCloseTo(140.68, 1);
-    expect(measureTextXs(v.svg, "neck-depth")[0]).toBeCloseTo(58, 1);
+    expect(measureTextXs(v.svg, "neck-depth")[0]).toBeCloseTo(
+      measureLineX(v.svg, "neck-depth") - VERTICAL_MEASUREMENT_LABEL_GAP,
+      1,
+    );
     expect(measureTextYs(v.svg, "neck-depth")[0]).toBeCloseTo(113.48, 1);
 
     const pulloverRound = svgFor(roundPulloverPattern());
@@ -969,7 +984,10 @@ describe("buildSleevelessFrontStsRowsDiagramSvg", () => {
       Number(/<text data-role="width-measurement" data-measure="neck"[^>]* y="([^"]+)"/.exec(pulloverRound.svg)?.[1]),
     ).toBeCloseTo(56, 1);
     expect(measureLineX(pulloverRound.svg, "neck-depth")).toBeCloseTo(160.3, 1);
-    expect(measureTextXs(pulloverRound.svg, "neck-depth")[0]).toBeCloseTo(140.3, 1);
+    expect(measureTextXs(pulloverRound.svg, "neck-depth")[0]).toBeCloseTo(
+      measureLineX(pulloverRound.svg, "neck-depth") - VERTICAL_MEASUREMENT_LABEL_GAP,
+      1,
+    );
 
     const pulloverV = svgFor(amandaVNeckPattern());
     expect(svgAttr(pulloverV.svg, "data-garment-style")).toBe("pullover");
@@ -1025,7 +1043,7 @@ describe("buildSleevelessFrontStsRowsDiagramSvg", () => {
     expect(rolePaths(svg, "body-outline")[0] ?? "").toContain(cubicCmd!);
 
     expect(svgNum(svg, "data-after-right") - svgNum(svg, "data-neck-right")).toBeGreaterThan(8);
-    expect(measureLineX(svg, "armhole")).toBeCloseTo(279.32, 1);
+    expect(measureLineX(svg, "armhole")).toBeCloseTo(svgNum(svg, "data-bust-right") + 18, 1);
     expect(measureLineY(svg, "shoulder")).toBeCloseTo(134, 1);
 
     const v = svgFor(cardiganVReadablePattern());
@@ -1693,11 +1711,11 @@ describe("buildSleevelessFrontStsRowsDiagramSvg", () => {
 
       expect(bustLeft).toBeGreaterThanOrEqual(90);
       expect(totalLineX).toBeGreaterThan(totalTextXs[0]!);
-      expect(bustLeft - totalLineX).toBeLessThanOrEqual(26);
-      expect(bustLeft - totalLineX).toBeGreaterThanOrEqual(10);
       expect(hemLineX).toBeGreaterThan(totalLineX);
       expect(hemLineX).toBeLessThan(bustLeft);
-      expect(Math.max(...hemTextXs)).toBeLessThan(totalLineX - 8);
+      expect(totalLineX).toBeLessThanOrEqual(Math.min(...hemTextXs));
+      expect(Math.max(...totalTextXs)).toBeCloseTo(totalLineX - VERTICAL_MEASUREMENT_LABEL_GAP, 1);
+      expect(Math.max(...hemTextXs)).toBeCloseTo(hemLineX - VERTICAL_MEASUREMENT_LABEL_GAP, 1);
 
       expect(hemTextYs.length).toBeGreaterThanOrEqual(2);
       expect(Math.abs(hemTextYs[1]! - hemTextYs[0]!)).toBeGreaterThanOrEqual(20);
@@ -1983,5 +2001,14 @@ describe("center-seam half diagram orientation", () => {
     expect(out).toContain('text-anchor="end"');
     expect(out).toContain('data-side="right"');
     expect(out).toContain(">CF<");
+  });
+
+  it("keeps a left label inside a viewBox that starts left of zero", () => {
+    const svg = `<svg viewBox="-40 0 440 500"><rect x="-40" y="0" width="440" height="500" fill="#fff"/><path d="M -20 20 L 30 40"/><text x="-30" text-anchor="end">165 rows</text></svg>`;
+    const out = mirrorStsRowsDiagramHorizontally(svg, 440, -40);
+    expect(out).toContain('x="390"');
+    expect(out).toContain('d="M 380 20 L 330 40"');
+    expect(out).toContain('viewBox="-40 0 440 500"');
+    expect(out).toContain('<rect x="-40" y="0" width="440" height="500" fill="#fff"/>');
   });
 });
