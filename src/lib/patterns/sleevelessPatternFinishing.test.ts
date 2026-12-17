@@ -360,7 +360,25 @@ describe("buildSleevelessFinishingStepsHtml", () => {
         expect(printHtml, `${family.name} ${neck.neckline} print`).not.toContain("pattern-video-modal-link");
         expect(printHtml, `${family.name} ${neck.neckline} print`).not.toContain("3- Needle Bind off");
         expect(printHtml, `${family.name} ${neck.neckline} print`).not.toContain("Set In Sleeve Perfection");
-        expect(printHtml, `${family.name} ${neck.neckline} print`).toContain("Join shoulders with your preferred method.");
+        if (family.name === "Set-in Sleeve") {
+          expect(printHtml, `${family.name} ${neck.neckline} print`).toContain(
+            "Join one shoulder seam with your preferred method. Leave the other shoulder open.",
+          );
+          expect(printHtml, `${family.name} ${neck.neckline} print`).toContain(
+            "Knit and attach the neckband with the other shoulder open.",
+          );
+          expect(printHtml, `${family.name} ${neck.neckline} print`).toContain(
+            "join the second shoulder seam and close the neckband seam",
+          );
+          expect(printHtml, `${family.name} ${neck.neckline} print`).not.toContain("Join both shoulder seams");
+        } else {
+          expect(printHtml, `${family.name} ${neck.neckline} print`).toContain(
+            "Join shoulders with your preferred method.",
+          );
+          expect(printHtml, `${family.name} ${neck.neckline} print`).toContain(
+            "join the remaining shoulder and neckband seams",
+          );
+        }
         expect(printHtml, `${family.name} ${neck.neckline} print`).not.toContain("Need help finishing the neckline?");
 
         expect(html, `${family.name} ${neck.neckline}`).toContain(neck.buttonLabel);
@@ -449,6 +467,96 @@ describe("set-in sleeve flat sleeve insertion", () => {
       expect(html).toMatch(/7\. Final Pressing/);
       if (mode === "pickup") expect(html).toContain("Pick up approximately 99 stitches");
       else expect(html).toContain("vertical front band");
+    }
+  });
+
+  it("joins both shoulders before the cardigan neckband, and leaves one pullover shoulder open", () => {
+    const pickup = {
+      kind: "round" as const,
+      garment: "pullover" as const,
+      primaryText: "Pick up approximately 80 stitches evenly around the neckline.",
+      estimateNoteText: "Adjust this estimate after the first few stitches.",
+      pickupStitches: 80,
+    };
+    const cardiganPickup = {
+      ...pickup,
+      garment: "cardigan" as const,
+      primaryText:
+        "Pick up approximately 24 stitches along the first front neckline edge, 32 stitches across the back neckline, and 24 stitches along the second front neckline edge.",
+    };
+
+    const cardigan = buildSleevelessFinishingStepsHtml({
+      isCardigan: true,
+      isSetInSleeve: true,
+      neckbandPickup: cardiganPickup,
+      deps,
+    });
+    const cardiganPrint = buildSleevelessFinishingPrintListHtml({
+      isCardigan: true,
+      isSetInSleeve: true,
+      neckbandPickup: cardiganPickup,
+    });
+    for (const html of [cardigan, cardiganPrint]) {
+      const shoulders = html.indexOf("Join both shoulder seams");
+      const neckband = html.indexOf("Knit and attach the neckband.");
+      expect(shoulders).toBeGreaterThan(-1);
+      expect(neckband).toBeGreaterThan(shoulders);
+      expect(html).toContain(cardiganPickup.primaryText);
+      expect(html).toContain(cardiganPickup.estimateNoteText);
+      expect(html).not.toContain("Leave the other shoulder open");
+      expect(html).not.toContain("Join the second shoulder seam");
+      expect(html).not.toContain("Join the remaining shoulder seam and neckband seam.");
+      expect(html).not.toContain("join the remaining shoulder and neckband seams");
+    }
+    expect(cardigan).toContain("Work the neckline trim or neckband.");
+    expect(cardigan).toContain("Finish the neckband as desired.");
+    expect(cardiganPrint).toContain("Work trim or neckband, finish as desired.");
+    expect(cardigan.indexOf("Finish Front Edges")).toBeGreaterThan(cardigan.indexOf("Join both shoulder seams"));
+    expect(cardigan.indexOf("Knit and attach the neckband.")).toBeGreaterThan(
+      cardigan.indexOf("Finish Front Edges"),
+    );
+
+    const pullover = buildSleevelessFinishingStepsHtml({
+      isCardigan: false,
+      isSetInSleeve: true,
+      neckbandPickup: pickup,
+      deps,
+    });
+    const pulloverPrint = buildSleevelessFinishingPrintListHtml({
+      isCardigan: false,
+      isSetInSleeve: true,
+      neckbandPickup: pickup,
+    });
+    for (const html of [pullover, pulloverPrint]) {
+      const folded = html.toLowerCase();
+      const firstShoulder = folded.indexOf("join one shoulder seam");
+      const neckband = folded.indexOf("knit and attach the neckband with the other shoulder open.");
+      const secondShoulder = folded.indexOf("join the second shoulder seam and close the neckband seam.");
+      expect(firstShoulder).toBeGreaterThan(-1);
+      expect(firstShoulder).toBeLessThan(neckband);
+      expect(neckband).toBeLessThan(secondShoulder);
+      expect(html).toContain("Leave the other shoulder open.");
+      expect(html).toContain(pickup.primaryText);
+      expect(html).toContain(pickup.estimateNoteText);
+      expect(html).not.toContain("Join both shoulder seams");
+      expect(html).not.toContain("Join the remaining shoulder seam and neckband seam.");
+      expect(html).not.toContain("join the remaining shoulder and neckband seams");
+    }
+    expect(pullover).toContain("Work the neckline trim or neckband.");
+    expect(pullover).toContain("Finish the neckband as desired.");
+    expect(pulloverPrint).toContain("Work trim or neckband, finish as desired");
+
+    for (const family of [{}, { isDropShoulder: true }] as const) {
+      const html = buildSleevelessFinishingStepsHtml({ isCardigan: false, ...family, deps });
+      const cardiganHtml = buildSleevelessFinishingStepsHtml({ isCardigan: true, ...family, deps });
+      const print = buildSleevelessFinishingPrintListHtml({ isCardigan: false, ...family });
+      expect(html).toContain("Join one shoulder using your preferred method.");
+      expect(html).toContain("Join the remaining shoulder seam and neckband seam.");
+      expect(cardiganHtml).toContain("Join one shoulder using your preferred method.");
+      expect(cardiganHtml).toContain("Join the remaining shoulder seam and neckband seam.");
+      expect(html).not.toContain("Join both shoulder seams");
+      expect(print).toContain("Join shoulders with your preferred method.");
+      expect(print).toContain("join the remaining shoulder and neckband seams");
     }
   });
 
