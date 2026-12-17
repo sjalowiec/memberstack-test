@@ -241,7 +241,9 @@ describe("Skill Builders catalog landing", () => {
     expect(guest).toContain('comingSoonItems.join(" · ")');
     expect(guest).not.toContain("skill-builders-card--planned");
     const guestBuiltIn = guest.slice(0, guest.indexOf("data-sb-cms-guest-template"));
-    expect(guestBuiltIn).not.toContain("skill-builders-card--visual");
+    expect(guestBuiltIn).toContain("skill-builders-card--visual");
+    expect(guestBuiltIn).toContain("skill-builders-card__media--contain");
+    expect(guestBuiltIn).toContain("{item.image}");
     expect(guestBuiltIn).not.toContain("Image coming");
     expect(guestBuiltIn).toContain('data-ms-modal="login"');
     expect(comingSoon).toContain('class="skill-builders-card-list"');
@@ -255,10 +257,7 @@ describe("Skill Builders catalog landing", () => {
     expect(catalog).toContain("skill-builders-card__media--contain");
     expect(catalog).toContain("object-fit: contain");
     expect(guest).not.toContain("round-neckline-shallow-straight-shoulders.png");
-    expect(guest).not.toContain("round-neckline-shallow-shaped-shoulders.png");
-    expect(guest).not.toContain("join-shoulder-seams.png");
-    expect(guest).not.toContain("e-wrap-cast-on.png");
-    expect(guest).not.toContain("short-rows.png");
+    expect(guest).toContain("{item.image}");
     expect(catalog).toContain("grid-template-columns: repeat(3, minmax(0, 1fr))");
     expect(catalog).toContain("grid-template-columns: repeat(2, minmax(0, 1fr))");
     expect(catalog).toMatch(
