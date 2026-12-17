@@ -9,6 +9,16 @@ export type PublicSkillBuilderCatalogItem = {
   image: string;
 };
 
+/** Listing card for Mock Ribbing. The lesson page keeps its saved photo. */
+export const MOCK_RIBBING_CARD_IMAGE = "/images/skill-builders/mock-rib-thumbnail.gif";
+
+function catalogCardImage(record: SkillBuilderRecord): string {
+  if (record.slug.trim().toLowerCase() === "mock-ribbing") return MOCK_RIBBING_CARD_IMAGE;
+  return isSafeSkillBuilderThumbnail(record.document.thumbnailUrl)
+    ? record.document.thumbnailUrl
+    : "";
+}
+
 /** Published Watson Skill Builders only. Drafts never appear here. */
 export function toPublicSkillBuilderCatalogItems(
   records: readonly SkillBuilderRecord[],
@@ -22,9 +32,7 @@ export function toPublicSkillBuilderCatalogItems(
       title: record.title.trim(),
       subtitle: record.catalogDescription.trim(),
       href: publicSkillBuilderHref(record.slug),
-      image: isSafeSkillBuilderThumbnail(record.document.thumbnailUrl)
-        ? record.document.thumbnailUrl
-        : "",
+      image: catalogCardImage(record),
     });
   }
   return items;

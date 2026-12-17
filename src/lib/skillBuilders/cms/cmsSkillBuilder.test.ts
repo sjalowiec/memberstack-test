@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { toPublicSkillBuilderCatalogItems } from "./catalog";
+import { MOCK_RIBBING_CARD_IMAGE, toPublicSkillBuilderCatalogItems } from "./catalog";
 import { mockRibbingDocument } from "./mockRibbing";
 import { practiceCheckStorageKey, practiceStepClickKeepsCheckbox, practiceStepKey, readPracticeCheckMap } from "./practiceChecks";
 import { cmsRichTextIsEmpty, sanitizeCmsMachineStep, sanitizeCmsRichText } from "./richText";
@@ -236,7 +236,7 @@ describe("Mock Ribbing draft", () => {
     const cards = toPublicSkillBuilderCatalogItems(await listPublishedSkillBuilders(repo));
     expect(cards.map((card) => card.href)).toEqual(["/learn/skill-builders/mock-ribbing"]);
     expect(cards[0]?.title).toBe("Mock Ribbing");
-    expect(cards[0]?.image).toBe("/images/skill-builders/mock-rib-thumbnail.gif");
+    expect(cards[0]?.image).toBe(MOCK_RIBBING_CARD_IMAGE);
     expect(published.record.publishedAt).toBeTruthy();
 
     const cleared = await saveSkillBuilder(
@@ -251,7 +251,9 @@ describe("Mock Ribbing draft", () => {
     if (!cleared.ok) return;
     expect(cleared.record.status).toBe("published");
     expect(cleared.record.publishedAt).toBe(published.record.publishedAt);
-    expect(toPublicSkillBuilderCatalogItems(await listPublishedSkillBuilders(repo))[0]?.image).toBe("");
+    expect(toPublicSkillBuilderCatalogItems(await listPublishedSkillBuilders(repo))[0]?.image).toBe(
+      MOCK_RIBBING_CARD_IMAGE,
+    );
 
     const restored = await saveSkillBuilder(
       created.record.id,
@@ -328,6 +330,44 @@ describe("Mock Ribbing draft", () => {
     expect(new Set(view.steps.map((step) => step.key)).size).toBe(3);
   });
 
+  it("keeps the saved lesson photo and shows the mock rib diagram on the catalog card", () => {
+    const photo = "/media/help-hub/mock-ribbing-example-2.jpg";
+    const document = { ...mockRibbingDocument(), thumbnailUrl: photo };
+    const record = {
+      id: "mock-ribbing",
+      slug: "mock-ribbing",
+      status: "published" as const,
+      title: "Mock Ribbing",
+      catalogDescription: document.catalogDescription,
+      reactionId: "skill-builder-cms-mock-ribbing",
+      document,
+      createdAt: "2026-12-17T00:00:00.000Z",
+      updatedAt: "2026-12-17T00:00:00.000Z",
+      publishedAt: "2026-12-17T00:00:00.000Z",
+    };
+    const other = {
+      ...record,
+      id: "other",
+      slug: "another-skill",
+      title: "Another Skill",
+      reactionId: "skill-builder-cms-other",
+      document: { ...document, slug: "another-skill", title: "Another Skill", thumbnailUrl: "" },
+    };
+
+    expect(toPublicSkillBuilderCatalogItems([record, other]).map((card) => card.image)).toEqual([
+      MOCK_RIBBING_CARD_IMAGE,
+      "",
+    ]);
+    expect(
+      buildCmsSkillBuilderView({
+        id: record.id,
+        reactionId: record.reactionId,
+        document,
+      }).thumbnailUrl,
+    ).toBe(photo);
+    expect(buildCmsSkillBuilderPublicPage({ id: record.id, document }).thumbnailUrl).toBe(photo);
+  });
+
   it("sells Mock Ribbing without sending the lesson", () => {
     const preview = buildCmsSkillBuilderPublicPage({
       id: "id",
@@ -335,7 +375,7 @@ describe("Mock Ribbing draft", () => {
     });
     expect(preview.headline).toBe("No Ribber? No Problem!");
     expect(preview.subheadline).toContain("main bed");
-    expect(preview.thumbnailUrl).toBe("/images/skill-builders/mock-rib-thumbnail.gif");
+    expect(preview.thumbnailUrl).toBe(MOCK_RIBBING_CARD_IMAGE);
     expect(preview.introductionHtml).toContain("sweaters, hats");
     expect(preview.learnBullets).toContain("Create a neat, professional-looking hem");
     expect(preview.includesBullets).toContain("4 instructional videos");

@@ -127,34 +127,50 @@ const comingSoonItems = [
               <li class="skill-builders-card-list__item">
                 <a
                   href="#"
-                  class="skill-builders-card skill-builders-card--link"
+                  class="skill-builders-card skill-builders-card--link skill-builders-card--visual"
                   data-sb-state="loggedOut"
                   data-ms-modal="login"
                   data-ms-redirect="current-url"
                   hidden
                 >
+                  <span
+                    class:list={[
+                      "skill-builders-card__media",
+                      item.imageFit === "contain" && "skill-builders-card__media--contain",
+                    ]}
+                  >
+                    {item.image && <img src={item.image} alt="" />}
+                  </span>
                   <span class="skill-builders-card__text">
                     <span class="skill-builders-card__title">{item.title}</span>
                     {item.subtitle && (
                       <span class="skill-builders-card__subtitle">{item.subtitle}</span>
                     )}
+                    <span class="skill-builders-card__badge skill-builders-card__badge--members-only">Members only</span>
                   </span>
-                  <span class="skill-builders-card__badge skill-builders-card__badge--members-only">Members only</span>
                 </a>
                 <button
                   type="button"
-                  class="skill-builders-card skill-builders-card--link"
+                  class="skill-builders-card skill-builders-card--link skill-builders-card--visual"
                   data-sb-state="loggedInNoAccess"
                   data-sb-membership-prompt
                   hidden
                 >
+                  <span
+                    class:list={[
+                      "skill-builders-card__media",
+                      item.imageFit === "contain" && "skill-builders-card__media--contain",
+                    ]}
+                  >
+                    {item.image && <img src={item.image} alt="" />}
+                  </span>
                   <span class="skill-builders-card__text">
                     <span class="skill-builders-card__title">{item.title}</span>
                     {item.subtitle && (
                       <span class="skill-builders-card__subtitle">{item.subtitle}</span>
                     )}
+                    <span class="skill-builders-card__badge skill-builders-card__badge--members-only">Members only</span>
                   </span>
-                  <span class="skill-builders-card__badge skill-builders-card__badge--members-only">Members only</span>
                 </button>
               </li>
             ))
