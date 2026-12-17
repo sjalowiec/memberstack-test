@@ -145,7 +145,7 @@ function expectedSleeveCapChart(cap: SetInSleeveCapSuccess, startRc: number) {
   const stitchesBeforeFinal = stitches;
   rows.push({
     rc,
-    action: `Bind off the remaining ${cap.totals.finalStitches} ${stitchWord(cap.totals.finalStitches)}`,
+    action: `Bind off the remaining ${cap.totals.finalStitches} ${stitchWord(cap.totals.finalStitches)} using your preferred bind-off method. This bind-off does not add a knitted row.`,
     edge: "All stitches",
     stitchesRemaining: stitchesBeforeFinal,
   });
@@ -157,9 +157,10 @@ function parseCapChartLines(lines: string[]) {
     const match =
       /^RC: (\d+) (.+)\. (One side|Other side|Each side|All stitches)\. (\d+) stitch(?:es)?\.$/.exec(line);
     expect(match, line).not.toBeNull();
+    const action = match?.[2] ?? "";
     return {
       rc: Number(match?.[1]),
-      action: match?.[2] ?? "",
+      action: action.includes(". ") ? `${action}.` : action,
       edge: match?.[3] ?? "",
       stitchesRemaining: Number(match?.[4]),
     };
@@ -286,7 +287,9 @@ describe("set-in sleeve written instructions", () => {
     expect(sleeves).toContain("The sleeve cap measures");
     expect(sleeves).toContain("from the underarm to the top of the cap.");
     expect(alternate.sleeveCap.totals.finalStitches).toBe(6);
-    expect(sleeves).toContain("Bind off the remaining 6 stitches without knitting another row.");
+    expect(sleeves).toContain(
+      "Bind off the remaining 6 stitches using your preferred bind-off method. This bind-off does not add a knitted row.",
+    );
     expect(remainCounts(sleeves).every((count) => Number.isInteger(count) && count >= 0)).toBe(true);
   });
 
@@ -309,7 +312,9 @@ describe("set-in sleeve written instructions", () => {
     );
     expect(sleeves).toContain("Bind off 5 stitches at the beginning of each of the next 2 rows.");
     expect(standard.sleeveCap.totals.finalStitches).toBe(4);
-    expect(sleeves).toContain("Bind off the remaining 4 stitches without knitting another row.");
+    expect(sleeves).toContain(
+      "Bind off the remaining 4 stitches using your preferred bind-off method. This bind-off does not add a knitted row.",
+    );
     expect(sleeves).toContain("88 stitches remain.");
   });
 
@@ -331,7 +336,7 @@ describe("set-in sleeve written instructions", () => {
       expect(front).toEqual(back);
       const sleeves = setInSleeveInstructionSection(doc, "sleeves");
       expect(sleeves).toContain(
-        `Bind off the remaining ${sweater.sleeveCap.totals.finalStitches} stitches.`,
+        `Bind off the remaining ${sweater.sleeveCap.totals.finalStitches} stitches using your preferred bind-off method. This bind-off does not add a knitted row.`,
       );
       expect(sleeves).toContain(`${sweater.sleeve.upperArmStitches} stitches remain.`);
       const firstBodyBindOff = back.find((line) => line.includes("at the beginning of"));

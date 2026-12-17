@@ -589,7 +589,8 @@ function chartRowsAtStart<T extends { stitchesRemaining: number }>(
 }
 
 function chartLine(row: DropShoulderSleeveShapingChartRow): string {
-  return `${formatRcColon(row.rc)} ${row.action}. ${row.edge}. ${row.stitchesRemaining} ${stitchWord(row.stitchesRemaining)}.`;
+  const action = /[.!?]$/.test(row.action) ? row.action : `${row.action}.`;
+  return `${formatRcColon(row.rc)} ${action} ${row.edge}. ${row.stitchesRemaining} ${stitchWord(row.stitchesRemaining)}.`;
 }
 
 function escapeSleeveCapTipText(value: string): string {
@@ -1144,7 +1145,7 @@ function buildSleeveCapInstructionModel(
     rc += cap.upperSlope.plainRows;
   }
   const finalStitches = cap.totals.finalStitches;
-  const finalBindOff = `Bind off the remaining ${finalStitches} ${stitchWord(finalStitches)} without knitting another row.`;
+  const finalBindOff = `Bind off the remaining ${finalStitches} ${stitchWord(finalStitches)} using your preferred bind-off method. This bind-off does not add a knitted row.`;
   lines.push({
     text: `${formatRcColon(rc)} ${finalBindOff}`,
     paragraphs: [finalBindOff],
@@ -1155,7 +1156,7 @@ function buildSleeveCapInstructionModel(
   });
   chartRows.push({
     rc,
-    action: `Bind off the remaining ${cap.totals.finalStitches} ${stitchWord(cap.totals.finalStitches)}`,
+    action: finalBindOff,
     edge: "All stitches",
     stitchesRemaining: stitches,
   });

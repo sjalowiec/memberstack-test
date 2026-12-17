@@ -345,7 +345,7 @@ describe("set-in sleeve pattern choices", () => {
       stitchesRemaining: cap?.totals.finalStitches,
     });
     expect(capRows[capRows.length - 1]?.action).toBe(
-      `Bind off the remaining ${cap?.totals.finalStitches ?? 0} stitches`,
+      `Bind off the remaining ${cap?.totals.finalStitches ?? 0} stitches using your preferred bind-off method. This bind-off does not add a knitted row.`,
     );
     expect(result.sleeveCap?.ok).toBe(true);
     expect(result.warnings.join(" ")).not.toMatch(/bind-off does not match/i);

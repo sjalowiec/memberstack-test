@@ -300,6 +300,37 @@ describe("Misses size 3 set-in sleeve tester sample", () => {
     }
   });
 
+  it("binds off the remaining sleeve-cap stitches with the preferred method and no extra row", () => {
+    const result = generateSetInSleevePattern(buildSetInSleeveTesterSampleGeneratorInput());
+    const cap = result.sleeveCap;
+    expect(cap?.totals.finalStitches).toBe(4);
+    if (!cap) return;
+    const sentence =
+      "Bind off the remaining 4 stitches using your preferred bind-off method. This bind-off does not add a knitted row.";
+    const finalRc = (result.sleevePiece?.sleeveBodyRows ?? 0) + cap.totals.capRows;
+    const written = result.sleeveDisplayRows.find(
+      (row) => row.kind === "block" && row.paragraphs?.includes(sentence),
+    );
+    expect(written?.kind === "block" ? written.rc : "").toBe(`RC: ${String(finalRc).padStart(3, "0")}`);
+    expect(written?.kind === "block" ? written.stitchCount : undefined).toBe(4);
+    const chart = result.sleeveDisplayRows.find(
+      (row) => row.kind === "block" && row.sleeveShapingChartId === "set-in-sleeve-cap-shaping-chart",
+    );
+    const last = chart && chart.kind === "block" ? chart.sleeveShapingChartRows?.at(-1) : undefined;
+    expect(last).toMatchObject({
+      rc: finalRc,
+      action: sentence,
+      edge: "All stitches",
+      stitchesRemaining: 4,
+    });
+    const screen = renderPatternDisplayRowsHtml(result.sleeveDisplayRows, { pieceSectionId: "sleeve" });
+    const print = renderSleevelessPrintPieceHtml(result.sleeveDisplayRows, "", "sleeve");
+    expect(screen).toContain(sentence);
+    expect(print).toContain(sentence);
+    expect(screen).not.toContain("without knitting another row");
+    expect(print).not.toContain("without knitting another row");
+  });
+
   it("shows Misses size 3, cardigan, and the 4-inch gauge without a center-back seam", () => {
     const draft = buildSetInSleeveTesterSampleDraft();
     const merged = mergedPatternForDisplayFromSources(
