@@ -975,8 +975,9 @@ function sleeveCapCountedLine(rc: number, paragraphs: string[], stitches: number
 }
 
 /**
- * One row-counter heading per bind-off group. The first group can carry the opening
- * and the single bind-off method. Stitch counts stay on the line for the right-hand column.
+ * One row-counter heading per bind-off group. Opening notes stay in their own block
+ * so the first shaping step gets the same gap as every later step. The row counter
+ * stays with that step, and stitch counts stay on the shaping line.
  */
 function appendSleeveCapBindOffs(
   lines: CountLine[],
@@ -986,10 +987,17 @@ function appendSleeveCapBindOffs(
 ): void {
   if (groups.length === 0) return;
   const [first, ...rest] = groups;
+  if (preface.length > 0) {
+    lines.push({
+      text: preface.join("\n"),
+      paragraphs: [...preface],
+      rows: 0,
+    });
+  }
   lines.push(
     sleeveCapCountedLine(
       first?.rc ?? 0,
-      [...preface, ...(first?.paragraphs ?? [])],
+      [...(first?.paragraphs ?? [])],
       first?.stitchCount,
       rest.length === 0 ? totalRows : 0,
     ),

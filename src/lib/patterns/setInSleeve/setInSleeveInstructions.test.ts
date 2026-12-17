@@ -266,7 +266,10 @@ describe("set-in sleeve written instructions", () => {
     expect(sleeves).toContain(`Both sides. ${alternate.sleeve.upperArmStitches - 2} stitches.`);
     expect(sleeves).toContain("82 stitches remain.");
     expect(sleeves).toContain(
-      `${formatRcColon(alternate.sleeve.rowsCuffToUpperArm)} Begin with ${alternate.sleeve.upperArmStitches} stitches and the carriage on the`,
+      `Begin with ${alternate.sleeve.upperArmStitches} stitches and the carriage on the`,
+    );
+    expect(sleeves).toContain(
+      `${formatRcColon(alternate.sleeve.rowsCuffToUpperArm)} Bind off`,
     );
     expect(sleeves).toContain("Bind off 6 stitches at the beginning of each of the next 2 rows.");
     expect(sleeves).toContain("Bind off 2 stitches at the beginning of each of the next 6 rows.");
@@ -297,7 +300,10 @@ describe("set-in sleeve written instructions", () => {
     );
     expect(back).not.toContain("Knit these rows even");
     expect(sleeves).toContain(
-      `${formatRcColon(standard.sleeve.rowsCuffToUpperArm)} Begin with ${standard.sleeve.upperArmStitches} stitches and the carriage on the`,
+      `Begin with ${standard.sleeve.upperArmStitches} stitches and the carriage on the`,
+    );
+    expect(sleeves).toContain(
+      `${formatRcColon(standard.sleeve.rowsCuffToUpperArm)} Bind off`,
     );
     expect(sleeves).toContain("Bind off 5 stitches at the beginning of each of the next 2 rows.");
     expect(standard.sleeveCap.totals.finalStitches).toBe(4);
