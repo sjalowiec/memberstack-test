@@ -11,7 +11,10 @@ export type PatternQuickTipOptions = {
   bodyHtml: string;
 };
 
-/** Inner `<details>` markup; wrapped by `.pattern-tip.pattern-quick-tip` in the pattern renderer. */
+/**
+ * Inner `<details>` markup; wrapped by `.pattern-tip.pattern-quick-tip` in the pattern renderer.
+ * The summary is the only toggle: chevron and title are inside it, and it stays closed unless a caller adds `open`.
+ */
 export function buildPatternQuickTipInnerHtml(options: PatternQuickTipOptions): string {
   const label = String(options.summaryLabel ?? "").trim();
   const body = String(options.bodyHtml ?? "").trim();

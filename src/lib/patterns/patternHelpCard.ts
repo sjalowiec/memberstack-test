@@ -27,7 +27,10 @@ function resolveHelpCardIcon(icon: PatternHelpCardOptions["icon"]): string {
   return DEFAULT_HELP_CARD_ICON;
 }
 
-/** Inner `<details>` markup; wrapped by `.pattern-tip.pattern-help-card` in the pattern renderer. */
+/**
+ * Inner `<details>` markup; wrapped by `.pattern-tip.pattern-help-card` in the pattern renderer.
+ * The summary is the only toggle. Chevron and title are inside it. `defaultOpen` is the only way it starts expanded.
+ */
 export function buildPatternHelpCardInnerHtml(options: PatternHelpCardOptions): string {
   const title = String(options.title ?? "").trim();
   const body = String(options.bodyHtml ?? "").trim();

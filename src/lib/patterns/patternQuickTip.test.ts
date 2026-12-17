@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { buildPatternQuickTipInnerHtml } from "./patternQuickTip";
 import {
@@ -20,6 +22,22 @@ describe("patternQuickTip", () => {
     expect(html).toContain("fa-lightbulb");
     expect(html).toContain("Test tip");
     expect(html).toContain("<p>Body</p>");
+    expect(html).not.toContain(" open");
+    const summary = html.slice(html.indexOf("<summary"), html.indexOf("</summary>"));
+    expect(summary).toContain("pattern-quick-tip__chevron");
+    expect(summary).toContain("pattern-quick-tip__label");
+    expect(summary).not.toContain("<button");
+  });
+
+  it("keeps the arrow inside the summary hit area and restores print alignment", () => {
+    const css = readFileSync(resolve("src/styles/pattern-quick-tip.css"), "utf8");
+    const screenCss = css.slice(0, css.indexOf("@media print"));
+    expect(screenCss).toContain("margin: 0 0 0 calc(-1rem - 0.45rem)");
+    expect(screenCss).toContain("padding: 0.04rem 0.1rem 0.04rem calc(1rem + 0.45rem)");
+    expect(screenCss).not.toContain("pointer-events: none");
+    const printCss = css.slice(css.indexOf("@media print"));
+    expect(printCss).toMatch(/\.pattern-quick-tip__summary\s*\{[^}]*margin-left:\s*0/);
+    expect(printCss).toMatch(/\.pattern-quick-tip__details > \.pattern-quick-tip__body\s*\{[^}]*display:\s*block !important/);
   });
 });
 
