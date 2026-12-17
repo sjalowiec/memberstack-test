@@ -278,8 +278,10 @@ describe("set-in sleeve written instructions", () => {
     expect(sleeves).not.toContain("Upper cap:");
     expect(sleeves).not.toContain("Upper slope.");
     expect(sleeves).toContain("Work the initial bind-offs one side at a time, alternating sides.");
-    expect(sleeves).toMatch(/Now decrease \d+ stitch(?:es)? on each side/);
-    expect(sleeves).toMatch(/Decrease \d+ stitch(?:es)? on each side every/);
+    expect(sleeves).toMatch(
+      /Now decrease \d+ stitch(?:es)? on each side|Decrease 1 stitch on each side\. Knit 1 row even\./,
+    );
+    expect(sleeves).toMatch(/Decrease \d+ stitch(?:es)? on each side every|Decrease 1 stitch on each side\. Knit 1 row even\./);
     expect(sleeves).not.toContain("at each end");
     expect(sleeves).toContain("The sleeve cap measures");
     expect(sleeves).toContain("from the underarm to the top of the cap.");
@@ -389,8 +391,12 @@ describe("set-in sleeve written instructions", () => {
       expect(capText, label).not.toContain("Knit these rows even");
       expect(capText, label).not.toContain("before knitting that row");
 
-      expect(capText, label).toMatch(/Now decrease \d+ stitch(?:es)? on each side/);
-      expect(capText, label).toMatch(/Decrease \d+ stitch(?:es)? on each side every/);
+      expect(capText, label).toMatch(
+        /Now decrease \d+ stitch(?:es)? on each side|Decrease 1 stitch on each side\. Knit 1 row even\./,
+      );
+      expect(capText, label).toMatch(
+        /Decrease \d+ stitch(?:es)? on each side every|Decrease 1 stitch on each side\. Knit 1 row even\./,
+      );
       expect(capText, label).not.toContain("at each end");
       expect(capText, label).not.toMatch(/(?:Lower|Middle|Upper) cap:/);
       expect(capText, label).not.toMatch(/\(RC: \d{3}(?:, \d{3})*\)/);

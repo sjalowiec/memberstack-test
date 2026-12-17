@@ -978,12 +978,17 @@ function sleeveCapHeightNote(inchesTall: number): string {
   return `The sleeve cap measures ${inchesTall.toFixed(2)} in from the underarm to the top of the cap.`;
 }
 
+const SLEEVE_CAP_SINGLE_TWO_ROW_DECREASE = "Decrease 1 stitch on each side. Knit 1 row even.";
+
 function sleeveCapDecreaseSentence(
   stitchesEachSide: number,
   everyRows: number,
   times: number,
   firstBothSides: boolean,
 ): string {
+  if (stitchesEachSide === 1 && everyRows === 2 && times === 1) {
+    return SLEEVE_CAP_SINGLE_TWO_ROW_DECREASE;
+  }
   const interval = everyRows <= 1 ? "every row" : `every ${everyRows} rows`;
   const timesLabel = times === 1 ? "time" : "times";
   const decrease = `decrease ${stitchesEachSide} ${stitchWord(stitchesEachSide)} on each side`;

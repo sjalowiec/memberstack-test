@@ -286,7 +286,9 @@ describe("set-in sleeve pattern choices", () => {
     expect(sleeveCapTip && sleeveCapTip.kind === "block" ? sleeveCapTip.tipHtml : "").toContain(
       "Work the initial bind-offs one side at a time, alternating sides.",
     );
-    expect(sleeve).toContain("Now decrease 1 stitch on each side");
+    expect(sleeve).toMatch(
+      /Now decrease 1 stitch on each side|Decrease 1 stitch on each side\. Knit 1 row even\./,
+    );
     expect(result.sleeveDisplayRows.map((row) => (row.kind === "section" ? row.title : ""))).toEqual(
       expect.arrayContaining(["CUFF", "SLEEVE BODY", "SLEEVE SHAPING CHART", "SLEEVE CAP"]),
     );

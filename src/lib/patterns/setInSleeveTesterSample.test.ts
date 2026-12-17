@@ -6,6 +6,7 @@ import { validatePatternBuilderRequired } from "./patternBuilderValidation";
 import { mergedPatternForDisplayFromSources } from "./sleevelessPatternBuilderMerge";
 import {
   buildSetInSleeveDiagramModel,
+  setInSleeveCapNotationLines,
   setInSleeveCapOutlineMarks,
 } from "./setInSleeve/setInSleeveDiagram";
 import { generateSetInSleevePattern } from "./setInSleevePatternOutput";
@@ -239,6 +240,64 @@ describe("Misses size 3 set-in sleeve tester sample", () => {
       start.halfWidth +
       ((end.halfWidth - start.halfWidth) * (midHeight - start.height)) / (end.height - start.height);
     expect(actual).toBeGreaterThan(straight + 0.2);
+  });
+
+  it("writes a one-time two-row cap decrease as a decrease plus one even row", () => {
+    const result = generateSetInSleevePattern(buildSetInSleeveTesterSampleGeneratorInput());
+    const cap = result.sleeveCap;
+    expect(cap).toBeTruthy();
+    if (!cap) return;
+    const sentence = "Decrease 1 stitch on each side. Knit 1 row even.";
+    const capBlocks = result.sleeveDisplayRows.filter(
+      (row) => row.kind === "block" && row.rc,
+    );
+    const at = (rc: string) => capBlocks.find((row) => row.kind === "block" && row.rc === rc);
+    const row108 = at("RC: 108");
+    const row110 = at("RC: 110");
+    const row124 = at("RC: 124");
+    const row126 = at("RC: 126");
+    expect(row108?.kind === "block" ? row108.paragraphs : []).toEqual([sentence]);
+    expect(row108?.kind === "block" ? row108.stitchCount : undefined).toBe(42);
+    expect(row124?.kind === "block" ? row124.paragraphs : []).toEqual([sentence]);
+    expect(row124?.kind === "block" ? row124.stitchCount : undefined).toBe(22);
+    expect(row110?.kind === "block" ? row110.paragraphs : []).toEqual([
+      "Decrease 1 stitch on each side every row, 3 times.",
+    ]);
+    expect(row110?.kind === "block" ? row110.stitchCount : undefined).toBe(40);
+    expect(row126?.kind === "block" ? row126.paragraphs : []).toEqual([
+      "Decrease 1 stitch on each side every row, 3 times.",
+    ]);
+    expect(row126?.kind === "block" ? row126.stitchCount : undefined).toBe(20);
+
+    const chart = result.sleeveDisplayRows.find(
+      (row) => row.kind === "block" && row.sleeveShapingChartId === "set-in-sleeve-cap-shaping-chart",
+    );
+    const chartRows = chart && chart.kind === "block" ? chart.sleeveShapingChartRows ?? [] : [];
+    expect(chartRows.filter((row) => [108, 110, 124, 126].includes(row.rc)).map((row) => ({
+      rc: row.rc,
+      action: row.action,
+      stitches: row.stitchesRemaining,
+    }))).toEqual([
+      { rc: 108, action: "Decrease 1 stitch on each side", stitches: 42 },
+      { rc: 110, action: "Decrease 1 stitch on each side", stitches: 40 },
+      { rc: 124, action: "Decrease 1 stitch on each side", stitches: 22 },
+      { rc: 126, action: "Decrease 1 stitch on each side", stitches: 20 },
+    ]);
+    expect(setInSleeveCapNotationLines(cap)).toEqual(
+      expect.arrayContaining(["1s-2r-1x", "1s-1r-3x"]),
+    );
+    expect(setInSleeveCapNotationLines(cap).filter((line) => line === "1s-2r-1x")).toHaveLength(2);
+
+    const screen = renderPatternDisplayRowsHtml(result.sleeveDisplayRows, { pieceSectionId: "sleeve" });
+    const print = renderSleevelessPrintPieceHtml(result.sleeveDisplayRows, "", "sleeve");
+    for (const html of [screen, print]) {
+      expect(html).toContain(sentence);
+      expect(html).toContain("RC: 108");
+      expect(html).toContain("RC: 110");
+      expect(html).toContain("RC: 124");
+      expect(html).toContain("RC: 126");
+      expect(html).not.toContain("every 2 rows, 1 time");
+    }
   });
 
   it("shows Misses size 3, cardigan, and the 4-inch gauge without a center-back seam", () => {
