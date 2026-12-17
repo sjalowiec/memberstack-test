@@ -280,7 +280,12 @@ describe("set-in sleeve pattern choices", () => {
     expect(sleeve).not.toMatch(/\(RC: \d{3}, RC:/);
     expect(sleeve).toContain("The sleeve cap measures");
     expect(sleeve).toContain("from the underarm to the top of the cap.");
-    expect(sleeve).toContain("Work the initial bind-offs one side at a time, alternating sides.");
+    const sleeveCapTip = result.sleeveDisplayRows.find(
+      (row) => row.kind === "block" && row.tipId === "set-in-sleeve-cap",
+    );
+    expect(sleeveCapTip && sleeveCapTip.kind === "block" ? sleeveCapTip.tipHtml : "").toContain(
+      "Work the initial bind-offs one side at a time, alternating sides.",
+    );
     expect(sleeve).toContain("Now decrease 1 stitch on each side");
     expect(result.sleeveDisplayRows.map((row) => (row.kind === "section" ? row.title : ""))).toEqual(
       expect.arrayContaining(["CUFF", "SLEEVE BODY", "SLEEVE SHAPING CHART", "SLEEVE CAP"]),
@@ -333,14 +338,10 @@ describe("set-in sleeve pattern choices", () => {
     );
     const capOpening = result.sleeveDisplayRows
       .slice(capStart + 1)
-      .find(
-        (row) =>
-          row.kind === "block" &&
-          row.paragraphs?.some((paragraph) => paragraph.startsWith("Begin with")),
-      );
-    expect(capOpening && capOpening.kind === "block" ? capOpening.paragraphs[0] : "").toMatch(
+      .find((row) => row.kind === "block" && row.tipId === "set-in-sleeve-cap");
+    expect(capOpening && capOpening.kind === "block" ? capOpening.tipHtml : "").toMatch(
       new RegExp(
-        `^Begin with ${result.sleevePiece?.topSts} stitches and the carriage on the (left|right)\\.$`,
+        `Begin with ${result.sleevePiece?.topSts} stitches and the carriage on the (left|right)\\.`,
       ),
     );
     expect(capOpening && capOpening.kind === "block" ? capOpening.rc : undefined).toBeUndefined();
@@ -636,7 +637,10 @@ describe("set-in sleeve pattern choices", () => {
     expectSharedWording(unsplit.displayRows, "back");
     expectSharedWording(unsplit.frontDisplayRows, "front");
     expect(armholeText(unsplit.frontDisplayRows)).toMatch(/Knit \d+ rows even\./);
-    expect(textOf(unsplit.sleeveDisplayRows)).toContain(
+    const sleeveCapTip = unsplit.sleeveDisplayRows.find(
+      (row) => row.kind === "block" && row.tipId === "set-in-sleeve-cap",
+    );
+    expect(sleeveCapTip && sleeveCapTip.kind === "block" ? sleeveCapTip.tipHtml : "").toContain(
       "For each shaping bind-off, bind off at the carriage edge, then knit across.",
     );
     expect(textOf(sectionRows(unsplit.sleeveDisplayRows, "SLEEVE CAP"))).not.toContain("stitches remain");

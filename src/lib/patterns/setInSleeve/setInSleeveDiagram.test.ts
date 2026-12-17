@@ -548,7 +548,8 @@ describe("set-in sleeve diagram presentation", () => {
       .map((row) => {
         const rc = "rc" in row ? row.rc : undefined;
         const paragraphs = "paragraphs" in row ? (row.paragraphs ?? []) : [];
-        return [rc, ...paragraphs].filter((part) => part && part.length > 0).join(" ");
+        const tip = "tipHtml" in row && row.tipHtml ? row.tipHtml.replace(/<[^>]+>/g, " ") : "";
+        return [rc, ...paragraphs, tip].filter((part) => part && part.length > 0).join(" ");
       })
       .join("\n");
     expect(written).toContain(

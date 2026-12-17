@@ -100,6 +100,8 @@ type CountLine = {
    * {@link stitches} stays the count after the line so cap checks can end at zero.
    */
   columnStitches?: number;
+  /** Opening notes shown in the Sleeve Cap Tip instead of as instruction lines. */
+  tipParagraphs?: string[];
 };
 
 export const SET_IN_SLEEVE_CAP_SHAPING_CHART_ID = "set-in-sleeve-cap-shaping-chart";
@@ -126,6 +128,8 @@ const KNIT_OTHER_ROWS =
  */
 const SET_IN_ROW_COUNTER_RESET = "Reset row counter to RC: 000.";
 const SET_IN_CUFF_METHODS_TIP_ID = "set-in-sleeve-cuff-methods";
+export const SET_IN_SLEEVE_CAP_TIP_ID = "set-in-sleeve-cap";
+export const SET_IN_SLEEVE_CAP_TIP_TITLE = "Sleeve Cap Tip";
 const SET_IN_CUFF_CHOOSE = "Choose one way to begin:";
 
 /** Keep the existing finished-cuff sentence, and the existing four steps for the tip. */
@@ -588,6 +592,27 @@ function chartLine(row: DropShoulderSleeveShapingChartRow): string {
   return `${formatRcColon(row.rc)} ${row.action}. ${row.edge}. ${row.stitchesRemaining} ${stitchWord(row.stitchesRemaining)}.`;
 }
 
+function escapeSleeveCapTipText(value: string): string {
+  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+function sleeveCapTipFields(lines: readonly string[]): Pick<
+  Extract<SleevelessPatternDisplayRow, { kind: "block" }>,
+  "tipHtml" | "tipHtmlIsFull" | "tipPresentation" | "tipId"
+> {
+  const bodyHtml = lines.map((line) => `<p>${escapeSleeveCapTipText(line)}</p>`).join("");
+  const tipHtml = buildPatternQuickTipInnerHtml({
+    summaryLabel: SET_IN_SLEEVE_CAP_TIP_TITLE,
+    bodyHtml,
+  }).replace("<details ", "<details open ");
+  return {
+    tipHtml,
+    tipHtmlIsFull: true,
+    tipPresentation: "quick-tip",
+    tipId: SET_IN_SLEEVE_CAP_TIP_ID,
+  };
+}
+
 function capDisplayBlock(line: CountLine): Extract<SleevelessPatternDisplayRow, { kind: "block" }> {
   const rcMatch = /^RC:\s*(\d+)\s+([\s\S]+)$/.exec(line.text.trim());
   const remainMatch = /(-?\d+) stitches remain/.exec(line.text);
@@ -600,13 +625,17 @@ function capDisplayBlock(line: CountLine): Extract<SleevelessPatternDisplayRow, 
         : line.stitches !== undefined && line.stitches > 0
           ? line.stitches
           : undefined;
+  const tipParagraphs = line.tipParagraphs ?? [];
   const paragraphs =
-    line.paragraphs ?? [rcMatch ? rcMatch[2]!.split("\n")[0]! : line.text];
+    tipParagraphs.length > 0
+      ? []
+      : (line.paragraphs ?? [rcMatch ? rcMatch[2]!.split("\n")[0]! : line.text]);
   return {
     kind: "block",
     ...(rc !== undefined ? { rc: formatRcColon(rc) } : {}),
     paragraphs,
     ...(stitchCount !== undefined ? { stitchCount } : {}),
+    ...(tipParagraphs.length > 0 ? sleeveCapTipFields(tipParagraphs) : {}),
   };
 }
 
@@ -984,13 +1013,15 @@ function appendSleeveCapBindOffs(
   groups: SetInArmholeDisplayBlock[],
   totalRows: number,
   preface: string[],
+  prefaceAsTip = false,
 ): void {
   if (groups.length === 0) return;
   const [first, ...rest] = groups;
   if (preface.length > 0) {
     lines.push({
       text: preface.join("\n"),
-      paragraphs: [...preface],
+      paragraphs: prefaceAsTip ? [] : [...preface],
+      ...(prefaceAsTip ? { tipParagraphs: [...preface] } : {}),
       rows: 0,
     });
   }
@@ -1033,12 +1064,18 @@ function buildSleeveCapInstructionModel(
   const bindOffs = groupedBindOffLines(rc, stitches, underarmAmounts, undefined, { explainRoutine: false });
   recordBindOffRows(chartRows, rc, stitches, underarmAmounts);
   if (bindOffs.blocks.length > 0) {
-    appendSleeveCapBindOffs(lines, bindOffs.blocks, bindOffs.rows, [
-      opening,
-      SLEEVE_CAP_PREFERRED_BIND_OFF,
-      SLEEVE_CAP_BIND_OFF_METHOD,
-      SLEEVE_CAP_ALTERNATING_BIND_OFFS,
-    ]);
+    appendSleeveCapBindOffs(
+      lines,
+      bindOffs.blocks,
+      bindOffs.rows,
+      [
+        opening,
+        SLEEVE_CAP_PREFERRED_BIND_OFF,
+        SLEEVE_CAP_BIND_OFF_METHOD,
+        SLEEVE_CAP_ALTERNATING_BIND_OFFS,
+      ],
+      true,
+    );
     bindOffMethodStated = true;
   } else {
     lines.push(sleeveCapCountedLine(rc, [opening], stitches > 0 ? stitches : undefined, 0));
