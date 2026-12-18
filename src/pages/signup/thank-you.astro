@@ -58,10 +58,13 @@ const nextSteps = [
   <script is:inline>
     (function () {
       try {
+        var sessionId = new URLSearchParams(window.location.search).get("session_id") || "";
+        var paidReturn = /^cs_(test|live)_[A-Za-z0-9]{8,}$/.test(sessionId);
         var KEY = "kbm:public-signup-return";
         var raw = window.sessionStorage.getItem(KEY);
         if (!raw) return;
         window.sessionStorage.removeItem(KEY);
+        if (paidReturn) return;
         var data = JSON.parse(raw);
         var path = data && typeof data.path === "string" ? data.path : "";
         var ts = data && typeof data.ts === "number" ? data.ts : 0;
@@ -120,6 +123,9 @@ const nextSteps = [
       You can always return to the page you came from using your browser back button.
     </p>
   </article>
+  <script>
+    import "../../scripts/ga4PurchaseReturn";
+  </script>
 </Layout>
 
 <style>

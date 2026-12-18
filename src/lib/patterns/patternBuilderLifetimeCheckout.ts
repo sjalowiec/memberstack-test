@@ -5,6 +5,8 @@
  * `purchasePlansWithCheckout` with centralized `memberstackPriceId`, explicit success/cancel URLs,
  * and manual redirect to the Stripe checkout URL.
  */
+import { decorateCheckoutSuccessUrl } from "../analytics/gaCampaign";
+import { patternCheckoutMetadata } from "../analytics/purchaseCatalog";
 import type { PatternBuilderKey } from "../../config/patternBuilderLifetime";
 import { memberIdFromMemberstackPayload } from "./memberstackMember";
 import {
@@ -88,7 +90,10 @@ export function buildPatternBuilderLifetimeCheckoutReturnUrls(
   const successUrl = new URL(url.href);
   appendPurchaseReturnParams(successUrl, config, "success");
 
-  return { successUrl: successUrl.toString(), cancelUrl: cancelUrl.toString() };
+  return {
+    successUrl: decorateCheckoutSuccessUrl(successUrl.toString(), loc.href),
+    cancelUrl: cancelUrl.toString(),
+  };
 }
 
 export async function startPatternBuilderLifetimeCheckout(
@@ -168,6 +173,7 @@ export async function startPatternBuilderLifetimeCheckout(
       successUrl,
       cancelUrl,
       autoRedirect: false,
+      metadataForCheckout: patternCheckoutMetadata(config.builderKey),
     });
 
     const checkoutUrl = checkoutResult?.data?.url;

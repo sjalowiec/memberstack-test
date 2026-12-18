@@ -239,7 +239,7 @@ describe("startJoinCheckout (purchase / current)", () => {
     expect(purchasePlansWithCheckout).toHaveBeenCalledWith(
       expect.objectContaining({
         priceId: MEMBERSHIP_PRICE_IDS.monthly,
-        successUrl: "https://example.com/signup/thank-you",
+        successUrl: "https://example.com/signup/thank-you?session_id={CHECKOUT_SESSION_ID}",
         autoRedirect: false,
       }),
     );
@@ -281,7 +281,7 @@ describe("startJoinCheckout (purchase / current)", () => {
     expect(purchasePlansWithCheckout).toHaveBeenCalledWith(
       expect.objectContaining({
         priceId: MEMBERSHIP_PRICE_IDS.monthly,
-        successUrl: "https://example.com/signup/thank-you",
+        successUrl: "https://example.com/signup/thank-you?session_id={CHECKOUT_SESSION_ID}",
         autoRedirect: false,
       }),
     );
@@ -305,7 +305,7 @@ describe("startJoinCheckout (purchase / current)", () => {
     );
   });
 
-  it("3. active member choosing monthly is current  no checkout, portal, or status flash", async () => {
+  it("3. active member choosing monthly is current ï¿½ no checkout, portal, or status flash", async () => {
     const { status } = stubDom();
     const purchasePlansWithCheckout = vi.fn();
     const launchStripeCustomerPortal = vi.fn();
@@ -329,7 +329,7 @@ describe("startJoinCheckout (purchase / current)", () => {
     expect(status.textContent).toBe("");
   });
 
-  it("4. active member choosing annual is current  no checkout or portal", async () => {
+  it("4. active member choosing annual is current ï¿½ no checkout or portal", async () => {
     const purchasePlansWithCheckout = vi.fn();
     const launchStripeCustomerPortal = vi.fn();
     installMemberstack({
@@ -394,7 +394,7 @@ describe("startJoinCheckout (purchase / current)", () => {
     expect(purchasePlansWithCheckout).toHaveBeenCalledWith(
       expect.objectContaining({
         priceId: MEMBERSHIP_PRICE_IDS.annual,
-        successUrl: "https://example.com/signup/thank-you",
+        successUrl: "https://example.com/signup/thank-you?session_id={CHECKOUT_SESSION_ID}",
         autoRedirect: false,
       }),
     );
@@ -491,7 +491,7 @@ describe("startJoinCheckout (purchase / current)", () => {
 
   it("ineligible paid member still opens portal on already-have-plan (non-switch path)", async () => {
     // A free-path purchase that Memberstack rejects as already-have-plan should
-    // keep the existing portal fallback  only switchToAnnual opts out.
+    // keep the existing portal fallback ï¿½ only switchToAnnual opts out.
     const purchasePlansWithCheckout = vi.fn().mockRejectedValue({
       code: "already-have-plan",
       message: "Already have plan",
@@ -546,7 +546,7 @@ describe("startJoinCheckout (purchase / current)", () => {
     expect(purchasePlansWithCheckout).toHaveBeenCalledWith(
       expect.objectContaining({
         priceId: MEMBERSHIP_PRICE_IDS.monthly,
-        successUrl: "https://example.com/signup/thank-you",
+        successUrl: "https://example.com/signup/thank-you?session_id={CHECKOUT_SESSION_ID}",
         autoRedirect: false,
       }),
     );
@@ -578,7 +578,7 @@ describe("startJoinCheckout (purchase / current)", () => {
     );
   });
 
-  it("CLOSED after successful auth (hideModal race) still resumes checkout  no paused banner", async () => {
+  it("CLOSED after successful auth (hideModal race) still resumes checkout ï¿½ no paused banner", async () => {
     const { status } = stubDom();
     const openModal = vi.fn().mockResolvedValue({ type: "CLOSED" });
     const getCurrentMember = vi
@@ -608,7 +608,7 @@ describe("startJoinCheckout (purchase / current)", () => {
     expect(String(status.textContent)).not.toMatch(/Sign Up in the menu/i);
   });
 
-  it("modal dismiss (CLOSED, still logged out) clears status and keeps pending  no paused banner", async () => {
+  it("modal dismiss (CLOSED, still logged out) clears status and keeps pending ï¿½ no paused banner", async () => {
     const { status } = stubDom();
     const openModal = vi.fn().mockResolvedValue({ type: "CLOSED" });
     const getCurrentMember = vi.fn().mockResolvedValue(memberPayload(null));
@@ -714,7 +714,7 @@ describe("startJoinCheckout (purchase / current)", () => {
     expect(purchasePlansWithCheckout).toHaveBeenCalledWith(
       expect.objectContaining({
         priceId: MEMBERSHIP_PRICE_IDS.annual,
-        successUrl: "https://example.com/signup/thank-you",
+        successUrl: "https://example.com/signup/thank-you?session_id={CHECKOUT_SESSION_ID}",
       }),
     );
   });
@@ -745,7 +745,7 @@ describe("startJoinCheckout (purchase / current)", () => {
     expect(purchasePlansWithCheckout).toHaveBeenCalledWith(
       expect.objectContaining({
         priceId: MEMBERSHIP_PRICE_IDS.monthly,
-        successUrl: "https://example.com/signup/thank-you",
+        successUrl: "https://example.com/signup/thank-you?session_id={CHECKOUT_SESSION_ID}",
       }),
     );
   });

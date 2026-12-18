@@ -1,6 +1,7 @@
 /**
  * Post-checkout return handling for Pattern Builder lifetime purchases.
  */
+import { bootGa4PurchaseReturn } from "../analytics/purchaseReturnClient";
 import type { PatternBuilderKey } from "../../config/patternBuilderLifetime";
 import {
   PATTERN_BUILDER_PURCHASE_BUILDER_PARAM,
@@ -144,6 +145,8 @@ export async function processPatternBuilderPurchaseReturn(
     message: config.unlockedBody,
   };
 }
+
+if (typeof document !== "undefined") bootGa4PurchaseReturn();
 
 /** @deprecated Use {@link processPatternBuilderPurchaseReturn}. */
 export async function processSleevelessLifetimePurchaseReturn(

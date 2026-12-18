@@ -1,3 +1,5 @@
+import { decorateCheckoutSuccessUrl, rememberGaCampaign } from "../lib/analytics/gaCampaign";
+import { membershipCheckoutMetadata } from "../lib/analytics/purchaseCatalog";
 import { canPurchaseAnnualWhileCancelingMonthly } from "../lib/membership/cancelingMonthlyAnnualCheckout";
 import {
   memberHasActivePaidMembership,
@@ -409,9 +411,13 @@ async function launchPurchaseCheckout(
   try {
     const checkoutResult = await purchasePlansWithCheckout.call(ms, {
       priceId: plan.priceId,
-      successUrl: `${window.location.origin}/signup/thank-you`,
+      successUrl: decorateCheckoutSuccessUrl(
+        `${window.location.origin}/signup/thank-you`,
+        window.location.href,
+      ),
       cancelUrl,
       autoRedirect: false,
+      metadataForCheckout: membershipCheckoutMetadata(planKey),
     });
 
     console.log("[join checkout] purchasePlansWithCheckout result:", checkoutResult);
@@ -659,6 +665,7 @@ function bindPendingCheckoutResumeListener(): void {
 }
 
 export function initJoinCheckout(root: ParentNode = document): void {
+  rememberGaCampaign(window.location.href);
   bindPendingCheckoutResumeListener();
 
   const billingLink = root.querySelector<HTMLAnchorElement>("[data-join-billing-portal]");
