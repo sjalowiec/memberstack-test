@@ -79,36 +79,39 @@ function stripeReadFailure(status: number, body: unknown): StripeFailure {
   };
 }
 
-async function searchCheckoutSessions(
+// Stripe has no Checkout Session Search route. /search is read as a session id.
+// List recent sessions and keep the one whose metadata reference matches exactly.
+async function findCheckoutSessionByReference(
   reference: string,
   secret: string,
-): Promise<
-  { ok: true; sessions: unknown[]; hasMore: boolean } | ({ ok: false } & StripeFailure)
-> {
-  const url = new URL("https://api.stripe.com/v1/checkout/sessions/search");
-  url.searchParams.set("query", `metadata['kin_checkout_ref']:'${reference}'`);
-  url.searchParams.set("limit", "2");
-  const response = await fetch(url, {
-    headers: {
-      Authorization: `Bearer ${secret}`,
-      // The account default is older than Search. Without this header Stripe
-      // treats "search" as a Checkout Session id and rejects query and limit.
-      "Stripe-Version": "2020-08-27",
-    },
-  });
-  let body: unknown = null;
-  try {
-    body = await response.json();
-  } catch {
-    body = null;
+): Promise<{ ok: true; session: unknown } | { ok: false; reason: string } | ({ ok: false } & StripeFailure)> {
+  let startingAfter = "";
+  for (let page = 0; page < 5; page += 1) {
+    const url = new URL("https://api.stripe.com/v1/checkout/sessions");
+    url.searchParams.set("limit", "100");
+    if (startingAfter) url.searchParams.set("starting_after", startingAfter);
+    const response = await fetch(url, {
+      headers: { Authorization: `Bearer ${secret}` },
+    });
+    let body: unknown = null;
+    try {
+      body = await response.json();
+    } catch {
+      body = null;
+    }
+    if (!response.ok) return { ok: false, ...stripeReadFailure(response.status, body) };
+    const record = body && typeof body === "object" ? (body as { data?: unknown; has_more?: unknown }) : {};
+    const sessions = Array.isArray(record.data) ? record.data : [];
+    const matched = sessionMatchingCheckoutReference(sessions, reference);
+    if (!matched.ok && matched.reason === "ambiguous") return { ok: false, reason: "ambiguous" };
+    if (matched.ok) return { ok: true, session: matched.session };
+    if (record.has_more !== true || sessions.length === 0) break;
+    const last = sessions[sessions.length - 1];
+    const lastId = last && typeof last === "object" ? (last as { id?: unknown }).id : null;
+    if (typeof lastId !== "string" || !lastId) break;
+    startingAfter = lastId;
   }
-  if (!response.ok) return { ok: false, ...stripeReadFailure(response.status, body) };
-  const record = body && typeof body === "object" ? (body as { data?: unknown; has_more?: unknown }) : {};
-  return {
-    ok: true,
-    sessions: Array.isArray(record.data) ? record.data : [],
-    hasMore: record.has_more === true,
-  };
+  return { ok: false, reason: "not-found" };
 }
 
 async function fetchCheckoutSession(
@@ -203,25 +206,27 @@ export default async (req: Request): Promise<Response> => {
   let matchedSessionId = "";
   if (lookupByReference) {
     try {
-      const found = await searchCheckoutSessions(checkoutRef, secret);
+      const found = await findCheckoutSessionByReference(checkoutRef, secret);
       if (!found.ok) {
+        const failure = found as { reason: string } & Partial<StripeFailure>;
         return json(
           {
             confirmed: false,
-            reason: found.reason,
-            stripeStatus: found.stripeStatus,
-            stripeCode: found.stripeCode,
-            stripeMessage: found.stripeMessage,
+            reason: failure.reason,
+            ...(failure.stripeStatus
+              ? {
+                  stripeStatus: failure.stripeStatus,
+                  stripeCode: failure.stripeCode ?? null,
+                  stripeMessage: failure.stripeMessage ?? null,
+                }
+              : {}),
           },
           200,
         );
       }
-      if (found.hasMore) return json({ confirmed: false, reason: "ambiguous" }, 200);
-      const matched = sessionMatchingCheckoutReference(found.sessions, checkoutRef);
-      if (!matched.ok) return json({ confirmed: false, reason: matched.reason }, 200);
       const matchedId =
-        matched.session && typeof matched.session === "object"
-          ? (matched.session as { id?: unknown }).id
+        found.session && typeof found.session === "object"
+          ? (found.session as { id?: unknown }).id
           : null;
       if (typeof matchedId !== "string" || !isStripeCheckoutSessionId(matchedId)) {
         return json({ confirmed: false, reason: "unconfirmed" }, 200);
