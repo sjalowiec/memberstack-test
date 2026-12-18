@@ -3,7 +3,9 @@
  *
  * GET /.netlify/functions/ga4-purchase-confirmation?session_id=cs_...
  *
- * Returns the order id, amount, currency, and membership-or-pattern item.
+ * Returns the order id, amount, currency, and the membership, pattern,
+ * ebook, or PDF item. A Payment Link is identified from its Stripe URL when
+ * the session does not already match a stored product id.
  * Does not return email, name, or other customer details. Does not send GA4
  * itself — the page does that once, after this says the session is paid.
  */
@@ -58,6 +60,43 @@ async function fetchCheckoutSession(
   return { ok: true, session: body };
 }
 
+function paymentLinkId(session: unknown): string | null {
+  if (!session || typeof session !== "object") return null;
+  const value = (session as { payment_link?: unknown }).payment_link;
+  if (typeof value === "string" && value.startsWith("plink_")) return value;
+  if (value && typeof value === "object" && "id" in value) {
+    const id = (value as { id?: unknown }).id;
+    if (typeof id === "string" && id.startsWith("plink_")) return id;
+  }
+  return null;
+}
+
+async function fetchPaymentLinkUrl(
+  paymentLinkId: string,
+  secret: string,
+): Promise<{ url: string } | { reason: string }> {
+  const response = await fetch(
+    `https://api.stripe.com/v1/payment_links/${encodeURIComponent(paymentLinkId)}`,
+    { headers: { Authorization: `Bearer ${secret}` } },
+  );
+  let body: unknown = null;
+  try {
+    body = await response.json();
+  } catch {
+    body = null;
+  }
+  if (!response.ok) {
+    const reason = stripeReadFailureReason(response.status, body);
+    if (reason === "stripe-permissions" || reason === "stripe-auth" || reason === "stripe-mode") {
+      return { reason };
+    }
+    return { reason: "unrecognized-product" };
+  }
+  const url = body && typeof body === "object" ? (body as { url?: unknown }).url : null;
+  if (typeof url !== "string" || !url.trim()) return { reason: "unrecognized-product" };
+  return { url };
+}
+
 export default async (req: Request): Promise<Response> => {
   if (req.method !== "GET") return json({ confirmed: false, reason: "method" }, 405);
 
@@ -85,10 +124,29 @@ export default async (req: Request): Promise<Response> => {
   const session = read.session;
 
   const config = readStripeMembershipConfig();
-  const result = confirmStripeCheckoutSession(session, {
+  const hints = {
     monthlyPriceIds: [...config.monthlyPriceIds],
     annualPriceIds: [...config.annualPriceIds],
-  });
+  };
+  let result = confirmStripeCheckoutSession(session, hints);
+  if (!result.confirmed && result.reason === "unrecognized-product") {
+    const linkId = paymentLinkId(session);
+    if (linkId) {
+      let link: { url: string } | { reason: string };
+      try {
+        link = await fetchPaymentLinkUrl(linkId, secret);
+      } catch {
+        console.error("ga4-purchase-confirmation: Payment Link lookup failed");
+        return json({ confirmed: false, reason: "unavailable" }, 502);
+      }
+      if ("reason" in link && link.reason !== "unrecognized-product") {
+        return json({ confirmed: false, reason: link.reason }, 200);
+      }
+      if ("url" in link) {
+        result = confirmStripeCheckoutSession(session, { ...hints, paymentLinkUrl: link.url });
+      }
+    }
+  }
   if (!result.confirmed) return json({ confirmed: false, reason: result.reason }, 200);
   if (result.transactionId !== sessionId) {
     return json({ confirmed: false, reason: "unconfirmed" }, 200);

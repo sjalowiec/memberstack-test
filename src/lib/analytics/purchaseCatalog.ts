@@ -12,7 +12,7 @@ import {
   type PatternBuilderKey,
 } from "../../config/patternBuilderLifetime";
 
-export const PURCHASE_ITEM_CATEGORIES = ["membership", "pattern"] as const;
+export const PURCHASE_ITEM_CATEGORIES = ["membership", "pattern", "ebook", "pdf"] as const;
 
 export type PurchaseItemCategory = (typeof PURCHASE_ITEM_CATEGORIES)[number];
 

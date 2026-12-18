@@ -14,9 +14,8 @@ import { detectSiteEnvironment, type SiteEnvironment } from "../env/siteEnvironm
 import type { ConfirmedGa4Purchase } from "./stripePurchaseConfirmation";
 
 /**
- * Web stream for property 315918071. Used only when DEV has not been built
- * with PUBLIC_GA4_ID, and only for a debug purchase. Production uses the id
- * the layout already loaded.
+ * Production web stream for property 315918071. DEV does not send here.
+ * kin-dev must set PUBLIC_GA4_ID to the separate test property.
  */
 export const KIN_GA4_MEASUREMENT_ID = "G-WK4VG3CNQM";
 
@@ -66,8 +65,10 @@ export function purchaseEnvironment(input: {
 }
 
 /**
- * DEV may send a debug purchase. Production sends a real one. Localhost does not.
- * Debug mode is omitted on production. Setting it to false does not turn it off.
+ * DEV may send a debug purchase to the measurement id configured for that
+ * site. Production sends a real one. Localhost does not. DEV does not fall
+ * back to the production measurement id. Debug mode is omitted on production.
+ * Setting it to false does not turn it off.
  */
 export function purchaseTransport(env: SiteEnvironment, configuredMeasurementId: string | null | undefined): {
   send: boolean;
@@ -75,11 +76,9 @@ export function purchaseTransport(env: SiteEnvironment, configuredMeasurementId:
   measurementId: string | null;
 } {
   if (env === "localhost") return { send: false, debugMode: false, measurementId: null };
-  if (env === "production") {
-    const measurementId = configuredMeasurementId?.trim() || null;
-    return { send: Boolean(measurementId), debugMode: false, measurementId };
-  }
-  const measurementId = configuredMeasurementId?.trim() || KIN_GA4_MEASUREMENT_ID;
+  const measurementId = configuredMeasurementId?.trim() || null;
+  if (!measurementId) return { send: false, debugMode: false, measurementId: null };
+  if (env === "production") return { send: true, debugMode: false, measurementId };
   return { send: true, debugMode: true, measurementId };
 }
 

@@ -1,0 +1,14 @@
+---
+// Success URL on the hood ebook Stripe Payment Link:
+// https://knititnow.com/thank-you-book?session_id={CHECKOUT_SESSION_ID}
+const next = new URLSearchParams();
+next.set("book", "hoods");
+for (const key of ["session_id", "utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content"]) {
+  const value = Astro.url.searchParams.get(key);
+  if (value) next.set(key, value);
+}
+if (!next.has("session_id") && !next.has("utm_source") && !next.has("utm_medium")) {
+  return Astro.redirect("/shop/thank-you-book?book=hoods", 302);
+}
+return Astro.redirect(`/shop/thank-you-book?${next.toString()}`, 302);
+---

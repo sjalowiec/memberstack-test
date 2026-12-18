@@ -7,6 +7,10 @@
  */
 
 import {
+  catalogItemFromPaidDownloadIds,
+  catalogItemFromPaymentLinkUrl,
+} from "./paymentLinkCatalog";
+import {
   catalogItemFromMetadata,
   catalogItemFromStripeProduct,
   type PurchaseCatalogItem,
@@ -32,6 +36,8 @@ export type PurchaseConfirmation =
 export type MembershipPriceHints = {
   monthlyPriceIds?: readonly string[];
   annualPriceIds?: readonly string[];
+  /** Stripe Payment Link URL, used when the session has no stored product id. */
+  paymentLinkUrl?: string | null;
 };
 
 const ZERO_DECIMAL = new Set([
@@ -158,9 +164,15 @@ export function confirmStripeCheckoutSession(
   const price = asRecord(first?.price);
   const productId = stringId(price?.product) ?? stringId(first?.product);
   const priceId = stringId(price) ?? stringId(first?.price);
+  const paymentLinkId = stringId(record.payment_link);
   const productItem = catalogItemFromStripeProduct(productId);
   const hinted = matchPriceHints(priceId, hints);
-  const item = metadataItem ?? productItem ?? hinted;
+  const paidDownload = catalogItemFromPaidDownloadIds({ productId, priceId, paymentLinkId });
+  const fromPaymentUrl = catalogItemFromPaymentLinkUrl(hints?.paymentLinkUrl);
+  const linked = paidDownload ?? (fromPaymentUrl && productId?.startsWith("prod_")
+    ? { ...fromPaymentUrl, item_id: productId }
+    : fromPaymentUrl);
+  const item = metadataItem ?? productItem ?? hinted ?? linked;
   if (!item) return { confirmed: false, reason: "unrecognized-product" };
 
   const rawQuantity = typeof first?.quantity === "number" ? first.quantity : 1;

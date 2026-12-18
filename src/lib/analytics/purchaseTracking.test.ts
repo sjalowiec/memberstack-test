@@ -291,6 +291,21 @@ describe("GA4 purchase send", () => {
     ]);
   });
 
+  it("does not send a DEV purchase when the test measurement id is not configured", () => {
+    if (!membership.confirmed) throw new Error("fixture");
+    const { calls, gtag } = purchaseCalls();
+    expect(
+      reportConfirmedPurchase(membership, {
+        hostname: "kin-dev.netlify.app",
+        isViteDev: false,
+        measurementId: "",
+        gtag,
+        storage: memoryStorage(),
+      }).sent,
+    ).toBe(false);
+    expect(calls).toHaveLength(0);
+  });
+
   it("does not send when Stripe has not confirmed payment", async () => {
     const { calls, gtag } = purchaseCalls();
     expect(
@@ -306,6 +321,66 @@ describe("GA4 purchase send", () => {
     ).toBe(false);
     expect(calls).toHaveLength(0);
   });
+});
+
+describe("payment link purchases", () => {
+  it("confirms a printable PDF from its Payment Link id and the amount Stripe collected", () => {
+    const result = confirmStripeCheckoutSession(
+      paidSession({
+        id: "cs_test_pdforder12345",
+        amount_total: 1499,
+        payment_link: "plink_1TC5zXCW7QxJHpQOsDbz1Wrp",
+        line_items: {
+          data: [
+            {
+              quantity: 1,
+              amount_total: 1499,
+              price: { id: "price_1TC5zUCW7QxJHpQOFGijR9sD", product: "prod_UAQrHwZdhtys66" },
+            },
+          ],
+        },
+      }),
+    );
+    expect(result).toMatchObject({
+      confirmed: true,
+      transactionId: "cs_test_pdforder12345",
+      value: 14.99,
+      currency: "USD",
+      items: [
+        expect.objectContaining({
+          item_category: "pdf",
+          item_id: "prod_UAQrHwZdhtys66",
+          item_variant: "charting-rulers",
+        }),
+      ],
+    });
+  });
+
+  it("confirms an ebook from the Payment Link URL after Stripe says it is paid", () => {
+    const result = confirmStripeCheckoutSession(
+      paidSession({
+        id: "cs_test_ebookorder123",
+        amount_total: 2495,
+        line_items: {
+          data: [{ quantity: 1, amount_total: 2495, price: { product: "prod_U8maiMA6G6uD16" } }],
+        },
+      }),
+      { paymentLinkUrl: "https://buy.stripe.com/6oU5kC25E1Y76Lk1hU0oM0d" },
+    );
+    expect(result).toMatchObject({
+      confirmed: true,
+      value: 24.95,
+      items: [
+        expect.objectContaining({
+          item_category: "ebook",
+          item_id: "prod_U8maiMA6G6uD16",
+          item_name: "Add a Hood to Any Knitting Pattern",
+          item_variant: "728",
+        }),
+      ],
+    });
+  });
+
 });
 
 describe("pattern checkout return url", () => {

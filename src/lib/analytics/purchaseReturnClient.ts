@@ -7,7 +7,7 @@
  */
 
 import { detectSiteEnvironment } from "../env/siteEnvironment";
-import { KIN_GA4_MEASUREMENT_ID, reportConfirmedPurchase, type PurchaseGaStorage } from "./purchaseGa";
+import { reportConfirmedPurchase, type PurchaseGaStorage } from "./purchaseGa";
 import {
   isStripeCheckoutSessionId,
   type ConfirmedGa4Purchase,
@@ -104,7 +104,9 @@ function purchaseItem(value: unknown): Ga4PurchaseItem | null {
   const category = row.item_category;
   if (!itemId || itemId.length > 120 || !itemName || itemName.length > 120) return null;
   if (!itemVariant || itemVariant.length > 40) return null;
-  if (category !== "membership" && category !== "pattern") return null;
+  if (category !== "membership" && category !== "pattern" && category !== "ebook" && category !== "pdf") {
+    return null;
+  }
   if (typeof row.price !== "number" || !Number.isFinite(row.price) || row.price <= 0) return null;
   if (typeof row.quantity !== "number" || !Number.isInteger(row.quantity) || row.quantity <= 0) {
     return null;
@@ -168,9 +170,9 @@ export async function reportPurchaseReturn(deps: PurchaseReturnDeps = {}): Promi
   const measurementId =
     deps.measurementId ??
     (typeof import.meta.env.PUBLIC_GA4_ID === "string" ? import.meta.env.PUBLIC_GA4_ID : "");
-  const debugMode = env !== "production";
-  const resolvedId = measurementId.trim() || (debugMode ? KIN_GA4_MEASUREMENT_ID : "");
+  const resolvedId = measurementId.trim();
   if (!resolvedId) return false;
+  const debugMode = env !== "production";
 
   if (!deps.gtag) {
     if (deps.installGtag) deps.installGtag(resolvedId, debugMode);
