@@ -79,26 +79,22 @@ function stripeReadFailure(status: number, body: unknown): StripeFailure {
   };
 }
 
-function metadataKeyNames(value: unknown): string[] {
-  if (!value || typeof value !== "object") return [];
-  const metadata = (value as { metadata?: unknown }).metadata;
-  if (!metadata || typeof metadata !== "object") return [];
-  return Object.keys(metadata).sort();
-}
-
 async function searchCheckoutSessions(
   reference: string,
   secret: string,
-  expandLineItems: boolean,
 ): Promise<
   { ok: true; sessions: unknown[]; hasMore: boolean } | ({ ok: false } & StripeFailure)
 > {
   const url = new URL("https://api.stripe.com/v1/checkout/sessions/search");
   url.searchParams.set("query", `metadata['kin_checkout_ref']:'${reference}'`);
   url.searchParams.set("limit", "2");
-  if (expandLineItems) url.searchParams.append("expand[]", "data.line_items");
   const response = await fetch(url, {
-    headers: { Authorization: `Bearer ${secret}` },
+    headers: {
+      Authorization: `Bearer ${secret}`,
+      // The account default is older than Search. Without this header Stripe
+      // treats "search" as a Checkout Session id and rejects query and limit.
+      "Stripe-Version": "2020-08-27",
+    },
   });
   let body: unknown = null;
   try {
@@ -113,24 +109,6 @@ async function searchCheckoutSessions(
     sessions: Array.isArray(record.data) ? record.data : [],
     hasMore: record.has_more === true,
   };
-}
-
-async function fetchSubscriptionMetadataKeys(
-  subscriptionId: string,
-  secret: string,
-): Promise<{ keys: string[] } | StripeFailure> {
-  const response = await fetch(
-    `https://api.stripe.com/v1/subscriptions/${encodeURIComponent(subscriptionId)}`,
-    { headers: { Authorization: `Bearer ${secret}` } },
-  );
-  let body: unknown = null;
-  try {
-    body = await response.json();
-  } catch {
-    body = null;
-  }
-  if (!response.ok) return stripeReadFailure(response.status, body);
-  return { keys: metadataKeyNames(body) };
 }
 
 async function fetchCheckoutSession(
@@ -194,14 +172,10 @@ export default async (req: Request): Promise<Response> => {
 
   let sessionId = "";
   let checkoutRef = "";
-  let diagnoseExpand = false;
-  let inspectMetadata = false;
   try {
     const params = new URL(req.url).searchParams;
     sessionId = params.get("session_id")?.trim() ?? "";
     checkoutRef = params.get("checkout_ref")?.trim() ?? "";
-    diagnoseExpand = params.get("diagnose") === "expand";
-    inspectMetadata = params.get("inspect") === "metadata-keys";
   } catch {
     sessionId = "";
     checkoutRef = "";
@@ -226,14 +200,10 @@ export default async (req: Request): Promise<Response> => {
   const secret = selected.secret;
 
   let session: unknown;
-  let expandLookup: StripeFailure | null = null;
+  let matchedSessionId = "";
   if (lookupByReference) {
     try {
-      if (diagnoseExpand) {
-        const expanded = await searchCheckoutSessions(checkoutRef, secret, true);
-        if (!expanded.ok) expandLookup = expanded;
-      }
-      const found = await searchCheckoutSessions(checkoutRef, secret, false);
+      const found = await searchCheckoutSessions(checkoutRef, secret);
       if (!found.ok) {
         return json(
           {
@@ -242,13 +212,6 @@ export default async (req: Request): Promise<Response> => {
             stripeStatus: found.stripeStatus,
             stripeCode: found.stripeCode,
             stripeMessage: found.stripeMessage,
-            ...(expandLookup
-              ? {
-                  expandStatus: expandLookup.stripeStatus,
-                  expandCode: expandLookup.stripeCode,
-                  expandMessage: expandLookup.stripeMessage,
-                }
-              : {}),
           },
           200,
         );
@@ -265,6 +228,7 @@ export default async (req: Request): Promise<Response> => {
       }
       const read = await fetchCheckoutSession(matchedId, secret);
       if (!read.ok) return json({ confirmed: false, reason: read.reason }, 200);
+      matchedSessionId = matchedId;
       session = read.session;
     } catch {
       console.error("ga4-purchase-confirmation: Stripe reference search failed");
@@ -280,52 +244,6 @@ export default async (req: Request): Promise<Response> => {
     }
     if (!read.ok) return json({ confirmed: false, reason: read.reason }, 200);
     session = read.session;
-    if (inspectMetadata) {
-      const sessionMetadataKeys = metadataKeyNames(session);
-      const subscription =
-        session && typeof session === "object"
-          ? (session as { subscription?: unknown }).subscription
-          : null;
-      const subscriptionId =
-        typeof subscription === "string"
-          ? subscription
-          : subscription && typeof subscription === "object" && typeof (subscription as { id?: unknown }).id === "string"
-            ? (subscription as { id: string }).id
-            : null;
-      let subscriptionMetadataKeys: string[] | null = null;
-      let subscriptionRead: string | null = null;
-      if (subscriptionId?.startsWith("sub_")) {
-        try {
-          const readSubscription = await fetchSubscriptionMetadataKeys(subscriptionId, secret);
-          if ("keys" in readSubscription) subscriptionMetadataKeys = readSubscription.keys;
-          else subscriptionRead = readSubscription.reason;
-        } catch {
-          subscriptionRead = "unavailable";
-        }
-      }
-      const referenceKey = "kin_checkout_ref";
-      const sessionMetadata =
-        session && typeof session === "object"
-          ? (session as { metadata?: unknown }).metadata
-          : null;
-      const storedReference =
-        sessionMetadata && typeof sessionMetadata === "object"
-          ? (sessionMetadata as Record<string, unknown>)[referenceKey]
-          : null;
-      return json(
-        {
-          confirmed: false,
-          reason: "inspect",
-          sessionMetadataKeys,
-          sessionHasCheckoutRef: sessionMetadataKeys.includes(referenceKey),
-          checkoutRefMatches: isCheckoutReference(checkoutRef) && storedReference === checkoutRef,
-          subscriptionMetadataKeys,
-          subscriptionHasCheckoutRef: subscriptionMetadataKeys?.includes(referenceKey) ?? false,
-          subscriptionRead,
-        },
-        200,
-      );
-    }
   }
 
   const config = readStripeMembershipConfig();
@@ -353,7 +271,8 @@ export default async (req: Request): Promise<Response> => {
     }
   }
   if (!result.confirmed) return json({ confirmed: false, reason: result.reason }, 200);
-  if (!lookupByReference && result.transactionId !== sessionId) {
+  const expectedId = lookupByReference ? matchedSessionId : sessionId;
+  if (result.transactionId !== expectedId) {
     return json({ confirmed: false, reason: "unconfirmed" }, 200);
   }
 
@@ -364,13 +283,6 @@ export default async (req: Request): Promise<Response> => {
       value: result.value,
       currency: result.currency,
       items: result.items,
-      ...(expandLookup
-        ? {
-            expandStatus: expandLookup.stripeStatus,
-            expandCode: expandLookup.stripeCode,
-            expandMessage: expandLookup.stripeMessage,
-          }
-        : {}),
     },
     200,
   );
