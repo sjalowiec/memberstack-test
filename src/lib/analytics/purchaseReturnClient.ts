@@ -7,6 +7,11 @@
  */
 
 import { detectSiteEnvironment } from "../env/siteEnvironment";
+import {
+  browserCheckoutReferenceStorage,
+  checkoutReferenceFromReturn,
+  isCheckoutReference,
+} from "./checkoutReference";
 import { reportConfirmedPurchase, type PurchaseGaStorage } from "./purchaseGa";
 import {
   isStripeCheckoutSessionId,
@@ -21,8 +26,16 @@ type GtagPage = Window & {
   gtag?: (...args: unknown[]) => void;
 };
 
+type CheckoutReferenceReader = {
+  getItem: (key: string) => string | null;
+};
+
 export type PurchaseReturnDeps = {
   fetchSession?: (sessionId: string) => Promise<unknown>;
+  fetchCheckoutReference?: (reference: string) => Promise<unknown>;
+  /** Test override. Undefined reads the reference from the return URL and session storage. */
+  checkoutReference?: string | null;
+  referenceStorage?: CheckoutReferenceReader | null;
   hostname?: string;
   href?: string;
   isViteDev?: boolean;
@@ -53,13 +66,21 @@ export function sessionIdFromHref(href: string | null | undefined): string | nul
   }
 }
 
-async function defaultFetchSession(sessionId: string): Promise<unknown> {
-  const response = await fetch(
-    `/.netlify/functions/ga4-purchase-confirmation?session_id=${encodeURIComponent(sessionId)}`,
-    { headers: { Accept: "application/json" }, credentials: "same-origin" },
-  );
+async function fetchConfirmation(query: string): Promise<unknown> {
+  const response = await fetch(`/.netlify/functions/ga4-purchase-confirmation?${query}`, {
+    headers: { Accept: "application/json" },
+    credentials: "same-origin",
+  });
   if (!response.ok) throw new Error("purchase confirmation unavailable");
   return response.json();
+}
+
+async function defaultFetchSession(sessionId: string): Promise<unknown> {
+  return fetchConfirmation(`session_id=${encodeURIComponent(sessionId)}`);
+}
+
+async function defaultFetchCheckoutReference(reference: string): Promise<unknown> {
+  return fetchConfirmation(`checkout_ref=${encodeURIComponent(reference)}`);
 }
 
 /**
@@ -121,10 +142,12 @@ function purchaseItem(value: unknown): Ga4PurchaseItem | null {
   };
 }
 
-function purchaseFromConfirmation(body: unknown, sessionId: string): ConfirmedGa4Purchase | null {
+function purchaseFromConfirmation(body: unknown, sessionId: string | null): ConfirmedGa4Purchase | null {
   const record = body && typeof body === "object" ? (body as Record<string, unknown>) : null;
   if (!record || record.confirmed !== true) return null;
-  if (record.transactionId !== sessionId) return null;
+  const transactionId = typeof record.transactionId === "string" ? record.transactionId : "";
+  if (!isStripeCheckoutSessionId(transactionId)) return null;
+  if (sessionId && transactionId !== sessionId) return null;
   const currency = typeof record.currency === "string" ? record.currency.trim().toUpperCase() : "";
   if (!/^[A-Z]{3}$/.test(currency)) return null;
   if (typeof record.value !== "number" || !Number.isFinite(record.value) || record.value <= 0) {
@@ -135,7 +158,7 @@ function purchaseFromConfirmation(body: unknown, sessionId: string): ConfirmedGa
   if (items.some((item) => item === null)) return null;
   return {
     confirmed: true,
-    transactionId: sessionId,
+    transactionId,
     value: record.value,
     currency,
     items: items as Ga4PurchaseItem[],
@@ -149,7 +172,15 @@ function purchaseFromConfirmation(body: unknown, sessionId: string): ConfirmedGa
 export async function reportPurchaseReturn(deps: PurchaseReturnDeps = {}): Promise<boolean> {
   const href = deps.href ?? (typeof location !== "undefined" ? location.href : "");
   const sessionId = sessionIdFromHref(href);
-  if (!sessionId) return false;
+  const checkoutReference = sessionId
+    ? null
+    : deps.checkoutReference !== undefined
+      ? isCheckoutReference(deps.checkoutReference) ? deps.checkoutReference : null
+      : checkoutReferenceFromReturn(
+          href,
+          deps.referenceStorage === undefined ? browserCheckoutReferenceStorage() : deps.referenceStorage,
+        );
+  if (!sessionId && !checkoutReference) return false;
 
   const hostname = deps.hostname ?? (typeof location !== "undefined" ? location.hostname : "");
   const env = detectSiteEnvironment(hostname, {
@@ -160,7 +191,9 @@ export async function reportPurchaseReturn(deps: PurchaseReturnDeps = {}): Promi
 
   let body: unknown;
   try {
-    body = await (deps.fetchSession ?? defaultFetchSession)(sessionId);
+    body = sessionId
+      ? await (deps.fetchSession ?? defaultFetchSession)(sessionId)
+      : await (deps.fetchCheckoutReference ?? defaultFetchCheckoutReference)(checkoutReference as string);
   } catch {
     return false;
   }

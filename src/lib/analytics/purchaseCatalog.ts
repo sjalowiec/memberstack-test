@@ -7,6 +7,7 @@
  */
 
 import { MEMBERSHIPS } from "../../config/memberships";
+import { CHECKOUT_REFERENCE_METADATA_KEY, isCheckoutReference } from "./checkoutReference";
 import {
   PATTERN_BUILDER_LIFETIME_PURCHASES,
   type PatternBuilderKey,
@@ -44,26 +45,44 @@ export function patternCatalogItem(variant: PatternBuilderKey): PurchaseCatalogI
   };
 }
 
-export function membershipCheckoutMetadata(
-  variant: "monthly" | "annual",
+function withCheckoutReference(
+  metadata: Record<string, string>,
+  checkoutReference?: string | null,
 ): Record<string, string> {
-  const item = membershipCatalogItem(variant);
-  return {
-    kin_item_category: item.item_category,
-    kin_item_variant: item.item_variant,
-    kin_item_id: item.item_id,
-    kin_item_name: item.item_name,
-  };
+  if (!isCheckoutReference(checkoutReference)) return metadata;
+  return { ...metadata, [CHECKOUT_REFERENCE_METADATA_KEY]: checkoutReference };
 }
 
-export function patternCheckoutMetadata(variant: PatternBuilderKey): Record<string, string> {
+export function membershipCheckoutMetadata(
+  variant: "monthly" | "annual",
+  checkoutReference?: string | null,
+): Record<string, string> {
+  const item = membershipCatalogItem(variant);
+  return withCheckoutReference(
+    {
+      kin_item_category: item.item_category,
+      kin_item_variant: item.item_variant,
+      kin_item_id: item.item_id,
+      kin_item_name: item.item_name,
+    },
+    checkoutReference,
+  );
+}
+
+export function patternCheckoutMetadata(
+  variant: PatternBuilderKey,
+  checkoutReference?: string | null,
+): Record<string, string> {
   const item = patternCatalogItem(variant);
-  return {
-    kin_item_category: item.item_category,
-    kin_item_variant: item.item_variant,
-    kin_item_id: item.item_id,
-    kin_item_name: item.item_name,
-  };
+  return withCheckoutReference(
+    {
+      kin_item_category: item.item_category,
+      kin_item_variant: item.item_variant,
+      kin_item_id: item.item_id,
+      kin_item_name: item.item_name,
+    },
+    checkoutReference,
+  );
 }
 
 export function catalogItemFromMetadata(metadata: {

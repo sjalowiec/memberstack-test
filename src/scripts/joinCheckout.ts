@@ -1,3 +1,8 @@
+import {
+  browserCheckoutReferenceStorage,
+  createCheckoutReference,
+  rememberCheckoutReference,
+} from "../lib/analytics/checkoutReference";
 import { decorateCheckoutSuccessUrl, rememberGaCampaign } from "../lib/analytics/gaCampaign";
 import { membershipCheckoutMetadata } from "../lib/analytics/purchaseCatalog";
 import { canPurchaseAnnualWhileCancelingMonthly } from "../lib/membership/cancelingMonthlyAnnualCheckout";
@@ -409,6 +414,8 @@ async function launchPurchaseCheckout(
   showJoinStatus(`Opening checkout for ${plan.label}...`, "info");
 
   try {
+    const checkoutReference = createCheckoutReference();
+    rememberCheckoutReference(checkoutReference, browserCheckoutReferenceStorage());
     const checkoutResult = await purchasePlansWithCheckout.call(ms, {
       priceId: plan.priceId,
       successUrl: decorateCheckoutSuccessUrl(
@@ -417,7 +424,7 @@ async function launchPurchaseCheckout(
       ),
       cancelUrl,
       autoRedirect: false,
-      metadataForCheckout: membershipCheckoutMetadata(planKey),
+      metadataForCheckout: membershipCheckoutMetadata(planKey, checkoutReference),
     });
 
     console.log("[join checkout] purchasePlansWithCheckout result:", checkoutResult);

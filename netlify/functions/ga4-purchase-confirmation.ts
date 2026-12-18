@@ -12,6 +12,10 @@
  * kin-dev reads STRIPE_TEST_SECRET_KEY. Production still reads STRIPE_SECRET_KEY.
  */
 import { readStripeMembershipConfig } from "../../src/config/stripeMembership";
+import {
+  isCheckoutReference,
+  sessionMatchingCheckoutReference,
+} from "../../src/lib/analytics/checkoutReference";
 import { purchaseConfirmationStripeSecret } from "../../src/lib/analytics/purchaseStripeSecret";
 import {
   confirmStripeCheckoutSession,
@@ -42,6 +46,32 @@ function stripeReadFailureReason(status: number, body: unknown): string {
   }
   if (status === 404 || code === "resource_missing") return "stripe-not-found";
   return "stripe-rejected";
+}
+
+async function fetchCheckoutSessionsByReference(
+  reference: string,
+  secret: string,
+): Promise<{ ok: true; sessions: unknown[]; hasMore: boolean } | { ok: false; reason: string }> {
+  const url = new URL("https://api.stripe.com/v1/checkout/sessions/search");
+  url.searchParams.set("query", `metadata['kin_checkout_ref']:'${reference}'`);
+  url.searchParams.set("limit", "2");
+  url.searchParams.append("expand[]", "data.line_items");
+  const response = await fetch(url, {
+    headers: { Authorization: `Bearer ${secret}` },
+  });
+  let body: unknown = null;
+  try {
+    body = await response.json();
+  } catch {
+    body = null;
+  }
+  if (!response.ok) return { ok: false, reason: stripeReadFailureReason(response.status, body) };
+  const record = body && typeof body === "object" ? (body as { data?: unknown; has_more?: unknown }) : {};
+  return {
+    ok: true,
+    sessions: Array.isArray(record.data) ? record.data : [],
+    hasMore: record.has_more === true,
+  };
 }
 
 async function fetchCheckoutSession(
@@ -104,13 +134,18 @@ export default async (req: Request): Promise<Response> => {
   if (req.method !== "GET") return json({ confirmed: false, reason: "method" }, 405);
 
   let sessionId = "";
+  let checkoutRef = "";
   try {
-    sessionId = new URL(req.url).searchParams.get("session_id")?.trim() ?? "";
+    const params = new URL(req.url).searchParams;
+    sessionId = params.get("session_id")?.trim() ?? "";
+    checkoutRef = params.get("checkout_ref")?.trim() ?? "";
   } catch {
     sessionId = "";
+    checkoutRef = "";
   }
-  if (!isStripeCheckoutSessionId(sessionId)) {
-    return json({ confirmed: false, reason: "invalid-session" }, 400);
+  const lookupByReference = !isStripeCheckoutSessionId(sessionId);
+  if (lookupByReference && !isCheckoutReference(checkoutRef)) {
+    return json({ confirmed: false, reason: sessionId ? "invalid-session" : "invalid-reference" }, 400);
   }
 
   let hostname: string | null = null;
@@ -127,15 +162,31 @@ export default async (req: Request): Promise<Response> => {
   if (!selected.ok) return json({ confirmed: false, reason: selected.reason }, 503);
   const secret = selected.secret;
 
-  let read: { ok: true; session: unknown } | { ok: false; reason: string };
-  try {
-    read = await fetchCheckoutSession(sessionId, secret);
-  } catch {
-    console.error("ga4-purchase-confirmation: Stripe retrieve failed");
-    return json({ confirmed: false, reason: "unavailable" }, 502);
+  let session: unknown;
+  if (lookupByReference) {
+    let found: { ok: true; sessions: unknown[]; hasMore: boolean } | { ok: false; reason: string };
+    try {
+      found = await fetchCheckoutSessionsByReference(checkoutRef, secret);
+    } catch {
+      console.error("ga4-purchase-confirmation: Stripe reference search failed");
+      return json({ confirmed: false, reason: "unavailable" }, 502);
+    }
+    if (!found.ok) return json({ confirmed: false, reason: found.reason }, 200);
+    if (found.hasMore) return json({ confirmed: false, reason: "ambiguous" }, 200);
+    const matched = sessionMatchingCheckoutReference(found.sessions, checkoutRef);
+    if (!matched.ok) return json({ confirmed: false, reason: matched.reason }, 200);
+    session = matched.session;
+  } else {
+    let read: { ok: true; session: unknown } | { ok: false; reason: string };
+    try {
+      read = await fetchCheckoutSession(sessionId, secret);
+    } catch {
+      console.error("ga4-purchase-confirmation: Stripe retrieve failed");
+      return json({ confirmed: false, reason: "unavailable" }, 502);
+    }
+    if (!read.ok) return json({ confirmed: false, reason: read.reason }, 200);
+    session = read.session;
   }
-  if (!read.ok) return json({ confirmed: false, reason: read.reason }, 200);
-  const session = read.session;
 
   const config = readStripeMembershipConfig();
   const hints = {
@@ -162,7 +213,7 @@ export default async (req: Request): Promise<Response> => {
     }
   }
   if (!result.confirmed) return json({ confirmed: false, reason: result.reason }, 200);
-  if (result.transactionId !== sessionId) {
+  if (!lookupByReference && result.transactionId !== sessionId) {
     return json({ confirmed: false, reason: "unconfirmed" }, 200);
   }
 

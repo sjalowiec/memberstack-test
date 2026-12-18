@@ -7,6 +7,12 @@ import {
   rememberGaCampaign,
   type GaCampaignStorage,
 } from "./gaCampaign";
+import {
+  checkoutReferenceFromReturn,
+  createCheckoutReference,
+  rememberCheckoutReference,
+  sessionMatchingCheckoutReference,
+} from "./checkoutReference";
 import { membershipCheckoutMetadata, patternCheckoutMetadata } from "./purchaseCatalog";
 import {
   reportConfirmedPurchase,
@@ -441,5 +447,96 @@ describe("purchase confirmation stripe key", () => {
       testSecretKey: testKey,
     });
     expect(result).toEqual({ ok: true, secret: liveKey });
+  });
+});
+
+describe("checkout reference", () => {
+  const reference = createCheckoutReference(new Uint8Array(16).fill(7));
+  const olderReference = createCheckoutReference(new Uint8Array(16).fill(8));
+
+  it("puts a unique reference on checkout metadata and keeps it for the return", () => {
+    const storage = memoryStorage();
+    rememberCheckoutReference(reference, storage);
+    expect(membershipCheckoutMetadata("monthly", reference)).toMatchObject({
+      kin_checkout_ref: reference,
+      kin_item_variant: "monthly",
+    });
+    expect(membershipCheckoutMetadata("monthly", "customer-and-price")).not.toHaveProperty("kin_checkout_ref");
+    expect(
+      checkoutReferenceFromReturn(
+        "https://kin-dev.netlify.app/signup/thank-you?fromCheckout=true",
+        storage,
+      ),
+    ).toBe(reference);
+    expect(
+      checkoutReferenceFromReturn("https://kin-dev.netlify.app/signup/thank-you", storage),
+    ).toBeNull();
+  });
+
+  it("matches only the session whose metadata reference is this checkout", () => {
+    const older = paidSession({
+      id: "cs_test_olderpurchase1",
+      metadata: membershipCheckoutMetadata("monthly", olderReference),
+    });
+    const current = paidSession({
+      id: MEMBERSHIP_SESSION,
+      metadata: membershipCheckoutMetadata("monthly", reference),
+    });
+    expect(sessionMatchingCheckoutReference([older, current], reference)).toEqual({
+      ok: true,
+      session: current,
+    });
+    expect(sessionMatchingCheckoutReference([older, current, { ...current }], reference)).toEqual({
+      ok: false,
+      reason: "ambiguous",
+    });
+    expect(sessionMatchingCheckoutReference([older], reference)).toEqual({
+      ok: false,
+      reason: "not-found",
+    });
+  });
+
+  it("sends the Stripe session id once after the reference matches, and ignores a thank-you visit", async () => {
+    resetPurchaseGaForTests();
+    const calls: Array<Record<string, unknown>> = [];
+    const gtag = vi.fn((_command: "event", _name: string, params: Record<string, unknown>) => {
+      calls.push(params);
+    });
+    const storage = memoryStorage();
+    const body = confirmStripeCheckoutSession(
+      paidSession({ metadata: membershipCheckoutMetadata("monthly", reference) }),
+    );
+    const fetchCheckoutReference = vi.fn().mockResolvedValue(body);
+    const deps = {
+      href: "https://kin-dev.netlify.app/signup/thank-you?forceRefetch=true&fromCheckout=true",
+      hostname: "kin-dev.netlify.app",
+      isViteDev: false,
+      publicSiteEnv: "dev",
+      measurementId: "G-DEVTEST",
+      storage,
+      referenceStorage: storage,
+      gtag,
+      fetchCheckoutReference,
+      now: 30_000,
+    };
+    rememberCheckoutReference(reference, storage);
+    expect(await reportPurchaseReturn(deps)).toBe(true);
+    expect(await reportPurchaseReturn(deps)).toBe(false);
+    expect(fetchCheckoutReference).toHaveBeenCalledWith(reference);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toMatchObject({
+      transaction_id: MEMBERSHIP_SESSION,
+      value: 19.99,
+      currency: "USD",
+    });
+
+    expect(
+      await reportPurchaseReturn({
+        ...deps,
+        href: "https://kin-dev.netlify.app/signup/thank-you",
+        now: 40_000,
+        storage: memoryStorage(),
+      }),
+    ).toBe(false);
   });
 });
