@@ -14,6 +14,7 @@ import {
   type PurchaseGaStorage,
 } from "./purchaseGa";
 import { reportPurchaseReturn, resetPurchaseReturnBootForTests } from "./purchaseReturnClient";
+import { purchaseConfirmationStripeSecret } from "./purchaseStripeSecret";
 import { confirmStripeCheckoutSession } from "./stripePurchaseConfirmation";
 import { MEMBERSHIPS } from "../../config/memberships";
 import { PATTERN_BUILDER_LIFETIME_PURCHASES } from "../../config/patternBuilderLifetime";
@@ -399,5 +400,46 @@ describe("pattern checkout return url", () => {
     expect(successUrl).not.toContain("%7B");
     expect(cancelUrl).not.toContain("session_id=");
     expect(cancelUrl).toContain("builderPurchase=canceled");
+  });
+});
+
+describe("purchase confirmation stripe key", () => {
+  const liveKey = "rk_live_existing";
+  const testKey = "rk_test_separate";
+
+  it("uses the separate test key on kin-dev and ignores the existing secret", () => {
+    const result = purchaseConfirmationStripeSecret({
+      hostname: "kin-dev.netlify.app",
+      secretKey: liveKey,
+      testSecretKey: testKey,
+    });
+    expect(result).toEqual({ ok: true, secret: testKey });
+  });
+
+  it("does not fall back to the existing secret when the test key is missing", () => {
+    const result = purchaseConfirmationStripeSecret({
+      hostname: "kin-dev.netlify.app",
+      secretKey: liveKey,
+      testSecretKey: "",
+    });
+    expect(result).toEqual({ ok: false, reason: "test-key-missing" });
+  });
+
+  it("rejects a live key placed in the test setting", () => {
+    const result = purchaseConfirmationStripeSecret({
+      hostname: "kin-dev.netlify.app",
+      secretKey: liveKey,
+      testSecretKey: liveKey,
+    });
+    expect(result).toEqual({ ok: false, reason: "test-key-rejected" });
+  });
+
+  it("keeps the existing secret on production", () => {
+    const result = purchaseConfirmationStripeSecret({
+      hostname: "knititnow.com",
+      secretKey: liveKey,
+      testSecretKey: testKey,
+    });
+    expect(result).toEqual({ ok: true, secret: liveKey });
   });
 });

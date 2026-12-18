@@ -8,8 +8,11 @@
  * the session does not already match a stored product id.
  * Does not return email, name, or other customer details. Does not send GA4
  * itself — the page does that once, after this says the session is paid.
+ *
+ * kin-dev reads STRIPE_TEST_SECRET_KEY. Production still reads STRIPE_SECRET_KEY.
  */
 import { readStripeMembershipConfig } from "../../src/config/stripeMembership";
+import { purchaseConfirmationStripeSecret } from "../../src/lib/analytics/purchaseStripeSecret";
 import {
   confirmStripeCheckoutSession,
   isStripeCheckoutSessionId,
@@ -110,8 +113,19 @@ export default async (req: Request): Promise<Response> => {
     return json({ confirmed: false, reason: "invalid-session" }, 400);
   }
 
-  const secret = (process.env.STRIPE_SECRET_KEY ?? "").trim();
-  if (!secret) return json({ confirmed: false, reason: "unavailable" }, 503);
+  let hostname: string | null = null;
+  try {
+    hostname = new URL(req.url).hostname;
+  } catch {
+    hostname = null;
+  }
+  const selected = purchaseConfirmationStripeSecret({
+    hostname,
+    secretKey: process.env.STRIPE_SECRET_KEY,
+    testSecretKey: process.env.STRIPE_TEST_SECRET_KEY,
+  });
+  if (!selected.ok) return json({ confirmed: false, reason: selected.reason }, 503);
+  const secret = selected.secret;
 
   let read: { ok: true; session: unknown } | { ok: false; reason: string };
   try {
