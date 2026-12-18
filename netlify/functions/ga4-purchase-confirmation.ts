@@ -23,14 +23,39 @@ function json(body: Record<string, unknown>, status: number): Response {
   });
 }
 
-async function fetchCheckoutSession(sessionId: string, secret: string): Promise<unknown | null> {
+function stripeReadFailureReason(status: number, body: unknown): string {
+  const error =
+    body && typeof body === "object" && "error" in body
+      ? (body as { error?: { code?: unknown; message?: unknown } }).error
+      : undefined;
+  const code = typeof error?.code === "string" ? error.code : "";
+  const message = typeof error?.message === "string" ? error.message.toLowerCase() : "";
+  if (message.includes("test mode") || message.includes("live mode")) return "stripe-mode";
+  if (status === 401 || message.includes("invalid api key")) return "stripe-auth";
+  if (status === 403 || code === "more_permissions_required" || message.includes("permission")) {
+    return "stripe-permissions";
+  }
+  if (status === 404 || code === "resource_missing") return "stripe-not-found";
+  return "stripe-rejected";
+}
+
+async function fetchCheckoutSession(
+  sessionId: string,
+  secret: string,
+): Promise<{ ok: true; session: unknown } | { ok: false; reason: string }> {
   const url = new URL(`https://api.stripe.com/v1/checkout/sessions/${encodeURIComponent(sessionId)}`);
   url.searchParams.append("expand[]", "line_items");
   const response = await fetch(url, {
     headers: { Authorization: `Bearer ${secret}` },
   });
-  if (!response.ok) return null;
-  return response.json();
+  let body: unknown = null;
+  try {
+    body = await response.json();
+  } catch {
+    body = null;
+  }
+  if (!response.ok) return { ok: false, reason: stripeReadFailureReason(response.status, body) };
+  return { ok: true, session: body };
 }
 
 export default async (req: Request): Promise<Response> => {
@@ -49,14 +74,15 @@ export default async (req: Request): Promise<Response> => {
   const secret = (process.env.STRIPE_SECRET_KEY ?? "").trim();
   if (!secret) return json({ confirmed: false, reason: "unavailable" }, 503);
 
-  let session: unknown = null;
+  let read: { ok: true; session: unknown } | { ok: false; reason: string };
   try {
-    session = await fetchCheckoutSession(sessionId, secret);
+    read = await fetchCheckoutSession(sessionId, secret);
   } catch {
     console.error("ga4-purchase-confirmation: Stripe retrieve failed");
     return json({ confirmed: false, reason: "unavailable" }, 502);
   }
-  if (!session) return json({ confirmed: false, reason: "unconfirmed" }, 200);
+  if (!read.ok) return json({ confirmed: false, reason: read.reason }, 200);
+  const session = read.session;
 
   const config = readStripeMembershipConfig();
   const result = confirmStripeCheckoutSession(session, {
