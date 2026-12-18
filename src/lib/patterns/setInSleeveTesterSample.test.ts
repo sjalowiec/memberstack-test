@@ -16,7 +16,10 @@ import {
 } from "./setInSleeve/setInSleeveInstructions";
 import { renderPatternDisplayRowsHtml } from "./sleevelessPatternDisplayHtml";
 import { renderSleevelessPrintPieceHtml } from "./sleevelessPatternPrintRender";
-import { armholeLocalRcActiveShoulderChecklistStart } from "./neckShoulderActiveSideChecklist";
+import {
+  armholeLocalRcActiveShoulderChecklistStart,
+  buildActiveSideInstructionTableRows,
+} from "./neckShoulderActiveSideChecklist";
 import { SET_IN_CARDIGAN_FRONT_OPPOSITE_FRONT_SENTENCE } from "./neckShoulderActiveIntroCopy";
 import {
   FINAL_SHOULDER_HOLD_NO_KNIT_SENTENCE,
@@ -144,7 +147,7 @@ describe("Misses size 3 set-in sleeve tester sample", () => {
     )).toBe(false);
   });
 
-  it("keeps the 51-row armhole and tells the knitter not to knit the final back-neck hold", () => {
+  it("keeps the 51-row armhole and does not knit the last empty shoulder hold", () => {
     const input = buildSetInSleeveTesterSampleGeneratorInput();
     const result = generateSetInSleevePattern(input);
     expect(result.debug.armholeRows).toBe(51);
@@ -176,6 +179,36 @@ describe("Misses size 3 set-in sleeve tester sample", () => {
       for (const row of at050) expect(row).not.toContain(FINAL_SHOULDER_HOLD_NO_KNIT_SENTENCE);
     }
     expect(result.debug.armholeRows).toBe(51);
+    const plain = checklist.replace(/<[^>]+>/g, " ").replace(/\u00a0/g, " ");
+    expect(plain).toContain("Hold 4 sts");
+    expect(plain).toContain(
+      "Put these needles into hold opposite the carriage. Knit across. Wrap the needle beside the working stitches.",
+    );
+    expect(plain).toContain(
+      "Put these needles into hold opposite the carriage. Knit back. Wrap the needle beside the working stitches.",
+    );
+    expect(plain).not.toContain("on the carriage side");
+    expect(plain).not.toContain("Bind off OR hold");
+    const setupRows = buildActiveSideInstructionTableRows(chart, rcStart, {
+      includeCenterNecklineSetupRow: true,
+    });
+    expect(setupRows.some((row) => row.action.includes("Place center 16 neckline stitches in hold"))).toBe(true);
+    const backText = result.displayRows
+      .map((row) => (row.kind === "block" ? (row.paragraphs ?? []).join(" ") : ""))
+      .join("\n");
+    const armholeAt = backText.indexOf("Insert a lifeline before you begin armhole shaping.");
+    const bindOffAt = backText.indexOf("Bind off 5 stitches at the beginning");
+    expect(armholeAt).toBeGreaterThan(-1);
+    expect(bindOffAt).toBeGreaterThan(armholeAt);
+    const sleeveText = result.sleeveDisplayRows
+      .map((row) => (row.kind === "block" ? (row.paragraphs ?? []).join(" ") : ""))
+      .join("\n");
+    const finalAt = sleeveText.indexOf("Bind off the remaining 4 stitches without knitting another row.");
+    const markerAt = sleeveText.indexOf(
+      "Place a marker at the center of the bind-off edge. Line it up with the shoulder seam when you set in the sleeve.",
+    );
+    expect(finalAt).toBeGreaterThan(-1);
+    expect(markerAt).toBeGreaterThan(finalAt);
   });
 
   it("keeps one front shoulder checklist and names the opposite-front edges", () => {

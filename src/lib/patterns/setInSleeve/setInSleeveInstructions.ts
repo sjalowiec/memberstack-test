@@ -327,6 +327,19 @@ function decreaseScheduleBlock(args: {
 const ARMHOLE_EITHER_SIDE_NOTE =
   "You can begin armhole shaping with the carriage on either side.";
 
+export const SET_IN_ARMHOLE_LIFELINE =
+  "Insert a lifeline before you begin armhole shaping.";
+
+export const SET_IN_SLEEVE_CAP_CENTER_MARKER =
+  "Place a marker at the center of the bind-off edge. Line it up with the shoulder seam when you set in the sleeve.";
+
+function armholeLifelineBlock(): SetInArmholeDisplayBlock {
+  return {
+    paragraphs: [SET_IN_ARMHOLE_LIFELINE],
+    plainText: SET_IN_ARMHOLE_LIFELINE,
+  };
+}
+
 function armholeResetBlocks(): SetInArmholeDisplayBlock[] {
   return [
     {
@@ -366,7 +379,7 @@ export function setInArmholeInstructionBlocks(
   stitchesAtUnderarm: number,
   stopBeforeLocalRc?: number,
 ): SetInArmholeDisplayBlock[] {
-  const blocks: SetInArmholeDisplayBlock[] = [...armholeResetBlocks()];
+  const blocks: SetInArmholeDisplayBlock[] = [...armholeResetBlocks(), armholeLifelineBlock()];
   const bindOffs = groupedBindOffLines(
     0,
     stitchesAtUnderarm,
@@ -447,7 +460,7 @@ export function setInOneEdgeArmholeInstructionBlocks(
   stitchesAtArmhole: number,
   stopBeforeLocalRc?: number,
 ): SetInArmholeDisplayBlock[] {
-  const blocks: SetInArmholeDisplayBlock[] = [...armholeResetBlocks()];
+  const blocks: SetInArmholeDisplayBlock[] = [...armholeResetBlocks(), armholeLifelineBlock()];
   let rc = 0;
   let stitches = stitchesAtArmhole;
   const steps = [armhole.initialBindOffStitchesEachSide, ...armhole.stairStepBindOffsEachSide];
@@ -1147,8 +1160,8 @@ function buildSleeveCapInstructionModel(
   const finalStitches = cap.totals.finalStitches;
   const finalBindOff = `Bind off the remaining ${finalStitches} ${stitchWord(finalStitches)} using your preferred bind-off method. This bind-off does not add a knitted row.`;
   lines.push({
-    text: `${formatRcColon(rc)} ${finalBindOff}`,
-    paragraphs: [finalBindOff],
+    text: `${formatRcColon(rc)} ${finalBindOff} ${SET_IN_SLEEVE_CAP_CENTER_MARKER}`,
+    paragraphs: [finalBindOff, SET_IN_SLEEVE_CAP_CENTER_MARKER],
     displayRc: rc,
     stitches: 0,
     columnStitches: stitches,

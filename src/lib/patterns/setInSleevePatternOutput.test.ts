@@ -61,6 +61,8 @@ import {
   activeShoulderStartingStitchCount,
   armholeLocalRcActiveShoulderChecklistStart,
   buildActiveSideInstructionTableRows,
+  SET_IN_HOLD_BACK_SEQUENCE,
+  SET_IN_HOLD_KNIT_SEQUENCE,
 } from "./neckShoulderActiveSideChecklist";
 import { buildSleevelessRoundNeckBackShapingMapData } from "./sleevelessRoundNeckBackShapingSchedule";
 import { renderShapingMapSvg } from "./shapingMapSvg";
@@ -866,8 +868,16 @@ describe("set-in back neckline and shoulder checklist", () => {
     }).filter((row) => row.edge === "Shoulder" || row.edge === "Neck");
     expect(rows[0]).toMatchObject({
       rc: 66,
-      action: "Bind off OR hold 4 sts",
-      stitchesRemaining: 28,
+      edge: "Neck",
+      action: "Hold 2 sts",
+      stitchesRemaining: 30,
+      holdSequence: SET_IN_HOLD_KNIT_SEQUENCE,
+    });
+    expect(rows.find((row) => row.edge === "Shoulder")).toMatchObject({
+      rc: 67,
+      action: "Hold 4 sts",
+      stitchesRemaining: 26,
+      holdSequence: SET_IN_HOLD_BACK_SEQUENCE,
     });
 
     const setup = "RC 066 · Start with 32 stitches in work.";
@@ -877,8 +887,8 @@ describe("set-in back neckline and shoulder checklist", () => {
     expect(firstSetup).toBeGreaterThan(-1);
     expect(secondSetup).toBeGreaterThan(firstSetup);
     const firstChecklist = html.slice(firstSetup, secondSetup);
-    expect(firstChecklist.indexOf(setup)).toBeLessThan(firstChecklist.indexOf("Bind off OR hold 4 sts"));
-    expect(firstChecklist).toContain(">28<");
+    expect(firstChecklist.indexOf(setup)).toBeLessThan(firstChecklist.indexOf("Hold 4 sts"));
+    expect(firstChecklist).toContain(">30<");
     expect(html).toContain("return the 32 held stitches for the second shoulder to working position");
     expect(html).not.toContain("return the 28 held stitches");
 
@@ -999,12 +1009,13 @@ describe("set-in back neckline and shoulder checklist", () => {
     expect(html).toContain("ns-shaping-chart--second-shoulder");
     expect(html).toContain("data-second-shoulder-content");
     const secondHeading = html.indexOf("Second Shoulder Checklist");
-    const finish = html.indexOf("Scrap off or bind off all remaining held neckline stitches.");
+    const finishSentence = html.match(
+      /Scrap off or bind off all \d+ held neckline stitches \(\d+ center stitch(?:es)? and \d+ at each neck edge\)\./,
+    )?.[0];
+    const finish = finishSentence ? html.indexOf(finishSentence) : -1;
     expect(secondHeading).toBeGreaterThanOrEqual(0);
     expect(finish).toBeGreaterThan(secondHeading);
-    expect(html.slice(0, secondHeading)).not.toContain(
-      "Scrap off or bind off all remaining held neckline stitches.",
-    );
+    expect(html.slice(0, secondHeading)).not.toContain(finishSentence ?? "held neckline stitches");
     expect(html).not.toMatch(/right shoulder|left shoulder|Stage [123]/i);
 
     const rows = buildActiveSideInstructionTableRows(result.neckShoulderShapingChart!, 0, {
@@ -1012,7 +1023,7 @@ describe("set-in back neckline and shoulder checklist", () => {
       hideCenterNecklineSetupRow: true,
     });
     expect(rows.some((row) => row.edge === "Neck" && /Hold|Decrease|Bind off/.test(row.action))).toBe(true);
-    expect(rows.some((row) => row.edge === "Shoulder" && /Bind off/.test(row.action))).toBe(true);
+    expect(rows.some((row) => row.edge === "Shoulder" && /^Hold \d+/.test(row.action))).toBe(true);
   });
 
   it("keeps checklist neckline and shoulder rows on the timeline rows", () => {
@@ -1395,7 +1406,7 @@ describe("set-in sleeve center seams", () => {
 
     const introRc = (text: string) => text.match(/When Armhole RC reaches (\d+), begin neckline shaping at the center edge/)?.[1];
     const neck = (text: string, carriage: "Left" | "Right") =>
-      text.match(new RegExp(`(\\d{3}) \\(${carriage}\\) (?:Bind off|Hold) (\\d+) sts Neck (\\d+)`));
+      text.match(new RegExp(`(\\d{3}) \\(${carriage}\\) (?:Bind off(?: OR hold)?|Hold) (\\d+) sts\\b.*? Neck (\\d+)`));
     const backNeck = neck(backText, "Right");
     const frontNeck = neck(frontText, "Left");
     expect(backNeck).toBeTruthy();
@@ -1477,7 +1488,7 @@ describe("set-in sleeve center seams", () => {
     });
     const plain = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
     const neckRc = (text: string, carriage: "Left" | "Right") =>
-      text.match(new RegExp(`(\\d{3}) \\(${carriage}\\) (?:Bind off|Hold) (\\d+) sts Neck`))?.[1];
+      text.match(new RegExp(`(\\d{3}) \\(${carriage}\\) (?:Bind off(?: OR hold)?|Hold) (\\d+) sts\\b.*? Neck`))?.[1];
     const introRc = (text: string) =>
       text.match(/When Armhole RC reaches (\d+), begin neckline shaping at the center edge/)?.[1];
     const backText = plain(backHtml);

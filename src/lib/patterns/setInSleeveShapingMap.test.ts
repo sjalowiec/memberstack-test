@@ -104,16 +104,33 @@ describe("set-in sleeve shaping maps", () => {
     const backNeckSteps = backMap!.paths.find((path) => path.id === "neck")!.steps.map((step) => step.stitches);
     expect([...backNeckSteps].reverse()).toEqual(backNeck.map((row) => row.amount));
     expect(backMap!.paths.find((path) => path.id === "neck")!.startRow).toBe(backNeck[backNeck.length - 1]!.rc);
-    expect(backMap!.rowMin).toBe(backShoulder[0]!.rc);
-    expect(backMap!.rowMax).toBe(backNeck[backNeck.length - 1]!.rc);
+    expect(backMap!.rowMin).toBe(backNeck[0]!.rc);
+    expect(backMap!.rowMax).toBe(backShoulder[backShoulder.length - 1]!.rc);
 
     const backSvg = renderShapingMapSvg(backMap!, { mirror: true });
     expect(backSvg).toContain(">Hold 14 center stitches<");
     expect(backSvg).toContain(">Armhole Edge<");
     expect(backSvg).toContain(">Neck Edge<");
-    expect(stepLabels(backSvg)).toEqual(["-4", "-4", "-4", "-3", "-2", "-2", "-2", "-2"]);
-    for (const rc of [42, 44, 46, 48]) {
-      expect(backSvg).toContain(`>${rc}<`);
+    expect(stepLabels(backSvg)).toEqual([
+      "hold 4",
+      "hold 4",
+      "hold 4",
+      "hold 3",
+      "hold 2",
+      "hold 2",
+      "hold 2",
+      "hold 2",
+    ]);
+    const svgTexts = (className: string) =>
+      [...backSvg.matchAll(new RegExp(`class="${className}[^"]*"[^>]*y="([^"]+)"[^>]*>([^<]+)<`, "g"))].map(
+        (match) => ({ y: match[1]!, text: match[2]! }),
+      );
+    const labels = svgTexts("shaping-map-step-label");
+    const numbers = svgTexts("shaping-map-row-number");
+    for (const row of [...backNeck, ...backShoulder]) {
+      const y = numbers.find((item) => item.text === String(row.rc).padStart(3, "0"))?.y;
+      expect(y).toBeDefined();
+      expect(labels.some((item) => item.text === `hold ${row.amount}` && item.y === y)).toBe(true);
     }
 
     const frontNeck = checklistActions(result, "front", "Neck");

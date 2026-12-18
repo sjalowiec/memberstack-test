@@ -238,7 +238,7 @@ export function shapingActionsFromTimeline(
         if (e.side === "right") neckInnerRight += e.amount;
       }
       if (
-        (e.kind === "decrease" || e.kind === "bindOff") &&
+        (e.kind === "decrease" || e.kind === "bindOff" || e.kind === "hold") &&
         e.edge === "outer" &&
         e.amount > 0
       ) {
@@ -317,12 +317,32 @@ export function shapingActionsFromTimeline(
         (ev) =>
           ev.edge === "outer" &&
           ev.amount > 0 &&
-          (ev.kind === "bindOff" || ev.kind === "decrease")
+          (ev.kind === "bindOff" || ev.kind === "decrease" || ev.kind === "hold")
       );
       const shoulderBindOffOnly =
         outerShoulderEvents.length > 0 && outerShoulderEvents.every((ev) => ev.kind === "bindOff");
+      const shoulderHoldOnly =
+        outerShoulderEvents.length > 0 && outerShoulderEvents.every((ev) => ev.kind === "hold");
 
-      if (shoulderBindOffOnly) {
+      if (shoulderHoldOnly) {
+        if (shoulderOuterLeft === shoulderOuterRight && shoulderOuterLeft > 0) {
+          const n = shoulderOuterLeft;
+          shoulderActions.push({
+            startRC: rc,
+            endRC: rc,
+            text:
+              n === 1
+                ? "Hold 1 stitch at the shoulder edge."
+                : `Hold ${n} stitches at the shoulder edge.`,
+          });
+        } else {
+          shoulderActions.push({
+            startRC: rc,
+            endRC: rc,
+            text: `At the shoulder edge: hold Second Shoulder ${shoulderOuterLeft}, First Shoulder ${shoulderOuterRight}.`,
+          });
+        }
+      } else if (shoulderBindOffOnly) {
         if (shoulderOuterLeft === shoulderOuterRight && shoulderOuterLeft > 0) {
           const n = shoulderOuterLeft;
           shoulderActions.push({

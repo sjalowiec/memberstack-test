@@ -528,12 +528,53 @@ function setInWrittenRcLabel(raw: string | undefined): string {
 export const SET_IN_HELD_NECKLINE_FINISH_SENTENCE =
   "Scrap off or bind off all remaining held neckline stitches.";
 
+/**
+ * Held neckline stitches from the generated timeline: center hold plus the inner
+ * holds at each neck edge. Returns null when the two edges are not both present
+ * and equal, so a half piece keeps the uncounted sentence.
+ */
+export function setInHeldNecklineFinishCounts(
+  chart: NeckShoulderShapingChart | null | undefined,
+): { total: number; center: number; eachEdge: number } | null {
+  const timeline = chart?.timeline;
+  if (!timeline?.length) return null;
+  let center = 0;
+  let left = 0;
+  let right = 0;
+  for (const entry of timeline) {
+    for (const event of entry.events) {
+      if (event.kind !== "hold" || event.amount <= 0) continue;
+      if (event.side === "center" && event.edge === "center") center += event.amount;
+      else if (event.edge === "inner" && event.side === "left") left += event.amount;
+      else if (event.edge === "inner" && event.side === "right") right += event.amount;
+    }
+  }
+  if (center <= 0 || left <= 0 || right <= 0 || left !== right) return null;
+  return { total: center + left + right, center, eachEdge: left };
+}
+
+/** After the second shoulder, name every stitch still in hold on the neckline. */
+export function setInHeldNecklineFinishSentence(
+  chart: NeckShoulderShapingChart | null | undefined,
+): string {
+  const counts = setInHeldNecklineFinishCounts(chart);
+  if (!counts) return SET_IN_HELD_NECKLINE_FINISH_SENTENCE;
+  const centerWord = counts.center === 1 ? "stitch" : "stitches";
+  return `Scrap off or bind off all ${counts.total} held neckline stitches (${counts.center} center ${centerWord} and ${counts.eachEdge} at each neck edge).`;
+}
+
 export const SET_IN_SHOULDER_HOLD_FINISH_SENTENCE =
   "If you held the shoulder stitches, bind off those held shoulder stitches.";
 
+export const SET_IN_SHORT_ROW_SHOULDER_FINISH =
+  "Move the carriage to the shoulder edge without knitting a row. Bind off the held stitches of this shoulder from the shoulder edge. Knit each wrap together with its stitch. This bind-off does not add a knitted row. Leave the center neckline stitches in hold.";
+
+export const SET_IN_SHORT_ROW_SECOND_SHOULDER_FINISH =
+  "Move the carriage to the shoulder edge without knitting a row. Bind off the held stitches of the second shoulder from the shoulder edge. Knit each wrap together with its stitch. This bind-off does not add a knitted row.";
+
 /**
- * The last neck hold empties the shoulder. The carriage is already there from the
- * previous pass, so this step must not be knitted as another row.
+ * The last hold empties the shoulder. Nothing is left to knit, so this step
+ * must not add a row.
  */
 export const FINAL_SHOULDER_HOLD_NO_KNIT_SENTENCE = "Do not knit a row.";
 
@@ -546,6 +587,8 @@ function finalShoulderHoldOmitsKnittedRow(
 
 function formatChecklistActionHtml(row: ActiveSideInstructionTableRow, isLast: boolean): string {
   const base = formatActionCellHtml(row.action);
+  const sequence = row.holdSequence?.trim();
+  if (sequence) return `${base}. ${escapeHtml(sequence)}`;
   if (!finalShoulderHoldOmitsKnittedRow(row, isLast)) return base;
   return `${base}. ${escapeHtml(FINAL_SHOULDER_HOLD_NO_KNIT_SENTENCE)}`;
 }
@@ -557,9 +600,9 @@ export function checklistHoldFinishLines(rows: readonly { action: string }[]): s
   return lines;
 }
 
-function heldNecklineFinishHtml(enabled: boolean): string {
+function heldNecklineFinishHtml(enabled: boolean, chart: NeckShoulderShapingChart): string {
   if (!enabled) return "";
-  return `<p class="ns-shaping-chart__held-neckline-finish" data-held-neckline-finish>${escapeHtml(SET_IN_HELD_NECKLINE_FINISH_SENTENCE)}</p>`;
+  return `<p class="ns-shaping-chart__held-neckline-finish" data-held-neckline-finish>${escapeHtml(setInHeldNecklineFinishSentence(chart))}</p>`;
 }
 
 /** HTML shallow back hold divide at the neckline row (three-stage workflow setup). */
@@ -1796,9 +1839,13 @@ export function renderNeckShoulderShapingChartTableOnlyHtml(
   const secondShoulderHeadingId = `${idPrefix}-second-heading`;
   const secondShoulderExtra =
     typeof options?.secondShoulderExtraHtml === "string" ? options.secondShoulderExtraHtml : "";
-  const heldNecklineFinish = heldNecklineFinishHtml(
-    options?.finishHeldNecklineAfterSecondShoulder === true && !useShoulderTabs,
-  );
+  const finishSecondShoulderHeldStitches =
+    options?.finishHeldNecklineAfterSecondShoulder === true && !useShoulderTabs;
+  const shortRowShoulderFinish =
+    chart.shortRowShoulderAndNeck === true && finishSecondShoulderHeldStitches
+      ? `<p class="ns-shaping-chart__held-neckline-finish" data-held-neckline-finish>${escapeHtml(SET_IN_SHORT_ROW_SECOND_SHOULDER_FINISH)}</p>`
+      : "";
+  const heldNecklineFinish = `${shortRowShoulderFinish}${heldNecklineFinishHtml(finishSecondShoulderHeldStitches, chart)}`;
 
   const secondShoulderCollapsibleHtml = collapsible
     ? (() => {
@@ -1853,9 +1900,27 @@ ${collapsible ? secondShoulderCollapsibleHtml : secondShoulderLegacyHtml}`
 
   const firstBindoffHtml = activeSideOnly ? renderActiveSideBindoffRemainingHtml(activeRowsRaw) : "";
   const providedFinish = new Set((options?.closingParagraphs ?? []).map((line) => line.trim()));
-  const autoFinishLines = checklistHoldFinishLines([...activeRowsRaw, ...oppositeRowsPrep]).filter(
+  const shortRow = chart.shortRowShoulderAndNeck === true;
+  const secondShoulderFollows = activeSideOnly && !isCardiganFront && !useShoulderTabs;
+  let autoFinishLines = checklistHoldFinishLines([...activeRowsRaw, ...oppositeRowsPrep]).filter(
     (line) => !providedFinish.has(line),
   );
+  if (shortRow) {
+    autoFinishLines = autoFinishLines.filter(
+      (line) =>
+        line !== SET_IN_HELD_NECKLINE_FINISH_SENTENCE && line !== SET_IN_SHOULDER_HOLD_FINISH_SENTENCE,
+    );
+    if (!autoFinishLines.includes(SET_IN_SHORT_ROW_SHOULDER_FINISH)) {
+      autoFinishLines.unshift(SET_IN_SHORT_ROW_SHOULDER_FINISH);
+    }
+    const necklineFinishSentence = setInHeldNecklineFinishSentence(chart);
+    if (!secondShoulderFollows && !autoFinishLines.includes(necklineFinishSentence)) {
+      autoFinishLines.push(necklineFinishSentence);
+    }
+    if (useShoulderTabs && !autoFinishLines.includes(SET_IN_SHORT_ROW_SECOND_SHOULDER_FINISH)) {
+      autoFinishLines.push(SET_IN_SHORT_ROW_SECOND_SHOULDER_FINISH);
+    }
+  }
   const finishLines = [...(options?.closingParagraphs ?? []).map((line) => line.trim()).filter((line) => line.length > 0), ...autoFinishLines];
   const closingHtml = finishLines
     .map(

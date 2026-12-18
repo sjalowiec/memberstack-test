@@ -67,7 +67,27 @@ export type ActiveSideInstructionTableRow = {
   /** Presentation-only: insert the armhole row-counter reset in a Case 4 (neckline-first) checklist. */
   rowCounterReset?: boolean;
   rowCounterResetGarmentRc?: number;
+  /**
+   * Set-in back short rows. Exact hold sequence for this edge: where to wrap,
+   * and whether this row is knitted. Kept off {@link action} so the verb stays `Hold N sts`.
+   */
+  holdSequence?: string;
 };
+
+/**
+ * Manual wrap, first direction. The needles are opposite the carriage.
+ * Knit across, then wrap the needle beside the stitches that stay in work.
+ */
+export const SET_IN_HOLD_KNIT_SEQUENCE =
+  "Put these needles into hold opposite the carriage. Knit across. Wrap the needle beside the working stitches.";
+
+/** Manual wrap, return direction. Hold the other edge, knit back, and wrap. */
+export const SET_IN_HOLD_BACK_SEQUENCE =
+  "Put these needles into hold opposite the carriage. Knit back. Wrap the needle beside the working stitches.";
+
+/** Last short-row hold. No working stitch remains, so this step does not add a knitted row. */
+export const SET_IN_HOLD_NO_KNIT_SEQUENCE =
+  "Put these needles into hold opposite the carriage. Do not knit a row.";
 
 /** Written with a neckline action when that action is on the armhole-marker row. */
 export const ARMHOLE_MARKER_BESIDE_NECKLINE_SENTENCE =
@@ -137,6 +157,19 @@ function outerEdgeAmount(entry: RowEntry, side: "left" | "right"): number {
   }, 0);
 }
 
+/** Inner holds already subtracted from the row's stitch count. Add them back for the pre-hold shoulder. */
+function innerHoldAmount(entry: RowEntry, side: "left" | "right"): number {
+  return entry.events.reduce((sum, event) => {
+    if (event.side === side && event.edge === "inner" && event.kind === "hold") return sum + event.amount;
+    return sum;
+  }, 0);
+}
+
+function stitchesBeforeRowHolds(entry: RowEntry, side: "left" | "right"): number {
+  const after = side === "left" ? entry.stitchesL : entry.stitchesR;
+  return Math.max(0, Math.floor(after + outerEdgeAmount(entry, side) + innerHoldAmount(entry, side)));
+}
+
 /** @deprecated Use {@link timelineHasCenterDivideRow}. */
 function timelineHasCenterBindOffRow(timeline: readonly RowEntry[]): boolean {
   return timelineHasCenterDivideRow(timeline);
@@ -159,8 +192,8 @@ function centerNecklineDivideInfo(chart: NeckShoulderShapingChart): CenterNeckli
     return {
       garmentRc: center.row,
       centerBindOff,
-      stitchesLeftAfter: Math.max(0, Math.floor(center.stitchesL + outerEdgeAmount(center, "left"))),
-      stitchesRightAfter: Math.max(0, Math.floor(center.stitchesR + outerEdgeAmount(center, "right"))),
+      stitchesLeftAfter: stitchesBeforeRowHolds(center, "left"),
+      stitchesRightAfter: stitchesBeforeRowHolds(center, "right"),
     };
   }
 
@@ -532,7 +565,9 @@ function buildActiveSideActionsFromTimeline(
         side,
         lastArmholeGarmentRcForChecklist(chart, timeline),
       );
-      if (action && action.edge !== "Neck") actions.push(action);
+      if (action && (action.edge !== "Neck" || chart?.shortRowShoulderAndNeck === true)) {
+        actions.push(action);
+      }
     }
   }
   for (const entry of shapingEntries) {
@@ -568,12 +603,7 @@ function buildActiveSideActionsFromTimeline(
 
   const initialStitches =
     hasCenterDivide && center
-      ? Math.max(
-          0,
-          Math.floor(
-            (side === "left" ? center.stitchesL : center.stitchesR) + outerEdgeAmount(center, side),
-          ),
-        )
+      ? stitchesBeforeRowHolds(center, side)
       : Math.max(
           0,
           Math.floor(
@@ -908,6 +938,18 @@ function buildSideInstructionTableRows(
   }
 
   const counted = options?.countsAtStart ? labelSharedStartingCounts(out) : out;
+  if (chart.shortRowShoulderAndNeck === true) {
+    for (const row of counted) {
+      if (row.edge !== "Neck" && row.edge !== "Shoulder") continue;
+      if (!/^Hold \d+/.test(row.action)) continue;
+      row.holdSequence =
+        row.stitchesRemaining <= 0
+          ? SET_IN_HOLD_NO_KNIT_SEQUENCE
+          : row.edge === "Shoulder"
+            ? SET_IN_HOLD_BACK_SEQUENCE
+            : SET_IN_HOLD_KNIT_SEQUENCE;
+    }
+  }
   return side === "right"
     ? annotateArmholeMarkerBesideNeckline(counted, options?.armholeMarkerWithNecklineRc)
     : counted;

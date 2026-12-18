@@ -552,13 +552,18 @@ export function renderShapingMapSvg(
   options: RenderShapingMapOptions = {},
 ): string {
   const cell = options.cell ?? DEFAULT_CELL;
-  const rowCell = shapingMapRowCellPx(cell, options.rowHeightRatio);
+  let rowCell = shapingMapRowCellPx(cell, options.rowHeightRatio);
   const rowNumberInterval = Math.max(1, options.rowNumberInterval ?? 2);
   const rowNumberPad = Math.max(0, Math.floor(options.rowNumberPad ?? 0));
+  let effectiveRowNumberPad = rowNumberPad;
   const formatRowNumber = (row: number): string => {
     const n = Math.round(row);
-    return rowNumberPad > 0 ? String(Math.max(0, n)).padStart(rowNumberPad, "0") : String(n);
+    return effectiveRowNumberPad > 0
+      ? String(Math.max(0, n)).padStart(effectiveRowNumberPad, "0")
+      : String(n);
   };
+  /** Hold steps whose row is not already on the printed interval (short-row shoulder holds). */
+  const holdLabelRows = new Set<number>();
   const majorEvery = Math.max(1, options.majorEvery ?? 10);
   const showFabricFill = options.showFabricFill !== false;
   const mirror = options.mirror === true;
@@ -566,6 +571,17 @@ export function renderShapingMapSvg(
   const symmetrical = layout === "symmetrical";
 
   const traced = data.paths.map(tracePath);
+  for (const path of traced) {
+    for (const label of path.labels) {
+      if (/^hold\s+\d+/i.test(label.text.trim())) holdLabelRows.add(Math.round(label.row));
+    }
+  }
+  const numbersOffIntervalHolds = [...holdLabelRows].some((row) => row % rowNumberInterval !== 0);
+  if (numbersOffIntervalHolds) {
+    if (effectiveRowNumberPad === 0) effectiveRowNumberPad = 3;
+    // Adjacent RC labels need a row taller than the 20px number, or 045 sits on 046.
+    rowCell = Math.max(rowCell, SHAPING_MAP_ROW_NUMBER_FONT_PX + 4);
+  }
 
   // Center bind-off segment: single-edge continues from the last path in that
   // path's direction. Symmetrical attaches from the last LEFT path, always +X,
@@ -802,7 +818,7 @@ export function renderShapingMapSvg(
     ? ` font-size="13" font-weight="400"`
     : "";
   for (let r = rowMin; r <= rowMax; r++) {
-    if (r % rowNumberInterval !== 0) continue;
+    if (r % rowNumberInterval !== 0 && !holdLabelRows.has(r)) continue;
     // y = grid row line; dominant-baseline="central" keeps the glyph centered on that line.
     rowNumbers.push(
       `<text class="shaping-map-row-number" x="${fmt(rowNumX)}" y="${fmt(yPx(r))}"${rowNumberAttrs} dominant-baseline="central">${formatRowNumber(r)}</text>`,
@@ -827,8 +843,13 @@ export function renderShapingMapSvg(
       if (useCenteredStepLabel(lbl, symmetrical, rowMax)) {
         // Shoulder bind-off: centered over its horizontal segment, lifted above the stroke.
         const stepX = drawX(xPx(stepLabelSegmentMidX(lbl.segX0, lbl.segX1)));
-        const labelY =
-          stepLabelCenterY(lbl.row, yPx) - SHAPING_MAP_SHOULDER_LABEL_ABOVE_LINE_PX;
+        // A full-row lift parks an odd-row shoulder hold on the next even RC.
+        // Those holds stay on their own row, beside the odd RC label.
+        const holdOnOwnRow =
+          holdLabelRows.has(Math.round(lbl.row)) && Math.round(lbl.row) % rowNumberInterval !== 0;
+        const labelY = holdOnOwnRow
+          ? stepLabelCenterY(lbl.row, yPx)
+          : stepLabelCenterY(lbl.row, yPx) - SHAPING_MAP_SHOULDER_LABEL_ABOVE_LINE_PX;
         parts.push(
           `<text class="shaping-map-step-label shaping-map-step-label--centered" x="${fmt(stepX)}" y="${fmt(labelY)}" text-anchor="middle" dominant-baseline="central">${escapeXml(lbl.text)}</text>`,
         );

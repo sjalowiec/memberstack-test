@@ -38,7 +38,8 @@ export type SetInNotationAction = StitchDecreasePoint & { kind: SetInNotationAct
 
 /**
  * Grouped notation keeps the action. Decreases stay `Ns-Mr-Kx`.
- * Holds and bind-offs stay `hold` and `bo`. Shoulder rows are `bo/hold`.
+ * Holds and bind-offs stay `hold` and `bo`. A shoulder that still offers either method stays `bo/hold`.
+ * A short-row back shoulder, where every outer step is a hold, stays `hold`.
  */
 export function setInActionNotationLines(points: readonly SetInNotationAction[]): string[] {
   const lines: string[] = [];
@@ -115,6 +116,23 @@ function innerPoints(timeline: readonly RowEntry[], side: "left" | "right"): Inn
   return out;
 }
 
+function shoulderNotationKind(
+  timeline: readonly RowEntry[],
+  side: "left" | "right",
+): "hold" | "bindOffOrHold" {
+  let holds = 0;
+  let bindOffs = 0;
+  for (const entry of timeline) {
+    for (const event of entry.events) {
+      if (event.edge !== "outer" || event.amount <= 0) continue;
+      if (side === "left" ? event.side !== "left" : event.side !== "right") continue;
+      if (event.kind === "hold") holds += 1;
+      else if (event.kind === "bindOff") bindOffs += 1;
+    }
+  }
+  return holds > 0 && bindOffs === 0 ? "hold" : "bindOffOrHold";
+}
+
 function openingToken(point: InnerPoint | undefined): string {
   if (!point || point.kind === "decrease") return "";
   return point.kind === "hold" ? formatHoldNotation(point.amount) : formatBindOffNotation(point.amount);
@@ -164,6 +182,13 @@ export function setInCenterSeamHalfNotation(
   const shoulderStartLocalRc = shoulderPoints[0]
     ? Math.max(0, localRc(shoulderPoints[0].row, armholeStart))
     : undefined;
+  const neckHoldBeforeShoulder =
+    shoulderStartLocalRc !== undefined &&
+    neckRest.some((point) => localRc(point.row, armholeStart) === shoulderStartLocalRc - 1);
+  const straightUntilLocalRc =
+    neckHoldBeforeShoulder && shoulderStartLocalRc !== undefined
+      ? shoulderStartLocalRc - 1
+      : shoulderStartLocalRc;
 
   return {
     side,
@@ -172,13 +197,13 @@ export function setInCenterSeamHalfNotation(
     ...(neck[0] ? { neckStartLocalRc: Math.max(0, localRc(neck[0].row, armholeStart)) } : {}),
     neckShapingLines: setInActionNotationLines(neckRest),
     shoulderLines: setInActionNotationLines(
-      shoulderPoints.map((point) => ({ ...point, kind: "bindOffOrHold" as const })),
+      shoulderPoints.map((point) => ({ ...point, kind: shoulderNotationKind(timeline, side) })),
     ),
     ...(shoulderStartLocalRc !== undefined ? { shoulderStartLocalRc } : {}),
     armholeStraightRows: setInStraightRowsUntilShoulder({
       straightRowBudget: plan.straightRows,
       shapingEndLocalRc: shapingEnd,
-      shoulderStartLocalRc,
+      shoulderStartLocalRc: straightUntilLocalRc,
     }),
   };
 }

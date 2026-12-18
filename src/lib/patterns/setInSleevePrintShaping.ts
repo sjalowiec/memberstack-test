@@ -28,6 +28,9 @@ import {
   checklistHoldFinishLines,
   renderNeckShoulderShapingChartTableOnlyHtml,
   SET_IN_HELD_NECKLINE_FINISH_SENTENCE,
+  setInHeldNecklineFinishSentence,
+  SET_IN_SHORT_ROW_SECOND_SHOULDER_FINISH,
+  SET_IN_SHORT_ROW_SHOULDER_FINISH,
   SET_IN_SHOULDER_HOLD_FINISH_SENTENCE,
 } from "./neckShoulderShapingChartHtml";
 import { setInNecklineChartCounterNote } from "./chartCounterHeader";
@@ -40,7 +43,7 @@ import {
   type SleevelessPatternDisplayRow,
 } from "./sleevelessPatternOutput";
 
-export { SET_IN_HELD_NECKLINE_FINISH_SENTENCE };
+export { SET_IN_HELD_NECKLINE_FINISH_SENTENCE, setInHeldNecklineFinishSentence };
 
 export const SET_IN_PRINT_CARRIAGE_DEFINITION =
   "COR means carriage on the right. COL means carriage on the left. Before each shaping row, put the carriage on the side named for that row.";
@@ -68,10 +71,25 @@ export const SET_IN_HOLD_OPERATING_LINES = [
   "On the mirrored piece, follow the carriage side named on that piece. Left and right are swapped.",
 ] as const;
 
+export const SET_IN_SHORT_ROW_HOLD_METHOD =
+  "Hold is the only method for the back shoulders and the back neckline. Put the stated needles into hold opposite the carriage. Knit across, wrap the needle beside the working stitches, then knit back. The return row holds the other edge. Do not add a plain row between them, unless that row says not to knit.";
+
+export { SET_IN_SHORT_ROW_SECOND_SHOULDER_FINISH, SET_IN_SHORT_ROW_SHOULDER_FINISH };
+
 export function setInChecklistTimingSentence(positionRc: number, shapingRc: number): string {
   const position = formatRcColon(positionRc);
   const shaping = formatRcColon(shapingRc);
   return `When the row counter shows ${position}, the row named ${position} has not been knitted. Knit that row in pattern. That pass positions the carriage for the next row. The first neckline action is at ${shaping}. Do not mark ${position} complete before that pass.`;
+}
+
+export function setInShortRowTimingSentence(
+  positionRc: number,
+  shoulderRc: number,
+  carriageSide: "left" | "right" = "right",
+): string {
+  const position = formatRcColon(positionRc);
+  const shoulder = formatRcColon(shoulderRc);
+  return `When the row counter shows ${position}, the even rows are finished and the row named ${position} has not been knitted. The carriage is on the ${carriageSide}, at the shoulder edge. Hold the neckline stitches opposite the carriage, knit across, and wrap the needle beside the working stitches. Knit back at ${shoulder} and hold the shoulder stitches opposite the carriage. Do not knit ${position} as a plain row.`;
 }
 
 function escapeOperatingHtml(value: string): string {
@@ -106,6 +124,8 @@ export type SetInNecklinePrintShapingOptions = {
   shoulderStartingSetup?: boolean;
   /** Left pieces: center edge is on the right, so neckline carriage labels are mirrored. */
   invertCarriageParity?: boolean;
+  /** Back shoulders and neckline are one hold sequence. The center neckline hold stays. */
+  shortRowShoulderAndNeck?: boolean;
 };
 
 export type SetInNecklinePrintShaping = {
@@ -130,6 +150,7 @@ export function setInBackPrintShapingOptions(args: {
       singleSide: true,
       invertCarriageParity: args.invertCarriageParity === true,
       shoulderStartingSetup: true,
+      shortRowShoulderAndNeck: true,
     };
   }
   return {
@@ -139,6 +160,7 @@ export function setInBackPrintShapingOptions(args: {
     finishHeldNecklineAfterSecondShoulder: args.shallowRound,
     singleSide: false,
     shoulderStartingSetup: true,
+    shortRowShoulderAndNeck: true,
   };
 }
 
@@ -191,6 +213,7 @@ type Atom = {
   stitchesAtStart?: number;
   stitchesAtStartLabel?: string;
   passNote?: string;
+  holdSequence?: string;
   rowCounterReset?: boolean;
   rowCounterResetGarmentRc?: number;
   key: string;
@@ -284,6 +307,7 @@ function atomsFromRows(rows: readonly ActiveSideInstructionTableRow[]): Atom[] {
         ? { stitchesAtStartLabel: row.stitchesRemainingDisplay.trim() }
         : {}),
       ...(row.passNote ? { passNote: row.passNote } : {}),
+      ...(row.holdSequence ? { holdSequence: row.holdSequence } : {}),
       ...(row.rowCounterReset ? { rowCounterReset: true } : {}),
       ...(row.rowCounterResetGarmentRc !== undefined
         ? { rowCounterResetGarmentRc: row.rowCounterResetGarmentRc }
@@ -401,13 +425,16 @@ function carriageBefore(code: string): string {
   return "with the carriage at the named edge";
 }
 
-function techniqueAfter(action: string): string {
+function techniqueAfter(action: string, shortRowHold = false): string {
   const verb = action.trim().toLowerCase();
   const decrease = verb.match(/^decrease (\d+) stitch/);
   if (decrease) {
     const count = Number(decrease[1]);
     if (count === 1) return " This is a decrease: move 1 stitch in. Do not bind it off.";
     return ` This is a decrease of ${count} stitches: move ${count} stitches in. Do not bind them off.`;
+  }
+  if (verb.startsWith("hold") && shortRowHold) {
+    return " Put those needles into hold opposite the carriage. Knit across, wrap the needle beside the working stitches, then knit back.";
   }
   if (verb.startsWith("bind off or hold")) {
     return " Bind off takes the stitches off the needle. Hold leaves them on the machine.";
@@ -480,6 +507,20 @@ function resultAfterGroup(first: Atom, last: Atom, times: number): string {
   return ` ${when}, ${remainText(last.stitchesRemaining)}.`;
 }
 
+function shortRowHoldDetail(group: ShapingGroup): string | null {
+  if (!group.members.some((member) => member.holdSequence)) return null;
+  const last = group.members[group.members.length - 1]!;
+  const knitBack = group.members[0]!.edge === "Shoulder";
+  const direction = knitBack ? "knit back" : "knit across";
+  if (last.stitchesRemaining <= 0 && group.members.length > 1) {
+    return ` Put those needles into hold opposite the carriage. On every row except the last, ${direction} and wrap the needle beside the working stitches. On the last row, do not knit a row.`;
+  }
+  if (last.stitchesRemaining <= 0) {
+    return " Put those needles into hold opposite the carriage. Do not knit a row.";
+  }
+  return ` Put those needles into hold opposite the carriage. ${knitBack ? "Knit back" : "Knit across"}. Wrap the needle beside the working stitches.`;
+}
+
 function groupLine(group: ShapingGroup, atoms: readonly Atom[]): string {
   const first = group.members[0]!;
   const last = group.members[group.members.length - 1]!;
@@ -488,7 +529,10 @@ function groupLine(group: ShapingGroup, atoms: readonly Atom[]): string {
   const edge = edgePhrase(first.edge);
   const prefix = group.atSameTime ? "At the same time, " : "";
   const start = startingCountClause(first);
-  const detail = `${techniqueAfter(action)}${knitAfterward(group, atoms)}`;
+  const shortRowDetail = shortRowHoldDetail(group);
+  const detail = shortRowDetail
+    ? `${shortRowDetail} The other edge is shaped on its own row. Do not add a plain row.`
+    : `${techniqueAfter(action)}${knitAfterward(group, atoms)}`;
   const result = resultAfterGroup(first, last, times);
   if (times === 1) {
     const lead = group.atSameTime ? "At the same time, at" : "At";
@@ -638,6 +682,9 @@ function secondShoulderLead(
     options.resetRowCounterForSecondShoulder && startRc !== undefined
       ? ` Free Pass the carriage to the side with the working yarn. This does not add a knitted row. Set the row counter to ${formatRcColon(startRc)} before beginning the Second Shoulder.`
       : "";
+  if (options.shortRowShoulderAndNeck) {
+    return `${SET_IN_SHORT_ROW_SHOULDER_FINISH} Cut the yarn. Return the ${held} held stitches of the second shoulder to working position. These are the stitches that were waiting, not the short-row stitches just held.${reset} Begin with the carriage at the shoulder edge. The first hold is the neckline, opposite the carriage. Work the second shoulder with the steps below. ${SET_IN_REVERSE_CARRIAGE_SWAP} Neckline holds stay on the neck edge and shoulder holds stay on the shoulder edge.`;
+  }
   return `Once this side is complete, cut yarn and return the ${held} held stitches for the second shoulder to working position.${reset} Work the second shoulder with the steps below. ${SET_IN_REVERSE_CARRIAGE_SWAP} Neckline shaping stays on the neck edge and shoulder shaping stays on the shoulder edge.`;
 }
 
@@ -676,16 +723,34 @@ export function setInNecklinePrintShaping(
   const firstCondensed = condenseChecklistRows(firstRows);
   const secondCondensed = condenseChecklistRows(secondRows);
   const shapingRc = armholeLocalRcFirstActiveSideNecklineShapingAction(chart, armholeStartRow);
+  const shortRow = options.shortRowShoulderAndNeck === true;
+  const necklineFinish = setInHeldNecklineFinishSentence(chart);
+  const operatingLines = shortRow
+    ? [
+        ...SET_IN_HOLD_OPERATING_LINES.filter(
+          (line) =>
+            !line.startsWith("Shoulder rows marked") &&
+            !line.startsWith("To hold,") &&
+            !line.startsWith("To bind off,"),
+        ),
+        SET_IN_SHORT_ROW_HOLD_METHOD,
+      ]
+    : [...SET_IN_HOLD_OPERATING_LINES];
   const paragraphs = [
     SET_IN_PRINT_CARRIAGE_DEFINITION,
     SET_IN_PRINT_INTERVENING_ROWS,
     SET_IN_NECKLINE_TECHNIQUE_NOTE,
-    ...SET_IN_HOLD_OPERATING_LINES,
+    ...operatingLines,
   ];
-  if (rcStart !== undefined && shapingRc !== undefined && shapingRc !== rcStart) {
+  const firstSide = options.invertCarriageParity ? "left" : "right";
+  if (shortRow && rcStart !== undefined) {
+    const shoulderRc = active.find(
+      (row) => row.edge === "Shoulder" && /^Hold \d+/.test(row.action),
+    )?.rc;
+    paragraphs.push(setInShortRowTimingSentence(rcStart, shoulderRc ?? rcStart, firstSide));
+  } else if (rcStart !== undefined && shapingRc !== undefined && shapingRc !== rcStart) {
     paragraphs.push(setInChecklistTimingSentence(rcStart, shapingRc));
   }
-  const firstSide = options.invertCarriageParity ? "left" : "right";
   const secondSide = firstSide === "left" ? "right" : "left";
   if (!singleSide) paragraphs.push("First shoulder.");
   if (options.shoulderStartingSetup) {
@@ -702,7 +767,12 @@ export function setInNecklinePrintShaping(
         SET_IN_CARDIGAN_FRONT_OPPOSITE_FRONT_SENTENCE,
       );
     }
-    if (options.singleSide) paragraphs.push(...centerSeamChecklistFinishLines(active));
+    if (options.singleSide && shortRow) {
+      paragraphs.push(SET_IN_SHORT_ROW_SHOULDER_FINISH);
+      paragraphs.push(necklineFinish);
+    } else if (options.singleSide) {
+      paragraphs.push(...centerSeamChecklistFinishLines(active));
+    }
     return { paragraphs, firstRows, secondRows: [] };
   }
 
@@ -718,14 +788,21 @@ export function setInNecklinePrintShaping(
     const secondBindOff = bindOffLine(opposite);
     if (secondBindOff) paragraphs.push(secondBindOff);
   }
-  for (const line of centerSeamChecklistFinishLines([...active, ...opposite])) {
-    if (!paragraphs.includes(line)) paragraphs.push(line);
-  }
-  if (
-    options.finishHeldNecklineAfterSecondShoulder &&
-    !paragraphs.includes(SET_IN_HELD_NECKLINE_FINISH_SENTENCE)
-  ) {
-    paragraphs.push(SET_IN_HELD_NECKLINE_FINISH_SENTENCE);
+  if (shortRow) {
+    paragraphs.push(SET_IN_SHORT_ROW_SECOND_SHOULDER_FINISH);
+    if (!paragraphs.includes(necklineFinish)) {
+      paragraphs.push(necklineFinish);
+    }
+  } else {
+    for (const line of centerSeamChecklistFinishLines([...active, ...opposite])) {
+      if (!paragraphs.includes(line)) paragraphs.push(line);
+    }
+    if (
+      options.finishHeldNecklineAfterSecondShoulder &&
+      !paragraphs.includes(necklineFinish)
+    ) {
+      paragraphs.push(necklineFinish);
+    }
   }
   return { paragraphs, firstRows, secondRows };
 }

@@ -103,6 +103,7 @@ import {
   displayRcFromGarmentRc,
   alignSleevelessNeckShoulderTimelineToCarriageSide,
   phaseLockTimelineToCarriageSide,
+  placeSetInShortRowHoldsOppositeCarriage,
   resolveFrontVNeckRowCounterDisplayPolicy,
   pulloverArmholeEventsFromSteps,
   FRONT_VNECK_HANDOFF_AFTER_ARMHOLE,
@@ -3632,6 +3633,9 @@ export function generateSleevelessBackPattern(
                 },
               }
             : {}),
+          ...(options?.useSetInArmhole === true && options?.centerSeamBackHalf === true
+            ? { setInBackShortRowHold: true as const }
+            : {}),
         });
     frontTimeline = builtFront.timeline;
     frontLiveRows = builtFront.chartRows;
@@ -3748,6 +3752,19 @@ export function generateSleevelessBackPattern(
       frontLiveRows = neckShoulderChartRowsFromTimeline(frontTimeline);
     }
 
+    if (
+      options?.useSetInArmhole === true &&
+      options?.centerSeamBackHalf === true &&
+      frontTimeline.length > 0
+    ) {
+      frontTimeline = placeSetInShortRowHoldsOppositeCarriage(frontTimeline);
+      frontLiveRows = neckShoulderChartRowsFromTimeline(frontTimeline, {
+        ...(frontArmholeNecklineOverlap
+          ? { lastArmholeGarmentRc: frontArmholeNecklineOverlap.lastArmholeGarmentRc }
+          : {}),
+      });
+    }
+
     const shoulderReferenceFrontTimeline =
       fullWidthFrontShoulderReference?.timeline ?? frontTimeline;
     const shoulderReferenceFrontRows =
@@ -3818,6 +3835,7 @@ export function generateSleevelessBackPattern(
       {
         ...alignedShoulderTimelineOpts,
         ...shoulderMinFinalOpts,
+        ...(options?.useSetInArmhole === true ? { setInBackShortRowHold: true as const } : {}),
       },
     );
     const timeline =
@@ -3848,7 +3866,7 @@ export function generateSleevelessBackPattern(
             armholeEvents: setInArmholeEvents,
           }).timeline
         : timeline;
-    const backTimelineForChart =
+    const phasedBackTimeline =
       options?.useSetInArmhole === true && firstArmholeRCNum !== null && backTimelineWithArmhole.length > 0
         ? phaseLockTimelineToCarriageSide(
             backTimelineWithArmhole,
@@ -3861,6 +3879,10 @@ export function generateSleevelessBackPattern(
               firstArmholeRCNum,
             )
           : backTimelineWithArmhole;
+    const backTimelineForChart =
+      options?.useSetInArmhole === true && phasedBackTimeline.length > 0
+        ? placeSetInShortRowHoldsOppositeCarriage(phasedBackTimeline)
+        : phasedBackTimeline;
     const backRowsForChart =
       backTimelineForChart === timeline
         ? liveRows
@@ -3874,7 +3896,11 @@ export function generateSleevelessBackPattern(
           sleevelessFullWidthVNeckFront: false,
         }),
         ...(options?.useSetInArmhole === true
-          ? { finishShoulderInsideRowBudget: true, shapingCountsAtStart: true }
+          ? {
+              finishShoulderInsideRowBudget: true,
+              shapingCountsAtStart: true,
+              shortRowShoulderAndNeck: true,
+            }
           : {}),
       };
       neckShoulderChartUsesLiveRows = true;
@@ -3907,6 +3933,9 @@ export function generateSleevelessBackPattern(
         }),
         ...(options?.useSetInArmhole === true
           ? { finishShoulderInsideRowBudget: true, shapingCountsAtStart: true }
+          : {}),
+        ...(options?.useSetInArmhole === true && options?.centerSeamBackHalf === true
+          ? { shortRowShoulderAndNeck: true }
           : {}),
       };
       frontNeckShoulderChartUsesLiveRows = true;
@@ -4128,11 +4157,25 @@ export function generateSleevelessBackPattern(
         (effectiveFrontNeckDepthRows > 0
           ? frontNecklineStartRC + frontNeckTimelineDepthRows - 1
           : undefined);
-  const timelineShoulderStartRow = backNeckShoulderTimeline?.find((entry) =>
+  const firstOuterShoulderRow = backNeckShoulderTimeline?.find((entry) =>
     entry.events.some(
-      (ev) => ev.edge === "outer" && (ev.kind === "bindOff" || ev.kind === "decrease") && ev.amount > 0
-    )
-  )?.row;
+      (ev) =>
+        ev.edge === "outer" &&
+        (ev.kind === "bindOff" || ev.kind === "decrease" || ev.kind === "hold") &&
+        ev.amount > 0,
+    ),
+  );
+  // Manual wraps hold the neckline on the row before the first shoulder hold.
+  // The sleeve seam still ends where that short-row section begins.
+  const shortRowNeckBeforeShoulder =
+    firstOuterShoulderRow && backNeckShoulderTimeline
+      ? backNeckShoulderTimeline.find(
+          (entry) =>
+            entry.row === firstOuterShoulderRow.row - 1 &&
+            entry.events.some((event) => event.edge === "inner" && event.kind === "hold" && event.amount > 0),
+        )
+      : undefined;
+  const timelineShoulderStartRow = shortRowNeckBeforeShoulder?.row ?? firstOuterShoulderRow?.row;
   const shoulderStartRow = timelineShoulderStartRow ?? shoulderStartRC;
 
   if (necklineStitches !== undefined && necklineStitches > 0 && backRoundNeckPlan === null) {

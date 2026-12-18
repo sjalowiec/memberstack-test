@@ -35,10 +35,11 @@ describe("set-in neckline chart help cards", () => {
     }
   });
 
-  it("omits the shallow-neck catalog 813 button from the back card", () => {
+  it("keeps catalog 813 as the short-row shoulder reference on the back card", () => {
     const back = setInBackNecklineMachineHelpCardHtml();
-    expect(back).not.toContain('data-sleeveless-help-video="shallowBackNeck"');
-    expect(back).not.toContain("Short row shoulder shaping");
+    expect(back).toContain('data-sleeveless-help-video="shallowBackNeck"');
+    expect(back).toContain('data-content-id="813"');
+    expect(back).toContain("Short row shoulder shaping");
   });
 
   it("keeps both neckline videos on a round-neck front card", () => {

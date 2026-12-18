@@ -102,7 +102,7 @@ function checklistActions(html: string): ChecklistAction[] {
   const text = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
   const actions: ChecklistAction[] = [];
   const re =
-    /(\d{3}) \((Left|Right)\) (Bind off OR hold|Bind off|Decrease|Hold) (\d+) sts? (Neck|Shoulder|Armhole)/g;
+    /(\d{3}) \((Left|Right)\) (Bind off OR hold|Bind off|Decrease|Hold) (\d+) sts?\b.*? (Neck|Shoulder|Armhole) /g;
   for (const match of text.matchAll(re)) {
     actions.push({
       rc: Number(match[1]),
@@ -170,17 +170,18 @@ describe("set-in center-seam half notation", () => {
     expect(neck[0]).toMatchObject({ rc: 65, carriage: "Right", verb: "Hold", amount: 11 });
     expect(neck.reduce((sum, action) => sum + action.amount, 0)).toBe(22);
     expect(shoulder.reduce((sum, action) => sum + action.amount, 0)).toBe(21);
-    expect(neck.at(-1)).toMatchObject({ rc: 77, verb: "Bind off", amount: 2 });
+    expect(neck.at(-1)).toMatchObject({ rc: 76, verb: "Hold", amount: 2 });
     expect(neck.some((action) => action.verb === "Decrease")).toBe(false);
-    expect(left.html).toContain("If you held the shoulder stitches, bind off those held shoulder stitches.");
+    expect(neck.some((action) => action.verb === "Bind off")).toBe(false);
+    expect(left.html).toContain("Bind off the held stitches of this shoulder from the shoulder edge.");
     expect(left.html).toContain("Scrap off or bind off all remaining held neckline stitches.");
     expect(left.html).not.toMatch(/Knit in pattern<\/td>\s*<td>[^<]*<\/td>\s*<td[^>]*>0</);
-    expect(shoulder[0]).toMatchObject({ rc: 66, carriage: "Left", verb: "Bind off OR hold" });
+    expect(shoulder[0]).toMatchObject({ rc: 67, carriage: "Right", verb: "Hold" });
     const shapingEnd =
       (left.half.setInArmholePlan?.matchedBindOffRows ?? 0) +
       (left.half.setInArmholePlan?.decreaseRows ?? 0);
     expect(shapingEnd).toBe(22);
-    expect(shoulder[0]!.rc - shapingEnd).toBe(44);
+    expect(shoulder[0]!.rc - shapingEnd).toBe(45);
     expect(left.half.warnings.join(" ")).not.toMatch(/shoulder shaping notation does not/i);
   });
 
@@ -191,9 +192,9 @@ describe("set-in center-seam half notation", () => {
     expect(svgAttr(svg, "data-neck-bo")).toBe("hold11");
     expect(svgAttr(svg, "data-cf-neck-bo-sts")).toBe("11");
     expect(svgAttr(svg, "data-cf-neck-bo-source")).toBe("center-seam-half-timeline");
-    expect(svgAttr(svg, "data-neck-shaping")).toBe("hold2-2r-4x\nhold1\nbo2");
+    expect(svgAttr(svg, "data-neck-shaping")).toBe("hold2-2r-4x\nhold1\nhold2");
     expect(svgAttr(svg, "data-rc-neck-start")).toBe("rc065");
-    expect(svgAttr(svg, "data-rc-shoulder-start")).toBe("rc066");
+    expect(svgAttr(svg, "data-rc-shoulder-start")).toBe("rc067");
     expect(svgAttr(svg, "data-armhole-shaping")).toContain("44r");
     expect(svgAttr(svg, "data-armhole-shaping")).not.toContain("55r");
     expect(svgAttr(svg, "data-neck-bo")).not.toBe("bo10");
@@ -214,7 +215,7 @@ describe("set-in center-seam half notation", () => {
     expect(svgAttr(right.svg!, "data-armhole-shaping")).toBe(svgAttr(left.svg!, "data-armhole-shaping"));
     expect(svgAttr(right.svg!, "data-shoulder-shaping")).toBe(svgAttr(left.svg!, "data-shoulder-shaping"));
     expect(svgAttr(right.svg!, "data-rc-neck-start")).toBe("rc065");
-    expect(svgAttr(right.svg!, "data-rc-shoulder-start")).toBe("rc066");
+    expect(svgAttr(right.svg!, "data-rc-shoulder-start")).toBe("rc067");
     const rightNeck = right.actions.find((action) => action.edge === "Neck");
     expect(rightNeck).toMatchObject({ rc: 65, carriage: "Left", verb: "Hold", amount: 11 });
 
@@ -259,7 +260,8 @@ describe("set-in center-seam half notation", () => {
     expect(written).not.toContain("The next row shapes the opposite edge.");
     expect(written).not.toContain("COR means carriage on the right.");
     expect(left.html).toContain("Scrap off or bind off all remaining held neckline stitches.");
-    expect(left.html).toContain("If you held the shoulder stitches, bind off those held shoulder stitches.");
+    expect(left.html).toContain("Bind off the held stitches of this shoulder from the shoulder edge.");
+    expect(left.html).not.toContain("If you held the shoulder stitches");
     expect(front.html).toContain("If you held the shoulder stitches, bind off those held shoulder stitches.");
     expect(left.html).not.toMatch(/Knit in pattern<\/td>[\s\S]{0,80}>0</);
     expect(front.html).not.toMatch(/Knit in pattern<\/td>[\s\S]{0,80}>0</);

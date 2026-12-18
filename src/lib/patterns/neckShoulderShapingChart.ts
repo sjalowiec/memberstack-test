@@ -74,6 +74,11 @@ export type NeckShoulderShapingChart = {
    * The default checklist still shows the count after the action.
    */
   shapingCountsAtStart?: boolean;
+  /**
+   * Set-in back only. Shoulders and the neckline are held. The center neckline hold stays.
+   * The checklist names the wrap and whether that row is knitted.
+   */
+  shortRowShoulderAndNeck?: boolean;
 };
 
 export type NeckShoulderShapingChartDisplayRow = {

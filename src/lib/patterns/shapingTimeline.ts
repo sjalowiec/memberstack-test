@@ -624,7 +624,12 @@ export function buildCardiganHalfFrontTimeline(
       }
       amount = Math.min(amount, rightCount);
       if (amount > 0) {
-        events.push({ kind, side: "right", edge: "inner", amount });
+        events.push({
+          kind: setInBackShortRowKind(kind, options),
+          side: "right",
+          edge: "inner",
+          amount,
+        });
         innerNetR = amount;
       }
     } else if (inner) {
@@ -669,7 +674,12 @@ export function buildCardiganHalfFrontTimeline(
         : 0;
 
     if (shoulderBoR > 0) {
-      events.push({ kind: "bindOff", side: "right", edge: "outer", amount: shoulderBoR });
+      events.push({
+        kind: setInBackShortRowKind("bindOff", options),
+        side: "right",
+        edge: "outer",
+        amount: shoulderBoR,
+      });
       rightOuterEdge -= shoulderBoR;
       rightCount -= shoulderBoR;
     }
@@ -780,6 +790,11 @@ export type BuildTimelineOptions = {
    */
   finishShoulderOnLastRow?: boolean;
   /**
+   * Set-in back only. Shoulder and neckline bind-offs are worked as holds.
+   * Decreases stay decreases. The center neckline step is unchanged.
+   */
+  setInBackShortRowHold?: boolean;
+  /**
    * Cardigan half fronts have no separate center-divide row. Set-in sleeves need the same
    * last RC as a pullover timeline with the same neck depth, so the shoulder line matches the back.
    */
@@ -800,6 +815,14 @@ export type BuildTimelineOptions = {
  * Scheduled shoulder stitches that the row caps could not place are worked on the last
  * in-budget row. Stitches beyond the shoulder total are left alone.
  */
+function setInBackShortRowKind(
+  kind: "bindOff" | "decrease" | "hold",
+  options: BuildTimelineOptions | undefined,
+): "bindOff" | "decrease" | "hold" {
+  if (options?.setInBackShortRowHold === true && kind === "bindOff") return "hold";
+  return kind;
+}
+
 export function absorbUnplacedShoulderOnLastRow(
   enabled: boolean,
   isLastRow: boolean,
@@ -1122,12 +1145,22 @@ export function buildTimeline(inputs: ShapingTimelineInputs, options?: BuildTime
         : 0;
 
     if (shoulderBoL > 0) {
-      events.push({ kind: "bindOff", side: "left", edge: "outer", amount: shoulderBoL });
+      events.push({
+        kind: setInBackShortRowKind("bindOff", options),
+        side: "left",
+        edge: "outer",
+        amount: shoulderBoL,
+      });
       leftOuterEdge += shoulderBoL;
       leftCount -= shoulderBoL;
     }
     if (shoulderBoR > 0) {
-      events.push({ kind: "bindOff", side: "right", edge: "outer", amount: shoulderBoR });
+      events.push({
+        kind: setInBackShortRowKind("bindOff", options),
+        side: "right",
+        edge: "outer",
+        amount: shoulderBoR,
+      });
       rightOuterEdge -= shoulderBoR;
       rightCount -= shoulderBoR;
     }

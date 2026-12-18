@@ -831,6 +831,79 @@ export function phaseLockTimelineToCarriageSide(
   });
 }
 
+/**
+ * Manual wrap for set-in back shoulders and the back neckline.
+ * The carriage-side phase lock leaves each bind-off on the side where the
+ * carriage starts. A manual wrap holds the opposite needles: the neckline on
+ * the shoulder-side row, then the shoulder on the return row. The opening
+ * center hold is not part of those pairs. Armhole bind-offs and decreases stay
+ * on the carriage side.
+ */
+export function placeSetInShortRowHoldsOppositeCarriage(timeline: readonly RowEntry[]): RowEntry[] {
+  const sorted = [...timeline].sort((a, b) => a.row - b.row);
+  const first = sorted[0];
+  if (!first) return [];
+  const eventsByRow = new Map<number, ShapingEvent[]>(
+    sorted.map((entry) => [entry.row, entry.events.map((event) => ({ ...event }))]),
+  );
+  const rowNumbers = sorted.map((entry) => entry.row);
+  const holdsOn = (events: readonly ShapingEvent[], edge: "inner" | "outer") =>
+    events.filter(
+      (event) => event.kind === "hold" && event.edge === edge && event.side !== "center" && event.amount > 0,
+    );
+
+  for (let index = 0; index < rowNumbers.length - 1; index += 1) {
+    const row = rowNumbers[index]!;
+    const next = rowNumbers[index + 1]!;
+    if (next !== row + 1) continue;
+    const rowEvents = eventsByRow.get(row) ?? [];
+    const nextEvents = eventsByRow.get(next) ?? [];
+    const outer = holdsOn(rowEvents, "outer");
+    const inner = holdsOn(nextEvents, "inner");
+    if (
+      outer.length === 0 ||
+      holdsOn(rowEvents, "inner").length > 0 ||
+      inner.length === 0 ||
+      holdsOn(nextEvents, "outer").length > 0
+    ) {
+      continue;
+    }
+    eventsByRow.set(row, [
+      ...rowEvents.filter((event) => !outer.includes(event)),
+      ...inner.map((event) => ({ ...event })),
+    ]);
+    eventsByRow.set(next, [
+      ...nextEvents.filter((event) => !inner.includes(event)),
+      ...outer.map((event) => ({ ...event })),
+    ]);
+  }
+
+  for (const row of rowNumbers) {
+    eventsByRow.set(row, coalesceCarriageEvents(eventsByRow.get(row) ?? []));
+  }
+
+  const state = reverseEvents(edgeStateFrom(first), first.events);
+  return sorted.map((entry) => {
+    const before = { ...state };
+    for (const event of eventsByRow.get(entry.row) ?? []) applyCarriageEvent(state, event, 1);
+    state.leftCount = Math.max(0, state.leftCount);
+    state.rightCount = Math.max(0, state.rightCount);
+    return {
+      ...entry,
+      events: eventsByRow.get(entry.row) ?? [],
+      stitchesL: state.leftCount,
+      stitchesR: state.rightCount,
+      netChangeL: state.leftCount - before.leftCount,
+      netChangeR: state.rightCount - before.rightCount,
+      centerWidth: state.rightInnerEdge - state.leftInnerEdge - 1,
+      leftOuterEdge: state.leftOuterEdge,
+      leftInnerEdge: state.leftInnerEdge,
+      rightInnerEdge: state.rightInnerEdge,
+      rightOuterEdge: state.rightOuterEdge,
+    };
+  });
+}
+
 function coalesceCarriageEvents(events: readonly ShapingEvent[]): ShapingEvent[] {
   const combined: ShapingEvent[] = [];
   for (const event of events) {

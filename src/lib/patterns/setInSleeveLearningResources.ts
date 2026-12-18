@@ -50,16 +50,17 @@ function glossary(id: number, label: string): string {
 }
 
 function necklineVideoButton(videoKey: string, label: string): string {
+  const contentId = videoKey === "shallowBackNeck" ? ` data-content-id="813"` : "";
   return (
-    `<button type="button" class="pattern-help-link__button" data-sleeveless-help-video="${escapeAttr(videoKey)}" aria-haspopup="dialog">` +
+    `<button type="button" class="pattern-help-link__button" data-sleeveless-help-video="${escapeAttr(videoKey)}"${contentId} aria-haspopup="dialog">` +
     `<i class="fa-solid fa-play"></i> ${escapeAttr(label)}</button>`
   );
 }
 
 /**
  * Neckline chart help for set-in sleeves.
- * Back omits catalog 813 because Pattern Tip 2213 already covers that shallow-neck lesson.
- * Round-neck fronts keep both videos. V-neck fronts do not use this card.
+ * Catalog 813 (Shallow Round Neck Shaping) stays the short-row shoulder reference
+ * on the back and on round-neck fronts. V-neck fronts do not use this card.
  */
 export function setInNecklineChartMachineHelpCardHtml(options?: {
   includeShallowBackNeckVideo?: boolean;
@@ -89,7 +90,7 @@ export function setInNecklineChartMachineHelpCardHtml(options?: {
 }
 
 export function setInBackNecklineMachineHelpCardHtml(): string {
-  return setInNecklineChartMachineHelpCardHtml({ includeShallowBackNeckVideo: false });
+  return setInNecklineChartMachineHelpCardHtml({ includeShallowBackNeckVideo: true });
 }
 
 /** Empty for V-neck fronts so the round-neck chart card is not shown. */

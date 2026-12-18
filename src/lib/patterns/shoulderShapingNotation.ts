@@ -48,7 +48,7 @@ export function collectOuterShoulderBindOffPoints(
     .map((entry) => {
       let amount = 0;
       for (const ev of entry.events) {
-        if (ev.kind !== "bindOff" || ev.edge !== "outer") continue;
+        if ((ev.kind !== "bindOff" && ev.kind !== "hold") || ev.edge !== "outer") continue;
         if (side === "left" ? ev.side !== "left" : ev.side !== "right") continue;
         amount += ev.amount;
       }
